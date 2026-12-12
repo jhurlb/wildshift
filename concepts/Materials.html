@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skybreak · Materials in motion</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.44 system-ui,sans-serif;background:#0a171d;color:#f5f4eb;--mint:#72ebd5}
+body{margin:0 auto;width:min(95%,1152px);padding:1.25rem 0 2rem}
+header,nav,.toolbar,.readout{display:flex;align-items:center;gap:1rem}
+header,.toolbar,.readout{justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(1.4rem,4vw,2.4rem);margin:.4rem 0 0;line-height:1.18;letter-spacing:-.03em}
+b,small{letter-spacing:.14em;font-size:.75rem;font-weight:800;color:var(--mint);text-transform:uppercase}
+a{color:var(--mint);text-underline-offset:4px}
+p{color:#b2c9ce;max-width:85ch;margin:.61rem 0}
+.toolbar{margin:.9rem 0}
+button,select{border:1px solid #537079;background:#142b34;color:inherit;min-height:43px;font:inherit;border-radius:6px;padding:.45rem .78rem;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#fff;border-color:var(--mint);background:#22434b}
+nav{gap:.37rem}
+:focus-visible{outline:3px solid #ffba46;outline-offset:2px}
+#frame{position:relative;aspect-ratio:16/9;isolation:isolate;overflow:hidden;background:#132328;--cut:40%;cursor:ew-resize}
+img,#slider{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#slider{appearance:none;opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:3}
+#frame:focus-within{outline:2px solid var(--mint);outline-offset:4px}
+#rule{position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:white;box-shadow:0 0 8px #0007}
+#rule:before{content:"‹  ›";white-space:pre;display:grid;place-items:center;position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);width:2em;height:2em;border-radius:50%;font-weight:bold;font-size:1.3rem;background:#0b1922d9;border:2px solid white}
+.readout{margin:.83rem 0 1rem}
+.readout p{margin:0;flex:1;min-width:14rem}
+footer{padding-top:.81rem;border-top:1px solid #314851;font-size:.87rem}
+@media(max-width:680px){header,.toolbar{gap:.6rem}nav{flex:1}select{flex:1;min-width:0}button,select{padding:.46rem;font-size:.9rem}#rule:before{font-size:1rem}}
+</style>
+</head>
+<body>
+<header><div><b>Skybreak &nbsp; / &nbsp; Field study</b><h1>Water, clouds and surfaces</h1></div>
+<nav aria-label="More"><a href="../Skybreak.html">Play</a> &nbsp; <a href="../Ride-Studio.html">3D studio</a> &nbsp; <a href="Comparison.html">Concepts</a></nav></header>
+<p>Drag across the scene to compare the earlier build on the left with the updated build on the right.</p>
+<div class="toolbar">
+<nav aria-label="Choose a scene"><button id="prev" aria-label="Previous scene">←</button><select id="pick" aria-label="Scene"></select><button id="next" aria-label="Next scene">→</button></nav>
+<nav aria-label="Choose a comparison"><button data-value="100">Before</button><button data-value="50">Split</button><button data-value="0">After</button></nav>
+</div>
+<div id="frame"><img id="updated" alt=""><img id="old" alt=""><div id="rule"></div><input id="slider" type="range" value="40" min="0" max="100" aria-label="Percentage showing the earlier build"></div>
+<div class="readout"><p id="note" aria-live="polite"></p><nav aria-label="Full size images"><a id="before">Earlier PNG</a> &nbsp; <a id="after">Updated PNG</a></nav></div>
+<footer>Both frames use the same course position, camera and weather settings. The 1152 × 648 captures come from the offline game at its highest detail setting. All screenshot files stay outside the game renderer.</footer>
+<script>
+const scenes=[
+ ['wave','Glass Bay · Daylight','Look beneath the sails and palm trees for rippled reflections. Follow the white wake behind the hull.'],
+ ['sun','Glass Bay · Sunset','The setting sun warms the cloud tops. Broken reflections under the sailboats shift with the waves.'],
+ ['storm','Glass Bay · Squall','Wind roughens the water and the cloud banks darken in heavy rain.'],
+ ['bay','Glass Bay · Night','Watch the wake against deep water, the reflected banks and the shading beneath the cloud deck.'],
+ ['shoreline','Cliffside · Limestone stacks','Look to the right of the tracks, where waves break against the stepped shelves beneath the towers.'],
+ ['harbour','Cliffside · Harbour','Compare the headlands beyond the viaduct, the open stretch of water and the angular stones between the rails.'],
+ ['flight','Cloud Sea · Mountain pass','Follow the ridges on either side of the plane. The low banks now sit in the valleys, with a higher layer above the pass.'],
+ ['cliff','Cloud Sea · Takeoff','Water spills past the tree line. The nearest cloud partly hides a balloon as it crosses the valley.'],
+ ['skies','Cloud Sea · Crossing','Check the edges and shaded interiors of the clouds against the distant bridge.'],
+ ['reef','Tidal Gardens · Dive','Compare the light on the sand, the underside of the waves and the ridges on the coral shelves.'],
+ ['rail','Cliffside · Platform','Inspect the train cab, chipped concrete, sleeper fasteners, ballast and the weave of the jacket.'],
+ ['snow','Frostline · Powder','Grooming marks blend into carved tracks and blue lane dye. Wind packs the snow at the edges.'],
+ ['strand','Copper Strand · Shore','The sand changes near the surf. Look closely at the tread marks, grains and salt-worn paint.'],
+ ['pier','Sunset Pier · Dusk','Look along the plank edges for grain and knots, then across the water at the timber rail.'],
+ ['race','Port Circuit · Asphalt','Compare the darker tire paths, repaired asphalt and corrugated container walls.'],
+ ['city','High Street · Night','Rooms vary in depth and light. The crossing paint wears away in patches.'],
+ ['rain','High Street · Rain','The crossing, vehicles and buildings reflect in the wet asphalt.']
+];
+const get=id=>document.getElementById(id),pick=get('pick'),slider=get('slider');
+const buttons=document.querySelectorAll('button[data-value]');
+scenes.forEach(([id,title])=>pick.add(new Option(title,id)));
+function update(){
+ const v=+slider.value;
+ get('frame').style.setProperty('--cut',v+'%');
+ get('rule').hidden=v===0||v===100;
+ for(const b of buttons)b.setAttribute('aria-pressed',String(+b.dataset.value===v||(b.dataset.value==='50'&&v>0&&v<100)));
+ slider.setAttribute('aria-valuetext',v+'% earlier, '+(100-v)+'% updated');
+}
+function show(index){
+ index=(index+scenes.length)%scenes.length;
+ pick.selectedIndex=index;
+ const [id,title,note]=scenes[index];
+ for(const [img,state] of [['old','before'],['updated','after']]){
+  get(img).alt=title+' '+state+' the update';
+  get(state).href=get(img).src='materials/'+id+'-'+state+'.png';
+ }
+ get('note').textContent=note;
+}
+get('prev').onclick=()=>show(pick.selectedIndex-1);
+get('next').onclick=()=>show(pick.selectedIndex+1);
+pick.onchange=()=>show(pick.selectedIndex);
+for(const b of buttons)b.onclick=()=>{slider.value=b.dataset.value;update()};
+slider.oninput=update;
+show(Math.max(0,scenes.findIndex(([id])=>id===location.hash.slice(1))));
+update();
+</script>
+</body>
+</html>

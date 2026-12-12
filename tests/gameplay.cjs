@@ -1,0 +1,752 @@
+// Exercise the standalone game with in-memory DOM, Web Audio and WebGL calls.
+// These tests cover the simulation and controls. They do not time GPU work.
+const fs=require('fs'), vm=require('vm'),assert=require('node:assert/strict')
+const event={}, storage={}, pressed={},queue=[]
+global.innerWidth=1366;global.innerHeight=768;global.devicePixelRatio=1
+let densityUploads=0,bufferId=0,nextId=0,bakedSize=0,mipCount=0,bufferTarget=0
+const meshBuffers=new Map(),staticUsage=35044
+function captureBuffer(target,data,usage){
+ if(usage===staticUsage)meshBuffers.set(bufferTarget,data)
+ else if(!data.every(Number.isFinite))throw Error("Non-finite graphics buffer")
+}
+const mock=new Proxy({
+ STATIC_DRAW:staticUsage,createBuffer:()=>++bufferId,
+ bindBuffer:(kind,buffer)=>{bufferTarget=buffer},
+ bufferData:captureBuffer,
+ texImage3D(target,level,format,w,h,d,border,layout,type,data){
+  assert.deepEqual([level,w,h,d,border],[0,256,256,256,0])
+  assert(data instanceof Uint8Array&&data.length===w*h*d)
+  let low=255,high=0
+  for(let i=0;i<data.length;i+=197){
+   low=Math.min(low,data[i]);high=Math.max(high,data[i])
+  }
+  assert(low<60&&high>192,'Missing variation in the 3D turbulence field')
+  densityUploads++
+ },
+ texStorage2D(target,levels,format,w,h){assert.equal(w,h);bakedSize=w;mipCount=levels},
+ getShaderParameter:()=>true,getProgramParameter:()=>true,getParameter:()=>8192,FRAMEBUFFER_COMPLETE:36053,checkFramebufferStatus:()=>36053},{get:(s,k)=>s[k]||(()=>++nextId)})
+const addEventListener=(k,f)=>event[k]=f
+global.window=global;global.localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v};global.addEventListener=addEventListener;global.requestAnimationFrame=f=>{queue.push(f)}
+global.document={getElementById:()=>({getContext:()=>mock,style:{},appendChild(){},append(){},addEventListener,setPointerCapture(){}}),createElement:()=>({setAttribute(k,t){pressed[t]=this},style:{},addEventListener(){},remove(){}}),addEventListener}
+let samples=0,rendered=[],ambient=[],streetSources=[]
+function param(){return {value:0,setValueAtTime(v,t){assert(Number.isFinite(v+t));this.value=v},exponentialRampToValueAtTime(v,t){assert(v>0&&Number.isFinite(v+t))},setTargetAtTime(v,t){assert(Number.isFinite(v+t));this.value=v}}}
+function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(){samples++;if(this.buffer?.sampleRate===32000)streetSources.push(this)},stop(){this.stopped=true}}}
+global.AudioContext=class {
+constructor(){this.currentTime=0;this.sampleRate=44100;this.createStereoPanner=this.createDynamicsCompressor=this.createOscillator=this.createGain=this.createBiquadFilter=this.createBufferSource=this.createDelay=source}
+createBuffer(channels,length,sampleRate){let data=new Float32Array(length);if(sampleRate===24000)rendered.push(data);if(sampleRate===32000)ambient.push(data);return {sampleRate,length,getChannelData:()=>data}}
+}
+let run=s=>vm.runInThisContext(s)
+for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Skybreak.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
+assert.equal(bakedSize,4096)
+assert.equal(mipCount,13)
+expectMaterials()
+function expectMaterials(){
+ // Expand the actual indexed mesh buffers for a triangle-level comparison.
+ function expand(o,buffer){
+  const source=meshBuffers.get(buffer);
+  if(!o.indices)return source;
+  const indices=meshBuffers.get(o.indices),out=new Float32Array(o.n*6);
+  assert.equal(indices.length,o.n);
+  for(let i=0;i<indices.length;i++){
+   const offset=indices[i]*6;
+   assert(offset+6<=source.length);
+   out.set(source.subarray(offset,offset+6),i*6)
+  }
+  return out
+ }
+ // Check the actual intersection of every stack profile with sea level.
+ // The inner edge of the foam must be inside that contour, the outer
+ // edge outside it, including the smallest blocks in the assembly.
+ const profiles=run('stacks')
+ assert(profiles.length>=3)
+ for(const profile of profiles)for(const [level,stack] of profile.stack.entries()){
+  const surf=profile.surf[level]
+  for(const mesh of [stack,surf]){
+   const data=meshBuffers.get(mesh.vertices)
+   assert(data.every(Number.isFinite))
+   assert(mesh.extentX<.8&&mesh.extentZ<.8&&mesh.extentY<=1.25)
+  }
+  const sides=surf.grid.length/(2+level)
+  for(let k=0;k<sides;k++){
+   let j=k
+   while(stack.grid[j][1]<0)j+=sides
+   const a=stack.grid[j-sides],b=stack.grid[j],t=-a[1]/(b[1]-a[1])
+   const x=a[0]+t*(b[0]-a[0]),z=a[2]+t*(b[2]-a[2]),r2=x*x+z*z
+   for(let edge=0;edge<2;edge++){
+    const [u,,v]=surf.grid[k+(1-edge)*sides*(1+level)]
+    const scale=(x*u+z*v)/r2
+    assert(Math.abs(x*v-z*u)<1e-6 && (edge?scale>1&&scale<1.4:scale<1&&scale>.8))
+   }
+  }
+ }
+ console.log('Verified the surf bands meet all five limestone profiles at sea level.')
+ const levels=run('[...ranges,crag,puffs,guestRound,fronds,...firs,...stacks.flatMap(s=>[s.stack,s.surf])]')
+ // Compare the actual uploaded edge vertices, in metres. The two
+ // meshes have different widths but share the full 42 m dive channel.
+ function waterEdge(mesh,z,width,wall=false){
+  const vertices=meshBuffers.get(mesh.vertices)
+  const points=new Set()
+  for(let k=0;k<vertices.length;k+=6){
+   if(vertices[k+1]!==.5||vertices[k+2]!==z)continue
+   if(wall?vertices[k+5]!==-1:vertices[k+4]!==1)continue
+   const x=Math.round(vertices[k]*width*10000)
+   if(Math.abs(x)<=210000)points.add(x)
+  }
+  return [...points].sort((a,b)=>a-b)
+ }
+ const [sea,clear]=run('[seaSurface[1],seaGlass]')
+ const joint=waterEdge(sea,-.5,42)
+ assert.equal(joint.length,61)
+ assert.deepEqual(waterEdge(sea,-.5,42,true),joint)
+ assert.deepEqual(waterEdge(clear,.5,126),joint)
+ console.log("Verified the matching wave grid on the bay, side walls and dive surface.")
+ const key=(data,i)=>Array.from(data.subarray(i,i+6)).join(',')
+ function triangles(data){
+  const out=[]
+  for(let i=0;i<data.length;i+=18){
+   let a=key(data,i),b=key(data,i+6),c=key(data,i+12)
+   if(a!==b&&b!==c&&c!==a)out.push(a+'|'+b+'|'+c)
+  }
+  return out.sort()
+ }
+ for(let chain of levels)for(let i=1;i<chain.length;i++){
+  const coarse=expand(chain[i-1],chain[i-1].vertices)
+  const fine=expand(chain[i],chain[i].vertices)
+  const collapsed=expand(chain[i],chain[i].coarse)
+  assert(collapsed&&fine&&coarse)
+  assert.equal(collapsed.length,fine.length)
+  const a=triangles(coarse),b=triangles(collapsed)
+  assert.equal(a.length,b.length)
+  assert(a.every((t,j)=>t===b[j]),'Collapsed mesh must match its parent')
+ }
+ console.log("Verified 4096 material allocation and",levels.length,"continuous mesh families.")
+}
+let now=0,frame=()=>{queue.shift()(now+=16.667)},key=code=>event.keydown({code,target:{tagName:'BODY'},preventDefault(){}}),click=n=>pressed[n].onclick({stopPropagation(){}}),expect=(s,n)=>assert.equal(run(s),n,s),advance=t=>run('for(let n=0;n<'+t+'*120;n++)tick(1/120)')
+frame();expect("mode","home");key("KeyF");expect("showFPS",true);click("How to play");frame();expect("mode","help");click("GOT IT");frame()
+expect("mode","home");click("Mute");frame();expect("muted",true);click("Unmute");frame()
+advance(1.25);let t=run('time')
+click("PLAY");frame();assert(run('time')>t);expect('mode','play')
+key("ArrowRight");advance(.26);expect('runner.x',2.85);key("KeyA");advance(.26);expect('runner.x',0)
+event.pointerdown({isPrimary:true,pointerId:1,clientX:60,clientY:50});event.pointermove({isPrimary:true,clientX:120,clientY:50});advance(.26);expect('runner.x',2.85)
+key("ArrowLeft");advance(.26);expect("runner.x",0);key("ArrowUp");advance(.3);assert(run('runner.jump')>.65);key("ArrowDown");advance(.33);assert(run('runner.low')>.8)
+frame();click("Pause");frame();let d=run('D');advance(1);expect('D',d);expect("mode","pause");click("RESUME");frame();expect("mode","play")
+advance(5);frame();expect("mode","over");assert(Number(storage["skybreak.best"])>50);click("TRY AGAIN");frame();expect('score',0);expect("mode","play");event.blur();frame();expect("mode","pause");click("Main menu");frame();expect("mode","home")
+key("Space");advance(1);expect("mode","play");key("Escape");frame();expect("mode","pause");key("Escape");expect("mode","play")
+run('runner.shield=true');advance(4);expect('runner.shield',false);expect("mode","play");frame()
+for(let i of [1102,2367,3410,4801,6100,7610,9228,11111]){run('D='+i+';extend()');frame()}
+for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("mode","play")}
+console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play, pause/resume, jump and low clearance, shield, collision, retry and best storage passed.',samples,'audio sources started.')
+
+// The synthesized coin strikes must be unique, finite and free of clipped peaks.
+assert.equal(rendered.length,9)
+assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,9)
+for(let buf of rendered){
+ assert(buf.every(Number.isFinite))
+ let peak=buf.reduce((p,x)=>Math.max(p,Math.abs(x)),0)
+ assert(peak>.05&&peak<.6&&Math.abs(buf.at(-1))<1e-5)
+}
+// No bonus below the threshold, then one award for the entire line.
+run(`{
+ play();hazards=[];tokens=tokens.filter(o=>o.line);
+ if(tokens.length!==22)throw Error("Missing handoff trail");
+ for(let [i,o] of tokens.entries()){
+  runner.x=o.l*LANE;D=o.s;elapsed=timeAt(D);detect();detect();
+  if(score!==i+1+(i>=16?10:0))throw Error("Incorrect bonus at "+i)
+ }
+}`)
+expect('score',32)
+console.log('Checked all nine pickup sounds and the 17-of-22 transition bonus.')
+
+// Check the old 120 m deletion boundary by watching the full cantilever
+// in course coordinates, independently of the shadow and colour passes.
+run(`{
+ play();
+ const build=gallery;
+ let anchors=[];
+ gallery=()=>{anchors.push(D-M[11]);build()};
+ for(let split of [60,180,300,420,540,660]){
+  for(let delta of [-.000025,.000025,8,12]){
+   D=split+delta;elapsed=time=timeAt(D);speed=speedAt(D);extend();anchors=[];
+   frame(0);
+   if(!anchors.includes(split-15))throw Error('Vanishing upper gallery at '+D);
+   if(occlusion||translucent.some(group=>group.length))throw Error('Fade state leaked');
+  }
+ }
+ gallery=build;
+}`)
+console.log('All six upper galleries stay loaded while the forward spans are in view.')
+
+// Track an actual carve, including the early edge change, mid-turn
+// reversal, loss of snow contact and the first fresh mark after landing.
+run(`{
+ const sample=n=>{for(let i=0;i<n;i++)tick(1/120)};
+ play();D=courseAt(0).summit+236;elapsed=time=timeAt(D);speed=speedAt(D);extend();
+ hazards=[];tokens=[];sample(18);
+ action('right');sample(15);
+ if(runner.bearing>=-.18||runner.edge<=.22||runner.pressure<.31)throw Error('No loaded turn');
+ if(!tracks.some(p=>p.k===2&&p.slide>.28)||!particles.some(b=>b.powder))throw Error('No carve trace');
+ const before=runner.x;
+ action('left');sample(1);
+ if(runner.x<before||runner.x>before+.14)throw Error('Abrupt carve reversal');
+ sample(52);
+ if(runner.target!==0||Math.abs(runner.x)>.27)throw Error('Missed centre lane');
+ action('up');sample(14);let last=tracks.at(-1);
+ sample(39);
+ if(!runner.jump||tracks.at(-1)!==last||runner.pressure>.015)throw Error('Airborne edge contact');
+ sample(66);
+ if(runner.jump||tracks.at(-1)===last||runner.land<=0)throw Error('No landing');
+ runner.shield=true;sample(12);
+ if(!particles.some(b=>b.spark))throw Error('Missing active shield trail');
+ avatar(runner,posture(D));
+ if(shieldGlass.i!==shieldGlass.stride)throw Error('Missing shield shell');
+ for(let o of items)o.i=0
+}`)
+console.log('Snowboard steering, edge pressure, fresh tracks, shield particles and landing passed.')
+
+// The meeting point is fixed, but both drawing and collision use the
+// moving nose. The cleared tail must be safe before the old static tail.
+run(`{
+ play();
+ let events=[];
+ const report=audio.fx;
+ audio.fx=(event,...args)=>{events.push(event);report(event,...args)};
+ for(let d of [0,courseAt(0).city]){
+  const sec=section(d);hazards=[];tokens=[];generate(sec);
+  const fleet=hazards.filter(h=>h.drive);
+  if(!fleet.length||sec.id===7&&(!fleet.some(h=>h.bus)||!fleet.some(h=>!h.bus)))throw Error('Missing traffic');
+  for(let h of fleet){
+   const approach=obstacleS(h,h.s-21),pass=obstacleS(h,h.s+1);
+   if(!(approach>h.s&&pass<h.s&&obstacleS(h,h.s)===h.s))throw Error('Incorrect motion');
+   if(sec.id===7){
+    const next=h.s+mod(25-(h.s-sec.start),60);
+    if(h.s+h.drive.room+obstacleDepth(h)>next-3.99)throw Error('Cross traffic conflict');
+   }
+  }
+  for(const h of sec.id===0?[fleet[0]]:[fleet.find(h=>h.bus),fleet.find(h=>!h.bus)]){
+   resetTraffic();hazards=[h];events=[];
+   const approach=(gap,x)=>{
+    D=h.s-gap;elapsed=time=timeAt(D);speed=speedAt(D);
+    runner.x=x;trafficTick()
+   };
+   const lane=h.l*LANE,beside=h.l===0?LANE:0;
+   approach(40,lane);
+   approach(17,lane);
+   if(obstacleS(h)-D<=18)throw Error('Test needs the actual cab beyond the warning range');
+   approach(9,beside);
+   approach(9,(lane+beside)/2);
+   if(events.length||h.beep!==undefined)throw Error('Horn from outside the lane or range');
+   approach(9,lane);trafficTick();
+   approach(8,beside);approach(7,lane);
+   if(events.join()!=='horn')throw Error('Missing or repeated horn');
+   const drawModel=h.id===0?train:traffic;
+   let z;
+   if(h.id===0)train=()=>z=M[11];else traffic=()=>z=M[11];
+   hazard(h);
+   if(h.id===0)train=drawModel;else traffic=drawModel;
+   if(Math.abs(z-(D-obstacleS(h)))>.00001)throw Error('Vehicle hitbox drift');
+   D=h.s+obstacleDepth(h)-.21;detect();
+   if(mode!=='play')throw Error('Invisible tail');
+   D=h.s;runner.shield=true;runner.inv=0;detect();
+   if(runner.shield||!h.hit||runner.inv<=0)throw Error('Vehicle missed meeting point');
+  }
+ }
+ play();events=[];
+ // The old automatic crossing call happened here, including from the centre.
+ D=courseAt(0).city+13;elapsed=time=timeAt(D);speed=speedAt(D);hazards=[];
+ for(let lane of lanes){runner.x=lane*LANE;trafficTick()}
+ if(events.length)throw Error('Sidewalk shout');
+ D=courseAt(0).beach+122;elapsed=time=timeAt(D);speed=speedAt(D);
+ const guest={id:8,l:-1,s:D+13,type:0};
+ hazards=[guest];runner.x=-LANE;trafficTick();
+ guest.s=D+9;runner.x=0;trafficTick();
+ runner.x=-LANE/2;trafficTick();
+ if(events.length||guest.call!==undefined)throw Error('Shout from outside the lane or range');
+ runner.x=-LANE;trafficTick();trafficTick();
+ elapsed+=.2;
+ if(events.join()!=='shout'||!crowdReaction(guest))throw Error('Missing or repeated call');
+ resetTraffic();events=[];
+ hazards=[{...guest,s:D-1,call:undefined},{...guest,hit:true,call:undefined},{...guest,type:1,call:undefined}];
+ trafficTick();
+ if(events.length)throw Error('Warning from passed or inactive obstacle');
+ audio.fx=report
+}`)
+assert.equal(ambient.length,13)
+for(const a of ambient){
+ const peak=a.reduce((s,x)=>Math.max(s,Math.abs(x)),0)
+ assert(peak>.15&&peak<.5&&a.every(Number.isFinite))
+}
+console.log('Verified lane and proximity gates, silent sidewalks, vehicle hitboxes and all thirteen pass buffers.')
+
+// Exercise the actual first express warning, then dodge right and let
+// the cab pass. The voice must follow the original train after the dodge.
+run(`{
+ play();const cab=hazards.find(h=>h.drive);
+ D=cab.s-10;elapsed=time=timeAt(D);speed=speedAt(D);
+ trafficTick();audio.update()
+}`)
+const trainSound=streetSources.at(-1)
+assert.equal(trainSound.buffer.getChannelData(0),ambient[1])
+const trainFilter=trainSound.output,trainGain=trainFilter.output,trainPan=trainGain.output
+const approachRate=trainSound.playbackRate.value,approachGain=trainGain.gain.value
+assert(approachRate>1&&approachRate<1.2)
+assert.equal(trainPan.pan.value,0)
+key('ArrowRight');advance(.5);run('audio.update()')
+assert(trainPan.pan.value<-.5&&trainGain.gain.value>approachGain)
+advance(.34);run('audio.update()')
+assert(trainSound.playbackRate.value<1&&trainSound.playbackRate.value>.78)
+assert(trainGain.gain.value<approachGain&&trainFilter.frequency.value<3200)
+assert.equal(streetSources.at(-1),trainSound)
+run('pause()');assert(trainSound.stopped)
+run('unpause()')
+console.log('Verified approach and retreat pitch, stereo pass, distance attenuation and pause.')
+
+// A turn takes a different amount of time on each ride. Redirecting it
+// while loaded preserves momentum and resolves exactly on the new lane.
+run(`{
+ const p=runner,timings=new Set(),stepMany=n=>{for(let i=0;i<n;i++)tick(1/120)};
+ for(const d of [1230,3310,4650,6190,7780,9540,11420]){
+  play();D=d;elapsed=time=timeAt(D);speed=speedAt(D);extend();hazards=[];tokens=[];
+  const id=section(D).id,r=p.ride;
+  action('right');timings.add(p.pace);stepMany(13);
+  if(!(p.lineV>10&&r.yaw<-.125&&r.bank>.1&&r.steer>0))throw Error('Unloaded turn '+id);
+  const prior=p.x;
+  action('left');tick(1/120);
+  if(p.x<prior||p.x>prior+.16)throw Error('Lost momentum '+id);
+  stepMany(46);
+  if(p.shift!==1||p.x!==0)throw Error('Missed lane centre '+id);
+  if(id===3||id===8||id===6){
+   action('left');stepMany(14);
+   const last=tracks.at(-1),rear=id===3?.96:id===8?.658:.671;
+   if(last.k!==id||abs(last.x-p.x-rear*sin(r.yaw))>.001||
+      abs(D-last.s-rear*cos(r.yaw))>.001)throw Error('Trail outside contact patch '+id);
+   if(id===3&&!(r.pitch>0&&particles.some(b=>b.droplet)))throw Error('Dry hull');
+   if(id===8&&!r.shock)throw Error('Rigid suspension');
+   action('up');stepMany(48);
+   if(tracks.at(-1)!==last||r.grip||r.load>.003)throw Error('Airborne contact '+id);
+   stepMany(62);
+   if(tracks.at(-1)===last||r.impact<.1)throw Error('No landing load '+id)
+  }
+  for(let i=0;i<36;i++){
+   action(i%4<2?'right':'left');stepMany(6);
+   if(abs(p.x)>LANE+.00001)throw Error('Escaped lane '+id)
+  }
+ }
+ if(timings.size!==7)throw Error('Shared handling');
+ play();
+ if(p.ride.yaw||p.ride.bank||p.ride.load||p.ride.impact||tracks.length)throw Error('Stale steering')
+}`)
+console.log('Verified ride timing, steering reversals, takeoffs and contact patches.')
+
+// Verify proximity using the actual position along the course, including
+// the case where a rival is already near but the meeting point is farther.
+run(`{
+ const report=audio.fx,events=[],heard=new Set();
+ audio.fx=(kind,h)=>{events.push(kind);report(kind,h)};
+ for(const s of courseAt(0).edges.slice(0,-1)){
+  const sec=section(s),id=sec.id;
+  if(![0,1,3,5,6,8].includes(id))continue;
+  play();hazards=[];tokens=[];generate(sec);
+  const actors=hazards.slice(),solid=actors.filter(h=>!h.type);
+  if([0,3].includes(id)&&(!solid.some(h=>h.drive)||!solid.some(h=>!h.drive&&!h.coach)))throw Error('No parked or moving fleet');
+  if(id===8&&new Set(solid.map(h=>h.activity)).size!==6)throw Error('Beach variety');
+  if(id===6&&new Set(solid.map(h=>h.color)).size<4)throw Error('Grid variety');
+  if(id===5)for(const k of [0,1,2])for(const a of signs)
+    if(!actors.some(h=>h.type===k&&h.drive.speed*a>0))throw Error('One-way reef');
+  for(const h of actors){
+   if(id===6&&!h.type&&!h.race)throw Error('Parked rival');
+   if(id===1&&h.type&&!(h.drive.speed>0))throw Error('Static air traffic');
+   if(h.drive||h.race){
+    const sign=h.race?-1:Math.sign(h.drive.speed);
+    const a=obstacleS(h,h.s-9),b=obstacleS(h,h.s+9);
+    if((a-h.s)*sign<=0||(h.s-b)*sign<=0||obstacleS(h,h.s)!==h.s)throw Error('Missed rendezvous');
+    if(sign<0&&!(a>h.s-9&&b<h.s+9))throw Error('Faster than player');
+   }
+   const kind=signalFor(h);
+   if(!kind||kind==='horn'||kind==='shout')continue;
+   hazards=[h];resetTraffic();events.length=0;
+   const close=(gap,x)=>{D=h.s-gap;elapsed=time=timeAt(D);speed=speedAt(D);runner.x=x;trafficTick()};
+   close(51,h.l*LANE);
+   close(4,(h.l?0:1)*LANE);
+   if(events.length)throw Error('Spurious warning '+kind);
+   close(4,h.l*LANE);trafficTick();
+   if(events.length!==1||events[0]!==kind)throw Error('Warning count '+kind);
+   heard.add(kind);audio.update();
+   D=h.s+4;audio.update();pause();unpause();
+   D=h.s;runner.shield=true;detect();
+   if(!h.hit)throw Error('Missing hitbox '+kind)
+  }
+ }
+ audio.fx=report;
+ if(heard.size!==7)throw Error('Missing sound '+[...heard])
+}`)
+assert.equal(new Set(ambient.slice(6).map(a=>Buffer.from(a.buffer).toString('base64'))).size,7)
+console.log('Verified mixed traffic, beach activities, both swimming directions, slower karts and seven new proximity sounds.')
+
+// Check same-lane separation while the actors are moving. Include the
+// start grid and the section just past the player's chase camera.
+run(`{
+let samples=0;
+for(let lap=0;lap<5;lap++){
+ const track=courseAt(lap?courses[lap-1].finish:0);
+ for(const base of track.edges.slice(0,-1)){
+  const sec=section(base);hazards=[];tokens=[];generate(sec);
+  for(let s=base-137;s<sec.finish;s+=.059*speedAt(s)){
+   const last=[null,null,null];
+   D=s;speed=speedAt(D);
+   for(const h of hazards){
+    const at=obstacleS(h);if(at-s>138||at-s< -10-obstacleDepth(h))continue;
+    const i=h.l+1;
+    if(last[i]){
+     const gap=at-last[i].end;
+     if(gap<.2)throw Error([s,sec.id,at,gap,h.l,last[i].s,h.s]);
+     samples++
+    }
+    last[i]={end:at+obstacleDepth(h),s:h.s};
+    if(h.race&&!(closingSpeed(h,at)<0&&-closingSpeed(h,at)<speed))throw Error("Wrong pace")
+   }
+  }
+ }
+}
+if(samples<1000)throw Error('Insufficient pairs');
+}`)
+console.log('Checked the spacing of moving obstacles over five laps.')
+
+// Simulate a sustained slowdown, then enough good frames to recover all tiers.
+run('for(let i=0;i<210;i++)qualityControl(31)')
+expect('quality',0)
+run('for(let i=0;i<8300;i++)qualityControl(1000/60)')
+expect('quality',3)
+expect('displayFPS',60)
+
+// Track both knees in the course frame at 360 samples per stride.
+// The bend plane must stay forward even when the pelvis turns.
+run(`{
+ play();runner.age=1;D=121;elapsed=time=timeAt(D);
+ const solve=solveLeg,prior=new Map();
+ let lift=0,brace=0;
+ solveLeg=(m,o,a,track,p)=>{
+  const result=solve(m,o,a,track,p);
+  const point=q=>[0,4,8].map(k=>M[k]*q[0]+M[k+1]*q[1]+M[k+2]*q[2]+M[k+3]);
+  const knee=point(result.B),foot=point(result.C);
+  if(m.slide>.995){
+   if(a===p.lead)lift=foot[2];else brace=foot[2]
+  }else if(!m.slide){
+   if(a*knee[0]<.065||a*knee[0]>.141)throw Error('Knee left the running plane');
+   if(prior.has(a)&&Math.abs(prior.get(a)-knee[0])>.003)throw Error('Knee snapped laterally');
+   prior.set(a,knee[0])
+  }
+  return result
+ };
+ const pose=posture(D);
+ for(let v of [18.6,96]){
+  speed=v;
+  for(let j=0;j<=360;j++){
+   runner.stride=j*TAU/360;avatar(runner,pose);
+   for(let o of items)o.i=0
+  }
+ }
+ for(let lead of [-1,1]){
+  runner.lead=lead;runner.low=1;
+  avatar(runner,pose);
+  if(lift>-.78||brace<-.57||brace>-.21)throw Error('Slide lost its lead heel');
+  for(let o of items)o.i=0
+ }
+ solveLeg=solve;
+}`)
+for(let [type,jump,low,expected] of [[0,1,0,'fall'],[0,0,1,'fall'],[1,.8,0,'play'],[2,0,.9,'play'],[2,0,0,'fall']]){
+ run('play();D=courseAt(0).beach+130;hazards=[{id:8,l:0,s:D,type:'+type+'}];runner.jump='+jump+';runner.low='+low+';detect()')
+ expect('mode',expected)
+}
+console.log("Knee alignment, both lead heels and beach collisions passed.")
+
+// Check the actual rider assembly after the vehicle's bank, suspension and
+// steering have been applied. All positions are in metres.
+run(`{
+ const leg=solveLeg,arm=solveArm,fin=swimFin,rail=rod;
+ let fins=0,contacts=0,hands=0,foot=null,track=null,rails=0;
+ const close=(a,b,msg)=>{
+  if(!(Math.hypot(...a.map((x,i)=>x-b[i]))<.0005))throw Error(msg+' at '+D)
+ };
+ solveLeg=(m,o,a,path,p)=>{
+  const result=leg(m,o,a,path,p),g=m.gear,{sole,cuff}=result.shoe;
+  const knee=pointInFrame(M,result.B),ankle=pointInFrame(M,result.C);
+  close(axisOf(cuff,3),ankle,'Detached high-top');
+  close(axisOf(sole,3),ankle,'Detached sole');
+  close(axisOf(cuff,1),unit3(knee.map((v,i)=>v-ankle[i])),'Collar missed shin');
+  for(const frame of [sole,cuff]){
+   close(cross3(axisOf(frame,0),axisOf(frame,1)),axisOf(frame,2),'Shoe skew');
+  }
+  let mountFrame=null;
+  if(result.binding===1)mountFrame=jointFrame(g.deck,0,o.snow?.174:.163,-a*.295,0,bindingYaw(a,o.snow));
+  if(o.jet===1)mountFrame=jointFrame(g.jet,a*.399,.509,.058);
+  if(o.kart===1)mountFrame=jointFrame(g.kart,a*.335,.448,-.728,pedalPitch);
+  if(o.atv===1)mountFrame=jointFrame(g.quad,a*.434,.401,-.013);
+  if(mountFrame){
+   contacts++;
+   for(let j=0;j<4;j++)close(axisOf(sole,j),axisOf(mountFrame,j),'Missed foot mount');
+  }
+  foot=ankle;track=path;
+  return result
+ };
+ swimFin=(a,t)=>{
+  let last=[null,null],count=0;
+  rod=(u,v,w,...rest)=>{
+   if(w===.022){
+    const side=count%2,b=pointInFrame(M,v);
+    if(last[side])close(pointInFrame(M,u),last[side],'Gap in fin rail');
+    last[side]=b;count++;rails++;
+    if(count>=9&&!(dot3(axisOf(track,2),b.map((x,i)=>x-foot[i]))>.49))throw Error('Blade no longer trails the foot')
+   }
+   return rail(u,v,w,...rest)
+  };
+  fin(a,t);rod=rail;
+  if(count!==10)throw Error('Missing fin segment');
+  fins++
+ };
+ solveArm=(m,o,a,p)=>{
+  const result=arm(m,o,a,p),c=m.gear.control;
+  if(o.kart===1||o.swim===1||o.atv===1||o.jet===1){
+   if(c?.t!==1)throw Error('Lost grip');
+   const f=c.frame;
+   const pos=o.kart?mount(f,.247*a,0,0):o.jet?mount(f,.389*a,0,0):o.atv?
+    mount(f,.394*a,1.156,-.479+a*m.r.steer*.079):mount(f,.419*a,0,0);
+   close(result.Q,pos,'Hand missed control');
+   hands++
+  }
+  return result
+ };
+ for(const s of [145,1222,2100,3212,7994,4912,9213,11400,6120]){
+  for(const move of ['turn','down','up']){
+   play();D=s;elapsed=time=timeAt(D);speed=speedAt(D);extend();hazards=[];tokens=[];
+   for(let j=0;j<145;j++){
+    if(j===8&&move!=='turn')action(move);
+    if(j===15||j===65)action(j===15?'right':'left');
+    tick(1/120);
+    if(j%3===0){
+     avatar(runner,posture(D));
+     for(const shape of items)shape.i=0
+    }
+   }
+  }
+ }
+ if(contacts!==1470||hands!==1176||fins!==294||rails!==2940)throw Error('Incomplete rider sampling');
+ solveLeg=leg;solveArm=arm;swimFin=fin;rod=rail
+}`)
+console.log('Checked 1,470 foot contacts, 1,176 grips and 294 articulated fin poses across turns, jumps and tucks.')
+
+// The slope under the swimmer must never tip or move the waiting ATV.
+run(`{
+ play();runner.age=1;
+ const vehicle=fourWheeler,{beach,pier}=courseAt(0);
+ let seen=0;
+ fourWheeler=(...args)=>{
+  let floorY=M[7]+height(D),axle=Math.hypot(M[0],M[4],M[8]);
+  if(Math.abs(floorY-height(beach))>.001||Math.abs(axle-1)>.001)throw Error("Quad left its ground plane");
+  vehicle(...args);seen++
+ };
+ for(let s of [beach-36,beach-12,beach+1,beach+16,pier-1]){
+  D=s;speed=speedAt(D);avatar(runner,posture(D));
+  for(let o of items)o.i=0
+ }
+ if(seen!==5)throw Error("Missing shore transfer");
+ fourWheeler=vehicle
+}`)
+
+// The character and gear are evaluated in every handoff, including while
+// the rider changes lanes, lands, crouches or jumps across the boundary.
+run(`{
+ play();
+ runner.age=1; speed=30;
+ for(let edge of courseAt(0).edges.slice(1)){
+  for(let offset=-45;offset<=45;offset+=.75){
+   D=edge+offset;
+   runner.roll=sin(offset*.24);
+   runner.stride=mod(D*.57,TAU);
+   runner.low=step(.32,.95,sin(offset*.22));
+   runner.airTime=mod(offset*.02,.865);
+   let t=runner.airTime/.865;runner.jump=4*t*(1-t);
+   let pose=posture(D);
+   weather(D);clothStep(runner,pose,1/120);
+   avatar(runner,pose);
+   for(let o of items){
+    for(let k=0;k<o.i;k++)if(!Number.isFinite(o.u[k]))throw Error('Invalid instance at '+D);
+    o.i=0
+   }
+   if(M!==identity)throw Error('Unbalanced transform stack at '+D)
+  }
+ }
+}`)
+
+// The moving train at the end of a lap is entirely above the camera.
+// Supplying a paint colour as headlamp intensity can otherwise generate
+// finite but kilometre-sized headlights and obscure the next course.
+run(`(buffers=>{
+ let cars=0;
+ const coach=train,emit=draw;
+ train=options=>{
+  if(options.stripe!==oxide||!Number.isFinite(options.travel))throw Error("Crossing train lost paint or travel");
+  draw=(o,x,y,z,w,h,d,...args)=>{
+   const vertices=buffers.get(o.vertices),v=pointInFrame(M,[x,y,z])[1];
+   if(max(abs(w),abs(h),abs(d))>11)throw Error("Oversized train part at "+D);
+   for(let i=0;i<vertices.length;i+=6){
+    const yWorld=v+M[4]*w*vertices[i]+M[5]*h*vertices[i+1]+M[6]*d*vertices[i+2];
+    if(!(yWorld>=7.98))throw Error("Train cuts into bridge at "+D)
+   }
+   return emit(o,x,y,z,w,h,d,...args)
+  };
+  coach(options);cars++;draw=emit
+ };
+ for(let delta of [-22,-8,0,14,36]){
+  D=courseAt(0).finish+delta;speed=speedAt(D);trackY=height(D);
+  crossings();
+  for(const shape of items)shape.i=0
+ }
+ if(cars<10)throw Error("Missing elevated train");
+ train=coach
+})`)(meshBuffers)
+console.log('Verified elevated train clearance across the return to the tracks.')
+
+// Run the full scene, not just the rig, around each boundary on both tiers.
+run(`{
+ for(const tier of [0,3]){
+  play();quality=tier;geomDetail=detail=tier?1:.12;runner.age=1;
+  for(const s of courseAt(0).edges.slice(1))for(const offset of [-53,-6,0,13,45]){
+   D=s+offset;elapsed=time=timeAt(D);speed=speedAt(D);extend();
+   notifyGame(routes[section(D).id].name);
+   frame(1/60);
+   if(M!==identity||items.some(o=>o.i))throw Error("Unflushed scene at "+D)
+  }
+ }
+ for(let i=0;i<5;i++){
+  if(!courses[i])makeCourse();
+  const route=section(courses[i].city);
+  hazards=[];tokens=[];generate(route);
+  for(let h of hazards){
+   let u=mod(h.s-route.start-25,60);
+   if(u<5.49||u+obstacleDepth(h)>55)throw Error("Obstructed intersection at "+h.s)
+  }
+ }
+}`)
+console.log("Checked the complete handoff scenes at both detail extremes and five laps of street clearance.")
+
+// Follow an available lane at each obstacle row with the shield disabled.
+const stats=run(`(()=>{
+ play();muted=true;
+ let peak=0,split=0,first20=null,splits=[];
+ for(let j=0;j<120*1520&&section(D).round<5;j++){
+  let h=hazards.find(o=>o.s>60&&o.s>=D+1.35);
+  if(h&&h.s-D<speed*.66&&runner.shift===1){
+   let open=lanes.filter(l=>!hazards.some(a=>a.s===h.s&&a.l===l));
+   let line=tokens.find(o=>abs(o.s-h.s)<.075&&open.includes(o.l));
+   let target=line?.l??open[0];
+   if(target!==runner.target)action(target<runner.target?'left':'right')
+  }
+  let before=section(D);
+  runner.shield=false;
+  tick(1/120);
+  if(mode!=='play')throw Error('Lost the clear path at '+D);
+  if(speed>=20&&first20===null)first20=elapsed;
+  if(section(D).id!==before.id){splits.push(elapsed-split);split=elapsed}
+  if(speed<=peak||abs(speed-(startSpeed+elapsed*acceleration))>.000001)throw Error('Speed discontinuity');
+  peak=max(peak,speed);
+  if(j%2===0)weather(D);
+  if(j%6===0)for(let {web} of runner.cloth.sides){
+   for(let k=1;k<web.length;k++){
+    let u=web[k-1],v=web[k];
+    if(!(Math.hypot(v.x-u.x,v.y-u.y,v.z-u.z)<.057))throw Error('Unstable cloth at '+D)
+   }
+  }
+  if(j%30===0)drawTrails();
+  if(j%30===0)for(let o of items)o.i=0
+ }
+ return {first20,splits,peak}
+})()`)
+const baseline=[15.558,17.858,16.633,15.667,12.175,12.683,13.9,13.675,13.375,10.7,11.383,12.708,12.717,12.608,10.183,10.9,12.275,12.35,12.308,9.975,10.717,12.1,12.2,12.192,9.892]
+assert.equal(stats.splits.length,45)
+stats.splits.forEach((seconds,i)=>{
+ const ride=[0,1,2,3,5,8,4,6,7][i%9]
+ const minimum=ride<5?2*baseline[Math.floor(i/9)*5+ride]:29
+ assert(seconds>minimum,'Short section '+i)
+})
+assert(stats.first20>0&&stats.first20<9)
+console.log('Passed all 45 ride segments, mesh transforms, cloth constraints and quality adaptation.')
+console.log('First lap in seconds',stats.splits.slice(0,9).map(s=>s.toFixed(2)),'Time to 20 m/s',stats.first20.toFixed(2))
+
+// Scene capture follows the local water plane and the adaptive detail
+// setting. Crossings fade it out before switching to another plane.
+const reflections=run(`(()=>{
+ const levels=[],saved=[D,geomDetail,skyState.rain,mirror.complete]
+ function probe(id,detail,rain=0,offset=56){
+  D=courseAt(0).edges[order.indexOf(id)]+offset
+  geomDetail=detail;weather(D);skyState.rain=rain
+  levels.push(reflectScene(viewBounds()))
+ }
+ for(const id of [0,3,4,8])probe(id,1)
+ probe(3,.12);probe(3,.38);probe(3,.71);probe(3,1,0,0)
+ for(const id of [1,2,5,6,7])probe(id,1)
+ probe(7,1,1);probe(6,1,1)
+ mirror.complete=false;probe(3,1)
+ ;[D,geomDetail,skyState.rain,mirror.complete]=saved
+ return levels
+})()`)
+assert.deepEqual(reflections,[1,1,1,1,0,0,1,0,0,0,0,0,0,1,1,0])
+assert.equal(densityUploads,1)
+console.log('Verified the single 3D density upload, reflection tiers, rain, crossings and framebuffer fallback.')
+
+// Reconstruct absolute cloud centres, sizes and density seeds from
+// submissions shared by two cameras on the same descent.
+const banks=run(`(()=>{
+ const original=draw,saved=[D,trackY,time,geomDetail,seed,layer,occlusion];
+ const {cliff,summit}=courseAt(0);
+ function clouds(start,advance,tier){
+  D=start+advance;time=timeAt(D);trackY=height(D);geomDetail=tier;weather(D);
+  const cells=[];
+  draw=(o,x,y,z,w,h,d,key,g)=>{
+   if(o!==cloudCell)return;
+   if(g!==1.33)throw Error("Camera-relative bank in flight at "+D);
+   const [u,v,t]=pointInFrame(M,[x,y,z]),station=D-t;
+   if(station>=start&&station<=start+135)
+    cells.push([u,v+trackY,station,w,h,d,key].map(value=>Math.round(value*1e5)))
+  };
+  distanceScenery();
+  return cells
+ }
+ try{
+  return [cliff+101,cliff+320,summit-212,summit-49].map(start=>
+   [clouds(start,0,1),clouds(start,40,.12)])
+ }finally{
+  draw=original;
+  [D,trackY,time,geomDetail,seed,layer,occlusion]=saved;weather(D)
+ }
+})()`)
+for(const [i,[a,b]] of banks.entries()){
+ assert.deepEqual(a,b,'Clouds drift or change shape during descent')
+ if(i<3)assert(a.length>=3,'Cloud banks missing')
+}
+console.log('Verified fixed cloud positions, dimensions and seeds across flight, turns and approach on both tiers.')
+
+// Measure the actual WebGL commands issued by the renderer over a
+// repeatable course sample. This is a work count, independent of GPU speed.
+if(process.argv.includes('--profile')){
+ let stats
+ const submitted=(n,count)=>{
+  assert(Number.isSafeInteger(count)&&count>0)
+  stats.calls++;stats.instances+=count;stats.triangles+=n*count/3
+ }
+ mock.drawElementsInstanced=(type,n,format,offset,count)=>submitted(n,count)
+ mock.drawArraysInstanced=(type,start,n,count)=>submitted(n,count)
+ console.log('Mean per frame, including shadows, effects and HUD')
+ console.log('Tier | Ride | Draws | Instances | Triangles')
+ for(const tier of [3,0])for(const start of [42,1120,2180,3330,4950,5890,7640,9250,10970]){
+  stats={calls:0,instances:0,triangles:0}
+  run(`{
+   play();runner.age=1;usedControls=true;showFPS=false;
+   quality=${tier};geomDetail=detail=quality?1:.12;
+   for(let j=17;j<117;j++){
+    D=${start}+j*.73;speed=speedAt(D);time=elapsed=timeAt(D);
+    extend();frame(1/60)
+   }
+  }`)
+  console.log([tier,run('routes[section(D).id].ride'),...Object.values(stats).map(n=>Math.round(n/100))].join(' | '))
+ }
+}

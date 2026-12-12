@@ -1,0 +1,129 @@
+'use strict';
+// One byte per voxel, the same sample count as one 4096² channel.
+// Blend periodic noise lattices once at startup, never on the frame path.
+// Fill one y/z scanline at a time so all octaves share the same allocation.
+function makeVapour(){
+ const n=256,voxels=new Uint8Array(n*n*n);
+ let state=80713;
+ for(let dim=4,gain=107;dim<=128;dim*=2,gain*=.64){
+  const mask=dim-1,width=n/dim,smooth=new Float32Array(width);
+  const grid=new Float32Array(dim*dim*dim);
+  for(let i=0;i<grid.length;i++){
+   state=Math.imul(state,1664525)+1013904223|0;
+   grid[i]=((state>>>0)/4294967296-.5)*gain
+  }
+  for(let i=0;i<width;i++){
+   const u=i/width;smooth[i]=u*u*(3-2*u)
+  }
+  let j=0;
+  for(let z=0;z<n;z++){
+   const iz=floor(z/width),w=smooth[z%width];
+   const z0=iz*dim*dim,z1=((iz+1)&mask)*dim*dim;
+   for(let y=0;y<n;y++){
+    const iy=floor(y/width),v=smooth[y%width];
+    const y0=iy*dim,y1=((iy+1)&mask)*dim;
+    const a=z0+y0,b=z0+y1,c=z1+y0,d=z1+y1;
+    const e=(1-w)*(1-v),f=(1-w)*v,g=w*(1-v),h=w*v;
+    let start=grid[a]*e+grid[b]*f+grid[c]*g+grid[d]*h;
+    for(let i=1;i<=dim;i++){
+     const k=i&mask,end=grid[a+k]*e+grid[b+k]*f+grid[c+k]*g+grid[d+k]*h;
+     const bias=dim===4?128:0;
+     for(let l=0;l<width;l++){
+      const val=voxels[j]+bias+start+(end-start)*smooth[l]+.5;
+      voxels[j++]=val<0?0:val>255?255:val
+     }
+     start=end
+    }
+   }
+  }
+ }
+ const density=gl.createTexture(),target=gl.TEXTURE_3D;
+ gl.activeTexture(gl.TEXTURE2);
+ gl.bindTexture(target,density);
+ gl.texImage3D(target,0,gl.R8,n,n,n,0,gl.RED,gl.UNSIGNED_BYTE,voxels);
+ gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.generateMipmap(target);gl.activeTexture(gl.TEXTURE0);
+ return density
+}
+// A volume has a single entry face along a sight line. Integrate extinction
+// in its own model coordinates so density follows the bank through the world.
+const volumeShader=`
+vec3 upperSky(vec3 ray){
+ vec3 air=atmosphere(ray);
+ float above=smoothstep(.015,.28,ray.y);
+ if(above<.001||hasMaterial<.5)return air;
+ // A high, wind-sheared cirrus layer above the navigable clouds.
+ vec2 w=ray.xz/(ray.y+.09);
+ vec2 uv=mat2(.063,.011,-.021,.272)*w+vec2(flow.y*.0013,.847);
+ float bend=textureLod(surfaceMap,uv*.26,3.).r;
+ float veil=textureLod(surfaceMap,uv+vec2(.06,.146)*bend,2.).r;
+ float fibre=textureLod(surfaceMap,uv*vec2(1.37,3.8)+bend*.235,1.).r;
+ float wisps=smoothstep(.46,.81,veil*.56+bend*.23+fibre*.21);
+ return mix(air,hemi*.68+sunlight*.32,above*wisps*(.11+.27*climate.x));
+}
+
+// Self-shadow and density samples share the same 3D turbulence field.
+float cloudBody(vec3 p,vec3 key,float mip){
+ vec3 v=p*vec3(1.15,.78,.93);
+ v.x+=p.y*(key.x-.5)*.54;
+ vec4 x=v.x-vec4(-.61,-.243,.126,.572);
+ vec4 y=v.y-vec4(-.211,.042,.136,-.143);
+ vec4 z=v.z-vec4(.054,-.092,.11,-.11);
+ vec4 d=x*x+z*z*.59+y*y;
+ vec4 lobes=vec4(.132,.227,.21,.15)+.128*(key.xyzy-.5)-d;
+ float tops=max(max(lobes.x,lobes.y),max(lobes.z,lobes.w));
+ float deck=.236-dot(v*v,vec3(.28,0.,.433))-1.52*sq(v.y+.243);
+ // Keep the density field still around the peaks. The distant sky
+ // outside the flight and the high cirrus retain a slow wind.
+ vec3 a=v;
+ if(color.a>1.35)a+=vec3(-.008,.003,.002)*flow.y;
+ float fluff=textureLod(vapour,a*.783+key,mip).r-.5;
+ float body=max(deck,tops)+fluff*1.09;
+ return min(body,(v.y+.51+fluff*.263)*1.84);
+}
+vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
+ if(dot(normal,ray)>=0.||immersed>.998)return vec4(0.);
+ vec3 v=normalize(modelRay);
+ vec3 start=2.*local;
+ vec3 delta=(vec3(1.)-sign(v)*start)/max(abs(v),vec3(.00001));
+ float travel=min(delta.x,min(delta.y,delta.z));
+ float quality=climate.z;
+ float steps=mix(6.,14.,quality)*(1.-.24*smoothstep(58.,136.,dist));
+ if(color.a<1.35)steps+=5.*quality*(1.-smoothstep(38.,94.,dist));
+ float stride=travel/steps;
+ float mip=.44+1.12*(1.-quality)+.74*smoothstep(38.,165.,dist);
+ float jitter=color.a<1.35?.5:hash(vec3(floor(gl_FragCoord.xy),.66));
+ vec3 p=start+v*stride*(.463+.074*jitter);
+ float facing=clamp(dot(ray,solar),0.,1.);
+ float gold=airData.z;
+ vec3 shade=hemi*vec3(.403,.507,.662)+.142*haze;
+ vec3 bright=hemi*.525+sunlight*vec3(.615,.599,.57);
+ bright+=gold*vec3(.152,.061,.011);
+ bright+=sunlight*.37*pow(facing,9.);
+ vec3 toward=normalize(solar*vec3(.76,1.38,1.));
+ float trans=1.,lit=0.;
+ for(int i=0;i<19;i++){
+  if(float(i)>=steps||trans<.016)break;
+  float body=cloudBody(p,key,mip);
+  float border=max(abs(p.x),max(abs(p.y),abs(p.z)));
+  float density=smoothstep(-.083,.213,body)*(1.-smoothstep(.71,.996,border));
+  if(density>.004){
+   float blocked=cloudBody(p+toward*.23,key,mip+1.14);
+   float diff=clamp(.467+.59*p.y+1.27*(body-blocked),0.,1.);
+   float scattering=.72*diff+.28*(1.-smoothstep(-.21,.18,blocked));
+   float cover=1.-exp2(-density*stride*9.44);
+   lit+=trans*cover*scattering;
+   trans*=1.-cover;
+  }
+  p+=v*stride;
+ }
+ float alpha=1.-trans;
+ if(alpha<.002)return vec4(0.);
+ vec3 light=mix(shade,bright,clamp(lit/alpha+.06,0.,1.));
+ light+=sunlight*trans*(.053+.29*pow(facing,4.));
+ float distanceFade=1.-exp2(-max(0.,dist-8.)*(.003+.004*climate.y));
+ light=mix(light,haze,distanceFade);
+ return vec4(aerial(light,ray,dist),alpha*opacity*(1.-immersed));
+}
+`;

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skybreak · Art review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;color:#eeeee9;background:#10191b;--gold:#ffb459}
+body{margin:0 auto;padding:4vw 3vw 9vw;max-width:1900px}
+header,footer{max-width:930px}
+p{color:#b9c9cc;max-width:82ch;margin:.6rem 0}
+h1,h2{letter-spacing:-.046em;line-height:1.08}
+h1{font-size:clamp(2.7rem,6vw,5.9rem);margin:.25em 0}
+h2{margin:0;font-size:2.2rem}
+h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.11em;color:var(--gold);margin:0 0 .2rem}
+b{color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.5rem}
+a{color:var(--gold);text-underline-offset:.22em}
+nav a{border:1px solid #49616a;text-decoration:none;border-radius:.4rem;padding:.36rem .84rem;font-size:.87rem}
+nav a:hover,nav a:focus{background:var(--gold);color:#10191b}
+section{margin-top:2.7rem;border-top:1px solid #324549;padding-top:1.65rem}
+.views,.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.05rem}
+.views{margin:1.24rem 0 .65rem}
+figure{margin:0}figcaption{font-size:.84rem;font-weight:550;letter-spacing:.04em;margin-bottom:.38rem;color:#c1d1cf}
+figure a{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:6px}
+img{width:100%;height:100%;display:block;position:absolute;inset:0}
+.concept{width:201%;height:201%;left:-.25%;top:-.25%}
+.right{left:-100.75%}.bottom{top:-100.75%}
+.readout p{max-width:75ch}
+footer{margin-top:4rem}
+@media(max-width:760px){.views,.readout{grid-template-columns:1fr;gap:.7rem}body{padding:2rem 4vw}h2{font-size:1.85rem}.readout p{margin:.2rem 0}}
+</style>
+</head>
+<body id="top">
+<header>
+<h3>Skybreak &nbsp; / &nbsp; Art review</h3>
+<h1>Nine rides along the coast</h1>
+<p>Cliffside comes closest to the composition of the reference. The biggest remaining differences are the scale of the mountain basin, the mix of structures along the coast and the lighting of the spectator stands. <a href="Materials.html">Compare the latest materials with the earlier game.</a></p>
+<p>The comparison uses the upper-right panel of the original direction sheet and eight new concept views. The game frames come from the offline build at 1344 × 756 with scripted inputs. They retain the HUD, lighting and weather from the first lap. The wider chase views leave room to see the next lane. Select an image for its full-size file.</p>
+</header>
+<nav aria-label="Jump to a ride"></nav>
+<main></main>
+<footer>
+<h3>Listen to the passes</h3>
+<p>Plane, gull, boat, ray, turtle, jellyfish and rival kart, in that order. The preview isolates each sound and uses the game’s pitch, distance, panning and filter controls during alternating left and right dodges.</p>
+<audio controls preload="none" src="../Course-passes.wav">Stereo preview</audio>
+<h3 style="margin-top:2rem">What to prioritize</h3>
+<p><b>First, make the places feel connected.</b> Carry the concrete arches and orange panels past the rail section. A single structure seen from the air, water and street would connect the route while providing scale.</p>
+<p><b>Vary the skyline and the crowd.</b> The route would benefit from a wider alpine basin and clearer breaks in the towers and stands. The <a href="Materials.html#rain">rain comparison</a> shows the street lighting and reflections under different conditions.</p>
+<p><a href="#top">Back to the rides</a> &nbsp; · &nbsp; <a href="World.html">Browse the world sheets</a> &nbsp; · &nbsp; <a href="../Ride-Studio.html">Inspect the 3D models</a> &nbsp; · &nbsp; <a href="../Skybreak.html">Play Skybreak</a></p>
+</footer>
+<script>
+const rides=[
+ ['Rail','Cliffside','Run',0,1,'Closest match','The camera, left-hand train, orange panels, rail alignment and coastal arch line up with the chosen direction.','Broken limestone shelves frame the water and meet the tower foundations. The train still has broader, flatter highlights than the reference.'],
+ ['Sky','Cloud Sea','Wingsuit',1,0,'Partial match','A banked yellow suit, passing prop plane, striped balloon and overhead bridge give the flight a readable path.','The cloud banks follow the valleys as the pilot turns, and their sunlit rims stand out against the shaded cliffs. There is still more open sky above the bridge than in the concept.'],
+ ['Snow','Frostline','Snowboard',1,1,'Partial match','The board cuts a track, the rider leans into the carve and gondolas span the pass. Night lighting makes the edges easy to read.','The concept opens onto a wide alpine basin. The game stays in a tighter corridor. The new packed snow and exposed rock give the pass more texture. The ridge and fir silhouettes still repeat.'],
+ ['Bay','Glass Bay','Jet ski',1,2,'Partial match','The bank, oncoming launch and wake now describe the same turn. Small waves interrupt the sky reflection.','The water now reflects moving vessels and the nearby banks, and foam follows the hull. The repeated shores would benefit from a distinct coastal landmark.'],
+ ['Reef','Tidal Gardens','Sea scooter',1,3,'Partial match','The overhead surface, moving caustics, diver fins, turtles and branching coral establish a convincing swimming direction.','The reef forms two parallel walls with repeated shelves. Light shafts and caustics give the swimmers depth. More varied reef heights would help break up the channel.'],
+ ['Beach','Copper Strand','ATV',2,0,'Close composition','The helmet and quad fill the lower frame, with beach terraces to the left, open water to the right, and a dog walker near the route.','Tire grooves and damp sand break up the surface. The evenly spaced umbrellas and repeated guest silhouettes are still easy to spot.'],
+ ['Pier','Sunset Pier','Skateboard',2,1,'Partial match','The board stance, timber joints, sunset horizon, arches and lamps carry the idea of the promenade.','The wall runs along the course. In the concept the arches span it and cast long patterns across the timber. Warm light now picks out the planks, though the broader structural shadows differ.'],
+ ['Race','Port Circuit','Go-kart',2,2,'Large gap','The low driver, exposed motor, colored racing pack and red-and-white curbs match the action.','Rubber marks and rough asphalt catch the lights. There is still little separation between the grandstand and the night sky.'],
+ ['Street','High Street','Inline skates',2,3,'Partial match','The skater pushes toward a marked crossing, with approaching traffic, pedestrians and a canyon of lit windows.','The windows now show the depth of the rooms behind them. Shops and canopies still repeat at street level.']
+];
+const sheets=['Art-directions','Sky-and-Sea','Shore-and-City'];
+for(const [file,place,ride,sheet,quad,grade,match,gap] of rides){
+ const target=sheets[sheet]+'.png',frame='frames/'+file+'.png';
+ const crop='concept '+(quad%2?'right ':'')+(quad>1?'bottom':'');
+ document.querySelector('nav').insertAdjacentHTML('beforeend','<a href="#'+file+'">'+place+'</a>');
+ const section=document.createElement('section');
+ section.id=file;
+ function view(title,path,style){
+  return '<figure><figcaption>'+title+'</figcaption><a href="'+path+'"><img loading="lazy" src="'+path+'" alt="'+place+' · '+title+'" class="'+style+'"></a></figure>'
+ }
+ section.innerHTML='<h3>'+ride+' &nbsp; / &nbsp; '+grade+'</h3><h2>'+place+'</h2><div class="views">'+view('Concept',target,crop)+view('Game capture',frame,'')+'</div><div class="readout"><p><b>What carries through</b> &nbsp; '+match+'</p><p><b>Where it falls short</b> &nbsp; '+gap+'</p></div>';
+ document.querySelector('main').append(section)
+}
+</script>
+</body>
+</html>

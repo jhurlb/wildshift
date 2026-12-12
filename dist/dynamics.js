@@ -1,0 +1,293 @@
+'use strict';
+// Fixed-substep cloth simulation. Webbing uses position constraints, while the
+// ram-air cells share pressure along the wing and spring back under tension.
+function newCloth(){
+ return {
+  wet:0,lastLift:0,liftRate:0,flutter:0,velocity:0,
+  sides:signs.map(a=>({
+   a,web:Array.from({length:7},(_,i)=>{
+    const x=.151*a,y=-.173-i*.044,z=.137;
+    return {x,y,z,px:x,py:y,pz:z}
+   }),ribs:Array.from({length:11},()=>({lift:0,rate:0}))
+  }))
+ }
+}
+function clothStep(p,o,dt){
+ const rig=p.cloth,flight=o.fly,board=o.snow+o.skate;
+ const air=clamp(speed/29),load=air*air*(1-.28*p.low),now=time;
+ const soak=max((skyState.rain||0)*.9,o.swim,o.jet*.73,o.snow*.17);
+ rig.wet=damp(rig.wet,soak,soak>rig.wet?1.86:.128,dt);
+ const lift=p.jump*1.9+o.hop,rate=(lift-rig.lastLift)/dt;
+ const impulse=clamp((rig.liftRate-rate)*.24,-1,1);
+ rig.liftRate=rate;rig.lastLift=lift;
+ const dtRatio=dt/(rig.prevDt||dt);rig.prevDt=dt;
+ const gust=.7*sin(now*8.52)+.31*sin(now*22.51+1.62)+.21*sin(now*38.7);
+ const pressure=load*(1+.44*flight)*(1-.42*rig.wet);
+ rig.velocity+=dt*(166*(pressure*(.48+.3*gust)+impulse-rig.flutter)-11*rig.velocity);
+ rig.flutter+=dt*rig.velocity;
+ for(let {a,web,ribs} of rig.sides){
+  const lateral=-p.roll*.76-.53*board+sin(now*2.7)*.183;
+  const drag=dtRatio*exp(-dt*(8+8*rig.wet+4*pressure));
+  for(let j=1;j<web.length;j++){
+   let v=web[j],f=j/6;
+   let wave=sin(now*18.26-j*.79+1.18*a)+.34*sin(now*35.4-j*1.17);
+   let x=v.x+(v.x-v.px)*drag+dt*dt*(load*(lateral*12+wave*4+a*1.42));
+   let y=v.y+(v.y-v.py)*drag+dt*dt*(-9.81-3*rig.wet-pressure*18*flight+pressure*wave*7+impulse*52);
+   let z=v.z+(v.z-v.pz)*drag+dt*dt*(1.7+pressure*(23-14*flight+gust*3.2));
+   v.px=v.x;v.py=v.y;v.pz=v.z;
+   v.x=x;v.y=y;v.z=max(z,.13+.052*f)
+  }
+  for(let it=0;it<5;it++)for(let j=1;j<web.length;j++){
+   let u=web[j-1],v=web[j],x=v.x-u.x,y=v.y-u.y,z=v.z-u.z;
+   let k=(1-.044/max(.0001,Math.hypot(x,y,z)))*(j===1?1:.5);
+   if(j>1){u.x+=k*x;u.y+=k*y;u.z+=k*z}
+   v.x-=k*x;v.y-=k*y;v.z-=k*z
+  }
+  if(flight<.001)continue;
+  for(let j=1;j<10;j++){
+   let r=ribs[j],neighbors=ribs[j-1].lift+ribs[j+1].lift-2*r.lift;
+   const target=pressure*sin(j*.1*PI)*(.056+.012*gust+.011*sin(23*now+a-j*.72)-.016*p.roll*a);
+   r.rate+=dt*(358*(target-r.lift)+155*neighbors-18*r.rate);
+   r.lift+=r.rate*dt
+  }
+ }
+}
+// Use the same surface function for hull movement, spray and water vertices.
+function waveY(x,s,t){
+ let z=-s;
+ return .049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33)
+}
+function waterTile(n,skin=false){
+ // Match all vertices shared by neighbouring tiles, including the tops
+ // of the side walls. A straight cap would emerge through every trough.
+ // The translucent sheet has the same central span plus two outer strips.
+ const data=[],cols=n*4,wing=skin?10:0,w=cols+wing*2;
+ const x=i=>!skin?i/cols-.5:i<wing?i/(wing*3)-.5:
+    i>wing+cols?.5-(w-i)/(wing*3):((i-wing)/cols-.5)/3;
+ const p=(i,j)=>[x(i),.5,j/n-.5];
+ for(let i=0;i<w;i++)for(let j=0;j<n;j++)quad(data,p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j),[0,1,0]);
+ if(skin)return mesh(data);
+ const wall=(v,b,direction)=>quad(data,[v[0],-.5,v[2]],[b[0],-.5,b[2]],b,v,direction);
+ for(const a of signs){
+  const col=a<0?0:w,row=a<0?0:n;
+  for(let j=0;j<n;j++)wall(p(col,j),p(col,j+1),[a,0,0]);
+  for(let i=0;i<w;i++)wall(p(i,row),p(i+1,row),[0,0,a])
+ }
+ quad(data,[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,-1,0]);
+ return mesh(data)
+}
+const seaSurface=[waterTile(7),waterTile(15),waterTile(25)];
+// Only the free surface is translucent. Draw it after all opaque geometry.
+const seaGlass=waterTile(15,true);
+function waterline(){
+ const {dive,beach}=courseAt(D);
+ if(D<dive-144||D>beach+30)return;
+ const y=height(dive-5)-trackY;
+ for(let s=max(dive+5,floor((D-11)/10)*10+5);s<min(beach,D+138);s+=10){
+  draw(seaGlass,0,y-.62,D-s,126,1.24,10,0x137689,2.23)
+ }
+}
+let tracks=[],vortices=[];
+// Four samples of the real hull trail supply the water's foam mask.
+// Interpolate by distance instead of age so it follows a turn at any speed.
+function bindWash(){
+ const {dive,beach}=courseAt(D);
+ uniform('reefEnds',[dive-D,beach-D,0]);
+ const last=tracks.at(-1);
+ if(!last||last.k!==3||D-last.s>7){
+  uniform('stern',[0,0,9]);return
+ }
+ let j=tracks.length-1,z=1;
+ for(const name of ['stern','trailA','trailB','trailC']){
+  while(j>0&&tracks[j-1].k===3&&D-tracks[j-1].s<z)j--;
+  const a=tracks[j],b=j>0&&tracks[j-1].k===3?tracks[j-1]:a;
+  const t=clamp((z-D+a.s)/max(.001,a.s-b.s));
+  uniform(name,[mix(a.x,b.x,t),mix(a.slide,b.slide,t),D-last.s]);
+  z+=2
+ }
+}
+function resetTrails(){tracks=[];vortices=[]}
+function wingTip(a,Q){
+ const pos=i=>M[i]*Q[0]+M[i+1]*Q[1]+M[i+2]*Q[2]+M[i+3];
+ const s=D-pos(8);
+ let v={x:pos(0),y:pos(4)+trackY,s,t:time};
+ if(a===-1){
+  if(vortices.length&&vortices.at(-1).t===time)return;
+  vortices.push({t:time,left:v})
+ }else if(vortices.length)vortices.at(-1).right=v
+}
+// Refractive-looking shell and a pair of counter-rotating currents. All
+// sparks and their trailing fragments are world-space, depth-tested meshes.
+const shieldGlass=globe(25,true);
+function shieldShape(p,o){
+ const prone=clamp(o.air+o.fly),seat=clamp(o.kart+o.atv);
+ const y=1.10+.25*o.jet+.18*o.atv-.21*seat+.43*prone+o.hop+
+   (1.97-.33*(o.fly+o.swim))*p.jump-.37*p.low*(1-prone)-.11*o.snow;
+ const w=1.015+.42*prone+.27*seat+.17*(o.snow+o.skate);
+ const h=1.184-.395*prone-.164*seat-.32*p.low*(1-prone);
+ const d=1.016+.51*prone+.64*o.jet+.573*seat+.225*(o.snow+o.skate)+.18*p.low;
+ return {y,w,h,d}
+}
+function fieldEffect(p,o){
+ const {y,w,h,d}=shieldShape(p,o);
+ const full=p.shield,life=full?1:step(0,.47,p.inv);
+ const pulse=full?1-step(0,.49,elapsed-p.charged):step(1.29,1.65,p.inv);
+ const r=1+.14*pulse+.018*sin(time*5.2);
+ const power=(full?1:.39+.11*cos(p.inv*18))*life;
+ const color=(Math.round(power*255)<<16)+(Math.round(pulse*255)<<8)+(full?255:0);
+ draw(shieldGlass,0,y,0,2*w*r,2*h*r,2*d*r,color,8.55);
+ for(let a of signs){
+  for(let j=0;j<17;j++){
+   const t=time*(1.86+.31*cos(j*1.6))*a+j*2.39996;
+   const v=.796*sin(.87*t+j*.34),q=sqrt(1-v*v);
+   const x=w*q*r*cos(t),z=d*q*r*sin(t);
+   const size=(.025+.03*(.5+.5*sin(j*6.7+time*7.7)))*power;
+   at(x,y+h*v*r,z,.22*t,-t,.4*t,()=>{
+    draw(gem,0,0,0,size,size*1.47,size*2.41,j%4===0?cream:a===1?0x5ffff3:0x32baff,-.53)
+   })
+  }
+ }
+}
+function shieldTrail(p,o,dt){
+ const {y,w,h}=shieldShape(p,o);
+ const burst=elapsed-p.charged<.24;
+ let n=floor((burst?171:68)*dt+Math.random());
+ while(n-->0){
+  const a=signs[floor(Math.random()*2)],t=Math.random()*TAU;
+  const r=.39+.57*Math.random();
+  particles.push({x:p.x+a*w*(.691+.265*r),y:y+h*.43*sin(t),s:D-.138,
+   vx:a*(.4+1.65*r),vy:1.5*cos(t)+.829,vz:-speed*.55,
+   sz:.019+.044*r,c:r>.71?0x7dfff9:0x25caff,life:.136+.154*r,spark:true})
+ }
+}
+function snowTrace(p,dt){
+ const last=tracks.at(-1);
+ const load=p.pressure,edge=p.edge,tail=.51*sin(p.bearing),back=.51*cos(p.bearing);
+ const s=D-back,x=p.x+tail;
+ if(!last||s-last.s>.154){
+  tracks.push({x,s,t:time,k:2,edge,slide:load})
+ }
+ // Crystals leave the trailing edge tangent to the turn. A heavier
+ // landing throws powder off both edges at once.
+ const land=clamp(p.land*5.9);
+ for(let a of signs){
+  const cut=load*clamp(.43-a*edge*1.1);
+  let n=floor(dt*(18+geomDetail*22+(cut+land)*361)+Math.random());
+  while(n-->0){
+   const r=Math.random(),k=Math.random(),dust=r<.47;
+   const strength=.156+1.13*cut+.91*land;
+   const life=.155+.21*k;
+   particles.push({x:x+a*(.117+.053*k),s:s+.19-r*.39,y:.071,
+    vx:a*(1.48+7.61*k)*strength+p.snowV*.391,vy:.51+(3.3+5.38*r)*strength,vz:-speed*(.42+.245*r),
+    life,age:0,sz:dust?(.217+.298*k)*(.74+.37*strength):.018+.054*k,c:r<.28?0xc7e2fc:r<.66?0xe2faff:0xffffff,powder:true,dust})
+  }
+ }
+}
+function groove(u,v,w){
+ const edge=p=>.135*p.edge,x=p=>p.x+edge(p);
+ const point=(p,a,y)=>[x(p)+a,height(p.s)-trackY+y,D-p.s];
+ const width=(.238-.125*abs(v.edge)+.11*v.slide)*w;
+ // A packed bed with a sharp edge and two uneven lips of displaced snow.
+ beam(point(u,0,.011),point(v,0,.011),width,0x90b1d1,cube,.014,2.63);
+ for(let a of signs){
+  const side=a*width*.51,cut=clamp(.5-a*v.edge);
+  const lip=w*(.022+cut*v.slide*.109);
+  rod(point(u,side,.022),point(v,side,.022),lip,cut>.44?0xe3f5ff:0xb9d8f5,1,5,2.62)
+ }
+}
+function trailTick(o,dt){
+ const p=runner,r=p.ride;
+ if(p.jump>=.03||o.hop>=.11)return;
+ if(o.snow>.93&&o.id===2){snowTrace(p,dt);return}
+ const jet=o.jet>.93&&o.id===3,atv=o.atv>.94,kart=o.kart>.93;
+ const skating=o.skate>.93||o.inline>.93;
+ if(!(jet||atv||kart||skating))return;
+ // Take a course-space print of the stern or rear axle. Keep each print
+ // fixed to its surface, including when the chassis changes heading.
+ const yaw=r.yaw+(o.skate>.93?.155*p.low:0),sn=sin(yaw),cs=cos(yaw);
+ const back=jet?.96:atv?.658:kart?.671:.41,track=jet?.426:atv?.656:kart?.688:.175;
+ const s=D-back*cs,x=p.x+back*sn,impact=r.impact;
+ const slide=clamp(r.load+.21*p.low+.32*impact),last=tracks.at(-1);
+ if(!skating&&(!last||s-last.s>.158)){
+  tracks.push({x,s,t:time,k:o.id,slide,turn:r.bank,dx:track*cs,ds:track*sn})
+ }
+ for(let a of signs){
+  const outside=clamp(-a*r.bank),cut=slide*(.33+.91*outside);
+  const sx=x+a*track*cs,ds=s+a*track*sn;
+  if(jet){
+   const power=.28+cut+.73*impact,rate=(94+87*detail)*(1+.68*power);
+   let n=floor(dt*rate+Math.random());
+   while(n-->0){
+    const v=Math.random(),f=Math.random(),mist=v<.36;
+    const b={x:sx+a*(v-.5)*.137,y:.054+waveY(sx,ds,time),s:ds+.9*v,
+     vx:p.lineV*.46+a*(2.3+5.7*power*f),vy:1.51+6.15*power*f,vz:-speed*(.7+.133*v),
+     life:.15+.12*f,sz:mist?.147+.207*f:.01+.039*f,
+     c:mist?0xb6dee5:f>.63?0xe0faff:0x99cedc};
+    if(mist){b.powder=b.dust=true;b.age=0}else b.droplet=true;
+    particles.push(b)
+   }
+  }else if(atv){
+   let n=floor(dt*(48+46*detail+cut*147+84*impact)+Math.random());
+   while(n-->0){
+    const v=Math.random(),f=Math.random(),dust=v<.34;
+    particles.push({x:sx+a*(f-.5)*.29,s:ds,y:.058,vx:a*(.68+2.11*v+cut*3.1)+.54*p.lineV,
+     vy:1.14+1.86*v+cut*2.56+1.24*impact,vz:-speed*(.49+.24*v),life:.14+.11*f,
+     sz:dust?.133+.176*f:.019+.05*f,c:v<.54?0xb79469:v<.8?0xe9bf84:0xf1d2a3,chip:!dust,powder:dust,dust,age:0})
+   }
+  }else if(kart||skating){
+   const wet=skyState.wet>.26;
+   if(!wet&&cut<.27)continue;
+   if(Math.random()<dt*(wet?38+36*cut:cut*39)){
+    const v=Math.random();
+    particles.push({x:sx,y:.043,s:ds,vx:a*(.62+v*2)*cut+.38*p.lineV,vy:.52+v*1.21,vz:-speed*.41,
+     life:.128+.072*v,sz:.016+.032*v,c:wet?0xb3e6f6:kart?0x242528:0xc59660,chip:true})
+   }
+  }
+ }
+}
+function drawTrails(){
+ while(tracks.length&&(D-tracks[0].s>10||time-tracks[0].t>.68))tracks.shift();
+ while(vortices.length&&time-vortices[0].t>.29)vortices.shift();
+ for(let i=1;i<vortices.length;i++){
+  for(let side of ['left','right']){
+   let u=vortices[i-1][side],v=vortices[i][side];
+   if(!u||!v)continue;
+   let point=h=>[h.x+.049*sin(21*h.t),h.y-trackY+.47*(time-h.t),D-h.s];
+   let w=step(.29,.04,time-v.t);
+   if(w>.02)rod(point(u),point(v),.021*w,0xd6f8ff,1.045,5,-1.3)
+  }
+ }
+ for(let i=1;i<tracks.length;i++){
+  let u=tracks[i-1],v=tracks[i];
+  if(v.k!==u.k||v.s-u.s>max(.7,speed*.02))continue;
+  let jet=v.k===3,snow=v.k===2,w=step(9,3,D-v.s);
+  if(w<.001)continue;
+  if(snow){groove(u,v,w);continue}
+  for(let a of signs){
+   if(jet){
+    // The sheet below handles aerated water. Reserve geometry for spray
+    // thrown out of the water, with a stronger lip on the outside of a turn.
+    const age=time-v.t,cut=v.slide*max(0,-a*v.turn);
+    const x=v.x+a*(v.dx+age*(4.67+3.1*cut)+.064*sin(v.s*7.74));
+    const z=D-v.s-a*v.ds;
+    const spray=.096+.146*cut+.014*sin(v.s*2.51);
+    const y=waveY(x,D-z,time)+spray*.63;
+    if(sin(v.s*16.2+a)>.12){
+     const old=occlusion,prev=layer;
+     layer=2;occlusion=.61;
+     draw(softPuff,x,y,z,.263*w,spray*1.6*w,.323*w,0xb7e6f4,8.31);
+     layer=prev;occlusion=old
+    }
+   }else if(v.k===8){
+    for(let j of [0,1]){
+     const point=p=>[p.x+a*(p.dx+.094*j),height(p.s+a*p.ds)-trackY+.011+j*.013,D-p.s-a*p.ds];
+     beam(point(u),point(v),(.172-.118*j)*w,j?0xf1d399:0xa37949,cube,.022,3.27)
+    }
+   }else if(v.k===6&&v.slide>.26){
+    const point=p=>[p.x+a*p.dx,height(p.s+a*p.ds)-trackY+.01,D-p.s-a*p.ds];
+    const rubber=w*(.06+.124*clamp(.39-a*v.turn))*step(.26,.72,v.slide);
+    beam(point(u),point(v),rubber,0x16181a,cube,.012,3.27)
+   }
+  }
+ }
+}

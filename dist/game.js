@@ -1,0 +1,353 @@
+'use strict';
+let mode='home',score=0,record=false,muted=false,best=0,speed=0,elapsed=0,combo=0,lastCoin=-10,note='',noteTime=0;
+try{best=+localStorage.getItem('skybreak.best')||0;muted=localStorage.getItem('skybreak.mute')==='1'}catch{}
+let hazards=[],tokens=[],particles=[],through=0,usedControls=false,failureTip='';
+const distance=()=>max(0,floor(D-startD));
+function put(s,l,type,id,color){hazards.push({s,l,type,id,color,hit:false})}
+function money(s,l,y=1.04,ring=false,line=null){tokens.push({s,l,y,ring,line,collected:false})}
+const cruisingHeight=id=>id===1||id===5?1.5:1.04;
+function transitionLine(edge,lane,side){
+ // Rejoin the last safe lane, weave twice, then follow the actual launch arc.
+ const line={count:0},at=timeAt(edge);
+ let mid=lane===0?side:0,exit=lane===0?0:-lane;
+ for(let [l,first,n] of [[lane,-2.18,5],[mid,-1.38,5],[exit,-.57,12]]){
+  for(let j=0;j<n;j++){
+   let s=positionAt(at+first+j*.103),p=posture(s);
+   money(s,l,1.04+.49*p.air+.13*p.jet+p.hop,false,line)
+  }
+ }
+}
+function obstacleDepth(h){
+ if(h.id===8)return h.type? .77 : 1.08;
+ if(h.id===1&&h.type===2)return 1.67;
+ if(h.id===5)return h.type===2?1.64:1;
+ if(h.id===3&&!h.type)return 2.04;
+ if(h.type)return .51;
+ if(h.id===0)return h.coach?17.53:8.99;
+ if(h.id===7)return h.bus?7.85:4.08;
+ return h.id===3||h.id===6?1.21:.6
+}
+function generate({start:base,id,len,finish}){
+ let rng=(base+8)*3511>>>0;
+ const dice=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
+ let trail=0,u=max(48,1.39*speedAt(base))+5*dice(),row=0;
+ if(!base){
+  put(38.4,-1,0,0,0xb45522);hazards.at(-1).coach=true;
+  for(let j=0;j<5;j++)money(36.37+j*2.067,1,.719);
+  for(let s=49;s<84;s+=2.8)money(s,0);
+  u=92
+ }
+ // Plan the actual obstacle positions, including random spacing, before placing rewards.
+ // Keep a lane-change window after the tail of each 9 m train.
+ const rows=[];
+ const margin=speedAt(finish)*2.72;
+ while(u<len-margin){
+  if(id===7){
+   // Reserve the zebra crossing and side street for moving traffic. Even
+   // the longest bus has room to move between two intersections.
+   const fromCrossing=mod(u-25+28,60)-28;
+   if(fromCrossing<5.5)u+=5.5-fromCrossing;
+   if(u>=len-margin)break
+  }
+  rows.push(u);
+  const clearance=id===0||id===7?9:1.6;
+  u+=max(id===0?30:27,35-(base+u)/720,.725*speedAt(base+u)+clearance)+dice()*3;
+ }
+ const rings=max(2,Math.round(rows.length/10));
+ const ringRows=new Set(Array.from({length:rings},(_,j)=>floor(rows.length*(j+.5)/rings)));
+ const counts=[0,0,0];
+ for(;row<rows.length;row++){
+  u=rows[row];
+  let next=lanes.filter(a=>a!==trail);
+  let safe=next[floor(dice()*2)];
+  if(!base&&row===0)safe=1;
+  let options=lanes.filter(a=>a!==safe);
+  let pair=dice()<(min(.87,.42+(base+u)/10500));
+  let block=options.includes(trail)?trail:options[0];
+  let alt=options.find(a=>a!==block);
+  let type=floor(dice()*3);
+  if(!base&&row<3){type=[0,1,2][row];pair=row===2}
+  if((id===1||id===5)&&row<3)type=[1,0,2][row];
+  if(id===3&&row===0)type=0;
+  if(id===8&&row%4<2)type=0;
+  // Leave the final slalom clear of the racing pack.
+  const racing=id===6&&row<rows.length-4;
+  if(id===6)type=racing?0:1+row%2;
+  let color=dice()>.39?0xf33a25:0x0eb6d0;
+  put(base+u,block,type,id,color);
+  if(pair)put(base+u,alt,id===6?(racing?0:3-type):(type+1+floor(dice()*2))%3,id,color);
+  for(const h of hazards.slice(pair?-2:-1)){
+   if(id===7&&!h.type)h.bus=row%3===0||row%5===2;
+   scheduleActor(h,section(h.s),base+(rows[row-1]??8),base+(rows[row+1]??len-1.6*speedAt(finish)),counts[h.type]++)
+  }
+  const gap=max(2.7,speedAt(base+u)*.079);
+  let special=ringRows.has(row);
+  for(let j=-3;j<=4;j++){
+   let y=cruisingHeight(id);
+   if(special&&abs(j)<2)continue;
+   money(base+u+j*gap,safe,y+.076*cos(j*.8))
+  }
+  if(special)money(base+u,safe,1.47,true);
+  if(type===1&&row%2)for(let j=-2;j<=2;j++)money(base+u+j*gap*.92,block,(id===1||id===5?3.04:2.66)-.201*j*j);
+  trail=safe
+ }
+ transitionLine(finish,trail,dice()>.5?1:-1);
+}
+function extend(){
+ while(through<D+max(170,speed*1.6)){let r=section(through);generate(r);through=r.finish}
+ hazards=hazards.filter(h=>h.s>D||obstacleS(h)>D-10-obstacleDepth(h));tokens=tokens.filter(c=>c.s>D-10)
+}
+function ready(){
+ D=startD;time=elapsed=score=combo=speed=through=noteTime=0;lastCoin=-10;record=false;
+ particles=[];hazards=[];tokens=[];usedControls=false;resetTrails();resetTraffic();extend();
+ Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,airTime:0,buffer:0,pace:0});
+ cam.x=0;cam.roll=0;mode='home'
+}
+function play(){
+ if(mode!=='home')ready();mode='play';speed=startSpeed;audio.setLive(true,true);audio.fx('begin')
+}
+function pause(){if(mode==='play'){mode='pause';audio.setLive(false)}}
+function unpause(){if(mode==='pause'){mode='play';audio.setLive(true)}}
+function choose(id){
+ audio.open();
+ if(id==='audio'){
+  muted=!muted;audio.volume();try{localStorage.setItem('skybreak.mute',muted?'1':'0')}catch{}
+  if(!muted)audio.fx('coin')
+ }
+ else if(id==='play'||id==='retry')play();
+ else if(id==='pause')pause();
+ else if(id==='help')mode='help';
+ else if(id==='home'||id==='close')ready();
+ else if(id==='resume')unpause()
+}
+function action(a){
+ let p=runner;
+ if(mode!=='play')return;
+ usedControls=true;
+ if(a==='left'||a==='right'){
+  let l=clamp(p.target+(a==='left'?-1:1),-1,1);
+  if(l!==p.target){
+   redirect(p,posture(D),l);audio.fx('shift')
+  }
+ }
+ if(a==='up'){
+  if(!p.jump){p.lead=cos(p.stride)>=0?1:-1;p.airTime=.0001;p.crouch=0;audio.fx('jump')}
+  else if(p.airTime>.58)p.buffer=.165
+ }
+ if(a==='down'){if(!p.jump&&!p.crouch)p.lead=cos(p.stride)>=0?1:-1;p.crouch=.67;p.buffer=0;audio.fx('dive')}
+}
+function notifyGame(message){note=message;noteTime=1.7}
+function puff(x,y,s,c,count=8,k=1){
+ for(let i=0;i<count;i++){
+  let a=TAU*Math.random(),r=(.8+Math.random()*2.1)*k;
+  particles.push({x,y,s,vx:sin(a)*r,vy:(Math.random()*4.8-1)*k,vz:cos(a)*r-3,life:.24+Math.random()*.27,sz:(.06+Math.random()*.095)*k,c})
+ }
+}
+function movingEffects(dt,pose){
+ let p=runner;
+ particles=particles.filter(b=>{
+  if(b.powder)b.age+=dt;
+  b.life-=dt;b.x+=b.vx*dt;b.y+=dt*b.vy;b.vy-=(b.droplet||b.powder?15:8)*dt;b.s-=b.vz*dt;return b.life>0&&D-b.s<9
+ });
+ if(p.shield&&mode==='play')shieldTrail(p,pose,dt);
+ if(p.jump>.06||pose.hop>.12||mode!=='play')return;
+ trailTick(pose,dt);
+ if(pose.id===0&&p.low>.66&&Math.random()<dt*39){
+  // Fine gravel at the planted glove and heel.
+  const a=p.lead;particles.push({x:p.x-a*.358,y:.158,s:D-.68,vx:-a*(.42+Math.random()),vy:.41+.91*Math.random(),vz:2.4,
+   life:.217,sz:.061,c:Math.random()<.5?0xab8d68:0xe2cea2,chip:true})
+ }
+}
+function finish(){
+ mode='fall';runner.fall=0;record=distance()>best;
+ if(record){best=distance();try{localStorage.setItem("skybreak.best",String(best))}catch{}}
+ audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
+}
+function detect(){
+ let p=runner;
+ for(let o of tokens){
+  if(o.collected||abs(o.s-D)>1.06||abs(p.x-o.l*LANE)>1.08)continue;
+  let y=o.line?o.y:cruisingHeight(section(o.s).id);
+  if(!o.ring&&abs(o.y-(y+1.8*p.jump-.41*p.low))>1.13)continue;
+  o.collected=true;
+  if(o.ring){
+   if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('SHIELD ON')}
+   puff(o.l*LANE,o.y,o.s,turq,22,1.6);audio.fx("ring")
+  }else{
+   score++;combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
+   if(o.line&&++o.line.count===17){
+    score+=10;notifyGame('+10 COINS');audio.fx('finishLine',combo,o.l)
+   }else audio.fx('coin',combo,o.l);
+   puff(o.l*LANE,o.y,o.s,0xffeb43,5,.83)
+  }
+ }
+ for(let h of hazards){
+  let back=obstacleDepth(h);
+  let front=h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
+  const nose=obstacleS(h);
+  if(h.hit||D-nose>back||nose-D>front||!occupiesLane(h))continue;
+  if(h.type===1&&p.jump>.44||h.type===2&&p.low>.48)continue;
+  if(p.shield||p.inv>0){
+   h.hit=true;
+   if(p.inv<=0){p.shield=false;p.inv=1.65;audio.fx('pop');notifyGame('SHIELD SAVE')}
+   puff(h.l*LANE,1.28,D,turq,21,1.55)
+  }else{
+   failureTip=h.type===0?'CHANGE LANES TO DODGE':h.type===1?'GO UP TO CLEAR IT':'GO DOWN TO DUCK';
+   finish();return
+  }
+ }
+}
+function tick(dt){
+ if(mode==='home'){time+=dt;return}
+ if(mode==='fall'){
+  runner.fall=clamp(runner.fall+dt*1.82);
+  movingEffects(dt,posture(D));
+  if(runner.fall===1)mode='over';
+  return
+ }
+ if(mode!=='play')return;
+ elapsed+=dt;time+=dt;
+ let p=runner,last=section(D);
+ const before=D;
+ speed=startSpeed+acceleration*elapsed;
+ D+=dt*(speed-acceleration*dt*.5);
+ extend();let pose=posture(D);
+ if(before<last.finish-speedAt(last.finish)*1.24&&D>=last.finish-speedAt(last.finish)*1.24)audio.fx('approach',last.id);
+ if(pose.skate>.97&&pose.hop<.03&&p.jump<.02&&floor(D/5)!==floor((D-speed*dt)/5))audio.fx("seam");
+ p.age=step(0,.42,elapsed);
+ 
+ const oldV=p.lineV;
+ steer(p,pose,dt);
+ p.crouch=max(0,p.crouch-dt);p.inv=max(0,p.inv-dt);p.buffer=max(0,p.buffer-dt);
+ if(p.airTime){
+  p.airTime+=dt*(p.crouch?2.48:1);
+  if(p.crouch&&p.airTime<.45)p.airTime=.88-p.airTime;
+  let t=clamp(p.airTime/.865);p.jump=4*t*(1-t);
+  if(t>=1){
+   p.jump=p.airTime=0;if(pose.id!==1&&pose.id!==5)p.landVelocity=7.33;
+   if(pose.id!==1&&pose.id!==5){puff(p.x,.093,D,pose.id===3?ice:cream,6,.75);audio.fx('touchdown',pose.id)}
+   if(p.buffer>0)action('up')
+  }
+ }
+ // Spend time loading the knees and pushing off the tucked foot.
+ p.duckPhase=clamp(p.duckPhase+dt*(p.crouch>0?7.85:-5.1));
+ p.low=ease(p.duckPhase);
+ poseTick(p,pose,dt);rideTick(p,pose,dt,oldV);clothStep(p,pose,dt);
+ noteTime-=dt;
+ if(pose.id!==last.id){
+  audio.fx('land');notifyGame(routes[pose.id].name);puff(p.x,.39,D,pose.id===3?0x76efff:cream,24,1.36)
+ }
+ trafficTick();detect();movingEffects(dt,pose);
+ const r=p.ride;
+ cam.x=damp(cam.x,p.x*(.763+.034*pose.jet+.046*pose.kart+.091*pose.fly),8.3+2*pose.kart-1.25*pose.snow,dt);
+ const roll=pose.snow*(.051*p.edge-.065*p.bearing)+p.roll*.013;
+ const bank=r.bank*(.099*pose.fly+.051*pose.swim+.063*pose.jet+.027*pose.atv+.018*pose.kart+.044*pose.skate+.029*pose.inline);
+ cam.roll=damp(cam.roll,.058*r.camber+roll+bank,7.8,dt)
+}
+function camera(pose){
+ let wide=W/H,portrait=step(1.25,.46,wide),intro=step(0,1.35,elapsed),fly=pose.fly;
+ let t=tilt(D),slope=Math.tan(t),hop=pose.hop;
+ let boundary=section(D),v=max(20,speed);
+ let reveal=max(step(1.47,.12,boundary.end/v),step(1.03,0,boundary.u/v)*step(2,3,elapsed));
+ let bonus=.7*reveal+.3*step(-30,0,pose.a)*step(47,7,pose.a);
+ let back=mix(3.384,5.49,intro)+portrait*mix(2.3,3.05,intro)+.8*reveal+.48*pose.atv-.42*pose.snow;
+ // Bring the action closer between handoffs. Keep more headroom on
+ // portrait displays and widen smoothly for each transfer.
+ const follow=(1-.86*reveal)*(1-.69*portrait)*intro;
+ back-=follow*(1.41*fly+.48*pose.swim+.61*pose.jet+.89*pose.atv+.98*pose.kart+.63*pose.skate+.56*pose.inline);
+ cam.z=back;
+ cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+runner.jump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
+ cam.pitch=mix(.054,.196,intro)-t-.181*fly-.036*pose.swim+.027*bonus-.022*runner.jump-.048*pose.snow;
+ cam.y-=follow*(.179*fly+.021*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
+ cam.pitch-=follow*(-.005*fly-.016*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
+ cam.fov=mix(.939,.995,intro)+.083*portrait+fly*.068+.06*bonus+clamp((speed-16)/164,0,.067)
+}
+// Only compare pickups to actors currently sharing their stretch of lane.
+const rewardTraffic=[[],[],[]];
+function frame(dt){
+ let pose=posture(D);trackY=height(D);weather(D);camera(pose);aimLights();
+ world(true);
+ for(const lane of rewardTraffic)lane.length=0;
+ for(let h of hazards)if(!h.hit&&(h.race||h.s<D+159)){
+  let nose=obstacleS(h),passed=D-nose;
+  if(passed<=-137||passed>10+obstacleDepth(h))continue;
+  if(h.race||h.drive?.speed<0)rewardTraffic[h.l+1].push(nose);
+  // Keep moving through the arch without letting it block the chase camera.
+  if(passed>.02&&h.type===2&&h.clearedUnder===undefined)h.clearedUnder=abs(h.l*LANE-runner.x)<1.54;
+  let hide=h.clearedUnder?step(.03,1.73,passed):h.id===1&&!h.type?step(.2,3.4,passed):0;
+  // A safe cut behind the tail can put the chase camera inside the cab.
+  if(h.drive||h.race||h.id===0&&!h.type){
+   const behind=passed-obstacleDepth(h);
+   hide=max(hide,step(-.25,2.1,behind)*step(2.42,1.3,abs(h.l*LANE-cam.x)))
+  }
+  if(hide<1){occlusion=max(hide,step(96,137,-passed));hazard(h,nose);occlusion=0}
+ }
+ crossings();avatar(runner,pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
+ for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
+  occlusion=step(96,137,o.s-D);
+  // A rival may cross a future reward line before we catch it.
+  for(const s of rewardTraffic[o.l+1])occlusion=max(occlusion,step(2.36,1.38,abs(s-o.s)));
+  if(occlusion>=1)continue;
+  let x=o.l*LANE,z=D-o.s,y=height(o.s)-trackY+o.y+.068*sin(o.s*.29+time*2.3);
+  if(o.line&&o.line.count<17)transferMarker(x,y-.54,z);
+  if(o.ring)boostRing(x,y,z,1.04,time*.85);
+  else{
+   let a=.25+time*2.61+o.s*.123;
+   at(x,y,z,tilt(o.s)*.92,0,0,()=>coin(0,0,0,.291,1.166*sin(a)+.204));
+   if(cos(a)>.51){let r=.22*step(.51,1,cos(a));draw(twinkle,x+.22,y+.286,z+.106,r,r*1.52,.064,cream,-.27)}
+  }
+ }
+ occlusion=0;
+ layer=2;
+ for(let b of particles){
+  let r=b.sz*clamp(b.life*5,.02,1.6);
+  if(b.powder){
+   if(b.y<0)continue;
+   const y=b.y+height(b.s)-trackY;
+   if(b.dust){
+    const size=b.sz*(.47+b.age*6.54);
+    occlusion=.31+.69*step(.082,.246,b.age);
+    draw(softPuff,b.x,y,D-b.s,size*1.49,size,size*1.96,b.c,8.31);
+    occlusion=0
+   }else draw(gem,b.x,y,D-b.s,r*.6,r*.52,r*1.11,b.c,-.32)
+  }else if(b.spark){
+   draw(gem,b.x,b.y+height(b.s)-trackY,D-b.s,r*.73,r,r*4.15,b.c,-.46)
+  }else if(b.droplet||b.chip){
+   let y=b.y+height(b.s)-trackY;
+   if(b.y<0)continue;
+   at(b.x,y,D-b.s,0,0,-atan2(b.vx,b.vy),()=>draw(gem,0,0,0,r,r*(b.droplet?2.21:.51),r*1.42,b.c,b.droplet?1.805:3.03))
+  }else draw(gem,b.x,b.y+height(b.s)-trackY,D-b.s,r,r,r*1.6,b.c,-.37)
+ }
+ layer=1;waterline();flush();hud(dt)
+}
+let swipe=null;
+canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;audio.open();swipe=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{
+ if(!swipe||!e.isPrimary||mode!=='play')return;
+ let dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];
+ if(max(abs(dx),abs(dy))>clamp(W*.047,19,45)){action(abs(dx)>abs(dy)?dx>0?'right':'left':dy<0?'up':'down');swipe=null}
+});
+window.addEventListener('pointerup',()=>swipe=null);window.addEventListener('pointercancel',()=>swipe=null);
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const cmd={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
+ if(!cmd&&!['Enter','Escape','KeyM','KeyP','KeyF'].includes(e.code))return;
+ if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code))return;
+ e.preventDefault();if(e.repeat)return;
+ audio.open();
+ if(e.code==='KeyF')showFPS=!showFPS;
+ else if(e.code==='KeyM')choose('audio');
+ else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='pause')unpause();else if(mode==='help')ready();else pause()}
+ else if(mode==='play'&&cmd)action(cmd);
+ else if(e.code==='Space'||e.code==='Enter'){if(mode==='over'||mode==='home')play();else if(mode==='help')ready();else unpause()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('blur',pause);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
+canvas.addEventListener('webglcontextrestored',()=>location.reload());
+let prevTime=0;
+function animate(now){
+ qualityControl(now-prevTime);let dt=min(.079,(now-prevTime)/1000);prevTime=now;
+ if(dt>0){let n=Math.ceil(dt*max(120,speed/.61));for(let j=0;j<n;j++)tick(dt/n)}
+ audio.update();frame(dt);requestAnimationFrame(animate)
+}
+ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);

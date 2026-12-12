@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skybreak · World index</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1600px;margin:auto;padding:clamp(16px,3.6vw,60px);background:#10191b;color:#f4f3e9;font:16px/1.4 system-ui,sans-serif}
+header,form,figcaption{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.8em}
+header{border-top:3px solid #ff8b48;padding:18px 0}
+h1{margin:0;letter-spacing:-.05em;font-size:clamp(27px,3vw,48px)}
+p{color:#c5ceca;margin:.3em 0 1.25em}
+a{color:#ffc078;text-underline-offset:4px}
+a:hover{color:white}
+form{justify-content:start;position:sticky;top:0;background:#10191bf7;border-bottom:1px solid #35474b;padding:12px 0}
+select,input{color:inherit;background:#1e3034;font:inherit;border:1px solid #637879;padding:7px 12px;border-radius:4px;max-width:100%}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:24px 18px;margin:24px 0}
+figure{margin:0;background:#19282a;border-radius:6px;overflow:hidden}
+figcaption{padding:12px}
+small{display:block;color:#b1c5c4}img{width:100%;height:auto;display:block;background:#d5dee0}
+:focus-visible{outline:3px solid #ffaf6c;outline-offset:-3px}
+</style>
+<header><h1>Skybreak &nbsp; / &nbsp; World index</h1><a href="../Ride-Studio.html">Rider and equipment ↗</a></header>
+<p>Open a sheet to see all six views at 3072 × 2048. Choose Inspect for a live model, individual angles and motion controls where available.</p>
+<form onsubmit="return false">
+<input id="search" type="search" placeholder="Find a model" aria-label="Find a model">
+<select id="group" aria-label="Collection"><option value="">All collections</option></select>
+<output id="total" aria-live="polite"></output>
+</form>
+<main><!--cards--></main>
+<script>
+const cards=Array.from(document.querySelectorAll('figure'));
+const group=document.querySelector('#group'),query=document.querySelector('#search');
+for(const label of new Set(cards.map(c=>c.dataset.group)))group.add(new Option(label,label));
+function filterCards(){
+ let n=0;
+ for(const card of cards){
+  card.hidden=!!(group.value&&card.dataset.group!==group.value)||
+   !card.textContent.toLowerCase().includes(query.value.trim().toLowerCase());
+  if(!card.hidden)n++
+ }
+ document.querySelector('#total').textContent=n+' of '+cards.length+' sheets'
+}
+query.oninput=group.onchange=filterCards;
+filterCards();
+</script>
+</html>
