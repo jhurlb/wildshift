@@ -1,0 +1,172 @@
+'use strict';
+// Profile the peaks with folded ridges. The same creases survive across detail
+// levels since each resolution samples the same angular height field.
+function massif(n,variant,parent){
+ return surface(n*2,n,(i,a)=>{
+  const t=i/n,v=variant*2.697;
+  const spine=sin(a*3+v+1.54*t)+.63*sin(a*6-t+v*1.41)+.53*cos(11*a+v+4*t);
+  const ribs=abs(sin(a*15.0+sin(a*5+v)+t*4.6));
+  const r=.423*pow(max(.0000004,1-t),.57+.12*sin(v))*(.97+.113*spine+.08*ribs);
+  const y=t+sin(PI*t)*(.044*spine+.033*ribs);
+  return [r*sin(a)+.116*t*t*sin(v+1),y,r*cos(a)+.116*t*cos(v+.7)]
+ },parent)
+}
+const ranges=Array.from({length:4},(_,i)=>refinements((n,p)=>massif(n,i,p),8));
+// A long wall of folded marine rock. The seaward faces recede in steps
+// and the gullies taper toward the summit. Both ends dive into the water.
+function coastRange(phase){
+ const out=[],points=[];
+ for(let i=0;i<=76;i++){
+  const u=i/76,x=(u-.5),q=u*TAU+phase;
+  const tooth=.075*cos(q*4)+.032*sin(9*q)+.017*cos(24*q)+.013*sin(31*q);
+  const top=(.73+.147*sin(1.7*q)+tooth)*sqrt(max(.001,sin(u*PI)));
+  const fold=.069*sin(q*3)+.044*cos(q*6)+.031*sin(15*q)+.022*cos(q*22);
+  const row=[];
+  for(let j=0;j<=12;j++){
+   const h=j/12;
+   const z=.51-.51*h+fold*(1.04-.58*h)+.015*sin(q*14+h*15)+.008*cos(13*q-h*11);
+   row.push([x+.043*h*sin(3*q)+.0033*sin(j*4+q),top*h+.014*sin(4*j-q*21),z])
+  }
+  // A shallower lee slope closes the ridge behind its crest.
+  row.push([x,top*.56,-.166+fold*.39],[x,-.04,-.341+fold*.33],[x,-.075,.118]);
+  points.push(row)
+ }
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i];
+  for(let j=0;j<a.length;j++){
+   const k=(j+1)%a.length;
+   quad(out,a[j],b[j],b[k],a[k])
+  }
+ }
+ for(const edge of [points[0],points[76]]){
+  for(let j=0;j<edge.length;j++)tri(out,[edge[0][0],-.012,.041],edge[j],edge[(j+1)%edge.length])
+ }
+ return mesh(out)
+}
+const headlands=[coastRange(.73),coastRange(3.1)];
+function summitMesh(s,x,y,z,w,h,d,alpine){
+ const kind=mod(floor(s/10)+(x>0?1:2),4);
+ const r=ranges[kind],dist=abs(M[11]+z);
+ if(y===-99){x-=.116*w*sin(kind*2.697+1);z-=.116*d*cos(kind*2.697+.7)}
+ let level=geomLevel(Math.hypot(dist,.92*x),18,48,129);
+ drawLOD(r,level,x,y,z,w,h,d,alpine?0x6582a6:0x15786a,alpine===2?2.46:alpine?2.43:2.41)
+}
+// A continuous valley far below the flight path. The meandering river is
+// exposed where the displaced ground falls below water level.
+function valleyMesh(cols,rows){
+ const o=[],vs=[];
+ for(let i=0;i<=rows;i++){
+  const z=i/rows,a=z*TAU;
+  let center=.13*sin(a)+.065*sin(a*2+.48)+.02*sin(a*5+.5);
+  for(let j=0;j<=cols;j++){
+   const x=j/cols-.5,r=abs(x-center);
+   const h=.31+.15*sin(a*2+x*29)+.107*sin(x*69-a*4)+.054*cos(x*95+a*9);
+   let y=(.62+1.13*r)*step(.013,.234,r)*h+.096*step(.001,.057,r)-.041;
+   vs.push([x,y,z-.5])
+  }
+ }
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+  let k=i*(cols+1)+j;tri(o,vs[k],vs[k+cols+1],vs[k+1]);tri(o,vs[k+cols+1],vs[k+cols+2],vs[k+1])
+ }
+ // Close the underside and exposed edges at the valley floor.
+ const foot=v=>[v[0],-.074,v[2]];
+ function skirt(a,b){quad(o,a,b,foot(b),foot(a))}
+ for(let j=0;j<cols;j++){
+  const i=rows*(cols+1)+j;
+  skirt(vs[j+1],vs[j]);skirt(vs[i],vs[i+1])
+ }
+ for(let j=0;j<rows;j++){
+  const i=j*(cols+1),k=i+cols;
+  skirt(vs[i],vs[i+cols+1]);skirt(vs[k+cols+1],vs[k])
+ }
+ quad(o,foot(vs[0]),foot(vs[cols]),foot(vs.at(-1)),foot(vs.at(-cols-1)));
+ return mesh(o)
+}
+const basin=[valleyMesh(30,26),valleyMesh(76,60)];
+function underflight(){
+ let {cliff:base,summit}=courseAt(D);
+ if(D<base-179||D>summit+18)return;
+ for(let s=base+95;s<summit+95;s+=190){
+  if(s-D< -114||s-D>285)continue;
+  // A gentler river gradient than the flight path would intersect the flight
+  // floor over a long course. Follow the drop with each closed water channel.
+  const y=height(s)-trackY-86;
+  at(0,y,D-s,Math.atan(-.47),0,0,()=>{
+   draw(basin[quality>0?1:0],0,0,0,298,68,209.941,0x62927b,2.48);
+   box(0,-.9,0,292,1.8,210,0x64ceea,2.49)
+  })
+ }
+}
+// Blend the cloud boxes back to front before any spray or shield layers.
+// Their density, lighting and wind are evaluated inside the bounds.
+function cloudBank(x,y,z,r,tower,horizon=false){
+ const old=occlusion,depth=layer;
+ const seed=x*.732+r*.819;
+ const phase=i=>floor(255*(.5+.496*sin(seed*i)));
+ const key=(phase(15)<<16)|(phase(7)<<8)|phase(23);
+ occlusion=1-(1-old)*.998;layer=0;
+ draw(cloudCell,x,y+(tower?.218:-.015)*r,z,(tower?2.81:3.83)*r,
+      (tower?1.893:1.143)*r,(tower?2.23:1.998)*r,key,horizon?1.37:1.33);
+ occlusion=old;layer=depth
+}
+function cumulus(x,y,z,r){cloudBank(x,y,z,r,true)}
+function cloud(x,y,z,r){cloudBank(x,y,z,r,false)}
+// A weathered shoulder connects the trees to the narrowing summit.
+// Thin cascades spill from the lip and spread as they fall into mist.
+const shoulder=loft([[-32,0],[-31,7.6,7.1],[-24,7.87,6.4],[-15,7.2,6.61],[-9,6.81,5.74],
+ [-5,6.63,5.6],[-4.67,6.91,5.41],[-1.7,6.373,5.22],[1.3,6.36,5.01],[3.4,6.04,4.97],
+ [4.01,5.26,4.18],[4.57,4.3,3.79],[4.61,0]],32,.073,.86);
+const runnel=surface(10,24,(i,t)=>{
+ const v=i/24,w=.17+v*.113+.049*cos(13*v),r=(.51+.381*v+.073*sin(16*v));
+ return [w*sin(t)+3.41*sqrt(v)+v*1.59+.062*cos(v*14),4.4-38*v,r*cos(t)+.178*sin(v*7.4)]
+});
+function ledge(x,a,u){
+ draw(shoulder,x,0,0,1,1,1,0x586664,3.45);
+ stone(x,4.06,0,10.89,1.92,8.92,0x5b743e);
+ for(let j=-1;j<=1;j++)pine(x+j*2.35,4.47,0,3+rnd()*3,false);
+ if(u%30!==5)return;
+ draw(runnel,x-a*5.68,0,0,-a,1,1,0x77bfda,5.71);
+ draw(runnel,x-a*5.66,0,.67,-a*.842,1.04,.453,0xa4d9e7,5.71);
+ const before=occlusion;
+ for(let k=0;k<4;k++){
+  occlusion=1.-(1.-before)*(.29-.038*k);
+  const drift=sin(k*2.39+time*1.61);
+  draw(softPuff,x-a*(9.53+.42*k),-18-4*k+drift,.72*drift,1.95+.73*k,6.03,3.+k,0xd5edf6,5.71)
+ }
+ occlusion=before
+}
+function airScape(s,u,end){
+ if(end<42)return;
+ const v=mod(u,220);
+ // Lateral towers leave a corridor for the pilot. Camera-level cloud density
+ // between them is integrated along the viewing ray in the material shader.
+ if(u>30&&end>65){
+  if(u%40===10){
+   const a=u%80===10?-1:1,r=9+4*rnd();
+   cumulus(a*(r*1.24+6+rnd()*8),-7+rnd()*8,0,r)
+  }
+  if(v===130){
+   for(let a of signs)cumulus(a*24,-6,0,14.3)
+  }
+ }
+ if(u%40===30){
+  let a=u%80===30?1:-1;
+  cumulus(a*(24+rnd()*24),-34-rnd()*10,0,15+5*rnd());
+  if(v<60)cumulus(-a*9,-36,0,16)
+ }
+ // High banks have their own stations and altitude. They crest above
+ // the descent and leave the centre of the flight corridor clear.
+ if(u%60===50&&end>102){
+  const oldSeed=seed;
+  seed=(s+231)*87371;
+  const side=sin(s*.028)>.1?1:-1;
+  const r=23+13*rnd(),x=side*(39+66*rnd());
+  cloud(x,37+r*.55+13*rnd(),0,r);
+  if(u%180===110)cumulus(-side*91,43+12*rnd(),17,r*.83);
+  seed=oldSeed
+ }
+ if(end<330||u<166){
+  let a=u%40===10?-1:1;
+  summitMesh(s,48*a,-94,0,79,(end<330?106:74)+20*sin(u*.057),83,end<330)
+ }
+}

@@ -1,0 +1,129 @@
+'use strict';
+// s is the meeting point. Reserve space for the complete vehicle up to the
+// next row of rewards, side street or handoff. Its nose reaches s on cue.
+function scheduleApproach(h,sec,next){
+ if(h.type||h.id!==0&&h.id!==7)return;
+ const rail=h.id===0;
+ let limit=next-max(3.7,.26*speedAt(next));
+ if(!rail)limit=min(limit,h.s+mod(25-(h.s-sec.start),60)-4);
+ const room=limit-h.s-obstacleDepth(h);
+ if(room<6)return;
+ h.drive={room,at:timeAt(h.s),speed:rail?14.8:h.bus?10.4:13.5}
+}
+// The row coordinate is the meeting point. Positive approach speeds face
+// the player. Negative ones are being overtaken. Neighbouring swimmers and
+// walkers each get less than half the gap, even when going opposite ways.
+const liveries=[0xa84027,0x117777,0x27466f,0xcf8f18,0x446c4a,0x912f49,0x597c92,0x5f435c];
+function scheduleActor(h,sec,prev,next,index){
+ const {id,type,s,l}=h;
+ const variant=mod(index*7+floor(s*.619)+l,8);
+ h.variant=variant;
+ if(!type&&(id===0||id===3||id===6||id===7))h.color=liveries[variant];
+ if(id===0||id===7){
+  if(id===7||index%4!==2)scheduleApproach(h,sec,next);
+  return
+ }
+ if(id===6&&!type){
+  // Start on the grid, then race at a fraction of player pace. Faster
+  // laps scale the entire pack. Same-lane rivals keep their separation.
+  h.race={pace:.56+l*.041,grid:sec.start+6+.124*(s-sec.start)};
+  return
+ }
+ let v=0;
+ if(id===1&&type)v=type===2?26+variant:8+variant*.54;
+ if(id===3){
+  if(!type&&index%4!==1)v=9+variant*.94;
+  if(type===2)v=7+variant*.51
+ }
+ if(id===5){
+  const cruise=[.48,2.32,5.16][type]*(.86+.05*variant);
+  v=index%2?cruise:-cruise
+ }
+ if(id===8&&!type){
+  h.activity=['walk','dog','run','rest','cooler','surf'][index%6];
+  h.relax=h.activity==='rest';
+  if(h.relax)return;
+  v=(h.activity==='run'?3.62:1.31+.049*variant)*(mod(index,4)<2?1:-1)
+ }
+ if(!v)return;
+ const room=id===5||id===8?.42*(v>0?next-s:s-prev):next-s-max(3.6,.23*speedAt(next))-obstacleDepth(h);
+ h.drive={room:max(1,room),at:timeAt(s),speed:v}
+}
+function obstacleS(h,d=D){
+ if(h.race){
+  const {grid,pace}=h.race;
+  const x=h.s+(d-h.s)*pace;
+  return x>grid+8?x:grid+8*exp((x-grid-8)/8)
+ }
+ if(!h.drive)return h.s;
+ const {room,at,speed}=h.drive;
+ const travel=(at-timeAt(d))*speed;
+ return h.s+(d<h.s?room*Math.tanh(travel/room):travel)
+}
+function closingSpeed(h,s){
+ if(h.race)return -speed*h.race.pace*min(1,(s-h.race.grid)/8);
+ if(!h.drive)return 0;
+ const fraction=D<h.s?(s-h.s)/h.drive.room:0;
+ return h.drive.speed*(1-fraction*fraction)
+}
+function signalFor(h){
+ if(!h.type){
+  if((h.id===0||h.id===7)&&h.drive)return 'horn';
+  if(h.id===8)return 'shout';
+  if(h.id===3)return 'fog';
+  if(h.race)return 'rival'
+ }
+ if(h.id===5)return ['plume','paddle','glide'][h.type];
+ if(h.id===1&&h.type===2)return 'prop';
+ if(h.id===1&&h.type===1||h.id===3&&h.type===2)return 'gull';
+}
+function headlamps(h){
+ if(h.beep===undefined)return 0;
+ const age=elapsed-h.beep;
+ return step(0,.05,age)*step(.25,.13,age)+step(.26,.31,age)*step(.57,.4,age)
+}
+const warningTimes=new Map();
+function resetTraffic(){warningTimes.clear()}
+function crowdReaction(h){
+ if(h.call===undefined)return 0;
+ const t=elapsed-h.call;
+ return step(0,.138,t)*step(.69,.38,t)
+}
+// Use the same lateral footprint as hit detection, even during a lane
+// change. A vehicle's meeting point can be much closer than its cab.
+function occupiesLane(h){
+ return abs(runner.x-h.l*LANE)<=(h.id===0&&!h.type?1.39:1.17)
+}
+const hornRange=18,shoutRange=12;
+function trafficTick(){
+ for(const h of hazards){
+  if(h.hit||h.s<=D||h.s-D>54||h.beep!==undefined||h.call!==undefined||!occupiesLane(h))continue;
+  const sound=signalFor(h);
+  if(!sound)continue;
+  const range=sound==='shout'?shoutRange:sound==='rival'?10:hornRange;
+  if(obstacleS(h)-D>range)continue;
+  const gap=sound==='shout'?2.24:sound==='fog'||h.id===0?1.35:sound==='horn'?1.04:.56;
+  if(elapsed-(warningTimes.get(sound)??-10)<gap)continue;
+  if(sound==='shout')h.call=elapsed;
+  else h.beep=elapsed;
+  warningTimes.set(sound,elapsed);
+  audio.fx(sound,h)
+ }
+}
+
+// Select two nearest active pairs of lamps. Use the vehicle position in
+// course space so pools of light stay on the street through bends.
+const beams=[[0,0,0],[0,0,0]];
+function aimLights(){
+ let count=0;
+ for(const h of hazards){
+  if(h.hit||!h.drive||h.id!==0&&h.id!==7)continue;
+  const near=obstacleS(h)-D;
+  if(near<=-8||near>=49)continue;
+  const power=step(-8,-2,near)*step(49,36,near)*(.19+.74*(1-skyState.day)+.68*headlamps(h));
+  const beam=beams[count++];
+  beam[0]=h.l*LANE;beam[1]=-near;beam[2]=power;
+  if(count===2)break
+ }
+ for(;count<2;count++)beams[count][2]=0
+}

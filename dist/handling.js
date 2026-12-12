@@ -1,0 +1,73 @@
+'use strict';
+// Positive bends point to the right. Second derivative of the two
+// horizontal waves used by the vertex shader, in inverse metres.
+function roadBend(s){
+ return turnScale()*(.004695*sin(s*.022)+.00590*sin(s*.041))
+}
+function newRide(){
+ return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0}
+}
+function redirect(p,o,l){
+ const span=abs(l-p.lineX/LANE),delta=l*LANE-p.lineX;
+ p.impulse=Math.sign(l-p.target);p.target=l;p.from=p.lineX;p.shift=0;
+ const extra=.102*o.jet+.089*o.atv+.034*o.kart+.08*o.skate+.067*o.inline+.083*o.fly+.111*o.swim;
+ p.pace=mix(max(.19,.142*span+.073),.214+.134*span,o.snow)+extra*(.81+.19*span);
+ // Keep the tangent on a redirect and limit the distance needed to
+ // brake. A second swipe through centre can carry the original speed.
+ const limit=delta*p.lineV>0?min(18,2.3*abs(delta)/p.pace):min(14,6.6*max(0,LANE-abs(p.lineX))/p.pace);
+ p.startV=(1-o.run)*clamp(p.lineV,-limit,limit)
+}
+function rideTick(p,o,dt,oldV){
+ const r=p.ride,wet=o.jet,quad=o.atv,wheels=o.skate+o.inline+o.kart;
+ const grip=step(.16,.014,p.jump+o.hop);
+ r.grip=grip;
+ const speedOnSlope=speed/cos(tilt(D)),heading=-atan2(p.lineV,speedOnSlope);
+ const arc=clamp(roadBend(D)*speed*speed*.026,-.49,.49);
+ const force=clamp((p.lineV-oldV)/dt*.0078,-1,1);
+ const load=clamp(force+.84*arc,-1,1);
+ const air=o.fly+o.swim;
+ const altitude=1.64*p.jump-.675*p.low;
+ const climb=(altitude-r.altitude)/dt;
+ r.altitude=altitude;
+ r.trim=damp(r.trim,clamp(atan2(climb,speedOnSlope)*1.44,-.321,.321),13-5*o.swim,dt);
+ const turn=clamp(.57*p.roll+.23*p.cut+.53*load+.25*arc,-1,1);
+ // The front wheels unwind before the body settles. Free flight rolls
+ // into the arc and holds the bank longer than the short wheelbase kart.
+ r.steer=damp(r.steer,load*(.24+.76*grip),29+10*o.kart,dt);
+ r.bank=damp(r.bank,turn*(air+(1-air)*(.36+.64*grip)),16+9*o.kart-4*o.swim,dt);
+ r.yaw=damp(r.yaw,heading-(.146*wet+.116*quad+.077*o.kart+.039*air)*r.bank,23+19*o.kart+6*wheels-6*o.swim,dt);
+ r.load=damp(r.load,grip*clamp(.61*abs(load)+.55*abs(p.roll)+.22*p.low+3.51*max(0,p.land)),19,dt);
+ r.camber=damp(r.camber,arc,7,dt);
+ r.stroke=mod(r.stroke+dt*(4.79+min(2.27,speed*.026))*(1-.59*p.low)*(1-.74*p.jump),TAU);
+ // Sample bow, stern and both sides in the hull's own heading. Suppress
+ // high frequency chop as planing speed rises. Let the hull lift clear.
+ let heave=0,pitch=0,roll=0;
+ if(wet>.001){
+  const x=sin(r.yaw),z=cos(r.yaw);
+  const sample=(side,ahead)=>waveY(p.x+side*z-ahead*x,D+side*x+ahead*z,time);
+  const bow=sample(0,1.04),tail=sample(0,-.97);
+  heave=(bow+tail+2*sample(0,0))*.25*grip;
+  pitch=(.046+.44*(bow-tail))*grip;
+  roll=.54*(sample(.47,0)-sample(-.47,0))*grip;
+ }
+ const last=r.heave;
+ r.heave=damp(last,heave,23,dt);
+ r.pitch=damp(r.pitch,pitch,18,dt);
+ r.roll=damp(r.roll,roll,19,dt);
+ r.impact=damp(r.impact,clamp((r.heave-last)*1.17/dt+4.54*p.land)*grip,22,dt);
+ // Each axle meets a ripple at its own travel distance.
+ let compression=0;
+ if(quad>.001){
+  const sand=s=>.019*sin(s*.82)+.011*sin(s*1.516)+.009*cos(s*.37+p.x*.91);
+  compression=((sand(D-.658)+sand(D+.658))*.5-.009*r.load)*grip-.241*p.land
+ }
+ r.shock=damp(r.shock,compression,37,dt)
+}
+function ridingLine(r,o){
+ return r.yaw*clamp(o.jet+o.atv+o.kart+o.skate+o.inline+o.fly+o.swim)
+}
+function jetBank(r){return r.roll-.396*r.bank}
+function bowAngle(p){
+ const u=p.airTime/.865;
+ return p.ride.pitch+.247*p.jump*(1-2.39*u)
+}
