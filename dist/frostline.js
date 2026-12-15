@@ -65,8 +65,9 @@ function chooseYeti(sec,plan){
   if(u<.106*sec.len||s>(plan.event[0]?.s??sec.finish)-2.32*speedAt(s))continue;
   if(abs(mod(u-62+48,96)-48)<13)continue;
   if([plan.gate,plan.mid,plan.skill].some(q=>abs(s-q.s)<speedAt(s)*1.22))continue;
+  const lodge=lodgeSite(sec,u);
   for(const side of signs){
-   if(side===1&&abs(mod(u-205+145,290)-145)<19)continue;
+   if(lodge?.side===side&&abs(lodge.delta)<21)continue;
    const blocked=hazards.some(h=>h.s===prev.s&&h.l===side);
    (blocked?reserve:options).push({s,side})
   }

@@ -360,33 +360,8 @@ function backdrop(s,sec,near){
     ledge(x,a,u)
    }
   }
- }else if(id===2){
-  box(0,-9,0,26,15.4,10,0x83b7d2);
-  for(let a of signs){
-   const cabin=mod(u-205,290);
-   if(cabin===0&&a===1)mountainLodge(a);
-   if(a===1&&min(cabin,290-cabin)<10)continue;
-   let tramZone=abs(mod(u-62+48,96)-48)<11; let h=tramZone?6+rnd()*2.5:rnd()*14+6;
-   let shoulder=.8+.24*h;
-   if(!tramZone)summitMesh(s,18*a,-11,0,23,shoulder+11,31,true);
-   if((u+(a<0?0:10))%30===5){
-    summitMesh(s,a*(33+3*cos(u)), -20,0,41,43+17*cos(u*.034)+5*sin(s),57,true)
-   }
-   boulder(a*13.3,-2,0,9.5,7.2+.23*h,14,0xa5bac9);
-   for(let i=-1;i<=1;i++){
-    let x=(yetiClearing(sec,s,a,27)?10.5:7.4)+rnd()*2.8;
-    let h=4+rnd()*(tramZone?2:5),snow=end>65||rnd()<.42;if(i===0||rnd()<.69)pine(a*x,-1,i*3.33,h,snow)
-   }
-  }
- }else if(id===3){
-  for(let a of signs){
-   let x=17+rnd()*4,h=1+13*step(540,0,u);
-   stone(a*x,-1,0,14,3+h,16,u<295?0x68778c:0xd89160);
-   stone(a*x,h*.42,0,12,3.4,14,0x496a51);
-   if(u<320)for(let j=-1;j<=1;j++)pine(a*(x+j*2.53),h*.44,0,4+rnd()*5,false);
-   else if(u%20===5&&(a>0||abs(u-850)>13))palm(x*a,1,0,6+rnd()*3,-a);
-   if(end>40&&u>346&&u%40===35&&(a>0||abs(u-850)>12))sailboat(a*8.87,0,0)
-  }
+ }else if(id===2||id===3){
+  alpineBackdrop(s,sec)
  }else{
   if(end>60&&u%40===5)sailboat(11,-2.5,0);
   if(u%20===5)at(-12,0,-4.95,0,half,0,()=>bayArch(8.916,6.889,1.32,5.9,1.085));
@@ -675,23 +650,6 @@ function hazard(o,s=obstacleS(o)){
   }}
  })
 }
-// Trams swing above the piste while their support cables stay anchored.
-function gondola(s){
- let y=height(s)-trackY;
- function anchor(a){return [a,10.5+.144*a+1.55*(a/18)**2,D-s-.28*a]}
- for(let a of signs){
-  let u=12*a;
-  rod([u,y-4,D-s-.28*u-1.86],[u,y+10.5+.144*u+1.55*(u/18)**2,D-s-.28*u-1.86],.36,ink,.57);
-  box(u,y+10.5+.144*u+1.55*(u/18)**2,D-s-.28*u-.92,.7,.36,2.17,orange)
- }
- at(0,y,0,0,0,0,()=>{
-  for(let j=-12;j<12;j++)rod(anchor(2*j),anchor(2*j+2),.075,ink,1,5);
-  for(let i=0;i<3;i++){
-   let x=mod(i*16+time*2.63,48)-24;
-   at(...anchor(x),0,.273,.07*sin(time*2+x),cableCab)
-  }
- })
-}
 function atmosphere(pose){
  if(skyState.submerged>.01)oceanLife(skyState.submerged);
  let {summit,lake,pier,circuit}=courseAt(D);
@@ -707,6 +665,7 @@ function atmosphere(pose){
    draw(gem,x,y+height(D-z)-trackY,z,r,r,r,0xffffff,-.22)
   }
  }
+ if(!expedition)alpineAir(pose);
  let sunset=step(pier-80,pier+30,pose.s)*step(circuit-7,circuit-98,pose.s);
  if(sunset>0){
   
@@ -718,33 +677,6 @@ function atmosphere(pose){
    },sunset)
   }
  }
-}
-function mountainLodge(a){
- at(a*11.82,.32,0,0,-a*.47,0,()=>{
-  box(0,1.28,0,7,5.21,6,0x693827,3.04);
-  for(let i=-1;i<=1;i++){
-   box(i*2,2,3.04,1.31,1.61,.117,cream);box(i*2,2,3.132,1.093,1.383,.086,0xf3a445,3.91);
-   box(i*2,2,3.21,.09,1.42,.057,ink);box(i*2,2,3.2,1.19,.083,.057,ink)
-  }
-  for(const a of signs){
-   for(const j of signs){
-    box(a*3.501,1.996,j*1.381,.103,1.471,1.212,linen);
-    box(a*3.568,2,j*1.381,.058,1.31,1.057,0xf3a445,3.91);
-    box(a*3.601,2,j*1.381,.044,1.422,.091,ink);
-    box(a*1.904,2,-3.046,1.21,1.37,.114,0x1c3442,3.84)
-   }
-  }
-  box(0,.325,-3.041,1.314,3.174,.177,0x4a3029,3.04);
-  for(let s of signs){
-   beam([0,5.433,0],[s*4,3.486,0],7.29,0x3f2c30,cube,.316);
-   beam([0,5.715,0],[s*4,3.768,0],7.38,0xe8f5ff,cube,.39)
-  }
-  for(let j=0;j<7;j++)box(0,3.86+j*.21,0,6.27-j*.909,.245,6,0x753c2c,3.04);
-  box(1.86,5.42,-.63,.84,2.08,.86,0x4e3431);box(1.86,6.54,-.63,1.058,.236,1.04,ice);
-  box(0,.75,3.33,7.27,.18,.85,cream);
-  for(let i=-6;i<=6;i++)box(i*.55,1.18,3.67,.112,.853,.102,0x522d2c);
-  box(0,1.69,3.67,7.14,.153,.189,ice)
- })
 }
 function beacon(x,level){
  at(x,level,0,0,0,0,()=>{
