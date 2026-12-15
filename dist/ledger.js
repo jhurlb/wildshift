@@ -2,16 +2,47 @@
 const seaGlassUI=0x77e5d6;
 let practice=null,rideCursor=0,rideColumns=2;
 const rideList=()=>expedition?frontierOrder:order;
-function tourButton(x,y,scale){
- const q=mode==='play'?1:hit('log','Choose tour and jacket',x,y,230*scale,62*scale);
- at(x,y,62,0,0,0,()=>{
-  draw(ticket,0,-3,0,1,62,4,0x101a21);
-  draw(ticket,0,0,3,1,62,2,0x859498);
-  draw(ticket,0,0,5,.99,60,1,hudInk);
-  text3('TOURS + GEAR',-81,12,9,11,seaGlassUI,0,-1);
-  text3(expedition?'FRONTIER':'COAST RUN',-84,-9,10,16,white,.09,-1);
-  draw(arrowhead,80,0,9,.82,.82,2,white)
- },q*scale)
+// The seven-key sequence is intentionally local to a single title visit.
+// A wrong key or an elapsed five seconds requires a new leading D.
+const dev={prefix:'',first:0};
+function devSequence(e){
+ if(mode!=='home'&&mode!=='dev'||e.repeat)return false;
+ const name='DEVMODE',key=(e.key||e.code.replace(/^Key/,'')).toUpperCase();
+ const now=e.timeStamp??performance.now();
+ if(now-dev.first>5000||!name.startsWith(dev.prefix+key))dev.prefix='';
+ if(!dev.prefix)dev.first=now;
+ if(key.length!==1||name[dev.prefix.length]!==key)return false;
+ dev.prefix+=key;
+ if(dev.prefix===name){
+  dev.prefix='';mode=mode==='dev'?'home':'dev';
+  audio.open()
+ }
+ return true
+}
+function developerPanel(w,h){
+ const scale=min(w/432,h/414,1.29);
+ at(0,0,60,0,0,0,()=>{
+  plate(0,0,0,393,376);
+  text3('DEVMODE',0,144,12,26,white,.107);
+  text3('SELECT A TOUR AND TEST A RIDE',0,109,12,11,seaGlassUI);
+  for(const a of signs){
+   const wild=a>0,label=wild?'FRONTIER':'COAST RUN',x=a*88;
+   const q=hit(wild?'frontier':'coast',label,x*scale,54*scale,165*scale,52*scale);
+   at(x,54,10,0,0,0,()=>{
+    round(0,0,0,165,52,4,4,wild===expedition?0x1b655e:midInk);
+    text3(label,0,0,5,14,white,.055)
+   },q)
+  }
+  const on=hit('frames','Toggle frame rate',0,-74*scale,332*scale,45*scale);
+  at(0,-74,10,0,0,0,()=>{
+   round(0,0,0,332,45,3,4,midInk);
+   text3('FPS COUNTER',-144,0,5,12,white,0,-1);
+   text3(showFPS?'ON':'OFF',144,0,5,12,seaGlassUI,0,1)
+  },on);
+  const close=hit('home','Exit development mode',0,-136*scale,172*scale,47*scale);
+  text3('BACK TO TITLE',0,-136,15,13*close,cream)
+ },scale);
+ playButton('rides','BROWSE RIDES',0,-14*scale,.984*scale)
 }
 function journalPage(W,H){
  const s=min(W/469,H/608,1.32),count=stampCount(),open=unlocked();
@@ -49,13 +80,7 @@ function journalPage(W,H){
   shieldButton(-118,s);
   fitText('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,0,-166,12,11,360,seaGlassUI)
  },s);
- const pick=hit('rides','Try a ride',-93*s,-227*s,174*s,53*s);
- at(-93*s,-227*s,81,0,0,0,()=>{
-  round(0,0,0,174,53,2,4,0x31585c);
-  text3('TRY A RIDE',-8,0,5,13,white,.05);
-  draw(arrowhead,68,0,5,.61,.61,1,seaGlassUI)
- },pick*s);
- playButton('close','DONE',94*s,-227*s,.756*s)
+ playButton('close','DONE',0,-227*s,.83*s)
 }
 function ridePicker(W,H){
  const rides=rideList();
@@ -81,7 +106,7 @@ function ridePicker(W,H){
    },min(q,1.035))
   }
  },s);
- playButton('log','BACK',0,(47-tall)*s,.8*s)
+ playButton('dev','BACK',0,(47-tall)*s,.8*s)
 }
 // The running display has three independent columns. No animated notice
 // can enter the score, the controls or their two meter tracks. Coordinates

@@ -84,7 +84,7 @@ function playButton(id,title,x,y,s){
   draw(ticket,0,-3,0,1,62,4,0x101a21);
   draw(ticket,0,0,4,1,62,3,expedition?seaGlassUI:signal,.12);
   box(6,30,6,215,1.4,1,expedition?0xc9ffed:0xffae77);
-  text3(title,play?-9:-7,0,8,play?25:19,label,.16);
+  fitText(title,play?-9:-13,0,8,play?25:19,play?148:158,label,.16);
   draw(arrowhead,play?69:83,0,8,1,1,2,label);
   if(play)draw(arrowhead,82,0,8,1,1,2,label)
  },s*q)
@@ -92,16 +92,56 @@ function playButton(id,title,x,y,s){
 function hudScale(w,h){
  return clamp(min(w/855,h/645),w>h?clamp(h/489,.54,.76):.76,1.32)
 }
-// Keep the tips visually separate from actions. On phones they share
-// the free space below the masthead rather than covering the rider's feet.
-function startTipLayout(w,h,margin,k,title,size,stacked){
- const phone=w/h<.8&&w<620;
- const scale=phone?min((w-2*margin-7)/402,1.11,h/619):
-   min((w*.355-margin)/201,max(w/1030,.87),h/434,1.48);
- let y=-h*.5+margin+70*size+48*scale;
- if(stacked)y=phone?title.y-title.scale*76-min(32,h*.019)-38*scale:
-  max(-h*.09,-h*.5+margin+145*size+44*scale);
- return {x:w*.5-margin-100.5*scale,y,scale}
+function homeLayout(w,h,margin,k,title){
+ const stacked=w/h<1.02||w<424;
+ const size=min((w-2*margin)/529,h/429,1.64),card=stacked?min((w-2*margin)/506,h/465,1.55):
+  min(w/825,h/533,1.66);
+ const playY=-h/2+margin+35*size;
+ const y=stacked?playY+42*size+47*card:clamp(-h*.054,playY+42*size+48*card,h*.5-margin-52*k-54*card);
+ const x=stacked?130*card:min(w*.324,w/2-margin-123*card);
+ const scale=stacked?min((w-2*margin)/418,h/727,1.14,w/h>=.716?w/688:1.14):
+  min((w-2*margin-242*size)/440,h/527,1.37);
+ const tips={x:stacked&&w/h<.716?106*scale:w/2-margin-101*scale,
+  y:stacked?title.y-title.scale*76-43*scale:playY,scale};
+ return {card,size,x,y,playY,stacked,tips}
+}
+function homeTours(layout,slide){
+ const {x,y,card,size,playY,stacked}=layout;
+ if(slide>=1)return;
+ for(const a of signs){
+  const wild=a>0,id=wild?'frontier':'coast',title=wild?'FRONTIER':'COAST RUN';
+  const selected=expedition===wild,accent=wild?seaGlassUI:0xff8647;
+  const xx=a*(x+(stacked?0:slide*(W/2-x+165*card)));
+  const yy=y-(stacked?slide*(H/2+y+69*card):0);
+  const zoom=mode==='home'?hit(id,title,xx,yy,244*card,90*card):1;
+  if(mode==='home')hot.get(id).setAttribute('aria-pressed',String(selected));
+  at(xx,yy,18,0,0,0,()=>{
+   round(0,-2,0,244,88,3,5,0x0e1820);
+   round(0,0,3,244,88,3,5,selected?accent:0x7b898c);
+   round(0,0,6,selected?239:242,selected?83:86,2,4,selected?0x14232b:0x202c35);
+   const note=selected?accent:0xbbcacc;
+   for(let j=0;j<(wild?12:10);j++)box(-97+7*j,28,10,5,5,1,note);
+   text3(wild?'12 RIDES':'10 RIDES',-9,28,10,8.9,note,0,-1);
+   fitText(title,-101,2,12,22,181,white,.105,-1);
+   text3(wild?'START ON BMX':'START ON FOOT',-101,-23,11,10.7,note,.02,-1);
+   at(96,2,11,half,0,0,()=>{
+    cyl(0,0,0,26,2,selected?accent:0x98adb3,1,22);
+    cyl(0,1,0,22,2,hudInk,1,22);
+    if(selected)cyl(0,2,0,14,2,accent,1,18)
+   })
+  },card*min(zoom,1.029))
+ }
+ playButton('play','PLAY',0,playY-slide*(30+83*size),size)
+}
+function gearButton(x,y,k){
+ const q=hit('log','Gear and field log',x,y,144*k,52*k);
+ at(x,y,6,0,0,0,()=>{
+  plate(0,0,0,144,52);
+  const accent=expedition?seaGlassUI:0xff8742;
+  text3('GEAR + LOG',-58,9,10,12.1,white,.06,-1);
+  fitText('BEST '+best+' M',-58,-10,10,11,104,accent,0,-1);
+  draw(arrowhead,53,0,10,.67,.67,2,accent)
+ },q*k)
 }
 function startTips(layout,slide){
  const {x,y,scale}=layout;
@@ -155,30 +195,19 @@ function drawHud(W,H){
   const start=menu?0:elapsed;
   const title=titleLayout(W,H,margin,k);
   masthead(title,step(0,.5,start));
-  const stacked=W/H<.84||W<440;
-  const size=stacked?min(W/360,H/682,1.37):min(max(W/940,min(.84,W/690)),H/495,1.48);
-  const slide=step(0,.4,start);
-  const tips=startTipLayout(W,H,margin,k,title,size,stacked);
-  startTips(tips,step(0,.329,start));
-  const left=stacked?0:x+115*size-(250*size+margin)*slide;
-  const bottom=-(H*.5-margin-35*size)-(stacked?(155*size+margin)*slide:0);
-  fpsY=max(fpsY,bottom+(stacked?107:31)*size+24*k);
-  if(!stacked)fpsY=max(fpsY,tips.y+38*tips.scale+23*k);
-  playButton('play','PLAY',left,bottom,size);
-  tourButton(-left,bottom+(stacked?76*size:0),size)
+  const layout=homeLayout(W,H,margin,k,title);
+  startTips(layout.tips,step(0,.329,start));
+  homeTours(layout,step(0,.4,start));
+  fpsY=layout.playY+41*layout.tips.scale+21*k
  }
  if(menu){
-  at(x+72*k,y,6,0,0,0,()=>{
-   plate(0,0,0,144,52);
-   box(-59,0,8,3,28,1,signal);
-   text3('BEST',-47,10,10,10,0xb8c7ca,0,-1);
-   fitText(best+' M',-47,-8,10,17,110,white,0,-1)
-  },k);
+  gearButton(x+72*k,y,k);
   topButtons('help');
  }else if(mode==='play'||mode==='fall'){
   runHud(W,H)
  }else if(mode==='log')journalPage(W,H);
  else if(mode==='rides')ridePicker(W,H);
+ else if(mode==='dev')developerPanel(W,H);
  else if(mode==='shields')shieldPanel(W,H);
  else{
   let help=mode==='help',dead=mode==='over',s=min(W/434,H/480,1.33);
@@ -222,5 +251,5 @@ function drawHud(W,H){
   }
  }
  for(let [id,b] of hot)if(!seen.has(id)){b.remove();hot.delete(id)}
- if(menu&&showFPS&&W/H>1.29&&fpsY<y-68*k)fpsBadge(x+50*k,fpsY,k)
+ if(menu&&showFPS&&W/H>1.29&&fpsY<min(-H*.225,y-68*k))fpsBadge(x+50*k,fpsY,k)
 }

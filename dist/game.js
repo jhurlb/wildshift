@@ -106,6 +106,7 @@ function extend(){
  hazards=hazards.filter(h=>h.s>D||obstacleS(h)>D-10-obstacleDepth(h));tokens=tokens.filter(c=>c.s>D-10)
 }
 function ready(slot=null){
+ dev.prefix='';
  resetLine();practice=null;
  D=startD;time=elapsed=score=combo=speed=through=noteTime=0;lastCoin=-10;record=false;
  // Enter on the clear run-up to the actual transfer, using the same clock
@@ -138,7 +139,9 @@ function choose(id){
  }
  else if(id==='boost')action('boost');
  else if(id==='log')mode='log';
- else if(id==='rides'){
+ else if(id==='dev'&&mode==='rides')mode='dev';
+ else if(id==='frames'&&mode==='dev')showFPS=!showFPS;
+ else if(id==='rides'&&(mode==='dev'||practice)){
   rideCursor=practice?.slot??0;
   ready();mode='rides'
  }
@@ -147,9 +150,10 @@ function choose(id){
   if(slot<rideList().length){ready(slot);play()}
  }
  else if(id==='coast'||id==='frontier'){
-  expedition=id==='frontier';
-  best=+savedValue(bestKey())||0
-  ready();mode='log'
+  const source=mode,clock=time;
+  expedition=id==='frontier';best=+savedValue(bestKey())||0;
+  ready();mode=source==='dev'?'dev':source==='home'?'home':'log';
+  if(mode==='home'||mode==='dev')time=clock
  }
  else if(id.startsWith('dye')&&+id.slice(3)<unlocked()){journal.coat=+id.slice(3);storeJournal()}
  else if(id==='play'||id==='retry')play();
@@ -317,6 +321,8 @@ function camera(pose){
  // Bring the action closer between handoffs. Keep more headroom on
  // portrait displays and widen smoothly for each transfer.
  const follow=(1-.86*reveal)*(1-.69*portrait)*intro;
+ // Keep both tour selectors clear of the jacket on compact displays.
+ back+=(1-intro)*step(1.45,.86,wide)*step(.39,.82,wide)*2.62;
  back-=follow*(1.41*fly+.48*pose.swim+.61*pose.jet+.89*pose.atv+.98*pose.kart+.63*pose.skate+.56*pose.inline);
  back+=sight*.83+line.boost*.47+line.catchAir*.74;cam.z=back;
  cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+runner.jump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
@@ -423,6 +429,7 @@ canvas.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>swipe=null);window.addEventListener('pointercancel',()=>swipe=null);
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(devSequence(e)){e.preventDefault();return}
  const cmd={ShiftLeft:'boost',ShiftRight:'boost',KeyX:'trick',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
  if(!cmd&&!['Enter','Escape','KeyM','KeyP','KeyF'].includes(e.code))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code))return;
@@ -430,9 +437,15 @@ window.addEventListener('keydown',e=>{
  audio.open();
  if(e.code==='KeyF')showFPS=!showFPS;
  else if(e.code==='KeyM')choose('audio');
+ else if(mode==='home'&&(e.code==='ArrowLeft'||e.code==='ArrowRight'))choose(e.code==='ArrowRight'?'frontier':'coast');
+ else if(mode==='dev'){
+  if(e.code==='Escape'||e.code==='KeyP')ready();
+  else if(e.code==='Enter'||e.code==='Space')choose('rides');
+  else if(cmd==='left'||cmd==='right')choose(cmd==='right'?'frontier':'coast')
+ }
  else if(mode==='rides'){
   const count=rideList().length;
-  if(e.code==='Escape'||e.code==='KeyP')choose('log');
+  if(e.code==='Escape'||e.code==='KeyP')choose('dev');
   else if(e.code==='Space'||e.code==='Enter')choose('ride'+rideCursor);
   else if(cmd==='left'||cmd==='right'||cmd==='up'||cmd==='down'){
    const step=cmd==='left'?-1:cmd==='right'?1:cmd==='up'?-rideColumns:rideColumns;

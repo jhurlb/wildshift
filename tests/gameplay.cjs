@@ -73,12 +73,9 @@ run(`{
     throw Error('Title outside safe area '+w+'x'+h);
    if(top<margin+52*k+6&&left<margin+144*k+6)
     throw Error('Title overlaps controls '+w+'x'+h)
-   const stacked=w/h<.84||w<440;
-   const size=stacked?min(w/360,h/682,1.37):min(max(w/940,min(.84,w/690)),h/495,1.48);
-   const {x,y:tip,scale:r}=startTipLayout(w,h,margin,k,{y,scale},size,stacked);
-   const inside=x-100.5*r,btn=-h*.5+margin+(stacked?142:66)*size;
-   if(inside<2||tip+38*r>y-scale*76&&inside<scale*230||
-      tip-38*r<btn&&(!stacked||inside<size*115))throw Error('Flow or Kite overlap '+w+'x'+h)
+   const home=homeLayout(w,h,margin,k,{y,scale});
+   if(home.x<122*home.card||home.x+122*home.card>w/2||home.playY-31*home.size< -h/2)
+    throw Error('Tour select outside title '+w+'x'+h)
   }
  }
 }`)
@@ -138,7 +135,7 @@ run(`{
   W=w;H=h;mode='play';
   showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
   showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
-  for(const name of ['pause','over','log','shields','help','rides']){
+  for(const name of ['home','pause','over','log','shields','help','dev','rides']){
    mode=name;frameCheck()
   }
  }
@@ -260,7 +257,21 @@ function expectMaterials(){
  console.log("Verified 4096 material allocation and",levels.length,"continuous mesh families.")
 }
 let now=0,frame=()=>{queue.shift()(now+=16.667)},key=code=>event.keydown({code,target:{tagName:'BODY'},preventDefault(){}}),click=n=>pressed[n].onclick({stopPropagation(){}}),expect=(s,n)=>assert.equal(run(s),n,s),advance=t=>run('for(let n=0;n<'+t+'*120;n++)tick(1/120)')
-frame();expect("mode","home");key("KeyF");expect("showFPS",true);click("How to play");frame();expect("mode","help");click("GOT IT");frame()
+frame();expect('mode','home');
+for(const id of ['coast','frontier','log','play'])assert(run('hot.has("'+id+'")'));
+assert(!run('hot.has("rides")'));
+key('ArrowRight');frame();expect('expedition',true);expect('mode','home');
+click('COAST RUN');frame();expect('expedition',false);expect('mode','home');
+const typeDev=(word,gap)=>[...word].forEach((c,i)=>event.keydown({
+ code:'Key'+c,key:c.toLowerCase(),timeStamp:i*gap,target:{tagName:'BODY'},preventDefault(){}}))
+typeDev('DEVMODE',834);expect('mode','home');expect('muted',false);
+typeDev('DEVXMODE',333);expect('mode','home');
+const muteBefore=run('muted');
+typeDev('DEVMODE',833);frame();expect('mode','dev');expect('muted',muteBefore);
+click('BROWSE RIDES');frame();expect('mode','rides');key('Escape');expect('mode','dev');
+typeDev('DEVMODE',500);frame();expect('mode','home');
+if(run('muted'))key('KeyM');
+key("KeyF");expect("showFPS",true);click("How to play");frame();expect("mode","help");click("GOT IT");frame()
 expect("mode","home");click("Mute");frame();expect("muted",true);click("Unmute");frame()
 advance(1.25);let t=run('time')
 click("PLAY");frame();assert(run('time')>t);expect('mode','play')
@@ -283,9 +294,9 @@ console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play,
  const records=[storage['wildshift.best'],storage['wildshift.frontier']];
  run(`{
   for(const wild of [false,true]){
-   choose(wild?'frontier':'coast');
+   mode='dev';choose(wild?'frontier':'coast');
    for(let slot=0;slot<rideList().length;slot++){
-    choose('rides');choose('ride'+slot);
+    if(mode!=='rides')choose('rides');choose('ride'+slot);
     const start=D,origin=best,course=courseAt(0),edge=course.edges[slot];
     if(mode!=='play'||slot!==practice?.slot||distance()||start>edge&&slot)throw Error('Wrong practice entry');
     if(slot&&abs(timeAt(edge)-timeAt(start)-1.79)>1e-6)throw Error('Missing approach');

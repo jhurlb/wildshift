@@ -8,9 +8,7 @@ For local play, open [dist/index.html](dist/index.html) directly. Run `python3 b
 
 Your best distances, Field Log, jacket and audio preference carry over from Skybreak when the browser can access the same local storage. If your browser stores progress separately for each local file, use your original bookmark on this installation.
 
-Press **Play** for Coast Run, a tour of ten rides. For the second tour, open **Tours + Gear → Frontier → Done → Play**. You start on a BMX in the container yard. Both tours loop until you crash, share jacket unlocks and track best distances separately.
-
-**Try any ride.** Choose a tour under **Tours + Gear**, then select **Try a Ride**. Tap a ride or use the arrow keys and Enter. Practice starts on the approach at the usual speed and lets you continue into later rides. You can try again or pick another ride from Pause or Run Over. Practice leaves your bests, jacket unlocks, compasses and wins alone.
+On the title screen, choose **Coast Run** to start on foot or **Frontier** to start on a BMX. Use the left and right arrows or tap either tour, then press **Play**. Both tours loop until the run ends. They share jacket unlocks and track separate best distances. Open **Gear + Log** to see your compasses and change your look.
 
 ## How to play
 
@@ -29,7 +27,7 @@ Press **Play** for Coast Run, a tour of ten rides. For the second tour, open **T
 
 You can steer in midair and swipe down to cut a jump short. A turquoise lightning ring gives you a shield that absorbs one hit. A pulse marks a pickup or save. After a save, the shield fades as your brief invulnerability expires. Another ring while protected awards 15 coins. The run ends on an unprotected collision.
 
-**Aura** is the default shield. Choose **Shield** from **Tours + Gear** or **Pause**. Use the arrows to preview Classic, Slipstream, Glass, Orbit or Aura on the current ride. **Use Shield** saves the look. **Cancel** or Escape keeps your old one. Each style protects against one hit once you collect a ring.
+**Aura** is the default shield. Choose **Shield** from **Gear + Log** or **Pause**. Use the arrows to preview Classic, Slipstream, Glass, Orbit or Aura on the current ride. **Use Shield** saves the look. **Cancel** or Escape keeps your old one. Each style protects against one hit once you collect a ring.
 
 Follow the coin trails through three curving lanes. At each ride change, a trail marked by turquoise diamonds follows the rider's arc. Collect at least 17 of those 22 coins for a 10-coin bonus. The rider changes equipment automatically, so you can focus on steering.
 
@@ -140,6 +138,8 @@ The renderer shares indexed vertices only where position, normal and parent geom
 
 ## Performance and source
 
+For development, type **DEVMODE** on the title screen within five seconds, starting with the first D. Choose a tour and **Browse Rides**. Practice starts on the actual approach and leaves records, compasses and wins alone. Escape goes back. Closing development mode restores the regular title.
+
 Press **F** during a run to check the frame rate. The game targets 60 FPS and adjusts resolution, geometry, weather density and shadow quality across four tiers. Performance depends on the GPU, browser, display and power settings.
 
 After building, run `node tests/gameplay.cjs` to exercise the packaged game with simulated input, storage, graphics and audio APIs. Tests cover the controls, five laps without shield assistance, timing, rider transforms, knee alignment, slides, beach collisions, strap constraints, bonus scoring, pickup waveforms, 4K allocation, cloud density and placement, shoreline geometry, reflection settings, mesh correspondence and graphics adaptation. The suite also checks ride timing and reversals, rear-wheel and hull contact, airborne trails, moving and parked traffic, beach activities, racing pace, both swimming directions, all seven new proximity cues, the opening galleries and quays, snowboard edge changes and landings, shield particles, vehicle motion, lane and distance checks, Doppler pitch, stereo direction and crowd responses.
@@ -150,6 +150,6 @@ The Frostline tests check snowman collisions, randomized sightings, lane clearan
 
 The Coast Run contact checks sample 1,470 planted soles, 1,176 hand positions and 294 fin poses. The suite also checks the overhead train at the return to the rails.
 
-Run `node tests/gameplay.cjs --profile` for average draw calls, instances and triangles across 100 frames of each of the 21 rides at both quality extremes. These are command counts. Measure actual FPS with **F** on the target hardware.
+Run `node tests/gameplay.cjs --profile` for average draw calls, instances and triangles across 100 frames of each of the 22 rides at both quality extremes. These are command counts. Measure actual FPS with **F** on the target hardware.
 
 The HUD lettering uses geometry derived from Noto Sans Black under the SIL Open Font License. See dist/OFL.txt.
