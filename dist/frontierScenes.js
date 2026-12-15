@@ -114,9 +114,15 @@ function freightYard(k,a,v,near,fine,branch,end){
    box(13.31,.117,0,13.717,.333,9.988,0x898c87,6.06);
    if(end>12){
     box(7.852,1.577,0,2.561,2.633,4.376,0x9c6444,6.18);
-    box(7.852,2.113,0,2.592,1.028,4.411,0x233e4a,6.33);
+    box(7.852,2.113,0,2.615,1.028,4.411,0x304752,6.33);
     box(7.852,2.956,0,2.977,.216,4.722,cement,6.1);
-    onlooker(7.41,.271,3.318,k,'crew')
+    for(const j of signs){
+     box(7.852+1.211*j,2.167,0,.114,1.321,4.473,graphite,6.29);
+     box(7.852,2.167,2.124*j,2.683,1.264,.081,graphite,6.29)
+    }
+    box(7.851,2.168,0,.071,1.26,4.489,graphite,6.29);
+    box(7.849,1.553,0,2.687,.151,4.453,oxide,6.18);
+    onlooker(7.41,.277,3.318,k,'crew')
    }
   }
   return
@@ -207,13 +213,31 @@ function harbourHouse(x,y,floors,wall,trim,near,fine){
  }
 }
 const vergeGable=prism([[-.5,0],[.5,0],[0,1]]);
+// The moorings and the intake occupy level basins. The viaduct may
+// climb or turn over them, but its grade must never tilt the water.
+// Sample the two ends of every bay from the same main-route profile.
+function basinHeight(s,sec){
+ const datum=sec.track.heights[sec.slot];
+ const open=datum+frontierGrade(sec.wild,s-sec.start,sec.len)-5.21;
+ if(s<sec.start+166)return mix(datum-5.21,open,step(71,166,s-sec.start));
+ const outlet=sec.track.heights[sec.slot+1]-.093;
+ return mix(open,outlet,step(149,93,sec.finish-s))
+}
+function coastalBasin(s,sec,x,w){
+ const b=basinHeight(s-5,sec),f=basinHeight(s+5,sec);
+ const datum=(b+f)*.5-trackY-M[7];
+ plumb(()=>{
+  M[6]=(b-f)*.1;
+  box(x,datum-1,0,w,2,10,sea,2.08)
+ });
+ return datum
+}
 function coastalRoad(s,sec,k,a,v,near,fine,branch,airshow){
- const water=-5.22+5.09*step(107,0,sec.end)-branchHeight(s,sec);
  if(sec.end<96){
   // The viaduct narrows between the reservoir inlet towers.
   const rise=step(101,0,sec.end);
   railDeck(0x275264,limestone);
-  box(34.81,water-.99,0,58.09,2,10,sea,2.08);
+  coastalBasin(s,sec,34.81,58.09);
   box(4.866,-4.326,0,1.119,7.164,2.02,cement,6.06);
   const h=8.347*rise+.331;
   box(9.127,.5*h-1.616,0,4.15,h+3.368,10,0x878c83,6.08);
@@ -226,7 +250,7 @@ function coastalRoad(s,sec,k,a,v,near,fine,branch,airshow){
   return
  }
  if(a===1){
-  box(43,water-.99,0,87,2,10,sea,2.08);
+  const water=coastalBasin(s,sec,43,87);
   railDeck(0x275264,limestone);
   // Pilings remain long enough under the higher alternate viaduct.
   box(4.741,-8.87,0,1.397,15.88,1.764,cement,6.09);
@@ -237,7 +261,7 @@ function coastalRoad(s,sec,k,a,v,near,fine,branch,airshow){
    rod([7.941,8.153,0],[5.64,.74,-4.829],.091,alloy,.91,7,6.29)
   }
   if(airshow||sec.end<41)return;
-  if(k%7===4)sailboat(23+v*.651,water,0);
+  if(k%7===4)plumb(()=>sailboat(23+v*.651,water,0));
   if(k%7===1||k%7===2){
    draw(stacks[v%5].stack[0],16+v*.32,water,0,9,3.714+sin(k),11,0x938f79,2.46);
    if(k%14===1)plumb(()=>{
@@ -284,8 +308,66 @@ function coastalRoad(s,sec,k,a,v,near,fine,branch,airshow){
  if(v===5||v===8||v===11)onlooker(7.114,.071,2.517,k+v)
 }
 
+// Distant watersheds stay at fixed stations, including across lap edges.
+// The low saddle of one ridge reveals a higher shoulder on the next.
+// A deep lee slope reaches the surrounding terrain even on the climb.
+const frontierWatershed=(()=>{
+ function bank(phase){
+  // The seam is buried. Keep its normals shared over the windward
+  // terraces, even where an exposed buttress joins a softer spur.
+  return surface(10,32,(j,a)=>{
+   const u=j/32,t=u*TAU+phase;
+   const face=cos(a),h=max(0,.42+.58*sin(a));
+   const crest=.87+.147*sin(1.668*t)+.126*cos(3.712*t)+.088*sin(6.17*t+.56);
+   const rise=pow(max(.0001,sin(PI*u)),.514)*.894*crest;
+   const tooth=sin(13*t+1.897*h)+.626*cos(19.79*t-h);
+   const x=.49+.334*face+.078*cos(3.7*t+h)+.034*tooth+.086*h;
+   const y=sin(a)<-.72?-.476:rise*(h+.037*tooth+.041*cos(6*a-t*4));
+   return [x,y,u-.5+.033*h*sin(3*t+.228*a)+.014*tooth*h]
+  })
+ }
+ const hills=[bank(.38),bank(2.37)];
+ // Width of the valley floor, relief above it and exposed rock colour.
+ const basins=[[46,24,0x576b63],[42,32,0x4a6b48],[28,19,0x355b47],
+  [34,37,0x536449],[32,46,0x59684e],[36,16,0xb49375],[37,42,0x6b4940],
+  [39,61,0x985332],[33,44,0x325342],[34,89,0x608099],
+  [33,77,0x546f89],[37,36,0x535969]];
+ // Grade comes from the valley floor. A late branch choice never
+ // pitches the horizon onto the elevated path.
+ const datum=s=>height(s)-branchHeight(s,section(s));
+ return function frontierWatershed(){
+  for(let s=floor((D-55)/90)*90+45;s<D+318;s+=90){
+   if(s<0)continue;
+   const sec=section(s),{index:i,u,end,slot,track}=sec;
+   // Beyond the approach, most basins are entirely behind their
+   // existing high ridges, canopy or skyline. Keep open flats visible.
+   if(min(u,end)>151&&i!==5&&i!==1&&i!==6)continue;
+   const [x,h,tint]=basins[i];
+   const [ox,oh,other]=basins[frontierOrder[mod(slot+(u<end?-1:1),12)]];
+   const mixIn=step(156,0,min(u,end))*.5;
+   const snow=step(track.summit-621,track.summit-216,s)*step(track.lake+293,track.lake-21,s);
+   const y=datum(s)-trackY;
+   const grade=(datum(s+60)-datum(s-60))/120;
+   occlusion=step(211,318,s-D);
+   for(const a of signs){
+    if(a<0&&i===1||i===0&&u<151)continue;
+    const v=mod(floor(s/90)+a*3,7);
+    const w=i===1&&a>0?74:mix(x,ox,mixIn);
+    const rise=(mix(h,oh,mixIn)+snow*23)*(1.077+.228*sin(2.441*v+s));
+    const c=fade(fade(tint,other,mixIn),0x657f9d,snow);
+    at(a*(w+3.411*sin(v)),y-8.331,D-s+13*a,0,0,0,()=>{
+     M[6]=-grade;
+     draw(hills[v%2],0,0,0,59+4.33*v,rise,159.7,c,2.6795)
+    },a,1,1)
+   }
+  }
+  occlusion=0
+ }
+})();
+
 function frontierDistance(){
  layer=0;
+ frontierWatershed();
  canyonFloor();
  for(let s=floor((D-31)/40)*40+20;s<D+231;s+=40){
   if(s<0)continue;
@@ -297,6 +379,9 @@ function frontierDistance(){
     const z=sin(s+a)*4.31,n=mod(k+3*a,5);
     if(i===0||i===3&&sec.end>=72||i===11){
      if(min(sec.u,sec.end)<19)continue;
+     // Bright fogged towers used to resolve as blank white silhouettes.
+     // Veil them before their material loses all contrast to the sky.
+     occlusion=step(85,142,s-D);
      const town=i===11,port=i===0,h=town?(31+3*n)*(.342+.658*step(0,104,sec.u)):port?13+n:6+n;
      const x=port?24:town?30:25,w=port?11:14;
      box(a*x,h*.5-4,z,w,h+8,27,port?0x737c82:town?0x4e626f:0x927e64,6.07);
@@ -332,13 +417,13 @@ function frontierDistance(){
      if(k%3===1)draw(headlands[n%2],65,-11.1,z,41,23+n,44,0x869177,2.46)
     }else if(i===5){
      // Low escarpments leave room for a reflected horizon.
-     draw(ranges[n%4][0],a*(64+n),-6,z,67,11+2.5*n,77,n%2?0xad8879:0xd3b09f,3.45)
+     draw(ranges[n%4][0],a*(64+n),-6,z,67,11+2.5*n,77,n%2?0xad8879:0xd3b09f,2.6795)
     }else if(i===6||i===7){
      const volcano=i===6;
      const snow=volcano?0:step(481,72,sec.end);
      const h=55+rnd()*34;
      draw(stacks[n].stack[0],a*49,-42,z,53,h*(1-.332*snow),76,
-          volcano?0x644f47:fade(0xaa653d,0x6c8095,snow),3.45);
+          volcano?0x644f47:fade(0xaa653d,0x6c8095,snow),2.6795);
      if(snow>.01)summitMesh(s,a*62.311,-26,z,74.27,31+snow*(h-11),83,true)
     }else{
      const snow=i>=9?1:i===8?step(299,51,sec.u):0;
@@ -351,6 +436,7 @@ function frontierDistance(){
      }
     }
    }
+   occlusion=step(154,231,s-D);
    if(mod(s,120)===20)cloud((rnd()-.5)*131,32+rnd()*26,0,24+17*rnd())
   })
  }
@@ -1019,6 +1105,7 @@ function frontierGuides(s,sec){
  for(const a of signs){
   const x=a*LANE*.5;
   if(road){
+   if(i===1&&end<20)continue;
    for(const z of [-2.5,2.5])box(x,.014,z,.096,.023,2.654,linen,3.335);
    box(a*4.51,.011,0,.119,.021,10,0xebaf4f,3.335)
   }else if(w.water){
@@ -1104,13 +1191,13 @@ function gliderShelf(s,sec){
  plumb(()=>{
   at(0,(back+front)*.5,0,0,0,0,()=>{
    M[6]=slope+(back-front)/10;
-   box(0,-1.98,0,15.4,3.96,10,landing?frontier[9].ground:0x58443a,landing?2.6:2.674);
+   box(0,-1.98,0,15.4,3.96,10,landing?frontier[9].ground:0x9d5733,landing?2.6:2.674);
    box(0,-20.59,0,15.319,37.91,10,rock,3.45)
   });
   for(const a of signs){
    const flank=stacks[mod(floor(s/10)+a,5)].stack[0];
    draw(flank,a*20.84,-45,0,25.786,47+top(d),17,rock,3.45);
-   if(d<apron+14)draw(pebble,a*11.611,top(d)-1.43,1,9.317,6.17,10.52,
+   if(d<apron+14&&!(landing&&a>0&&d<26))draw(pebble,a*11.611,top(d)-1.43,1,9.317,6.17,10.52,
       landing?0xd0e5f4:0x8a5e48,landing?2.6:3.45)
   }
  })
@@ -1121,7 +1208,7 @@ const shoreLip=(()=>{
  const out=[];
  const point=(j,k)=>{
   const a=sin(j*.871)+.678*cos(j*1.4);
-  return [j-14,[-.158,.063,.112,-.062][k],[2.83+.61*a,1.483+.47*a,.57+.333*a,-1.531][k]]
+  return [j-14,[-.158,.013,.022,-.062][k]+step(4.677,6.978,abs(j-14))*(k===2?.181:k===1?.113:0),[2.83+.61*a,1.483+.47*a,.57+.333*a,-1.531][k]]
  };
  for(let j=0;j<28;j++)for(let k=0;k<3;k++)
   quad(out,point(j,k),point(j+1,k),point(j+1,k+1),point(j,k+1));
@@ -1135,7 +1222,7 @@ function frontierHandoff(s,sec){
  const {u,end,index:i}=sec;
  if(i===7&&(u===5||end===5)){
   for(const a of signs){
-   const x=a*6.564;
+   const x=a*6.953;
    cyl(x,1.431,-2.719,.114,3.911,graphite,.86,7,6.29);
    cyl(x,.064,-2.719,.57,.557,alloy,.812,8,6.29);
    at(x,3.296,-2.719,.091*sin(time*4+s),.221*sin(time+s),0,()=>{
@@ -1148,6 +1235,9 @@ function frontierHandoff(s,sec){
  if(i===0||i===1||i===8||i===11){
   box(0,.011,-4.833,9.357,.039,.229,graphite,6.29);
   box(0,.026,-4.904,9.373,.022,.063,alloy,6.29)
+ }
+ if(i===1){
+  draw(shoreLip,0,.019,-5.131,.334,.091,.391,0x91b3b5,5.71)
  }
  if(i===2||i===9||i===10){
   draw(shoreLip,0,.013,-4.952,1,1,1,i===2?0xd2d6c4:0xc9e5ec,i===2?3.27:2.6)

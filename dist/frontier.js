@@ -117,6 +117,12 @@ function wildTrack(s,sec){
  if(i===8&&u<196)ground=fade(w.ground,0xb8d7dc,step(196,0,u));
  if(i===9||i===10)ground=w.ground;
  if(i===9&&end<105)ground=fade(w.ground,0xabc7d4,step(105,0,end));
+ // The lee of the volcano accumulates windblown ash on the salt.
+ // These gradients are sampled continuously within each ten-metre bay.
+ if(i===5&&end<84)ground=fade(frontier[6].ground,w.ground,end/84);
+ if(i===6)ground=fade(u<38?fade(0x554049,w.ground,u/38):w.ground,
+                  0x9d5733,step(77,0,end));
+ if(i===10)ground=fade(w.ground,0xe2eff3,step(53,0,min(u,end)));
  if(i===5&&u<83)ground=fade(w.ground,0x94b8b8,step(83,0,u));
  if(w.water){
   draw(quality?inlandWater:seaSurface[0],0,-.62,0,42,1.24,10,ground,2.16);
@@ -188,12 +194,17 @@ function wildHazard(h,s){
 // Stable course coordinates let the glints move with the eye without the
 // fractures swimming underneath. Both surfaces use the same optional mirror.
 const frontierSurface=`
+ float ash=0.;
  if(abs(g-2.628)<.0005||abs(g-2.644)<.0005){
    bool pan=g<2.63;
    vec2 q=mat2(.96,-.28,.28,.96)*p.xz;
    float shore=textureLod(vapour,vec3(p.x*.035,p.z*.018,.489),1.61).r;
    vec2 warp=vec2(textureLod(vapour,vec3(q*.073,.358),1.68).r,shore)-.5;
    float sheen;
+   if(pan&&color.r>color.b&&color.b<.748){
+     float lee=clamp((.761-color.b-.063*local.z)*1.87,0.,1.);
+     ash=smoothstep(.124,.851,lee+.386*warp.y+.144*warp.x+.083*field.a);
+   }
    if(pan){
      // Polygons of raised salt rim the shallow brine pools.
      vec2 r=q*.544+.246*warp+.035*field.ra;
@@ -222,9 +233,12 @@ const frontierSurface=`
      float scratches=(1.-smoothstep(.011,.13,groove))*smoothstep(-.22,.162,field.r);
      float bloom=smoothstep(.44,.71,shore+warp.x*.29+.169*field.g);
      float frost=clamp(bloom+.47*smoothstep(3.84,7.,abs(p.x))+.138*field.r,0.,1.);
+     // The shore freezes as granular pack before it becomes clear ice.
+     float shoreSnow=smoothstep(.57,.861,color.r+.093*warp.y);
+     frost=mix(frost,1.,shoreSnow);
      c=mix(c*vec3(.52,.741,.821),vec3(.8,.931,.96),.83*frost);
      c+=vec3(.81,.99,1.)*micro*(.73*crack+.097*scratches+.153*field.a);
-     sheen=.738-.4*frost;
+     sheen=(.738-.4*frost)*(1.-.931*shoreSnow);
      emission+=hemi*vec3(.012,.066,.117)*(1.-frost);
    }
    vec3 image=atmosphere(reflection);
@@ -244,9 +258,16 @@ const frontierSurface=`
    emission+=image*fresnel;
    c*=1.-.81*fresnel;
    gloss=.088+.51*sheen;
- }else if(abs(g-2.671)<.0005||abs(g-2.674)<.0005){
+ }
+ if(abs(g-2.671)<.0005||abs(g-2.674)<.0005||ash>.001){
+   vec3 saltCrust=c;
+   float fromSalt=ash>.001?ash:1.;
+   if(ash>.001){
+     c=vec3(.333,.251,.227);
+     emission*=1.-ash;
+   }
    // The worn line is wide in the ash field and narrows under the firs.
-   bool basalt=g>2.673;
+   bool basalt=g>2.673||ash>.001;
    float humus=textureLod(vapour,vec3(p.x*.107,p.z*.074,.249),1.55).r-.5;
    float wander=.105*sin(.36*p.z)+.058*sin(.12*p.z+1.31);
    float lane=abs(mod(p.x+wander+1.425,2.85)-1.425);
@@ -268,16 +289,19 @@ const frontierSurface=`
      float gap=abs(humus*.84+.137*field.r+.093*field.a);
      float seam=(1.-smoothstep(.002,.032,gap))*bank;
      float heat=smoothstep(-.15,.24,sin(.337*p.z+1.02*p.x)+field.a);
-     emission+=vec3(1.,.244,.058)*heat*(1.22*seam+.129*bank)*micro;
+     float magma=ash>.001?0.:(1.-smoothstep(.348,.617,color.r))*(1.-smoothstep(.231,.28,color.b));
+     emission+=vec3(1.,.244,.058)*heat*(1.22*seam+.129*bank)*micro*magma;
    }else if(color.b>.34){
      // The blue content rises on the thawing approach only. Break the
      // patch edges along the local grain and clear the three rutted lines.
-     float frost=clamp((color.b-.33)*1.93+.047*local.z,0.,1.);
+     float frost=clamp((color.b-.33)*1.674+.051*local.z,0.,1.);
      float drift=smoothstep(.15,.77,frost+.74*humus+.24*field.r-.245*trail+.19*bank);
      c=mix(c,vec3(.734,.842,.907)*(1.+.211*field.a+.085*field.r),drift);
    }
-   gloss=.035+wet*.167;
+   c=mix(saltCrust,c,fromSalt);
+   gloss=mix(gloss,.035+wet*.167,fromSalt);
  }else if(abs(g-2.676)<.0005){
+   fog=min(fog,1.-exp2(-dist*(.0083+.0035*wet)));
    float erosion=textureLod(vapour,p*vec3(.071,.24,.069),1.54+2.4*(1.-micro)).r;
    float bed=p.y+.512*erosion+.033*p.z+.12*field.r;
    float band=sin(2.87*bed)+.41*cos(13.462*bed);
@@ -293,6 +317,15 @@ const frontierSurface=`
      gloss=.119+ice*(.234-.172*snow);
    }
    emission+=c*(.087+.12*(1.-day));
+ }else if(abs(g-2.6795)<.0003){
+   // Distant terrain retains its hue progressively through the haze.
+   // Its own planar facets provide the folds, so it needs only two volume taps.
+   float folds=textureLod(vapour,p*vec3(.064,.072,.052),1.33).r-.5;
+   float terrace=textureLod(vapour,p*vec3(.09,.016,.107),1.66).r;
+   float frost=smoothstep(.482,.591,color.b)*smoothstep(.41,.77,local.y+.24*n.y+.41*folds);
+   c=mix(c*(.79+.83*folds+.281*n.y+.331*terrace+.154*field.a),vec3(.759,.842,.94),.834*frost);
+   emission+=hemi*(.044+.057*frost);
+   fog=min(.964,1.-exp2(-dist*(.0081+.0043*wet)));
  }else if(abs(g-2.678)<.0005){
    // Larger leaf clumps use mottled light instead of single frond veins.
    float bunch=textureLod(vapour,p*.157,1.39+2.*(1.-micro)).r;

@@ -28,7 +28,7 @@ const frontierTransfer=(()=>{
   [23.51,2.817,3.697,2.341],[25,.083,.027,5.886]],14,2,.377);
  const bridgeWindows=row(9,j=>[j*.861-3.445,.013,0,.711,1.037,.157]);
  function freighter(s,near){
-  at(16.454,-2.317,0,0,0,0,()=>{
+  at(16.454,-2.961,0,0,0,0,()=>{
    at(0,0,0,0,0,0,()=>hull(carrier,0x20414c,6.18),1.21,1,1);
    box(0,-1.973,0,11.88,4.867,34.119,0x913c29,6.18);
    for(let j=0;j<8;j++)box(-6.49,2.637,2.911*j-8.446,.219,.737,1.189,0x162634,6.33);
@@ -64,7 +64,7 @@ const frontierTransfer=(()=>{
    for(const j of signs){
     const z=16.751*j;
     cyl(-4.873,6.079,z,.317,1.391,graphite,.974,8,6.29);
-    rod([-4.873,6.391,z],[-10.105,3.285+height(s-20.883*j)-height(s),z+4.132*j],.141,0xce9966,1,6,3.63)
+    rod([-4.873,6.391,z],[-10.105,3.929+height(s-20.883*j)-height(s),z+4.132*j],.141,0xce9966,1,6,3.63)
    }
   })
  }
@@ -75,7 +75,7 @@ const frontierTransfer=(()=>{
    coastalRoad(s,sec,k,-1,mod(k*7-3,13),near,fine,null,false)
   },-1,1,1);
   railDeck(0x275264,limestone);
-  box(37.791,-6.225,0,64.111,2,10,sea,2.08);
+  coastalBasin(s,sec,37.791,64.111);
   box(6.264,-3.876,0,2.311,7.782,10,0x786e60,6.07);
   box(7.753,-2.794,.103,1.389,5.386,1.473,ink,4.12);
   if(d===35)plumb(()=>{
@@ -133,6 +133,106 @@ const frontierTransfer=(()=>{
   return true
  }
 
+ // The outer crane slews the last ship's launch into the pocket of
+ // open water between the quay and the moored bow. All four slings
+ // share their endpoints with the hull, even while the jib turns.
+ function launchCrane(clock){
+  const turn=step(-3.148,.101,clock);
+  const lift=step(-3.786,-2.193,clock),lower=step(-.381,2.137,clock);
+  at(10.931,.281,0,0,0,0,()=>{
+   box(0,.348,0,3.064,.729,3.001,graphite,6.29);
+   cyl(0,2.689,0,2.093,4.538,oxide,.718,12,6.18);
+   cyl(0,4.834,0,2.499,.673,graphite,1,12,6.29);
+   at(0,5.112,0,0,mix(-1.438,.024,turn),0,()=>{
+    box(0,.661,.153,2.149,1.387,3.193,0xe89033,6.18);
+    box(0,1.138,2.099,2.417,2.14,1.697,0x536470,6.23);
+    box(-1.297,1.201,-.059,1.341,2.123,1.927,0xcc6829,6.18);
+    box(-1.299,1.491,-.067,1.381,1.154,1.993,0x254457,6.33);
+    for(const a of signs){
+     const tip=[a*.213,5.017,-8.628],root=[a*.762,.683,-.712];
+     girder(root,tip,.422,.582,0xe79332,6.18);
+     girder(root,[a*.371,5.14,.532],.297,.297,0xe88b24,6.18);
+     rod([a*.371,5.14,.532],tip,.074,ink,1,6);
+     rod([a*.371,5.14,.532],[a*.728,1.868,2.114],.091,ink,1,6)
+    }
+    rod([-.478,5.043,-8.624],[.478,5.043,-8.624],.837,graphite,1,10,6.29);
+    const deck=-4.116+4.394*lift-10.856*lower;
+    rod([0,5.121,-8.628],[0,deck+2.259,-8.628],.093,ink,1,7);
+    at(0,deck,-8.628,0,0,0,()=>{
+     hull(tender,0xd94525,4.03,0,0,0);
+     for(const j of signs)rod([0,2.259,0],[0,.313,1.068*j],.051,0x564431,1,6,3.63);
+     box(0,.326,0,.632,.074,1.791,graphite,4.32);
+     for(const j of signs)box(0,.391,j*.681,.621,.083,.312,linen,4.03)
+    },1.964,1,1.484)
+   })
+  })
+ }
+
+ // The maintenance road lowers into a broad, ribbed launch slip. Keep
+ // every joint at or below the height of the existing expansion strip.
+ const gripDeck=row(19,k=>[0,.02,k*.497-4.471,8.762,.014,.093]);
+ const kerbInset=row(8,k=>[0,.023,k*1.175-4.089,.244,.008,.553]);
+ function slipway(d){
+  for(const a of signs){
+   box(4.372*a,.011,0,.346,.022,10,0x62584b,4.32);
+   draw(kerbInset,4.372*a,0,0,1,1,1,0xe6a445,1.86);
+   box(5.063*a,.462,0,.213,.764,9.97,0xa4a69c,6.06);
+   box(5.057*a,.852,0,.231,.086,9.969,0xe58a35,6.18);
+   for(const j of signs)box(4.943*a,.733,j*2.584,.054,.084,1.287,0xc2f3ed,3.93)
+  }
+  box(0,.003,0,8.392,.022,9.989,d===-5?0x434b4d:0x646b69,6.09);
+  draw(gripDeck,0,0,0,1,1,1,d===-5?0x687478:0x757b79,6.29)
+ }
+
+ // The mill uses a separate gravity-fed leat. Sampling the same head
+ // at adjacent bays keeps the trough unbroken above the falling river.
+ function millRace(s,d,near){
+  const x=15.846;
+  const head=8.734+.018*(23.394-d)+height(s-d)-.5*(height(s+5)+height(s-5));
+  plumb(()=>{
+   if(d===-85){
+    box(x,head*.5-.477,0,7.481,head+1.931,9.874,0x9d8162,6.06);
+    box(x,head+.656,0,7.817,.461,10,limestone,6.08);
+    box(x,head-.169,-4.974,2.816,1.247,.309,graphite,6.29);
+    for(const a of signs){
+     box(x+a*1.421,head-.114,-5.123,.294,2.417,.301,oxide,6.19);
+     box(x+a*2.547,head*.5,-4.98,.417,head+1.467,.619,limestone,6.08)
+    }
+    return
+   }
+   const tail=d===25;
+   at(x,head,0,0,0,0,()=>{
+    M[6]=.018;
+    const z=tail?3.636:0,len=tail?2.728:10;
+    box(0,-.369,z,2.338,.413,len,0x634832,3.03);
+    box(0,-.13,z,1.989,.234,len,0x6aafb8,5.71);
+    for(const a of signs)box(a*1.059,-.059,z,.243,.744,len,0x9a6d41,3.04)
+   });
+   if(tail)return;
+   const floor=d>0?.618:2.129,h=head-floor;
+   box(x,head-.734,0,3.297,.46,1.017,0xc09b72,6.06);
+   if(d%20===5||d%20===-15)box(x-1.667,head-.707,0,.091,.159,.863,0xfee3a7,3.92);
+   for(const a of signs){
+    box(x+a,head-.418-h*.5,0,.545,h+.617,.871,0xaa8f73,6.07);
+    if(near)girder([x+a,head-2.861,0],[x+a,head-.521,2.084*a],.23*near,.249,0x774931,3.03)
+   }
+  })
+ }
+
+ function riverside(d,near){
+  const rise=step(-81,-21,d),v=mod(floor(d/10),4);
+  const h=2.136+rise;
+  box(-17.813,h-.821,0,13.411,1.698,10,0x8b775b,6.08);
+  if(d===-65||d===-35||d===-15)plumb(()=>{
+   const tree=d===-15;
+   if(tree)palm(-14.343,h-.191,.321,7.187,-1);
+   else at(0,0,0,0,0,0,()=>harbourHouse(14.017,h-.239,d===-35?3:2,
+      d===-35?0xc58c5c:0xbf7854,0x305655,near,0),-1,1,1)
+  });
+  draw(softPuff,-12.468,h-.124,1.073,3.007,1.481+.328*v,8.814,0x587246,2.678);
+  if(d>-47)draw(riverReeds,-6.378,-.134,1.127,1.529,1.242,6.081,0x739043,3.51)
+ }
+
  // A working overshot mill behind the first few houses of the estuary.
  const rim=lathe([[-.5,.416],[-.5,.5],[.5,.5],[.5,.416],[-.5,.416]],28);
  const millBlade=fittings([[0,2.721,0,.239,.893,1.684,.247],[0,1.417,0,.139,2.716,.311]]);
@@ -169,6 +269,14 @@ const frontierTransfer=(()=>{
  function millQuay(d,near,fine){
   for(const a of signs)at(0,0,0,0,0,0,()=>{
    apron(26.011,17.73,.469);
+   if(d!==25){
+    box(19.786,.817,0,3.774,.611,9.89,0x796e5a,6.06);
+    draw(softPuff,19.924,1.129,.77,3.693,1.457,8.261,0x50663b,2.678);
+    for(const b of signs){
+     cyl(19.627,2.679,b*2.711,.214,4.696,0x654232,.711,6,3.03);
+     draw(softPuff,19.631,4.079,b*2.711,1.863,6.622,2.193,0x395a3c,2.678)
+    }
+   }
    if(a>0){
     if(d===25)at(-1.441,0,0,0,0,0,()=>waterMill(near),1.276,1.276,1);
     else{
@@ -185,6 +293,71 @@ const frontierTransfer=(()=>{
   },a,1,1);
   return true
  }
+ // The old stone quay becomes a timber landing. Its last section has
+ // lost a few planks and has reeds growing up between the piles.
+ const boardwalk=row(21,k=>[0,.047,k*.46-4.616,2.357,.136,.441]);
+ const trapSlats=row(7,k=>[-.403+.133*k,.191,0,.092,.462,.924]);
+ function marshJetty(d,near){
+  const x=9.223;
+  draw(boardwalk,x,.565,0,1,1,1,0x886345,3.03);
+  for(const a of signs){
+   box(x+a*.834,.439,0,.193,.211,10.033,0x66432b,3.04);
+   for(const j of signs)cyl(x+a*.976,.194,3.699*j,.277,2.317,0x714c31,.944,7,3.04)
+  }
+  if(d===-45){
+   for(const j of signs){
+    draw(trapSlats,x+.177,.737,1.169*j,1,1,.927,0xae825c,3.04);
+    for(const a of signs)box(x+.177,.737,1.169*j+a*.331,1.027,.131,.144,0x454237,6.29)
+   }
+   if(near)onlooker(x-.116,.686,2.671,17,'visitor',-half)
+  }
+  if(d===-35){
+   for(const j of signs)cyl(x+.386*j,.391,-5.832,.249,2.637,0x654229,.91,7,3.04);
+   draw(riverReeds,x-.817,.477,-4.981,2.349,1.413,2.31,0x696c2d,3.51)
+  }
+ }
+
+ // A wind pump feeds the last evaporation pools from the estuary.
+ // Pistons run from the crank down to a fixed sleeve as the rotor turns.
+ const millSails=(()=>{
+  const out=[];
+  const p=(a,r,z)=>[r*cos(a),r*sin(a),z];
+  for(let j=0;j<12;j++){
+   const t=j*TAU/12;
+   quad(out,p(t,.734,-.031),p(t-.097,2.946,-.081),
+    p(t+.248,2.962,.219),p(t+.217,.719,.087))
+  }
+  return mesh(out)
+ })();
+ function brinePump(d,near){
+  const x=10.487,h=9.536;
+  at(x,0,0,0,0,0,()=>{
+   box(0,.616,0,3.81,2.711,3.89,0x847766,6.09);
+   for(const a of signs){
+    for(const b of signs)
+     girder([a*1.519,1.899,b*1.412],[a*.443,h-.647,b*.291],.162,.177,0x7f5241,3.03);
+    girder([a*1.421,2.307,1.411],[-a*.791,6.839,.766],.112,.117,graphite,6.29);
+    girder([a*1.46,2.226,1.283],[a*.815,6.562,-.761],.111,.163,graphite,6.29)
+   }
+   box(0,h-.647,0,1.413,.358,1.187,0x494949,6.29);
+   box(0,h-.238,0,1.029,.818,1.707,0xa8442a,6.18);
+   rod([0,h,-.619],[0,h,1.986],.28,graphite,1,8,6.29);
+   const turn=1.846*time+.142*d;
+   at(0,h,1.916,0,0,turn,()=>{
+    draw(millSails,0,0,0,1,1,1,0xded9bd,6.19);
+    rod([0,0,-.148],[0,0,.243],1.629,oxide,.663,12,6.18);
+    rod([0,0,.237],[0,0,.421],.773,graphite,.721,10,6.29)
+   });
+   cyl(0,3.367,-.986,.397,3.247,0x994526,.96,8,6.19);
+   const arm=[.323*cos(turn),h+.323*sin(turn),-.986];
+   rod([0,h,-.621],arm,.207,alloy,1,7,6.29);
+   rod(arm,[0,4.673,-.986],.121,alloy,1,7,6.29);
+   rod([0,2.099,-.987],[-3.991,2.099,-.987],.307,0xbb6436,1,8,6.18);
+   rod([-3.99,2.099,-.987],[-3.99,-.177,-.987],.314,graphite,1,8,6.29);
+   if(near)for(const a of signs)cyl(-3.991,.827+a*.619,-.987,.387,.132*near,oxide,1,8,6.18)
+  })
+ }
+
  // Ibises lift out of the tidal shallows on broad, asynchronous strokes.
  // The legs trail after liftoff. No bird flies down a playable lane.
  function ibis(t,seed){
@@ -206,10 +379,12 @@ const frontierTransfer=(()=>{
  function wetland(s,d,near){
   const timeTo=(D-s)/speedAt(s);
   for(const a of signs)at(0,0,0,0,0,0,()=>{
-   draw(softPuff,13.611,-.98,0,15.07,4.297,14.793,0x5b6434,3.45);
+   const pier=a>0&&d<=-35;
+   if(pier)marshJetty(d,near);
+   draw(softPuff,pier?14.892:13.611,pier?-1.306:-.98,0,pier?9.413:15.07,4.297,14.793,0x5b6434,3.45);
    draw(pebble,7.791,-.449,1.487,4.831,1.144,7.114,0x6a633a,3.45);
    draw(riverReeds,7.688,.014,-.977,3.183,1.483,5.41,0x82904a,3.51);
-   if(near)draw(broadLeaves,9.133,.293,2.174,3.871,1.991*near,3.884,0x72883e,3.51);
+   if(near&&!pier)draw(broadLeaves,9.133,.293,2.174,3.871,1.991*near,3.884,0x72883e,3.51);
    if(d===-15||d===-35){
     for(let j=0;j<2;j++){
      const v=(s%13)+a*2+j;
@@ -220,7 +395,13 @@ const frontierTransfer=(()=>{
      at(x,h,3.834*j-2.183+3.769*a-9.754*t,-.346*pulse(t),-2.671+.871*t,.183*sin(v)*t,()=>ibis(t,v),1.28)
     }
    }
-   if(d===-45||a<0&&d===-15)palm(12.728,.511,-1.312,7.118+a,1)
+   if(d===-45||a<0&&d===-15)palm(12.728,.511,-1.312,7.118+a,1);
+   if(d===-5&&a<0||d===-25&&a>0){
+    draw(mangroveRoots,10.793,0,.673,1,1.193,1,0x6b492b,3.03);
+    rod([10.793,2.061,.673],[10.61,5.87,.813],.619,0x68432f,.716,8,3.04);
+    draw(softPuff,10.523,5.98,.891,6.97,3.33,6.21,0x415830,2.678);
+    if(near)draw(broadLeaves,10.481,6.23,.911,6.69,2.883*near,6.15,0x91a44d,3.51)
+   }
   },a,1,1);
   return true
  }
@@ -270,8 +451,10 @@ const frontierTransfer=(()=>{
    const v=mod(floor(s/10)+3*a,5);
    const height=step(-73,17,d)*step(109,34,d);
    const h=.647+.417*height+.181*sin(s);
+   const pump=d===-35&&a>0;
+   if(pump)brinePump(d,near);
    const count=(d<-40||d>60?1:2)+(v%2);
-   for(let j=0;j<count;j++){
+   for(let j=pump?1:0;j<count;j++){
     const x=11.889+6.289*j+1.06*sin(2.34*j+s+a);
     const rise=(h+j*(.974+.887*height))*(1+.329*sin(v*2.31+j));
     const w=4.249+.998*j;
@@ -357,6 +540,88 @@ const frontierTransfer=(()=>{
   return true
  }
 
+ // Hot fissures lift columns of steam over the sunward face. The
+ // columns spread away from the flight corridor as they cool.
+ function thermalLip(s,d,clock){
+  const t=step(-2.177,-.139,clock)*step(1.383,.164,clock);
+  for(const a of signs)at(0,0,0,0,0,0,()=>{
+   const v=mod(floor(s/10)+a,5);
+   const warm=step(-39,0,d);
+   draw(stacks[v].stack[0],15.291,-3.467,0,14.216,6.433+2.493*sin(v*2.274),16.51,
+    fade(0x604030,0x9b522f,warm),2.676);
+   if(d===(a>0?-25:-15)){
+    draw(basaltColumns,7.661,-.392,0,1.174,3.38,1.492,0x523c33,3.45);
+    draw(pebble,6.971,.261,0,2.677,1.891,4.136,0x4f3833,3.45);
+    draw(pebble,6.824,1.021,0,1.592,.293,1.983,0xeb5b2f,3.92);
+    const prev=occlusion;
+    for(let j=0;j<5;j++){
+     const u=mod(.488*time+.2*j,1),r=1.219+(3.984+1.219*t)*u;
+     const x=6.69+3.615*u+.369*sin(u*6+s);
+     const z=.781*cos(7*u+a)+1.389*u;
+     occlusion=1-(1-prev)*(.261+.208*t)*pulse(u);
+     draw(softPuff,x,1.04+u*(4.161+4.416*t),z,r,1.379*r,r,0xd5b9a0,8.32)
+    }
+    occlusion=prev;
+   }else{
+    draw(stacks[v].stack[0],8.548,-1.767,1.116,4.724,2.58+sin(v*.953),7.49,0x81543c,2.676);
+    if(d===-5)draw(stacks[v].stack[0],12.811,-1.983,1.491,7.619,5.011,6.836,0x985835,2.676)
+   }
+  },a,1,1);
+  return true
+ }
+
+ // A stair from the uphill tram stop lands on the same shelf as the
+ // incoming sled. Both handrails follow the measured rise of the cliff.
+ const stairTreads=row(44,j=>[0,-.187*j,-j*.441,1.853,.218,.462]);
+ function stationStairs(s){
+  const foot=height(s+22.997)-.5*(height(s-5)+height(s+5))+.271;
+  const rise=8.519-foot;
+  box(11.736,8.324,-3.413,4.426,.443,2.081,0x695b4e,6.08);
+  box(10.615,8.537,-3.431,2.211,.131,1.99,0xd0e5ea,2.69);
+  box(9.368,foot-1.147,-22.991,4.371,2.338,3.017,0x748392,6.08);
+  box(9.369,foot,-22.993,4.387,.223,3.038,0xc3dee5,2.69);
+  draw(stairTreads,10.584,8.247,-4.591,1,(8.247-foot)/8.041,1,0xb6d7e1,2.69);
+  for(const a of signs){
+   const x=10.584+a*.863;
+   girder([x,8.057,-4.381],[x,foot-.181,-23.661],.263,.32,0x713b2d,6.18);
+   rod([x,9.313,-4.381],[x,foot+1.104,-23.661],.093,oxide,1,6,6.18);
+   for(let k=0;k<5;k++){
+    const t=k*.25,z=-4.381-19.28*t;
+    const h=8.519-rise*t;
+    cyl(x,h+.164,z,.128,1.946,graphite,1,6,6.29);
+    if(k<4)box(x,.5*h-6,z,.419,h+11.517,.617,0x667581,6.06)
+   }
+  }
+  girder([10.591,8.286,-3.874],[14.011,3.982,-3.874],.379,.468,0x495360,6.29)
+ }
+
+ // Chunks break loose above a side basin. A low gust spreads over the
+ // drift at the foot, leaving the clear ice between the markers intact.
+ function shearIce(s,d,a){
+  const clock=(D-s+d)/speedAt(s-d);
+  draw(serac,12.183,-.898,0,4.223,11.634,4.673,0x458ca6,2.64);
+  draw(pebble,11.451,9.132,.271,6.371,3.174,5.692,0x9dc8dc,2.64);
+  for(let j=0;j<6;j++){
+   const t=clamp((clock+1.173-.066*j+.117*a)*1.02);
+   const x=9.316+.563*sin(j*3.474)-1.954*t;
+   const y=.392+.219*abs(cos(j))+(6.171+1.644*sin(j))*(1-t*t);
+   const z=1.497*sin(j*1.417)+t*1.417;
+   at(x,y,z,.619+1.381*t,j*1.474,t*1.819,()=>{
+    draw(pebble,0,0,0,1.133+.79*abs(cos(j)),1.284,1.343,
+      j%2?0xd3f2ff:0x8cb9ce,2.64)
+   })
+  }
+  const prev=occlusion;
+  const wash=step(-.574,.041,clock)*step(1.463,.218,clock);
+  if(wash)for(let j=0;j<4;j++){
+   const t=step(-.469+.071*j,.37+.11*j,clock);
+   occlusion=1-(1-prev)*.391*wash;
+   draw(softPuff,7.649+.672*sin(j),.493+2.71*t,1.947*j-2.733,
+      2.191+1.089*t,1.18+2.631*t,4.111,0xc9e6f1,8.31)
+  }
+  occlusion=prev
+ }
+
  // An eroded span at the lip of the launch. The arch is part of the two
  // walls at either end, with a tilted seam of light stone under the crown.
  const stoneSpan=surface(14,30,(i,t)=>{
@@ -429,6 +694,7 @@ const frontierTransfer=(()=>{
  });
  function icefall(s,d,near){
   for(const a of signs)at(0,0,0,0,0,0,()=>{
+   if(d===(a>0?15:-15))shearIce(s,d,a);
    const wall=step(-82,-31+17*a,d)*step(36+21*a,-11+11*a,d);
    const v=mod(floor(s/10)+2*a,5);
    const shelf=4.564+wall*(12.744+3.25*sin(4.187*v));
@@ -453,6 +719,108 @@ const frontierTransfer=(()=>{
    }
   },a,1,1);
   return true
+ }
+
+ // A ribbon of thaw water follows the shaded bank. Successive bays
+ // meet at identical points. Hoofprints lead from the reeds to the ice.
+ const thawWater=surface(8,12,(j,t)=>{
+  const f=TAU*j/12;
+  const x=5.914+.273*sin(f)+.074*sin(3*f);
+  return [x+(.42+.121*cos(2*f))*cos(t),-.039+.078*sin(t),j/1.2-5]
+ });
+ const tracks=fittings(Array.from({length:4},(_,j)=>signs.map(a=>[
+  .128*j+.046*a,.006,j*.567,.046,.021,.139
+ ])).flat());
+ function marshThaw(d,v,near){
+  draw(thawWater,0,0,0,1,1,1,0x6c9fa7,2.644);
+  if(d<0&&near)draw(tracks,6.683,0,-3.048,near,1,near,0x678799,2.64);
+  const color=d<0?0x95b6c5:0x757c6d;
+  for(const a of signs){
+   const z=a*2.147+.378*cos(v),x=5.39-.12*a;
+   draw(pebble,x,-.032,z,.543+.11*sin(v+a),.247,1.431,color,d<0?2.64:3.45);
+   if(d>0)draw(riverReeds,x+.072,-.09,z,.731,.754,1.452,0x7d853e,3.51)
+  }
+ }
+
+ // Orchard terraces sit above the retaining wall. The last crates
+ // share the fruit colours and slatted fronts of the stalls below.
+ function orchard(s,d,near){
+  const y=.144+step(88,0,-d)*1.692;
+  for(const a of signs)at(0,0,0,0,0,0,()=>{
+   for(let k=0;k<2;k++){
+    const x=19.133+6*k,h=y+.886+2.301*k;
+    box(x,h-2.747,0,6.039,5.515,10,0x866943,6.07);
+    box(x,h-.087,0,6.314,.316,10,0x7a814f,3.45);
+    draw(softPuff,x,h,.918,5.626,1.558,9.968,0x5c693d,2.678);
+    if(k===1||d< -30)plumb(()=>{
+     const v=s*2.733+a+k,z=2.791*cos(v);
+     cyl(x,h+1.693,z,.49,4.115,0x675132,.691,6,3.04);
+     draw(softPuff,x,h+4.176,z,5.659,4.117,6.183,0x376039,2.678);
+     draw(softPuff,x-1.268,h+3.582,z+1.046,3.656,2.913,4.277,0x6c7a3a,2.678);
+     if(near&&k===0)for(let j=-2;j<=2;j++)
+      draw(gem,x-2.689+.097*j*j,h+3.398+.222*cos(v+j*2.62),z+1+.493*j,.237*near,.26*near,.284*near,
+       j%2?0xcc6532:0xf2a33d,3.63)
+    })
+   }
+   if(d===-35||d===-55&&a>0){
+    for(let j=-1;j<=1;j++){
+     box(7.189,y+.422,2.544+1.388*j,1.097,.808,1.31,0x955432,3.04);
+     box(7.194,y+.774,2.544+1.388*j,1.164,.141,1.367,0xc08849,3.04);
+     draw(pebble,7.196,y+.849,2.544+1.388*j,.911,.449,1.183,j?0xed892b:0xa73629,3.63)
+    }
+   }
+  },a,1,1)
+ }
+
+ // Hand trolley wheels ride on the raised apron. Phase comes from
+ // travel so that the boots plant even as the worker slows to park.
+ function shipment(clock,near){
+  const travel=5.031*step(-2.411,.183,clock);
+  at(7.494,.194,travel-3.33,0,0,0,()=>{
+   const tint=0xdb732a,skin=0x9d6e51,work=0x264154;
+   const waist=.904+.031*cos(2*TAU*travel/1.364);
+   box(0,.321,1.437,1.141,.151,1.717,0x365468,6.29);
+   rod([-.444,1.017,.482],[.444,1.017,.482],.057,graphite,1,7,4.12);
+   for(let j=0;j<2;j++){
+    box(0,.598+.414*j,1.512,1.033,.401,1.377,j?0xbd8154:0x92522e,3.04);
+    box(0,.74+.414*j,1.52,1.084,.081,1.391,0xe4ae69,3.04)
+   }
+   draw(pebble,0,1.22,1.535,.919,.344,1.217,0xed9224,3.63);
+   draw(shortsWaist,0,waist-.018,0,1,1,1,work,3.61);
+   at(0,waist,0,.137,0,0,()=>{
+    draw(shirt,0,.284,0,.49,.634,.389,tint,3.63);
+    guestHead(.77,.016,skin,0x352f2b,yellow,near,true)
+   });
+   for(const a of signs){
+    for(const z of [.831,2.076])rod([a*.404,.164,z],[a*.532,.164,z],.328,graphite,1,9,4.12);
+    rod([a*.381,.273,.67],[a*.381,1.023,.483],.062,oxide,1,7,6.18);
+    const hand=[a*.276,1.017,.482],shoulder=[a*.211,waist+.463,.086];
+    const elbow=bendJoint(shoulder,hand,[a*.313,-1,-.651],.33,.326);
+    guestArm(shoulder,elbow,hand,tint,skin,near);
+    const u=mod(travel/1.364+(a<0?.5:0),1),back=clamp((u-.53)/.47);
+    const foot=[a*.107,.091+.106*sin(PI*back),1.364*(.265-min(.53,u)+.53*ease(back))-.091*sin(PI*back)];
+    const hip=[a*.108,waist-.043,0],knee=bendJoint(hip,foot,[0,0,1],.459,.471);
+    rod(hip,knee,.207,work,.794,7,3.62);
+    rod(knee,foot,.162,work,.711,7,3.62);
+    at(...foot,.389*sin(PI*back),0,0,()=>guestFoot(0,-.067,.037,graphite,true))
+   }
+  })
+ }
+ const factoryGlass=row(7,j=>[0,0,1.294*j-3.884,.111,1.323,1.017]);
+ const doorSlats=row(8,j=>[0,.371*j,0,.076,.101,5.012]);
+ function customsShed(d,near){
+  for(const a of signs){
+   if(a>0&&d>=-50)continue;
+   at(0,0,0,0,0,0,()=>{
+    box(16.714,2.627,0,7.863,8.337,10,0x875e43,6.07);
+    box(16.683,6.731,0,8.317,.426,10,0xa05931,6.23);
+    draw(factoryGlass,12.779,5.197,0,1,1,1,0x294557,1.57);
+    box(12.596,3.823,0,1.494,.231,6.843,0x51636c,6.29);
+    box(12.042,3.661,0,.138,.116,5.391,0xffd191,3.93);
+    box(12.726,1.782,0,.193,3.417,5.211,0x3f5861,6.18);
+    if(near)draw(doorSlats,12.603,.461,0,near,1,1,0x253945,6.29)
+   },a,1,1)
+  }
  }
 
  // The thaw opens onto a herd browsing at the tree line. Each animal
@@ -521,6 +889,7 @@ const frontierTransfer=(()=>{
  function forestEdge(s,d,near){
   for(const a of signs)at(0,0,0,0,0,0,()=>{
    const v=mod(floor(s/10)+3*a,7);
+   if(d>=-45&&d<36)marshThaw(d,v,near);
    draw(softPuff,15.814,-.197,0,12.822,2.918,15.317,0xc9dde9,2.69);
    if(v%3!==1)plumb(()=>slopeFir(13.215,.09,1.54*cos(v),9.472+v*.893,true,.652));
    if(d>0){
@@ -678,7 +1047,7 @@ const frontierTransfer=(()=>{
     for(let j=0;j<=v%3;j++)yardContainer(10.719,.194+2.591*j,0,
       [0xad4b2f,0x335c67,0xb67d39][(j+v)%3],near,0);
     draw(frontierRail,5.813,.227,0,1,.868,.976,graphite,6.29);
-    if(d===-15)onlooker(7.389,.193,2.521,8,'crew')
+    if(d===-15)shipment(clock,near)
    }
   },a,1,1);
   return true
@@ -692,18 +1061,36 @@ const frontierTransfer=(()=>{
   const near=step(68,26,dist),fine=step(37,13,dist);
   const clock=(D-edge)/speedAt(edge);
   switch(i){
-   case 0:if(d>0&&d<68)return berth(s,sec,d,near,fine);break;
-   case 1:if(d>0&&d<20)return intake(d,clock,near);break;
-   case 4:if(d>0&&d<31)return millQuay(d,near,fine);break;
+   case 0:
+    if(d===-5)plumb(()=>launchCrane(clock));
+    if(d>0&&d<68)return berth(s,sec,d,near,fine);
+    break;
+   case 1:
+    if(d===-5||d===-15)slipway(d);
+    if(d>0&&d<20)return intake(d,clock,near);
+    break;
+   case 4:
+    if(d>-88&&d<31)millRace(s,d,near);
+    if(d<0&&d>-73)riverside(d,near);
+    if(d>0&&d<31)return millQuay(d,near,fine);
+    break;
    case 3:if(d<0&&d>-54)return wetland(s,d,near);break;
    case 2:if(d>-60&&d<100)return mineral(s,d,clock,near);break;
    case 5:if(d>-48&&d<58)return vents(s,d,clock,near);break;
-   case 6:if(d===35){plumb(narrows);return true}break;
-   case 7:if(d===-25){plumb(()=>cableway(clock,near));return true}break;
+   case 6:if(d<0&&d>-30)return thermalLip(s,d,clock);
+    if(d===35){plumb(narrows);return true}
+    break;
+   case 7:if(d===-25){plumb(()=>{cableway(clock,near);stationStairs(s)});return true}break;
    case 9:if(d>-70&&d<50)return icefall(s,d,near);break;
    case 10:if(d>-80&&d<40)return forestEdge(s,d,near);break;
-   case 8:if(d>-30&&d<40)return oldArcade(s,d,near,fine);break;
-   case 11:if(d>-50&&d<0)return loadingBay(d,clock,near,fine);break;
+   case 8:
+    if(d>=-75&&d<0)orchard(s,d,near);
+    if(d>-30&&d<40)return oldArcade(s,d,near,fine);
+    break;
+   case 11:
+    if(d>=-95&&d<0)customsShed(d,near);
+    if(d>-50&&d<0)return loadingBay(d,clock,near,fine);
+    break;
   }
   return false
  }
