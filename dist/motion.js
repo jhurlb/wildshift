@@ -532,6 +532,7 @@ function solveLeg(m,o,a,track,p){
  const spread=m.transfer?mix(splay,.153,m.transfer):splay;
  const legPlane=mixPoint([a*spread,.23,-1],[a*.026,-1,-.05],o.fly+o.swim);
  let pole=mixPoint(legPlane,hinge,o.run);
+ if(m.bikeAir)pole=pedalPole(m,a,pole);
  if(gear.kart&&!o.wild){
   // The kneecaps point up and out on either side of the wheel. Express
   // that direction in seat space, including when the chassis tilts.
@@ -706,6 +707,7 @@ function solveArm(m,o,a,p){
   const pole=[0,1,2].map(i=>side*a*frame[4*i]+up*frame[4*i+1]+frame[4*i+2]);
   elbow=mixPoint(elbow,[0,1,2].map(i=>dot3(axisOf(M,i),pole)),gear.lock)
  }
+ if(m.bikeAir)elbow=cycleElbow(m,o.index,a,elbow);
  if((m.slide||m.sprint||m.soaring)&&!o.wild&&!o.studio){
   // Keep the elbow clear of the ribs when the braking hand travels
   // behind the hip and crosses its usual forearm bend plane.

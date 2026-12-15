@@ -15,7 +15,8 @@ function bicycleWheel(x,y,z,r,thick,accent){
  at(x,y,z,-D/r,0,0,()=>{
   draw(racingRim,0,0,0,r*thick,r,r,ink,4.12);
   draw(racingRim,0,0,0,r*.81,r*.834,r*.834,graphite,6.52);
-  rod([-.09,0,0],[.09,0,0],.082,alloy,1,12,6.5);
+  const axle=thick>1.8?.118:.096;
+  rod([-axle,0,0],[axle,0,0],.082,alloy,1,12,6.5);
   for(let j=0;j<16;j++){
    let t=j*PI/8;
    rod([j%2?.049:-.049,0,0],[0,.803*r*cos(t),.803*r*sin(t)],.009,alloy,1,5,6.51);
@@ -39,30 +40,64 @@ function grabBar(gear,y,z,width,turn){
 // Rotation about +X must decrease. The top of each wheel and crank
 // advances toward the vanishing point (-Z), including on the left side.
 function crankAngle(i){return -.4-time*(i===1?9:7.7)}
-function cycleModel(i,gear,steer){
+function cycleModel(i,gear,steer,air=null){
  const moto=i===6,bmx=i===0,road=i===1;
  const wheel=bmx?.265:.345,span=moto?.714:road?.541:.59;
  const tireWidth=road?.61:moto?2.18:bmx?1.16:1.42;
  const c=road?0xaed9df:moto?vermilion:bmx?0xd6a92f:0x399b8e;
- const seat=moto?.961:.935,crank=[0,.337,.067],head=[0,.79,-.411],saddle=[0,seat,.104];
+ const barY=road?1.052:moto?1.111:bmx?1.087:1.118,rake=moto?.296:road?.226:bmx?.19:.217;
+ const seat=moto?.961:.935,crank=[0,.337,.067],head=[0,.79,-.44+(.79-barY)*Math.tan(rake)],saddle=[0,seat,.104];
  const pipe=(a,b,w=.057,col=c)=>rod(a,b,w,col,1,12,4.03);
  const hub=[0,wheel,span];
  bicycleWheel(...hub,wheel,tireWidth,c);
- at(0,0,-span,0,-.264*steer,0,()=>bicycleWheel(0,wheel,0,wheel,tireWidth,c));
  pipe(crank,head,.089);pipe(crank,saddle,.061,graphite);pipe(head,saddle,.061);
  for(const a of signs){
-  const rear=[.091*a,wheel,span],front=[.084*a,wheel,-span];
-  pipe(rear,saddle,.033);pipe(rear,crank,.031,graphite);
-  pipe(head,front,.052,graphite);
-  pipe(front,mixPoint(front,head,.57),.034,alloy);
-  if(!road&&!bmx)pipe(rear,[a*.124,.593,.117],.057,alloy)
+  // Run the rear stays past the tire, inside the crank arms.
+  const rear=[a*(moto?.111:.091),wheel,span];
+  const seatEnd=i===8?[a*.058,.721,.091]:[a*(moto?.098:.058),seat,.104];
+  pipe(rear,seatEnd,.033);
+  pipe(rear,[a*(moto?.109:.055),crank[1],crank[2]],moto?.042:.023,graphite);
+  if(moto)pipe(rear,[a*.124,.593,.117],.057,alloy)
+ }
+ if(i===8){
+  // Link the swingarm to a compact shock inside the front triangle.
+  rod([-.072,.721,.091],[.072,.721,.091],.058,ink);
+  pipe([0,.721,.091],[0,.753,-.081],.049,graphite);
+  pipe([0,.753,-.081],[0,.517,-.162],.036,alloy);
+  pipe([0,.753,-.081],[0,.604,-.132],.081,carbon)
  }
  round(0,seat,.106,moto?.325:.227,.116,moto?.7:.321,.05,carbon,4.12);
- const barY=road?1.052:moto?1.111:bmx?1.087:1.062;
- const stem=[0,barY-.062,-.472];
- pipe(head,stem,.049,alloy);
- pipe(stem,[.092*sin(steer*.191),barY-.04,-.532],.042,graphite);
- grabBar(gear,barY,-.44,road?.278:.355,steer);
+ // The fork, axle and stem share a steering axis through the headset.
+ const frontSpan=road?.604:i===8?.61:span;
+ function fork(){
+  const side=moto?.111:road?.066:.087;
+  bicycleWheel(0,wheel,-frontSpan,wheel,tireWidth,c);
+  pipe([-side,head[1],head[2]],[side,head[1],head[2]],moto?.078:.056,graphite);
+  for(const a of signs){
+   const front=[a*side,wheel,-frontSpan],yoke=[a*side,head[1],head[2]];
+   if(bmx||road)pipe(front,yoke,road?.036:.044,c);
+   else{
+    const joint=mixPoint(front,yoke,moto?.435:.587);
+    pipe(front,joint,moto?.061:.055,graphite);
+    rod(joint,yoke,moto?.053:.036,moto?0xc69853:alloy,1,12,6.52)
+   }
+  }
+  const stem=[0,barY-.062,-.472];
+  pipe(head,stem,.049,alloy);
+  pipe(stem,[0,barY-.04,-.532],.042,graphite);
+  grabBar(gear,barY,-.44,road?.305:i===8?.292:.355,0);
+  if(moto){
+   at(0,.813,-.677,.139,0,0,()=>round(0,0,0,.239,.069,.669,.03,c,4.02));
+   at(0,.924,-.519,-.21,0,0,()=>{
+    round(0,0,0,.352,.314,.074,.061,cream,4.02);
+    box(0,0,-.042,.16,.11,.021,carbon,6.29)
+   });
+  }
+ }
+ const turn=(air?.bar||0)-.191*steer;
+ if(turn){
+  at(0,barY,-.44,rake,0,0,()=>at(0,0,0,-rake,turn,0,()=>at(0,-barY,.44,0,0,0,fork)))
+ }else fork();
  if(moto){
   round(0,.552,.014,.327,.429,.49,.09,graphite,4.32);
   for(let j=0;j<7;j++)box(0,.49+j*.036,.054,.391,.016,.334,alloy,6.52);
@@ -78,19 +113,10 @@ function cycleModel(i,gear,steer){
   rod([.039,wheel,span],[.074,wheel,span],.092,alloy,1,12,6.51);
   round(0,seat+.052,.154,.188,.047,.174,.011,0x7b4227,4.11)
  }else{
-  // High mudguard, number board, shock tubes and an exhaust shield.
-  at(0,.813,-.677,.139,0,0,()=>round(0,0,0,.239,.069,.669,.03,c,4.02));
-  at(0,.924,-.519,-.21,0,0,()=>{
-   round(0,0,0,.352,.314,.074,.061,cream,4.02);
-   box(0,0,-.042,.16,.11,.021,carbon,6.29)
-  });
-  for(const a of signs){
-   rod([a*.091,.346,-span],[a*.091,.832,-.411],.067,0xc69853,1,12,6.52);
-   round(.238*a,.658,.106,.026,.203,.3,.012,cream,4.01)
-  }
+  for(const a of signs)round(.238*a,.658,.106,.026,.203,.3,.012,cream,4.01)
  }
  const pedals=[];
- const phase=moto?0:crankAngle(i);
+ const phase=moto?0:crankAngle(i)+(air?.crank||0);
  if(!moto)pipe([-.107,crank[1],crank[2]],[.107,crank[1],crank[2]],.06,alloy);
  for(const a of signs){
   const y=crank[1]+(moto?0:a*cos(phase)*.153),z=crank[2]+(moto?0:a*sin(phase)*.153);
@@ -325,7 +351,8 @@ function wildGear(p,o,m){
   if(i===7&&leaving)entry*=-.61;
   const turn=next?0:m.corner,tuck=next?0:m.tuckLoad;
   const lean=next?0:m.chassisRoll,lift=next?0:m.chassisLift;
-  const steer=next?r.steer:m.steering,yaw=r.yaw+(next?0:m.crab);
+  const bike=!next&&m.bikeAir;
+  const steer=next?r.steer:m.steering,yaw=bike?m.cycleYaw:r.yaw+(next?0:m.crab);
   // With the pilot's weight off the bar, the wing flares above the
   // chase camera. Keep both the lift and pitch tangent at release.
   const flare=i===7&&leaving?step(-.112,.261,phase):0;
@@ -337,10 +364,11 @@ function wildGear(p,o,m){
   // Heading rotates around the road normal. Banking inside that frame keeps
   // both axles grounded even when a steering correction opposes the lean.
   const pivot=i===7?1.65:0;
-  const pitch=w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI)+.294*flare;
+  const pitch=bike?m.cyclePitch:w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI)+.294*flare;
   const liftOff=next?m.jump*step(.247,.019,abs(phase)):m.jump;
   const vehicle=()=>at(0,liftOff+seat+pivot,berth?0:entry,0,yaw,0,()=>at(0,0,0,pitch,0,lean,()=>{
-   if(w.cycle)cycleModel(i,mount,steer);
+   if(bike)at(0,1.069+bike.lift,.073,bike.pitch,bike.tail,bike.bank,()=>at(0,-1.069,-.073,0,0,0,()=>cycleModel(i,mount,steer,bike)));
+   else if(w.cycle)cycleModel(i,mount,steer);
    if(w.water){
     const dock=next?1:step(.042,.219,o.cross);
     const fold=leaving?0:next?1:step(.613,.296,phase);
@@ -370,6 +398,72 @@ function iceBlade(){
  round(0,-.092,-.047,.015,.055,.409,.007,alloy,6.52)
 }
 
+// Load the pedals, lead with the front end, hold the shape and sight
+// along the landing. Angles are relative to the rider's line of travel.
+function cycleAir(m,i){
+ const {u,a,force,back}=m.air;
+ const bump=(x,y,z,t)=>step(x,y,u)*step(t,z,u)*force;
+ const pull=bump(0,.16,.176,.426),float=bump(.022,.247,.657,.944);
+ const show=bump(.064,.417,.536,.925),catchUp=bump(.465,.718,.729,.976);
+ const bmx=i===0,road=i===1,moto=i===6,mtb=i===8;
+ const body=bmx?.638:road?.931:moto?1.147:1.054;
+ const bank=bmx?1.214:road?-.34:moto?.581:.252;
+ const whip=bmx?.128:road?.047:moto?.226:.086;
+ const yaw=a*(body*show-.189*pull-.127*catchUp);
+ const target=mtb?bump(.123,.452,.505,.816):bump(.084,.394,.46,.736);
+ const bar=step(.783,.126,back)*a*(bmx?-.312:road?-.958:moto?-.491:-3.119)*target;
+ const hold=min(1,max(float,show)+(mtb?.375:road?.433:0)*abs(bar)*back),twist=sin(abs(bar))**2;
+ // Ease onto the nearer level stance, then spin the cranks back up
+ // when the front hub has come back into line.
+ const t=line.roll,rate=road?9:7.7;
+ const mid=-.4-rate*(t.start+.447*(.865-t.from));
+ const level=a*half-(mtb?.487:0);
+ const pedal=level+TAU*Math.round((mid-level)/TAU);
+ const lock=step(0,.206,u)*step(.981,.733,u);
+ let crank=(pedal-crankAngle(i))*lock;
+ if(back){
+  // On a dive, unwind the grips before bringing the near knee up.
+  // Choose the shortest route back to the moving pedal phase.
+  const lost=rate*max(0,time-t.start-u*(.865-t.from));
+  const wait=mtb?.408:road?.158:0;
+  const goal=rate*t.abort.duration*.5*(1+wait)*lock;
+  const arc=crank-lost*lock+goal;
+  crank=(atan2(sin(arc),cos(arc))+lost*lock-goal)*step(1,wait,t.returning)
+ }
+ const lift=bmx?.052:road?.013:moto?.024:.01;
+ m.bikeAir={a,bar,hold,bank:a*bank*show,tail:a*whip*show,
+  lift:lift*float,pitch:(mtb?.097:road?.135:0)*float,crank,splay:bmx?.163:road?.23:moto?.424:.32};
+ const pitch=(bmx?.321:road?.244:moto?.206:.255)*pull-.191*catchUp;
+ m.cycleYaw+=yaw;
+ m.yaw=mix(m.yaw+yaw,m.cycleYaw-a*(moto?.089:bmx?.125:road?.06:-.041),hold);
+ m.cyclePitch=.167*m.leap*cos(PI*mix(mix(t.from/.865,1,u),1,back))+pitch;
+ m.steering*=1-hold;
+ m.chassisRoll*=1-hold;
+ m.roll=mix(m.roll,a*(bmx?.517:road?-.221:moto?.352:.252),hold);
+ m.pelvis=mix(m.pelvis,a*(bmx?-.079:road?.021:moto?-.054:-.014),hold);
+ m.hips=mix(m.hips,bmx?1.147:road?1.186:moto?1.199:1.155,hold);
+ m.cycleBack=mix(m.cycleBack,bmx?.092:road?.178:moto?.126:.308+.032*twist,hold);
+ m.lean=mix(m.lean,bmx?-.896:road?-.919:moto?-.792:-.911,hold);
+ m.shoulder=mix(m.shoulder,a*(bmx?-.054:road?-.137:moto?-.117:-.018),hold);
+ m.neckLift+=.128*float;
+ // Spot the touchdown while the rear wheel is still swinging back.
+ m.look=a*(.118*pull-.41*body*show-.267*catchUp);
+ m.turn=mix(m.turn,a*.25,show)
+}
+function pedalPole(m,a,hint){
+ const {hold,splay}=m.bikeAir,f=m.gear.pegs.frame;
+ const v=[0,1,2].map(i=>a*splay*f[4*i]+.23*f[4*i+1]-f[4*i+2]);
+ return mixPoint(hint,[0,1,2].map(i=>dot3(axisOf(M,i),v)),hold)
+}
+function cycleElbow(m,i,a,hint){
+ const {hold,bar}=m.bikeAir;
+ const across=i===8?step(.125,1.684,abs(bar)):0;
+ const arm=m.bikeAir.a*a;
+ const wide=[a*.991,.019,.619];
+ // During the X-up one forearm crosses high, the other below it.
+ const overlap=arm>0?[-a*.38,-1.57,-1.07]:[-a*.288,.892,-.953];
+ return mixPoint(hint,mixPoint(wide,overlap,across),hold)
+}
 // Lateral speed loads the outside contact. The sprung body and steering
 // follow different parts of the same turn, including a mid-swipe reversal.
 function frontierRidePose(m,p,o){
@@ -410,7 +504,7 @@ function frontierRidePose(m,p,o){
   // crouch and bike lean. Rearward weight keeps the sternum above the
   // stem, and the head stays up to sight the exit below a gate.
   const fold=.961*step(.01,.485,m.duck)+.039*step(.45,1,m.duck);
-  const z=.072+(bmx?.128:moto?.096:road?.075:.121)*fold+.014*load;
+  const z=.072+(bmx?.143:moto?.096:road?.136:.217)*fold+.014*load;
   const high=(moto?1.146:1.121)+.036*(1-fold)*(bmx||rig===8?1:.35);
   const stroke=moto?0:-.008*cos(2*crankAngle(rig));
   const rise=high+stroke*(1-fold)-.009*load-.013*push;
@@ -426,7 +520,8 @@ function frontierRidePose(m,p,o){
   m.lean=mix(m.lean,-mix(normal,flat,fold)-.021*m.leap,pass);
   m.neckLift=(.095+.224*fold)*pass;
   m.shoulder=mix(m.shoulder,-.045*r.steer-(moto?.088:road?.053:.064)*corner,pass);
-  m.turn=mix(m.turn,corner,pass)
+  m.turn=mix(m.turn,corner,pass);
+  if(m.air)cycleAir(m,rig)
  }else if(o.wild.water){
   const fan=rig===2,raft=rig===4;
   const roll=r.roll-(fan?.214:raft?.146:.307)*lean;

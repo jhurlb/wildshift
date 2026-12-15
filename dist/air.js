@@ -53,6 +53,7 @@ function trickTitle(t){
  return wild?.trick||moves[id]
 }
 function trickFrame(p,o){
+ if(o.wild?.cycle)return;
  const k=trickMotion(p,o);
  if(!k)return;
  const {a,u,v,shape:w,force,push,open,ramp,late}=k;

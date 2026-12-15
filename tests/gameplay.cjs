@@ -745,6 +745,45 @@ run(`{
 }`)
 console.log('Verified both spin directions, real grab points, independent flips, board catches and perfect landings.')
 
+// A turn of the fork must move the grips without letting go of the pedals.
+run(`{
+ const leg=solveLeg,arm=solveArm,near=(q,g,a)=>{
+  const h=mount(g.frame,...g.points[a>0?1:0]);
+  if(!(Math.hypot(...q.map((x,j)=>x-h[j]))<.001))throw Error('Missed bicycle contact at '+D)
+ };
+ let peak=0;
+ solveLeg=(m,o,a,t,p)=>{
+  const q=leg(m,o,a,t,p);
+  if(m.bikeAir)near(q.C,m.gear.pegs,a);
+  return q
+ };
+ solveArm=(m,o,a,p)=>{
+  const q=arm(m,o,a,p);
+  if(m.bikeAir){
+   near(q.Q,m.gear.bars,a);
+   peak=max(peak,-m.bikeAir.a*m.bikeAir.bar)
+  }
+  return q
+ };
+ expedition=true;
+ for(const [id,minTurn] of [[0,.30],[1,.8],[6,.44],[8,3.08]])for(const dir of signs){
+  ready();play();peak=0;
+  elapsed=time=timeAt(courseAt(0).edges[frontierOrder.indexOf(id)]+244);
+  D=positionAt(time);speed=speedAt(D);extend();runner.age=1;hazards=[];tokens=[];
+  runner.lead=dir;action('trick');
+  for(let j=0;j<109;j++){
+   if(j===23)action(dir>0?'left':'right');
+   if(dir<0&&j===53)action('down');
+   avatar(runner,posture(D));
+   for(const shape of items)shape.i=0;
+   tick(1/120)
+  }
+  if(!(peak>minTurn)||line.roll)throw Error('Incomplete bike trick '+id)
+ }
+ solveArm=arm;solveLeg=leg;expedition=false;ready()
+}`)
+console.log('Verified moving grips and pedals through eight bicycle tricks and recoveries.')
+
 // A foot can remain attached even with the crank running in reverse.
 run(`{
  const oldTime=time;
