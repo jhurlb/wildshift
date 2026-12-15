@@ -422,6 +422,13 @@ function camera(pose){
   cam.roll+=.048*w*sin(TAU*reel.age/rewindDuration)
  }
 }
+// The second lap can move 260 m in one second. Open the view early
+// enough to redirect across two lanes. Use the steadily rising base
+// speed so the start and release of a boost cannot move the horizon.
+function sightRange(){
+ const x=max(0,speed-103);
+ return 96+min(153,.78*x*x/(x+12))
+}
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic=[[],[],[]];
 const animalContact=new Float32Array(6*3);
@@ -440,11 +447,15 @@ function frame(dt){
  for(const lane of rewardTraffic)lane.length=0;
  let contact=0;
  if(skyState.submerged>0)animalContact.fill(-200);
- for(let h of hazards)if(!h.hit&&(h.race||h.s<D+159)){
+ const horizon=sightRange();
+ // Overtaken karts close at a fraction of the rider's speed and are
+ // already visible well in advance. Keep their existing fade.
+ for(let h of hazards)if(!h.hit&&(h.race||h.s<D+horizon+63)){
+  const range=h.race?96:horizon;
   let nose=obstacleS(h),passed=D-nose;
-  if(passed<=-137||passed>10+obstacleDepth(h))continue;
+  if(passed<=-range-41||passed>10+obstacleDepth(h))continue;
   const animal=h.id===5&&!expedition;
-  if(h.race||animal||h.drive?.speed<0)rewardTraffic[h.l+1].push(nose);
+  if(passed>-137&&(h.race||animal||h.drive?.speed<0))rewardTraffic[h.l+1].push(nose);
   if(animal&&passed>-51&&passed<2&&contact<animalContact.length){
    animalContact[contact++]=h.l*LANE;
    animalContact[contact++]=passed;
@@ -461,7 +472,12 @@ function frame(dt){
   // Clear the stationary contact from the tumble, then bring it
   // back with the first frames of a rewind.
   if(runner.fall)hide=max(hide,step(.002,.081,runner.fall)*step(5.2,2.5,abs(passed)));
-  if(hide<1){occlusion=max(hide,step(96,137,-passed));hazard(h,nose);occlusion=0}
+  if(hide<1){
+   occlusion=max(hide,step(range,range+41,-passed));
+   laneSubject=range>96?2:0;
+   hazard(h,nose);
+   laneSubject=occlusion=0
+  }
  }
  if(!expedition)crossings();
  if(pose.surf||pose.bore> -35&&pose.shore<14)boreSpray(pose);

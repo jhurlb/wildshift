@@ -9,6 +9,13 @@ const wildHazard=(()=>{
  const stripe=[0x166474,0xaf3922,0xab6819,0x446255];
  const wood=[0x8f603d,0x9b643a,0x885535];
  const basalt=prism([[.07,.54],[-.386,.424],[-.5,.122],[-.463,-.31],[-.056,-.518],[.404,-.441],[.499,.19]]);
+ // At speed the canopy and banner can become visible before their
+ // supports resolve to a pixel. Broaden only the distant posts and
+ // fittings. Keep the same centres and clearance within 32 metres.
+ function postGauge(limit=.24){
+  const u=max(0,-M[11]-32);
+  return step(103,166,speed)*min(limit,.00182*u*u/(u+3))
+ }
  // Shared close fittings grow out of a rigid parent as it approaches.
  function shoe(a,x,w,d,c){
   box(a*x,.061,0,w,.139,d,c,4.12);
@@ -60,16 +67,16 @@ const wildHazard=(()=>{
   }
  }
  function hoist(v,detail){
-  const c=v%2?0xc98125:0xcd4e2b;
+  const c=v%2?0xc98125:0xcd4e2b,extra=postGauge();
   for(const a of signs){
    shoe(a,1.115,.342,.956,ink);
-   box(a*1.115,1.235,0,.173,2.241,.204,c,6.18);
+   box(a*1.115,1.235,0,.173+extra,2.241,.204,c,6.18);
    for(const b of signs){
     beam([a*1.115,.213,b*.411],[a*1.115,1.316,b*.064],.081,c);
     if(detail)cyl(a*1.115,.126,b*.342,.195*detail,.214,ink)
    }
    beam([a*1.115,1.613,0],[a*.727,2.27,0],.115,c);
-   box(a*1.115,1.384,.105,.159,.134,.028,linen,1.88)
+   box(a*1.115,1.384,.105,.159+extra,.134,.028,linen,1.88)
   }
   box(0,2.412,0,2.597,.361,.288,c,4.2);
   for(let a of signs)for(let j=0;j<3;j++)at(a*(.633+.217*j),2.414,.144,0,0,a*.396,()=>{
@@ -85,11 +92,11 @@ const wildHazard=(()=>{
  }
  function laneWorks(high,v,detail){
   // Weighted temporary delineators around a road maintenance bay.
-  const y=high?2.153:.448,post=high?1.231:1.082,c=v%2?0xd34822:0xc75627;
+  const y=high?2.153:.448,post=high?1.231:1.082,c=v%2?0xd34822:0xc75627,extra=high?postGauge():0;
   for(const a of signs){
    shoe(a,post,high?.301:.361,.734,graphite);
-   cyl(a*post,y*.5+.14,0,.115,y+.11,0x596163,1,8,6.27);
-   if(high)for(let j=0;j<3;j++)cyl(a*post,.641+j*.311,0,.131,.161,j===1?cream:c,1,8,1.88)
+   cyl(a*post,y*.5+.14,0,.115+extra,y+.11,0x596163,1,8,6.27);
+   if(high)for(let j=0;j<3;j++)cyl(a*post,.641+j*.311,0,.131+extra,.161,j===1?cream:c,1,8,1.88)
   }
   box(0,y,0,2.474,.496,.206,linen,4.31);
   for(let j=-2;j<=2;j++)at(.467*j,y,.115,0,0,j<0?.647:-.647,()=>box(0,0,0,.194,.493,.042,c,1.9));
@@ -120,10 +127,10 @@ const wildHazard=(()=>{
   }
  }
  function awning(v,detail){
-  const c=stripe[v%4];
+  const c=stripe[v%4],extra=postGauge();
   for(const a of signs){
    shoe(a,1.254,.252,1.041,0x523525);
-   for(const b of signs)rod([a*1.254,.12,b*.366],[a*1.254,2.138-.086*b,b*.42],.087,cedar,1,7,3.04);
+   for(const b of signs)rod([a*1.254,.12,b*.366],[a*1.254,2.138-.086*b,b*.42],.087+extra,cedar,1,7,3.04);
    if(detail)beam([1.254*a,1.178,.363],[1.254*a,1.956,-.398],.049*detail,cedar)
   }
   for(const b of signs)rod([-1.31,2.122-.087*b,b*.441],[1.31,2.122-.087*b,b*.441],.111,cedar,1,8,3.03);
@@ -338,11 +345,12 @@ const wildHazard=(()=>{
    cyl(.548*a*cos(j*.61),1.917,.548*sin(j*.61),.071,.067*detail,ink,1,6)
  }
  function survey(v,detail){
+  const extra=postGauge(.193);
   for(const a of signs){
    const x=a*1.275;
    shoe(a,1.275,.244,.844,graphite);
-   cyl(x,1.36,0,.094,2.578,0x9d4430);
-   for(let j=0;j<3;j++)cyl(x,.512+.439*j,0,.103,.207,cream);
+   cyl(x,1.36,0,.094+extra,2.578,0x9d4430);
+   for(let j=0;j<3;j++)cyl(x,.512+.439*j,0,.103+extra,.207,cream);
    if(detail)for(const b of signs)rod([x,.183,b*.348],[x,1.094,0],.034*detail,ink)
   }
   // Instrument cups turn above the wire, clear of a reefed sail.
@@ -453,11 +461,11 @@ const wildHazard=(()=>{
   }
  }
  function snowBeam(v,detail){
-  const c=v%2?0x195588:0xbf4130;
+  const c=v%2?0x195588:0xbf4130,extra=postGauge();
   for(const a of signs){
    draw(pebble,1.122*a,.064,0,.494,.567,.674,0xe0edf3,2.6);
-   cyl(a*1.122,1.219,0,.106,2.581,c);
-   for(let j=0;j<3;j++)cyl(1.122*a,.698+j*.359,0,.113,.136,cream)
+   cyl(a*1.122,1.219,0,.106+extra,2.581,c);
+   for(let j=0;j<3;j++)cyl(1.122*a,.698+j*.359,0,.113+extra,.136,cream)
   }
   for(const j of signs)rod([-1.121,2.101+.248*j,0],[1.121,2.101+.248*j,0],.061,graphite);
   round(0,2.103,.012,2.257,.52,.097,.057,c,3.63);
@@ -466,12 +474,13 @@ const wildHazard=(()=>{
   if(detail)draw(pebble,-.239,2.382,0,1.713,.102*detail,.196,0xe7f3fa,2.6)
  }
  function iceSurvey(detail){
+  const extra=postGauge();
   // A sample truss over the pressure seam on the glacier shortcut.
   for(const a of signs){
    draw(iceSlab,1.114*a,.083,0,.406,.507,.521,0x5492aa,2.64);
-   rod([1.124*a,.128,0],[1.124*a,2.212,0],.118,brass);
+   rod([1.124*a,.128,0],[1.124*a,2.212,0],.118+extra,brass);
    beam([1.124*a,1.337,0],[.693*a,2.041,0],.094,ink);
-   if(detail)for(let j=0;j<3;j++)cyl(1.124*a,.544+j*.293,0,.128,.079*detail,ink)
+   if(detail)for(let j=0;j<3;j++)cyl(1.124*a,.544+j*.293,0,.128+extra,.079*detail,ink)
   }
   for(let y of [1.887,2.166])rod([-1.194,y,0],[1.194,y,0],.127,0x356578);
   for(let j=-4;j<=4;j++)
@@ -481,8 +490,9 @@ const wildHazard=(()=>{
   box(0,2.011,.163,.346,.091,.041,0xb4faf9,1.86)
  }
  function fishRack(v,detail){
+  const extra=postGauge();
   for(let a of signs)for(let b of signs)
-   rod([a*1.114,-.063,.469*b],[a*1.114,2.279,-.105*b],.107,cedar,.883,7,3.03);
+   rod([a*1.114,-.063,.469*b],[a*1.114,2.279,-.105*b],.107+extra,cedar,.883,7,3.03);
   rod([-1.286,2.083,0],[1.286,2.083,0],.179,0x9f6f4a,1,8,3.03);
   for(let j=-4;j<=4;j++){
    const x=j*.217;
@@ -495,9 +505,9 @@ const wildHazard=(()=>{
   }
  }
  function timber(high,v,detail){
-  const y=high?2.13:.288;
+  const y=high?2.13:.288,extra=high?postGauge():0;
   if(high)for(const a of signs){
-   rod([a*1.105,-.097,-.111],[a*1.059,2.447,-.064],.203,cedar,.717,8,3.03);
+   rod([a*1.105,-.097,-.111],[a*1.059,2.447,-.064],.203+extra,cedar,.717,8,3.03);
    rod([a*1.062,1.548,-.067],[a*1.069,2.369,.418],.141,0x705038,.772,7,3.04);
    draw(pebble,a*1.079,.069,-.024,.54,.651,.751,0x525e39,3.45)
   }

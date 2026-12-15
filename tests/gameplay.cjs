@@ -703,6 +703,30 @@ run(`{
 expect('score',32)
 console.log('Checked all ten pickup sounds and the 17-of-22 transition bonus.')
 
+// Observe the real obstacle submission pass. A late double should be
+// fully visible at least 0.57 s before contact even at boost speed.
+run(`{
+ const old=hazard;
+ try{
+  expedition=true;ready();play();
+  const lap=courseAt(courseAt(0).finish+1);
+  const start=lap.edges[frontierOrder.indexOf(11)];
+  D=start+613;elapsed=time=timeAt(D);speed=speedAt(D);extend();
+  const seen=[],range=sightRange();
+  if(range<speed*(1+boostGain)*.57)throw Error('Short view of the longboard descent');
+  const pair=[0,1].map(l=>({s:D+range-1,l,type:l,chapter:11,id:7,variant:l}));
+  hazards=[...pair,{...pair[0],s:D+range+20.5},{...pair[0],s:D+range+44}];
+  hazard=(h,s)=>seen.push([h,occlusion,laneSubject]);
+  line.charge=boostCost;fireBoost();line.thrust=1;frame(0);
+  if(sightRange()!==range||seen.length!==3||seen[0][1]||seen[1][1]||
+     abs(seen[2][1]-.5)>.001||!seen[1][2]||laneSubject||occlusion)throw Error('Unstable hazard range or fade');
+ }finally{
+  hazard=old;expedition=false;ready();play()
+ }
+ if(sightRange()!==96||laneSubject)throw Error('Changed opening visibility')
+}`)
+console.log('Checked boosted late-tour doubles, far fade and opening visibility.')
+
 // Check both sides of the old deletion boundary by watching the full cantilever
 // in course coordinates, independently of the shadow and colour passes.
 run(`{

@@ -189,7 +189,7 @@ out vec4 res;
 uniform vec3 sky,haze,eye,sunlight,flow,riderContact,contactPoint,solar,climate,hemi,groundLight,locals;
 uniform vec3 region,airData,frontBeam,backBeam,storm,cloudDeck;
 uniform highp int pass;
-uniform float shadowStep,immersed,fieldTime,approachLight;
+uniform float shadowStep,immersed,fieldTime,approachLight,laneVisibility;
 uniform vec3 backspin;
 uniform vec3 leftPipe,rightPipe;
 uniform float pipePower;
@@ -383,7 +383,10 @@ void main(){
  bool aura=color.a>26.;
  bool animal=color.a>11.&&!aura;
  float g=aura?color.a-32.:animal?color.a-16.:color.a;
- float opacity=1.-masked;
+ // Masks 0–1 are ordinary opacity loss. The lane pass uses 2–3
+ // so it can share every mesh and material with the scenery.
+ bool laneActor=masked>1.5;
+ float opacity=(laneActor?3.:1.)-masked;
  if(pass==2){
    if(g>6.83&&g<6.91){
     res=vec4(pickupFinish(c,normalize(normal),vec3(0.,0.,-1.),g,0.,true),1.);return;
@@ -1351,6 +1354,12 @@ void main(){
   V+=light*(launch?.332-.276*day:1.);
   fog*=1.-.411*catchLight;
  }
+ if(laneActor&&dist>32.){
+  // Rain can turn even a fully opaque vehicle into the colour of
+  // the sky. Compress only the distant part of its atmospheric path.
+  float k=laneVisibility*smoothstep(32.,85.,dist);
+  fog=mix(fog,min(fog,hazeAmount(approachDepth(dist))),k);
+ }
  if(aura){
   float f=1.-clamp(dot(n,-dir),0.,1.);
   float shimmer=pow(.5+.5*cos(7.*world.y-3.44*fieldTime+world.z*2.61),4.);
@@ -1576,7 +1585,7 @@ function at(x,y,z,rx,ry,rz,fn,sx=1,sy=sx,sz=sx){let m=M;M=transform(x,y,z,rx,ry,
 // Draw fading instances over the opaque scene in depth bands. Each mesh
 // reuses its existing VAO and streams only the visible instance records.
 const translucent=[[],[],[],[]];
-let occlusion=0,layer=1,animalPass=0,suitLight=0;
+let occlusion=0,layer=1,animalPass=0,suitLight=0,laneSubject=0;
 // A 24-slot ring covers the visible stretch, including projecting piers.
 // Store only the rigid fittings in each 10 m bay. The camera-relative
 // translation, current fade, shadows and reflections are reapplied on
@@ -1639,7 +1648,7 @@ function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
   let u=m[j],v=m[j+1],r=m[j+2];
   a[p++]=u*w;a[p++]=v*h;a[p++]=r*l;a[p++]=u*x+v*y+r*z+m[j+3]
  }
- a[p++]=(c>>16)/255;a[p++]=((c>>8)&255)/255;a[p++]=(c&255)/255;a[p++]=g+animalPass+suitLight;a[p++]=occlusion;
+ a[p++]=(c>>16)/255;a[p++]=((c>>8)&255)/255;a[p++]=(c&255)/255;a[p++]=g+animalPass+suitLight;a[p++]=occlusion+laneSubject;
  if(o.stride===18)a[p++]=collapse;
  if(o.stride===19){a[p++]=px;a[p++]=py}
  o.i=p
@@ -1852,6 +1861,7 @@ function flush(ui=false){
   if(pass===0)bindAtmosphere(view.basis);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
   uniform('storm',skyState.storm||[0,0,0]);
+  if(pass===0)uniform('laneVisibility',step(103,170,speed));
   uniform('cloudDeck',skyState.deck||[0,0,1]);
   uniform('flow',[D%64000,time,trackY%8192]);
   const fall=runner.fall?tumbleContact:null,pose=posture(D);
