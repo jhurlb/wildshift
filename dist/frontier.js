@@ -165,18 +165,19 @@ function wildHazard(h,s){
  if(type===2){
   if(water)bird(2.31+.084*sin(s+time*2),time+s,1.24,0xf3eaca);
   else if(snow||i===8||i===6){
-   for(const a of signs)rod([a*1.09,0,0],[a*1.03,2,0],.22,0x705745,.76,8,3.03);
-   rod([-1.19,1.57,0],[1.19,1.57,0],.52,0x684634,.91,13,3.03);
-   for(const a of signs)box(.57*a,1.61,.244,.23,.2,.05,0xf96529,3.91)
-  }else barrier(false);
+   for(const a of signs)rod([a*1.09,0,0],[a*1.03,2.147,0],.22,0x705745,.76,8,3.03);
+   rod([-1.19,1.886,0],[1.19,1.886,0],.52,0x684634,.91,13,3.03);
+   for(const a of signs)box(.57*a,1.917,.244,.23,.2,.05,0xf96529,3.91)
+  }else if(i===5)at(0,0,0,0,0,0,()=>barrier(false),1.19,1,1);
+  else barrier(false);
   return
  }
  if(type===1){
-  if(water)at(0,waveY(h.l*LANE,s,time),0,0,0,0,channelBoom);
+  if(water)at(0,waveY(h.l*LANE,s,time),0,0,0,0,channelBoom,1,.759,1);
   else if(snow||i===8||i===6){
-   boulder(0,.31,0,2.14,1.46,1.35,snow?ice:0x635246);
-   if(snow)stone(0,.82,0,1.86,.46,1,0xe2faff)
-  }else barrier(true);
+   boulder(0,.208,0,2.14,1.009,1.341,snow?ice:0x635246);
+   if(snow)stone(0,.587,0,1.86,.316,1,0xe2faff)
+  }else at(0,0,0,0,0,0,()=>barrier(true),1,.659,1);
   return
  }
  if(water){

@@ -159,7 +159,8 @@ function rigPose(p,pose){
   m.hips-=(pose.wild.cycle?.007:.067)*pose.atv;
   m.lean-=.19*pose.atv;
   m.hips+=.102*pose.kart;
-  if(pose.wild.water&&pose.kart)m.hips+=r.heave
+  if(pose.wild.water&&pose.kart)m.hips+=r.heave;
+  frontierRidePose(m,p,pose)
  }
  if(pose.neutral)Object.assign(m,{base:0,hips:shoeHeight+1.004,lean:0,roll:0,yaw:0,pelvis:0,shoulder:0,walking:0,stepBeat:0,turn:0});
  return m

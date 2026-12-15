@@ -36,7 +36,7 @@ function grabBar(gear,y,z,width,turn){
   gear.bars={frame:M,points}
  })
 }
-function cycleModel(i,r,gear,p){
+function cycleModel(i,gear,steer){
  const moto=i===6,bmx=i===0,road=i===1;
  const wheel=bmx?.265:.345,span=moto?.714:road?.541:.59;
  const tireWidth=road?.61:moto?2.18:bmx?1.16:1.42;
@@ -45,7 +45,7 @@ function cycleModel(i,r,gear,p){
  const pipe=(a,b,w=.057,col=c)=>rod(a,b,w,col,1,12,4.03);
  const hub=[0,wheel,span];
  bicycleWheel(...hub,wheel,tireWidth,c);
- at(0,0,-span,0,-.23*r.steer,0,()=>bicycleWheel(0,wheel,0,wheel,tireWidth,c));
+ at(0,0,-span,0,-.264*steer,0,()=>bicycleWheel(0,wheel,0,wheel,tireWidth,c));
  pipe(crank,head,.089);pipe(crank,saddle,.061,graphite);pipe(head,saddle,.061);
  for(const a of signs){
   const rear=[.091*a,wheel,span],front=[.084*a,wheel,-span];
@@ -56,7 +56,7 @@ function cycleModel(i,r,gear,p){
  }
  round(0,seat,.106,moto?.325:.227,.116,moto?.7:.321,.05,carbon,4.12);
  pipe(head,[0,1.083,-.46],.049,alloy);
- grabBar(gear,road?1.03:1.129,-.44,road?.254:.355,r.steer);
+ grabBar(gear,road?1.03:1.129,-.44,road?.254:.355,steer);
  if(moto){
   round(0,.552,.014,.327,.429,.49,.09,graphite,4.32);
   for(let j=0;j<7;j++)box(0,.49+j*.036,.054,.391,.016,.334,alloy,6.52);
@@ -94,9 +94,11 @@ function cycleModel(i,r,gear,p){
  }
  gear.pegs={frame:M,points:pedals}
 }
-function oars(gear,r){
+function oars(gear,r,turn){
+ // Dip the outside blade, steer through the stroke and feather on recovery.
  const t=r.stroke;
- at(0,.852+.052*cos(t*2),-.501-.053*sin(t),0,.66*cos(t),.49*sin(t),()=>{
+ at(0,.774+.059*cos(t*2)-.041*abs(turn),-.503-.094*sin(t),0,
+    .643*cos(t)+.162*turn,.574*sin(t)+.309*turn,()=>{
   rod([-1.4,0,0],[1.4,0,0],.042,graphite,1,14,6.29);
   for(let a of signs){
    rod([a*.278,0,0],[a*.444,0,0],.05,ink);
@@ -105,7 +107,7 @@ function oars(gear,r){
   gear.bars={frame:M,points:[[-.36,0,0],[.36,0,0]]}
  })
 }
-function waterRig(i,r,gear){
+function waterRig(i,r,gear,turn){
  const raft=i===4,fan=i===2;
  if(raft||fan){
   for(let a of signs){
@@ -131,7 +133,7 @@ function waterRig(i,r,gear){
  }
  if(!fan){
   gear.pegs={frame:M,points:signs.map(a=>[a*.184,.381,-.76])};
-  oars(gear,r)
+  oars(gear,r,turn)
  }else{
   for(let a of signs)rod([.44*a,.21,.787],[.21*a,.994,1.006],.078,alloy);
   at(0,1.04,1.02,0,0,0,()=>{
@@ -144,7 +146,11 @@ function waterRig(i,r,gear){
     round(0,.364,0,.116,.608,.062,.027,graphite);
     box(0,.621,0,.119,.075,.072,orange)
    });
-   ball(0,0,0,.304,.304,.317,ink,4.12)
+   ball(0,0,0,.304,.304,.317,ink,4.12);
+   for(const a of signs)at(a*.286,0,.16,0,-.424*turn,0,()=>{
+    round(0,0,0,.041,1.16,.179,.017,0x5a6865,6.18);
+    box(0,0,.101,.039,1.121,.034,orange,6.18)
+   })
   });
   rod([0,.24,-.65],[0,1.076,-.49],.064,graphite);
   grabBar(gear,1.146,-.47,.363,r.steer);
@@ -167,34 +173,39 @@ function sailStrip(j){
  return mesh(out)
 }
 const canvasStrips=Array.from({length:9},(_,i)=>sailStrip(i));
-function sailCart(r,gear){
+function sailCart(gear,turn,tuck,steer){
  round(0,.244,0,.821,.259,1.91,.096,0x147783,4.02);
- rod([-1.03,.233,.59],[1.03,.233,.59],.066,alloy);
- for(let a of signs)tire(a,.235,.59,.234,.151,cream,D);
- tire(.001,.235,-1.04,.234,.122,cream,D);
+ rod([-.922,.233,.59],[.922,.233,.59],.066,alloy);
+ for(let a of signs)tire(.919*a,.235,.59,.234,.151,cream,D);
+ at(0,.235,-1.04,0,-.389*steer,0,()=>tire(.001,0,0,.234,.122,cream,D));
  round(0,.382,.134,.628,.096,.521,.04,ink,4.12);
  at(0,.59,.38,.251,0,0,()=>round(0,0,0,.61,.54,.083,.04,carbon,4.12));
  for(let a of signs){
-  rod([a*.291,.39,-.528],[a*.97,.218,.589],.059,alloy);
-  rod([0,3.39,-.708],[a*.89,.27,.589],.009,graphite,1,5);
+  rod([a*.291,.39,-.528],[a*.891,.218,.589],.059,alloy);
   rod([a*.317,.405,-.616],[a*.318,.261,-.802],.054,graphite)
  }
- const yaw=.61+.213*r.steer;
- rod([1.454*cos(yaw),.62,-.766-1.454*sin(yaw)],[.76,.235,.59],.017,graphite);
- at(0,0,-.766,0,yaw,0,()=>{
+ // Reef the battens down the telescoping spar at a low gate. The
+ // sheet and both stays remain attached throughout the change in trim.
+ let sail;
+ const reef=1-.656*tuck;
+ const yaw=mix(.679+.216*steer+.147*turn+.037*sin(3.21*time),.933,tuck);
+ at(0,.241,-.766,0,yaw,-.143*turn,()=>at(0,-.241,0,0,0,0,()=>{
+  sail=M;
   rod([0,.241,0],[0,3.46,.051],.063,graphite,.72,14);
   for(let j=0;j<9;j++){
    draw(canvasStrips[j],0,0,0,1,1,1,j===7||j===1?0x197788:j===2||j===8?cream:0xe9a139,3.63);
    if(j%2===0)rod(sailPanel(j/9,0),sailPanel(j/9,1),.019,linen,1,6)
   }
-  rod([0,.62,0],[1.454,.62,0],.038,ink);
- });
- grabBar(gear,.828,-.582,.27,r.steer);
+  rod([0,.62,0],[1.454,.62,0],.038,ink)
+ }),1,reef,1);
+ for(const a of signs)rod(mount(sail,0,3.39,.05),[a*.89,.27,.589],.012,graphite,1,5);
+ rod(mount(sail,1.454,.62,0),[.76,.235,.59],.017,graphite);
+ grabBar(gear,.828,-.582,.27,steer);
  gear.pegs={frame:M,points:signs.map(a=>[a*.279,.426,-.738])}
 }
 const sledBody=hullMesh([[-1.19,0,0,.34],[-1.06,.228,.111,.417],[-.78,.389,.334,.548],
  [-.344,.415,.366,.544],[.079,.306,.256,.531],[.74,.312,.194,.47],[1.149,.266,.072,.679],[1.22,0,0,.71]],22,3,.76);
-function snowSled(r,gear){
+function snowSled(gear,steer){
  hull(sledBody,0x197689);
  at(0,.464,-.291,-.083,0,0,()=>hull(sledBody,orange),.96,.64,.654);
  at(0,.877,-.597,-.41,0,0,()=>round(0,0,0,.601,.431,.067,.079,0x38495a,3.84));
@@ -206,7 +217,7 @@ function snowSled(r,gear){
  for(const a of signs){
   rod([0,.52,-.63],[a*.471,.096,-.8],.067,graphite);
   rod([a*.24,.551,-.514],[a*.471,.096,-.8],.049,alloy,1,10,6.52);
-  at(a*.47,.067,-.791,0,-.246*r.steer,0,()=>{
+  at(a*.47,.067,-.791,0,-.389*steer,0,()=>{
    round(0,0,0,.151,.076,1.061,.033,ink);
    rod([0,0,-.474],[0,.143,-.648],.09,ink);
    rod([0,.143,-.648],[0,.093,-.353],.034,orange)
@@ -221,43 +232,67 @@ function snowSled(r,gear){
   rod([a*.076,.632,-.377],[a*.122,1.155,-.522],.053,graphite);
   box(a*.175,.667,-.969,.176,.084,.065,cream,3.93)
  }
- grabBar(gear,1.189,-.491,.378,r.steer);
+ grabBar(gear,1.189,-.491,.378,steer);
  gear.pegs={frame:M,points:signs.map(a=>[a*.424,.437,.038])}
 }
-function deltaWing(gear){
- for(const a of signs){
-  at(0,2.42,-.375,0,0,a*.12,()=>wing(gliderCloth,a,a===1?0xe29130:cream,3.63));
-  rod([0,2.41,-.721],[a*.79,1.32,-1.04],.044,alloy);
-  rod([a*.771,1.32,-1.04],[a*2.61,2.74,.14],.012,ink);
-  rod([0,2.43,-.58],[a*.152,1.61,0],.054,graphite)
+// Two linked spars change sweep ahead of a tight gap. The leading edge
+// stays pinned at the keel and each support cable goes to its actual tip.
+function deltaWing(gear,o,turn,tuck){
+ let sweep=0;
+ // Approach and open out using the planned meeting points. Live actors
+ // disappear behind the camera before the trailing edge has opened.
+ if(!o.studio&&o.index===7){
+  const plan=line.forks.get(section(o.s).start);
+  if(plan)for(const row of plan.rows){
+   const gap=abs(row.s-o.s);
+   sweep=max(sweep,step(53,8,gap));
+   if(row.s>o.s+53)break
+  }
  }
- rod([-.79,1.32,-1.04],[.79,1.32,-1.04],.054,ink);
- gear.bars={frame:M,points:signs.map(a=>[a*.46,1.32,-1.04])}
+ const span=1-.519*sweep;
+ const bar=1.32+.298*tuck;
+ for(const a of signs){
+  let frame;
+  at(0,2.42,-.375,0,0,a*(.12+.057*sweep)+.036*turn,()=>{
+   // Shear only the span axis aft so the centre seam and root chord stay put.
+   for(let row=0;row<=8;row+=4)M[row]+=M[row+2]*a*.312*sweep;
+   frame=M;
+   wing(gliderCloth,a,a===1?0xe29130:cream,3.63)
+  },span,1,1+.303*sweep);
+  rod([0,2.41,-.721],[a*.79,bar,-1.04],.044,alloy);
+  rod([a*.771,bar,-1.04],mount(frame,a*2.613,0,.51),.012,ink);
+  rod([0,2.43,-.58],[a*.152,1.61+.304*tuck,0],.054,graphite)
+ }
+ rod([-.79,bar,-1.04],[.79,bar,-1.04],.054,ink);
+ gear.bars={frame:M,points:signs.map(a=>[a*.46,bar,-1.04])}
 }
 function wildGear(p,o,m){
- const r=p.ride,gear=m.gear;
- const phase=o.dt;
+ const r=p.ride,gear=m.gear,phase=o.dt;
  for(const next of [false,true]){
   const w=next?o.other:o.wild,i=frontier.indexOf(w);
   if(i===10||next&&o.cross<=0)continue;
-  const a=next?o.cross:1-o.cross;
   const leaving=next?phase>0:phase<0;
   const entry=o.cross?(leaving?1:-1)*21*max(0,.36+(leaving?phase:-phase))**2:0;
-  const seat=w.water?r.heave:0;
-  const lean=w.cycle?-.204*r.bank:w.water?r.roll-.146*r.bank:i===7?-.35*r.bank:0;
+  const turn=next?0:m.corner,tuck=next?0:m.tuckLoad;
+  const lean=next?0:m.chassisRoll,lift=next?0:m.chassisLift;
+  const steer=next?r.steer:m.steering,yaw=r.yaw+(next?0:m.crab);
+  const seat=w.water?r.heave:i===7?o.hop*1.56-1.034*tuck:lift;
   const mount=next?{}:gear;
   // Gear approaches along the course as the rider springs between seats.
-  const v=next?step(0,.19,a):1;
-  const old=occlusion;
+  const v=next?step(0,.19,o.cross):1,old=occlusion;
   occlusion=1-(1-old)*v;
-  at(0,m.jump+seat+(i===7?o.hop*1.56:0),entry,w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI),r.yaw,lean,()=>{
-   if(w.cycle)cycleModel(i,r,mount,p);
-   if(w.water)waterRig(i,r,mount);
-   if(i===5)sailCart(r,mount);
-   if(i===7)deltaWing(mount);
-   if(i===9)snowSled(r,mount);
+  // Heading rotates around the road normal. Banking inside that frame keeps
+  // both axles grounded even when a steering correction opposes the lean.
+  const pivot=i===7?1.65:0;
+  const pitch=w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI);
+  at(0,m.jump+seat+pivot,entry,0,yaw,0,()=>at(0,0,0,pitch,0,lean,()=>{
+   if(w.cycle)cycleModel(i,mount,steer);
+   if(w.water)waterRig(i,r,mount,turn);
+   if(i===5)sailCart(mount,turn,tuck,steer);
+   if(i===7)at(0,-pivot,0,0,0,0,()=>deltaWing(mount,o,turn,tuck));
+   if(i===9)snowSled(mount,steer);
    if(i===11)at(0,0,0,0,0,0,()=>skateDeck(r,mount),1,1,1.34)
-  });
+  }));
   occlusion=old
  }
  gear.lock=1-step(0,.4,o.cross)
@@ -265,4 +300,90 @@ function wildGear(p,o,m){
 function iceBlade(){
  for(let z of [-.117,.084])box(0,-.045,z,.056,.083,.069,carbon,4.12);
  round(0,-.092,-.047,.015,.055,.409,.007,alloy,6.52)
+}
+
+// Lateral speed loads the outside contact. The sprung body and steering
+// follow different parts of the same turn, including a mid-swipe reversal.
+function frontierRidePose(m,p,o){
+ const r=p.ride,rig=o.index;
+ const pressure=1-step(.029,.439,o.cross||0);
+ const pass=(1-(p.fall||0))*pressure;
+ const drive=clamp((p.lineV||0)/14,-1,1),follow=p.roll||0;
+ const push=sin(PI*(p.shift??1))*abs(drive);
+ const corner=clamp(.575*r.bank+.422*follow+.284*drive,-1,1)*pass;
+ const grip=(r.grip??1)*pass;
+ const load=abs(corner),tuck=step(.012,.489,m.duck)*pass;
+ const lean=corner*(.46+.54*grip);
+ m.corner=corner;
+ m.tuckLoad=tuck;
+ m.steering=clamp(.719*r.steer+.514*drive,-1,1);
+ m.chassisRoll=0;m.chassisLift=0;m.crab=0;
+ if(o.wild.cycle){
+  const bmx=rig===0,road=rig===1,moto=rig===6;
+  // Lean around the contact line. The crown of a narrow road tire and
+  // the outer tread blocks of a knobby tire have different support radii.
+  const roll=-(moto?.472:bmx?.362:road?.448:.426)*lean;
+  const radius=bmx?.265:.345,thick=road?.61:moto?2.18:bmx?1.16:1.42;
+  const tire=(moto||rig===8)?.0114+.0775*radius*thick*abs(sin(roll)):
+   radius*(Math.hypot(.09*cos(roll),.093*thick*sin(roll))-.09*cos(roll));
+  m.chassisRoll=roll;m.chassisLift=tire;
+  m.pelvis=mix(m.pelvis,-sin(roll)*cos(r.yaw)*.96+.093*sin(r.yaw)+
+   (road?.013:moto?.074:.043)*corner,pass);
+  m.hips+=tire-.93*(1-cos(roll))-(road?.032:.054)*load-.069*tuck-.026*push;
+  m.roll=mix(m.roll,roll-(moto?.241:road?.152:.189)*lean,pass);
+  m.lean-=(road?.113:bmx?.019:.044)*pass+.084*load+.632*tuck+.371*(tuck-m.duck*pass);
+  m.shoulder-=(moto?.196:road?.095:.134)*corner;
+  m.turn=mix(m.turn,corner,pass)
+ }else if(o.wild.water){
+  const fan=rig===2,raft=rig===4;
+  const roll=r.roll-(fan?.214:raft?.146:.307)*lean;
+  m.chassisRoll=roll;
+  m.crab=-(fan?.132:raft?.082:.055)*corner;
+  m.yaw+=m.crab;
+  m.roll=mix(m.roll,roll-(fan?.22:raft?.282:.191)*lean,pass);
+  m.pelvis=mix(m.pelvis,(fan?.184:.117)*lean-.46*r.roll,pass);
+  m.hips-=.043*load+.055*tuck;
+  m.lean-=.094*load+.313*tuck;
+  m.shoulder-=(fan?.124:.218)*corner
+ }else if(rig===5){
+  // The pilot hikes out while the mast unloads. The three wheels stay flat.
+  m.pelvis+=.093*lean;
+  m.roll-=.336*lean;
+  m.hips-=.037*load+.072*tuck;
+  m.lean-=.093*load+.362*tuck;
+  m.shoulder-=.186*corner
+ }else if(rig===7){
+  // The wing banks around its suspension point, the pilot shifts underneath.
+  m.chassisRoll=-.554*corner*(1-.792*tuck);
+  m.crab=-.084*corner;
+  m.yaw+=m.crab;
+  m.pelvis+=.213*corner;
+  m.roll=mix(m.roll,-.797*corner,pass);
+  m.shoulder-=.13*corner
+ }else if(rig===9){
+  // Counterweight the sled on the inside running board, skis still planted.
+  m.pelvis+=.253*lean;
+  m.roll-=.386*lean;
+  m.hips-=.102*load+.052*push+.049*tuck;
+  m.lean-=.126*load+.546*tuck+.318*(tuck-m.duck*pass);
+  m.shoulder-=.116*corner;
+  m.crab=-.081*corner;
+  m.yaw+=m.crab
+ }else if(rig===10){
+  m.turn=mix(m.turn,clamp(1.39*corner,-1,1),pass);
+  m.pelvis+=.164*lean;
+  m.roll-=.351*lean;
+  m.hips-=.153*load+.052*push+.08*tuck;
+  m.lean-=.16*load+.163*tuck+.393*(tuck-m.duck*pass);
+  m.shoulder-=.283*corner
+ }else if(rig===11){
+  m.turn=mix(m.turn,clamp(1.286*corner,-1,1),pass);
+  m.pelvis+=.126*lean;
+  m.roll-=.31*lean;
+  m.hips-=.119*load+.056*push+.047*tuck;
+  m.lean-=.128*load+.111*tuck+.418*(tuck-m.duck*pass);
+  m.shoulder-=.321*corner;
+  m.crab=-.138*corner;
+  m.yaw+=m.crab
+ }
 }
