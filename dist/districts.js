@@ -113,7 +113,7 @@ function crossingSignal(a,occupied){
  }
 }
 function boulevard(s,sec){highStreet(s,sec)}
-function pedestrian(j,react,stride=null){
+function pedestrian(j,react,stride=null,crew=false){
  const c=[0xbf823d,0xbf5b42,0x4684a4,0x764153,0xccc8a7,0x354144][mod(j,6)];
  const skin=beachSkins[mod(j+4,6)],trousers=j%3?0x293039:0x5e6061;
  const walking=stride!==null,phase=walking?stride*TAU:0;
@@ -139,7 +139,13 @@ function pedestrian(j,react,stride=null){
  }
  if(detail)draw(shortsWaist,0,hip,0,detail,1,detail,trousers,3.61);
  at(0,hip,0,-.052,shift,shift-.082*react,()=>{
-  draw(shirt,0,.264,0,.497,.674,.363,c,3.63);
+  draw(shirt,0,.264,0,.497,.674,.363,crew?0xe9681d:c,3.63);
+  if(crew&&detail){
+   const before=occlusion;
+   occlusion=1-(1-before)*detail;
+   draw(workTape,0,0,0,1,1,1,0xffefca,6.23);
+   occlusion=before
+  }
   for(let a of signs){
    const u=react*(a===1?1:.52);
    const angle=walking?.186*a*cos(phase):0;
@@ -153,7 +159,7 @@ function pedestrian(j,react,stride=null){
    }
   }
   at(0,.743,0,.046-.16*react,PI-.32*react+.142*sin(time*.89+j),0,
-   ()=>guestHead(0,0,skin,j%2?0x29202a:0x4d3429,null,near))
+   ()=>guestHead(0,0,skin,j%2?0x29202a:0x4d3429,null,near,crew))
  })
 }
 // A seated crowd. Reuse a coarse outline at long range and reveal the

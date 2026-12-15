@@ -147,6 +147,34 @@ run(`{
  W=vw;H=vh;best=oldBest;showFPS=oldFps;ready()
 }
 `)
+// The shared worker mesh must follow the head at every camera tier.
+run(`{
+ const before=time,tier=geomDetail,drawMesh=draw;
+ let face,crown,brim;
+ draw=(o,...args)=>{
+  if(o===guestFace)face=M;
+  if(o===crewCrown)crown=M;
+  if(o===crewPeak)brim=M;
+ };
+ for(geomDetail of [.12,1])for(const z of [-46,-21,-4]){
+  for(let j=0;j<32;j++){
+   time=j*.21;face=crown=brim=null;
+   onlooker(-7,.214,z,j,'crew',j*.31);
+   if(!face||!brim||!crown||face.some((x,i)=>x!==brim[i]||x!==crown[i]))throw Error('Detached hardhat')
+  }
+ }
+ // Upper face and tucked hair fit inside the smallest inscribed section
+ // at that height. The reinforcing ridge can only increase the clearance.
+ for(const head of [guestFace,tuckedHair])for(const [x,y,z] of head.grid){
+  if(y<.071)continue;
+  const j=crownProfile.findIndex(row=>row[0]>y);
+  if(j<1)throw Error('Exposed scalp');
+  const a=crownProfile[j-1],b=crownProfile[j],sample=k=>mix(a[k],b[k],(y-a[0])/(b[0]-a[0]));
+  if(Math.hypot(x/sample(1),(z-sample(3))/sample(2))>cos(PI/24)-.025)throw Error('Hardhat penetration')
+ }
+ draw=drawMesh;time=before;geomDetail=tier
+}
+`)
 assert.equal(bakedSize,4096)
 assert.equal(mipCount,13)
 expectMaterials()

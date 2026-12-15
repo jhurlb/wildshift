@@ -1068,11 +1068,8 @@ function onlooker(x,y,z,id,kind='visitor',yaw=half){
  occlusion=1-(1-previous)*amount;
  at(x,y-.007,z,0,yaw+.093*sin(id*4.13),0,()=>{
   const watching=step(18,6,d)*step(1.17,2.769,runner.x*Math.sign(M[3]));
-  pedestrian(id,kind==='visitor'?watching:0);
-  if(kind==='crew'){
-   cyl(0,1.719,.015,.372,.038,0xfdb84f,1,9,6.18);
-   draw(softPuff,0,1.754,.017,.334,.214,.356,0xe8ad38,6.18)
-  }else if(kind==='rain'){
+  pedestrian(id,kind==='visitor'?watching:0,null,kind==='crew');
+  if(kind==='rain'){
    const col=[0xb74634,0x285164,0xa57d3c,0x345656][id%4];
    rod([.276,.684,-.052],[.139,2.244,-.079],.021,graphite,1,6);
    at(.166,1.931,-.074,-.031,0,.058,()=>{

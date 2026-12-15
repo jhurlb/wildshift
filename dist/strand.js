@@ -6,6 +6,24 @@ const beachSkins=[0x875137,0xbf8057,0x80482a,0xdfa276,0xb36a40,0x643829];
 // Separate silhouette and close detail for the many people on the sand.
 const guestRound=refinements((n,p)=>roundedRock(n,0,1,p),3,2);
 const shirt=loft([[-.5,.321,.327],[-.428,.404,.426],[-.138,.393,.408],[.224,.491,.48],[.35,.516,.416],[.437,.318,.311],[.5,.173,.236]],12,.013);
+const workTape=(()=>{
+ const out=[];
+ const point=(j,h,v)=>{
+  const lo=min(5,floor(h)),a=shirt.grid[lo*12+mod(j,12)],b=shirt.grid[(lo+1)*12+mod(j,12)];
+  const c=shirt.grid[lo*12+mod(j+1,12)],d=shirt.grid[(lo+1)*12+mod(j+1,12)];
+  const p=a.map((n,i)=>mix(mix(n,b[i],h-lo),mix(c[i],d[i],h-lo),v));
+  return [.497*p[0]+.004*p[3],.264+.674*p[1]+.004*p[4],.363*p[2]+.004*p[5]]
+ };
+ function panel(j,h,v,k,w){
+  quad(out,point(j,h,v),point(j,h,w),point(j,k,w),point(j,k,v))
+ }
+ for(let j=0;j<12;j++)panel(j,1.62,0,1.9,1);
+ for(const j of [1,5,7,11])for(let i=1;i<6;i++){
+  const from=Math.max(i,1.9);
+  panel(j-1,from,.74,i+1,1);panel(j,from,0,i+1,.19)
+ }
+ return mesh(out)
+})();
 function beachOval(x,y,z,w,h,d,c,g=0){
  const d0=abs(M[11]+z)/(.553+.447*geomDetail);
  drawLOD(guestRound,step(17,8,d0*.214/max(w,h,d)),x,y,z,w,h,d,c,g)
@@ -44,16 +62,42 @@ const guestFace=loft([[-.164,0,0,.063],[-.147,.064,.069,.052],[-.09,.1,.112,.019
  [-.02,.122,.14],[.074,.126,.141,-.009],[.143,.09,.099,-.016],[.176,0]],12,0,.87);
 const guestHair=loft([[-.106,0,0,-.092],[-.065,.098,.06,-.084],[.032,.138,.121,-.047],
  [.077,.142,.161,-.017],[.139,.119,.142,-.029],[.184,.071,.082,-.038],[.197,0]],12,.036);
-function guestHead(y,z,skin,hair,cap,k){
+// Brims, liners and the crown are all measured in the animated head
+// frame. Under a hat, only the nape and sideburns need a hair mesh.
+const tuckedHair=loft([[-.102,0,0,-.093],[-.067,.093,.055,-.086],
+ [.015,.135,.112,-.056],[.073,.136,.15,-.018],[.105,.122,.135,-.017],[.122,0]],12,.018);
+const crownProfile=[[.061,0],[.062,.158,.177,-.006],[.073,.162,.185,-.008],
+ [.099,.157,.184,-.01],[.125,.151,.18,-.012],[.177,.128,.157,-.013],
+ [.208,.09,.11,-.015],[.221,.057,.067,-.016],[.226,0,0,-.016]];
+const crewCrown=surface(24,crownProfile.length-1,(i,t)=>{
+ const [y,w,d=0,z=0]=crownProfile[i],x=w*sin(t),a=cos(t);
+ const ridge=step(.131,.204,y)*step(.039,.012,abs(x));
+ return [x,y+.011*ridge,z+d*a+.008*a*ridge*step(.226,.172,y)]
+});
+const crewPeak=loft([[.052,0],[.054,.183,.224,.019],[.067,.185,.226,.019],
+ [.079,.173,.198,.003],[.083,.151,.176,-.006],[.084,0]],20,0,.88);
+function hardHat(k){
+ draw(crewCrown,0,0,0,1,1,1,0xffbc32,4.36);
+ draw(crewPeak,0,0,0,1,1,1,0xffab19,4.32);
+ if(k>.01){
+  for(const a of signs){
+   round(a*.159,.085,-.004,.019*k,.036,.089,.006,0xe39624,4.33);
+   round(a*.163,.091,-.025,.017*k,.014,.037,.003,0xffedbd,6.21)
+  }
+  round(0,.064,-.184,.114,.026*k,.016,.006,0x444848,4.12)
+ }
+}
+function guestHead(y,z,skin,hair,cap,k,crew=false){
  rod([0,y-.29,z],[0,y-.09,z],.134,skin,1,7);
- if(k>.001){
+ if(k>.001||cap||crew){
   draw(guestFace,0,y,z,1,1,1,skin);
-  draw(guestHair,0,y,z,1,1,1,hair,3.63)
+  draw(crew||cap?tuckedHair:guestHair,0,y,z,1,1,1,hair,3.63)
  }else{
   draw(guestRound[0],0,y,z+.009,.292,.365,.337,skin);
   draw(guestRound[0],0,y+.096,z-.046,.304,.221,.349,hair,3.63)
  }
- if(cap){
+ if(crew)at(0,y,z,0,0,0,()=>hardHat(k));
+ else if(cap){
   cyl(0,y+.102,z,.429,.032,cap,1,16,3.62);
   cyl(0,y+.161,z,.301,.122,cap,.81,14,3.62);
   if(k>.01)cyl(0,y+.128,z,.309,.033*k,0x613426,.987,14,3.61)
