@@ -36,7 +36,7 @@ constructor(){this.currentTime=0;this.sampleRate=44100;this.createStereoPanner=t
 createBuffer(channels,length,sampleRate){let data=new Float32Array(length);if(sampleRate===24000)rendered.push(data);if(sampleRate===32000)ambient.push(data);return {sampleRate,length,getChannelData:()=>data}}
 }
 let run=s=>vm.runInThisContext(s)
-for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Skybreak.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
+for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
 assert.equal(bakedSize,4096)
 assert.equal(mipCount,13)
 expectMaterials()
@@ -130,7 +130,7 @@ key("ArrowRight");advance(.26);expect('runner.x',2.85);key("KeyA");advance(.26);
 event.pointerdown({isPrimary:true,pointerId:1,clientX:60,clientY:50});event.pointermove({isPrimary:true,clientX:120,clientY:50});advance(.26);expect('runner.x',2.85)
 key("ArrowLeft");advance(.26);expect("runner.x",0);key("ArrowUp");advance(.3);assert(run('runner.jump')>.65);key("ArrowDown");advance(.33);assert(run('runner.low')>.8)
 frame();click("Pause");frame();let d=run('D');advance(1);expect('D',d);expect("mode","pause");click("RESUME");frame();expect("mode","play")
-advance(5);frame();expect("mode","over");assert(Number(storage["skybreak.best"])>50);click("TRY AGAIN");frame();expect('score',0);expect("mode","play");event.blur();frame();expect("mode","pause");click("Main menu");frame();expect("mode","home")
+advance(5);frame();expect("mode","over");assert(Number(storage["wildshift.best"])>50);click("TRY AGAIN");frame();expect('score',0);expect("mode","play");event.blur();frame();expect("mode","pause");click("Main menu");frame();expect("mode","home")
 key("Space");advance(1);expect("mode","play");key("Escape");frame();expect("mode","pause");key("Escape");expect("mode","play")
 run('runner.shield=true');advance(4);expect('runner.shield',false);expect("mode","play");frame()
 for(let i of [1102,2367,3410,4801,6100,7610,9228,11111]){run('D='+i+';extend()');frame()}

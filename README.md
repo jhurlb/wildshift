@@ -1,8 +1,8 @@
-# Skybreak
+# Wildshift
 
 **Play online:** https://jhurlb.github.io/wildshift/
 
-Or open **Skybreak.html** in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
+Or open **Wildshift.html** in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
 
 ## How to play
 
@@ -116,7 +116,7 @@ The renderer shares indexed vertices only where position, normal and parent geom
 
 Press **F** during a run to check the frame rate. The game targets 60 FPS and adjusts resolution, geometry, weather density and shadow quality across four tiers. Performance depends on the GPU, browser, display and power settings.
 
-Open **dist/index.html** to run the modular source directly. Use `python3 build.py` to regenerate the game, studio, world index, source archive and `Skybreak-views.zip`. The build packages existing renders. After changing models, use **Save PNG** in the studio with all six views selected. Remove the trailing `-views` from the PNG name and replace its counterpart in `concepts/views/` or `concepts/world/<collection>/`. For new world entries, add the game builder and facing direction to `studio/catalog.js` and put the sheet in the folder named for its collection. Run `node tests/gameplay.cjs` to exercise the packaged game with simulated input, storage, graphics and audio APIs. Tests cover the controls, five laps without shield assistance, timing, rider transforms, knee alignment, slides, beach collisions, strap constraints, bonus scoring, pickup waveforms, 4K allocation, cloud density and placement, shoreline geometry, reflection settings, mesh correspondence and graphics adaptation. The suite also checks ride timing and reversals, rear-wheel and hull contact, airborne trails, moving and parked traffic, beach activities, racing pace, both swimming directions, all seven new proximity cues, the six opening galleries, snowboard edge changes and landings, shield particles, vehicle motion, lane and distance checks, Doppler pitch, stereo direction and crowd responses.
+Open **dist/index.html** to run the modular source directly. Use `python3 build.py` to regenerate the game, studio, world index, source archive and `Wildshift-views.zip`. The build packages existing renders. After changing models, use **Save PNG** in the studio with all six views selected. Remove the trailing `-views` from the PNG name and replace its counterpart in `concepts/views/` or `concepts/world/<collection>/`. For new world entries, add the game builder and facing direction to `studio/catalog.js` and put the sheet in the folder named for its collection. Run `node tests/gameplay.cjs` to exercise the packaged game with simulated input, storage, graphics and audio APIs. Tests cover the controls, five laps without shield assistance, timing, rider transforms, knee alignment, slides, beach collisions, strap constraints, bonus scoring, pickup waveforms, 4K allocation, cloud density and placement, shoreline geometry, reflection settings, mesh correspondence and graphics adaptation. The suite also checks ride timing and reversals, rear-wheel and hull contact, airborne trails, moving and parked traffic, beach activities, racing pace, both swimming directions, all seven new proximity cues, the six opening galleries, snowboard edge changes and landings, shield particles, vehicle motion, lane and distance checks, Doppler pitch, stereo direction and crowd responses.
 
 The contact checks sample 1,470 planted soles, 1,176 hand positions and 294 fin poses. The suite also checks the overhead train at the return to the rails. Run `node tests/studio.cjs` to test the viewer controls, all world entries, motion sampling, selection state, direct links and export dimensions in a simulated browser.
 
