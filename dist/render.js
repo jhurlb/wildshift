@@ -90,7 +90,13 @@ void main(){
    normal=normalize(vec3(-dx,.057,-dz));
    local.yz=wave.yz;
    float ripple=.049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33);
-   world+=upright*(wave.x+mix(1.,.31,smoothstep(0.,6.,boreBounds.x-P.y))*ripple);
+   float level=wave.x+mix(1.,.31,smoothstep(0.,6.,boreBounds.x-P.y))*ripple;
+   float outlet=boreBounds.y+P.y;
+   if(outlet<36.&&x>5.){
+    float tide=-.094+.05*sin(.59*z+1.44*t+1.58*(x-11.88))+.013*cos(z*1.9-t);
+    level=mix(level,mix(tide,-.1055,smoothstep(24.91,25.715,x)),smoothstep(5.,10.905,x)*(1.-smoothstep(0.,36.,outlet)));
+   }
+   world+=upright*level;
   }else if(col.a>2.17&&col.a<2.19){
    world+=upright*(.05*sin(.59*z+1.44*t+1.58*(x-11.88))+.013*cos(z*1.9-t));
   }else world+=upright*(.049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33));
@@ -995,8 +1001,10 @@ void main(){
   float lugs=smoothstep(.26,.32,sin(z*31.51+x*17.13))*(1.-smoothstep(5.,17.,dist));
   float tide=.676*sin(.57*z+flow.y*1.44)+.311*sin(1.61*z)+field.r;
   float edge=smoothstep(9.67,11.61,x+.56*tide);
-  float exitWet=1.-smoothstep(.41,8.3,-world.z-reefEnds.y+field.r*2.35+.56*sin(x*1.2));
-  if(reefEnds.y<160.)edge=max(edge,exitWet);
+  if(g<7.107){
+   float swash=world.z+boreBounds.y+.38*x-.61*sin(.83*x);
+   edge=max(edge,smoothstep(-10.,-1.,swash+field.r*2.35+.56*sin(x*1.2)));
+  }
   float roll=1.-smoothstep(14.,36.,dist);
   vec4 loose=hasMaterial>.5?texture(surfaceMap,mat2(.41,-.23,.23,.41)*p.xz)-.5:vec4(0.);
   float grit=field.a*.39+field.r*.146+field.b*.105+.164*loose.r+.374*loose.a;
@@ -1654,7 +1662,7 @@ function flush(ui=false){
   gl.viewport(0,0,pass===1?ss:canvas.width,pass===1?ss:canvas.height);
   gl.clear(gl.DEPTH_BUFFER_BIT|(pass===0?gl.COLOR_BUFFER_BIT:0));
   used=pass===1?depthShader:mainShader;gl.useProgram(used);
-  if(pass===0)bindWash();
+  if(pass!==2)bindWash(pass===1);
   if(pass===0){
    uniform('fieldTime',mode==='shields'?shieldTime:time);
    uniform('backspin',[rewindPower(),reel.age,0])

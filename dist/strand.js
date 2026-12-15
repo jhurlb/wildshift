@@ -369,6 +369,7 @@ function wetShore(){
  at(12.826,-.642,0,0,0,-.083,()=>box(0,0,0,4.037,.938,10,0xc49769,7.12));
 }
 function strandSurface(s,sec){
+ if(sec.u<10)return inletSurface();
  box(-4.112,-1.102,0,29.984,2.204,10,0xe2bd87,7.11);
  if(!stageAt(s))wetShore();
  footprints(floor(sec.u/10),s);
@@ -378,24 +379,6 @@ function strandSurface(s,sec){
   if(abs(x)<4.61&&abs(x-LANE*Math.round(x/LANE))<1.21)continue;
   const r=close*(.036+.132*rnd());
   draw(pebble,x,.073*r,rnd()*10-5,r,.46*r,r*1.32,j%2?0xffe2ad:0xb98d5c,7.12)
- }
-}
-function shoreLaunch(t){
- for(let a of signs){
-  const x=a*5.736;
-  box(x,.31,0,1.735,1.47,8.92,0x956744,3.02);
-  for(let j=-2;j<=2;j++){
-   cyl(x+a*.694,1.12,j*2,.231,3.23,0x6a4126,1,10,3.03);
-   cyl(x+a*.694,2.425,j*2,.24,.27,linen)
-  }
-  at(x,2.916,0,.034*sin(4*time),0,.025*sin(time),()=>{
-   box(0,.07,0,.116,5.51,.123,carbon);
-   for(let j=0;j<6;j++)box(.471*a,2.429-.319*j,.092*sin(j+3*time),.899,.323,.117,j%2?oxide:linen,3.62)
-  });
-  for(let k=0;k<22;k++){
-   let q=mod(k*.671+time*1.21,1),r=.146*(1-q);
-   draw(gem,a*(4.32-q*1.81),.04+5.81*q*(1-q),-2.57+sin(k)*4,r,r*2,r,ice,1.86)
-  }
  }
 }
 function lookout(x,z,c){

@@ -90,9 +90,12 @@ function waterline(){
 let tracks=[],vortices=[];
 // Four samples of the real hull trail supply the water's foam mask.
 // Interpolate by distance instead of age so it follows a turn at any speed.
-function bindWash(){
+function bindWash(depthOnly=false){
  const {dive,bore,beach}=courseAt(D);
- if(!expedition&&D>bore-183&&D<beach+29)uniform('boreBounds',[D-bore,beach-D,boreEvent()]);
+ // Displace the depth pass with the same swell as the visible water.
+ // A flat shadow caster would darken the moving trough underneath it.
+ if(!expedition)uniform('boreBounds',[D-bore,beach-D,boreEvent()]);
+ if(depthOnly)return;
  uniform('reefEnds',[dive-D,bore-D,expedition||D<dive-144||D>bore+30?0:height(dive-5)-trackY]);
  if(skyState.submerged>0&&typeof animalContact!=='undefined')uniform('animalContact[0]',animalContact);
  const last=tracks.at(-1);

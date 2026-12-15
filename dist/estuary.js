@@ -642,6 +642,7 @@ function tidePump(i){
  for(let j=0;j<28;j++)box(0,2.611+.362*j,1.112,.776,.063,.068,cap,6.29)
 }
 function boreMarsh(s,sec,i,a){
+ if(sec.end<80)return inletBank(s,sec,i,a);
  const k=mod(i+2*a,7),r=step(72,141,sec.end);
  const pump=sec.end===(a<0?205:325);
  const x=13.773+1.762*sin(i*.717+a),z=1.048*cos(i*.786);
@@ -695,7 +696,7 @@ function tideYard(k,a,bridge){
 }
 function marshVista(s,sec,k,a){
  const z=sin(k*.654+a)*3.236;
- if(a>0&&sec.end<91)return;
+ if(a>0&&sec.end<91||a<0&&sec.end<61)return;
  draw(tidalMud,34.143,-.611,z,22.137,11.062,30.643,0x766a3b,3.45);
  for(let j=0;j<3;j++)boreBrush(28.473+j*2.321,1.511,z-7.72+7.731*j,8.698,3.512+sin(k*3.13+j),9.821,k+j);
  if(sec.end>112&&mod(k+a,3)===1)boreMangrove(32.926,z,k+a,1)
@@ -732,7 +733,7 @@ function estuaryVista(s,sec){
   if(q>.396&&q<.786)
    at(0,0,0,0,0,0,()=>tideYard(k,a,abs(s-boreBridge(sec))<14),a,1,1);
   else if(q>=.786)at(0,0,0,0,0,0,()=>marshVista(s,sec,k,a),a,1,1);
-  if(mod(k+a,3)===1&&sec.end>39&&sec.u>24){
+  if(mod(k+a,3)===1&&sec.end>(a>0?99:39)&&sec.u>24){
    const j=mod(k+2*a,4);
    draw(ranges[j][0],a*(112.62+14.1*cos(k*.83)),-7.66,0,108.36,38.195+8.52*cos(.339*k+a)+33.71*r,147.525,0x46614c,2.41)
   }

@@ -72,7 +72,9 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  bool bore=g>2.195&&g<2.205;
  bool coast=g<2.095;
  bool breaker=g>2.105&&g<2.107;
- bool beach=g>2.101&&g<2.104||g>2.17&&g<2.19||breaker;
+ float outlet=world.z+boreBounds.y;
+ float fan=bore?smoothstep(5.6,10.905,x)*(1.-smoothstep(0.,48.,outlet)):0.;
+ float beach=(g>2.101&&g<2.104||g>2.17&&g<2.19||breaker)?1.:fan;
  float wet=climate.y,day=climate.x;
  float close=1.-smoothstep(14.,84.,d);
  vec3 phase=vec3(.89*x+.71*z+2.44*t,1.44*x-1.22*z+3.54*t,3.03*x+2.19*z+5.33*t);
@@ -88,7 +90,7 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  if(bore||breaker){
   vec3 face=normalize(normal);
   vec3 tilted=normalize(face+vec3(-slope.x,.0,-slope.y)*mix(.93,.338,close));
-  float tilt=breaker?smoothstep(.044,.29,local.y):smoothstep(0.,8.,boreBounds.x-world.z);
+  float tilt=breaker?smoothstep(.044,.29,local.y):smoothstep(0.,8.,boreBounds.x-world.z)*(1.-fan);
   N=normalize(mix(N,tilted,tilt));
  }
  vec3 r=reflect(dir,N);
@@ -99,14 +101,18 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  }
  float ndv=clamp(abs(dot(dir,N)),.001,1.);
  float f=.034+.91*pow(1.-ndv,4.45);
- float inlet=beach?x-11.49:13.4-abs(x);
- float shallow=coast?0.:1.-smoothstep(.18,beach?8.2:10.9,inlet+fine.y*5.);
+ float inlet=mix(13.4-abs(x),x-11.49,beach);
+ float shallow=coast?0.:1.-smoothstep(.18,mix(10.9,8.2,beach),inlet+fine.y*5.);
  vec3 deep=mix(vec3(.006,.317,.381),vec3(.039,.656,.569),shallow);
  if(bore||g>2.21){
   float mist=bore?smoothstep(.21,1.35,local.y):0.;
-  float ramp=bore?1.:1.-smoothstep(0.,36.,world.z+reefEnds.y);
+  float ramp=bore?1.-fan:1.-smoothstep(0.,36.,world.z+reefEnds.y);
   vec3 channel=mix(vec3(.014,.238,.265),vec3(.048,.57,.493),.22+.42*mist+.22*shallow);
   deep=mix(deep,channel,ramp);
+  if(bore){
+   float bar=1.-smoothstep(4.,53.,outlet+1.73*sin(phase.x)+fine.y*4.1);
+   deep=mix(deep,vec3(.086,.617,.619),bar*.63*(1.-fan));
+  }
  }
  if(coast)deep=vec3(.038,.187,.251);
  float ridge=.44*sin(phase.x)+.377*sin(phase.y)+.19*cos(phase.z);
@@ -118,7 +124,7 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float skyBand=smoothstep(-.083,.26,r.y);
  env=mix(haze*.75,env,skyBand);
  env+=.103*hemi*skyBand*(.5+fine.y);
- if(!coast&&!beach)env=mix(env,hemi*vec3(.12,.206,.229),.51*(1.-skyBand)*region.z);
+ if(!coast)env=mix(env,hemi*vec3(.12,.206,.229),.51*(1.-skyBand)*region.z*(1.-beach));
  vec4 reflected=vec4(0.);
  if(capture.z>.001){
   vec2 distortion=vec2((N.x+.087*capillary)*.092,(N.z+.19*capillary)*.21)*mix(.42,1.,close);
@@ -137,13 +143,14 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  // Broken foam marks steep shoulders, not every undulation of the sea.
  float froth=textureLod(vapour,vec3(p.xz*.81,t*.131),1.46).r;
  float caps=smoothstep(.827,1.11,.56*ridge+froth*.62+.71*abs(fine.y)+.52*capillary);
- if(beach){
-  float front=inlet-.44+.57*sin(.59*z+1.44*t)+.127*cos(z*1.9-t)+.64*fine.x;
-  caps+=1.14*(1.-smoothstep(.042,.28,abs(front)))+.63*(1.-smoothstep(.08,.42,abs(front-1.4+.35*ridge)));
-  water=mix(water,vec3(.059,.61,.563)*hemi,.55*shallow);
-  caps+=smoothstep(.27,.58,froth+.29*ridge)*(1.-smoothstep(0.,1.31,abs(front)));
- }else if(!coast){
-  caps+=.26*shallow*smoothstep(.49,.8,froth+ridge*.23);
+ if(beach>.001){
+  float front=x-11.93+.57*sin(.59*z+1.44*t)+.127*cos(z*1.9-t)+.64*fine.x;
+  caps+=beach*(bore?1.-smoothstep(0.,6.,outlet):1.)*(1.14*(1.-smoothstep(.042,.28,abs(front)))+.63*(1.-smoothstep(.08,.42,abs(front-1.4+.35*ridge))));
+  water=mix(water,vec3(.059,.61,.563)*hemi,.55*shallow*beach);
+  caps+=beach*(bore?1.-smoothstep(0.,6.,outlet):1.)*smoothstep(.27,.58,froth+.29*ridge)*(1.-smoothstep(0.,1.31,abs(front)));
+ }
+ if(!coast&&beach<1.){
+  caps+=.26*shallow*(1.-beach)*smoothstep(.49,.8,froth+ridge*.23);
  }
  water=mix(water,.81*hemi+.21*sunlight,clamp(caps*(.41+wet*.15+.42*shallow)*close,0.,.91));
  if(breaker){
@@ -204,21 +211,29 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   float lace=textureLod(vapour,vec3(uv*vec2(4.39,2.56),t*1.38),1.12+3.*(1.-close)).r;
   float spume=local.y*.47+local.z*.36+(churn-.5)*1.12+(lace-.5)*.59;
   float foam=smoothstep(.435,.874,spume);
-  float veil=clamp(.72*local.y+.13*local.z,0.,1.);
+  float veil=clamp(.72*local.y+.13*local.z,0.,1.)*(1.-fan);
   water=mix(water,vec3(.028,.703,.586)*(.29*hemi+.76*lit),veil*.54);
   vec3 surf=(.68*hemi+.47*lit)*vec3(.85,.978,1.05)*(.85+.26*lace);
-  float streak=abs(abs(x+.12*fine.x+.064*sin(z*.71+t))-1.425);
-  float currentTrail=(1.-smoothstep(.057,.126+.001*d,streak))*
-    smoothstep(.424,.605,.46*churn+.54*froth+.193*sin(x*3.14+z*1.44+t));
+  // Current filaments collect along moving eddies. Keep the calm
+  // shallows free of a fixed dashed line between the landing jetties.
+  float trail=textureLod(vapour,vec3(.588*x+.042*z,.077*z,t*.182)+fine.x*.076,1.54).r;
+  float floss=smoothstep(.555,.742,trail+.266*(churn+froth-1.));
+  float currentTrail=floss*(.067+.392*veil)*smoothstep(5.,34.,outlet);
   float wake=wash(p.xz,fine,froth);
-  foam=max(foam*close+currentTrail*.77*smoothstep(0.,9.,boreBounds.x-world.z),1.15*wake);
-  water=mix(water,surf,clamp(foam,0.,.961));
-  // Turbid shallows over a submerged sand bar at the outlet.
-  float land=boreBounds.y+world.z+1.97*fine.x+.65*sin(x*1.62+t*1.21);
-  float ramp=1.-smoothstep(.0,9.,land);
-  float band=1.-smoothstep(.046,1.37,abs(land-1.71+1.26*churn));
-  water=mix(water,vec3(.696,.556,.324)*lit,ramp*.77);
-  water=mix(water,surf,clamp(.14*ramp+band*(.37+.71*lace),0.,1.));
+  foam=max(foam*close+currentTrail*smoothstep(0.,9.,boreBounds.x-world.z),1.15*wake);
+  water=mix(water,surf,clamp(foam,0.,.961)*(1.-fan));
+  // The wet sand and wash share an oblique swash line. A second
+  // retreating rim breaks into lace. Both disappear in the open sea.
+  if(outlet<16.&&x<11.){
+   float shore=outlet+.38*x-.61*sin(.83*x);
+   float land=shore+1.47*fine.x+.26*sin(x*1.62+t*1.21);
+   float ramp=(1.-smoothstep(.0,10.,land))*(1.-fan);
+   float edge=abs(land-.45-.68*churn+.57*sin(.46*x+1.78*t));
+   float rim=abs(land-2.46+.67*churn-.421*sin(.83*x-1.65*t));
+   float foam=(1.-smoothstep(.064,1.06,edge))+.47*(1.-smoothstep(.045,.463,rim));
+   water=mix(water,vec3(.696,.556,.324)*lit,ramp*.77);
+   water=mix(water,surf,clamp(ramp*(.19+foam*(.49+.71*lace)),0.,1.));
+  }
  }
  water+=lamp*vec3(.56,.26,.078)*max(0.,ridge+.14);
  float alpha=opacity;

@@ -20,11 +20,24 @@ function boreLevel(x,z,t=time){
 }
 // All distances share precisely the same cross-section. The shore can
 // extend well beyond the piers without tessellating the whole estuary.
-function riverGrid(res){
+function riverGrid(res,outlet=false){
  const out=[],X=[-72,-44,-27,-19,-15,-13,-11.5,-10.5,-9.75];
  for(let j=-36;j<=36;j++)X.push(j*.25);
- X.push(9.75,10.5,11.5,13,15,19,27,44,72);
- const p=(i,j)=>[X[i],.5,j*10/res-5];
+ if(outlet){
+  X.push(9.75,10.5);
+  // Match the edge vertices of the first beach water tile.
+  for(let i=0;i<=28;i++)X.push(10.905+i*14.81/28);
+  X.push(27,44,72,113.556)
+ }else X.push(9.75,10.5,11.5,13,15,19,27,44,72);
+ // The outer sheet at Copper Strand has no intermediate vertices.
+ // Collapse its last row to those same corners to keep the seam shut
+ // where the bend flattens towards the horizon.
+ const p=(i,j)=>{
+  let x=X[i];
+  if(outlet&&!j&&x>25.716)x=113.556;
+  if(outlet&&j===res&&x>10.5&&x<27)x=x<12?11.5:x<14?13:x<17?15:x<23?19:27;
+  return [x,.5,j*10/res-5]
+ };
  for(let i=0;i<X.length-1;i++)for(let j=0;j<res;j++){
   quad(out,p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j),[0,1,0])
  }
@@ -36,7 +49,8 @@ function boreSurface(s,sec){
  // can still see below the first few river tiles as the rider surfaces.
  if(sec.u<31&&D<sec.start+5)draw(gardenBed,0,-1.37,0,1,1,1,0xd7b575,5.21);
  const n=s-D>46?0:s-D>19||geomDetail<.4?1:2;
- draw(riverSkin[n],0,-.5,0,1,1,1,0x147f80,2.20);
+ draw(sec.end<10?inletWater:riverSkin[n],0,-.5,0,1,1,1,0x147f80,2.20);
+ if(sec.end<80)inletSand(sec.end);
  if(sec.u<25||sec.end<22)return;
  // Survey floats on the outside of the rip, each tethered below the swell.
  if(sec.u%40===25)for(const a of signs){

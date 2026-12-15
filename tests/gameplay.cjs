@@ -1167,6 +1167,27 @@ run(`{
 }`)
 console.log('Verified rolling support, weight transfer and heel recovery across 240 inline poses.')
 
+// The same water mesh must cast and receive its wave shadow. Leaving the
+// first pass at the default waterline casts a box over the entire trough.
+run(`{
+ ready();play();quality=3;geomDetail=detail=1;
+ const set=uniform;
+ for(const edge of [courseAt(0).bore+54,courseAt(0).beach-43]){
+  D=edge;time=elapsed=timeAt(D);speed=speedAt(D);extend();
+  const seen=new Map();
+  uniform=(key,v)=>{
+   if(key==='boreBounds')seen.set(used,v);
+   set(key,v)
+  };
+  frame(1/60);
+  const a=seen.get(depthShader),b=seen.get(mainShader);
+  if(!a||!b||a.some((x,i)=>x!==b[i])||a[0]!==D-courseAt(D).bore||a[1]!==courseAt(D).beach-D)
+   throw Error('Wave and shadow disagree at '+D)
+ }
+ uniform=set;ready()
+}`)
+console.log('Checked that the bore and its shadow share a waterline at the reef and the beach.')
+
 // Measure the actual crossing consist against the 7.827 m rail head.
 // Covered cars enter at a fixed separation and stay above the girders.
 run(`(buffers=>{
