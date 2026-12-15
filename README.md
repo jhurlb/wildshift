@@ -4,7 +4,9 @@
 
 [![Wildshift at the starting line on Coast Run](Preview.png)](Wildshift.html)
 
-Open [**Wildshift.html**](Wildshift.html) in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
+**Play online:** https://jhurlb.github.io/wildshift/
+
+Or open [**Wildshift.html**](Wildshift.html) in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
 
 Your best distances, Field Log, jacket and audio preference carry over from Skybreak when the browser can access the same local storage. If your browser stores progress separately for each local file, use your original bookmark on this installation.
 
