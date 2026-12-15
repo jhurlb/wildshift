@@ -83,6 +83,36 @@ function playButton(id,title,x,y,s){
 function hudScale(w,h){
  return clamp(min(w/855,h/645),w>h?clamp(h/489,.54,.76):.76,1.32)
 }
+// Keep the tips visually separate from actions. On phones they share
+// the free space below the masthead rather than covering the rider's feet.
+function startTipLayout(w,h,margin,k,title,size,stacked){
+ const phone=w/h<.8&&w<620;
+ const scale=phone?min((w-2*margin-7)/402,1.11,h/619):
+   min((w*.355-margin)/201,max(w/1030,.87),h/434,1.48);
+ let y=-h*.5+margin+70*size+48*scale;
+ if(stacked)y=phone?title.y-title.scale*76-min(32,h*.019)-38*scale:
+  max(-h*.09,-h*.5+margin+145*size+44*scale);
+ return {x:w*.5-margin-100.5*scale,y,scale}
+}
+function startTips(layout,slide){
+ const {x,y,scale}=layout;
+ if(slide>=1||scale<=0)return;
+ for(const side of signs){
+  const flow=side<0;
+  at(side*(x+slide*(W*.5-x+104*scale)),y,27,0,0,0,()=>{
+   round(0,0,0,201,76,2,4,0x122029);
+   const accent=flow?0xffc36c:seaGlassUI;
+   if(flow){
+    for(let j=0;j<3;j++)box(-81+j*7,20,3,4,11,1,accent)
+   }else{
+    at(-74,20,3,0,0,PI,()=>draw(flag,0,0,0,14,12,1,accent))
+   }
+   text3(flow?'FLOW':'KITE',-57,20,3,14,accent,.1,-1);
+   text3(flow?'CHAIN 3 MOVES':'BEAT THE TEAL GHOST',-84,-3,3,10.8,white,0,-1);
+   text3(flow?'2X COINS FOR 7S':'WITH COINS + TRICKS',-84,-21,3,10.8,white,0,-1)
+  },scale)
+ }
+}
 function hud(dt){
  seen.clear();
  let k=uiScale=hudScale(W,H),margin=max(9,24*k),r=26*k;
@@ -94,13 +124,17 @@ function hud(dt){
  let fpsY=-H*.5+margin+15*k;
  if(menu||enter){
   const start=menu?0:elapsed;
-  masthead(titleLayout(W,H,margin,k),step(0,.5,start));
+  const title=titleLayout(W,H,margin,k);
+  masthead(title,step(0,.5,start));
   const stacked=W/H<.84||W<440;
   const size=stacked?min(W/360,H/682,1.37):min(max(W/940,min(.84,W/690)),H/495,1.48);
   const slide=step(0,.4,start);
+  const tips=startTipLayout(W,H,margin,k,title,size,stacked);
+  startTips(tips,step(0,.329,start));
   const left=stacked?0:x+115*size-(250*size+margin)*slide;
   const bottom=-(H*.5-margin-35*size)-(stacked?(155*size+margin)*slide:0);
   fpsY=max(fpsY,bottom+(stacked?107:31)*size+24*k);
+  if(!stacked)fpsY=max(fpsY,tips.y+38*tips.scale+23*k);
   playButton('play','PLAY',left,bottom,size);
   tourButton(-left,bottom+(stacked?76*size:0),size)
  }

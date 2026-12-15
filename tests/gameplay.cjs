@@ -72,10 +72,16 @@ run(`{
     throw Error('Title outside safe area '+w+'x'+h);
    if(top<margin+52*k+6&&left<margin+144*k+6)
     throw Error('Title overlaps controls '+w+'x'+h)
+   const stacked=w/h<.84||w<440;
+   const size=stacked?min(w/360,h/682,1.37):min(max(w/940,min(.84,w/690)),h/495,1.48);
+   const {x,y:tip,scale:r}=startTipLayout(w,h,margin,k,{y,scale},size,stacked);
+   const inside=x-100.5*r,btn=-h*.5+margin+(stacked?142:66)*size;
+   if(inside<2||tip+38*r>y-scale*76&&inside<scale*230||
+      tip-38*r<btn&&(!stacked||inside<size*115))throw Error('Flow or Kite overlap '+w+'x'+h)
   }
  }
 }`)
-console.log('Wildshift title and tagline clear the corner controls on phone, tablet and desktop.')
+console.log('Title, Flow and Kite tips leave room for the controls on phone, tablet and desktop.')
 assert.equal(bakedSize,4096)
 assert.equal(mipCount,13)
 expectMaterials()
