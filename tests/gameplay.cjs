@@ -138,6 +138,12 @@ run(`{
   W=w;H=h;mode='play';
   showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
   showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
+  const cruise=speed;
+  speed=114.6;practice={slot:5,start:D-99};frameCheck();
+  if(!labels.some(q=>q[4]==='114.6'))throw Error('Five-minute speed missing');
+  l.thrust=1;frameCheck();
+  if(!labels.some(q=>q[4]==='143.3'))throw Error('Boost speed missing');
+  l.thrust=0;speed=cruise;practice=null;
   reel.stop=0;reel.left=2;
   for(const name of ['fall','rewind','home','pause','over','scores','log','shields','help','dev','rides']){
    mode=name;frameCheck()

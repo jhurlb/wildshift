@@ -117,7 +117,7 @@ function runLayout(w,h){
  const edge=w/(2*k)-gutter,r=clamp(21/k,26,31),controls=4*r+10;
  const top=h/(2*k)-min(gutter,18),y=top-max(r,29);
  const right=edge-controls-11,left=-edge+163;
- const chip=min(212,right-left),mid=clamp(0,left+chip/2,right-chip/2);
+ const chip=min(252,right-left),mid=clamp(0,left+chip/2,right-chip/2);
  const strip=y-61,lower=strip-43;
  const bottom=-top+21;
  return {k,edge,r,chip,mid,y,strip,lower,bottom,compact:w/h<1.26}
@@ -142,16 +142,27 @@ function runHud(w,h){
  }
  const enter=step(.36,.82,elapsed);
  at(mid*k,(y+(1-enter)*129)*k,8,0,0,0,()=>{
-  plate(0,0,0,chip,practice?55:41);
-  if(practice)text3('PRACTICE',0,15.5,10,9.3,seaGlassUI);
-  const f=l.forks.get(t.start);
+  // The speed shares the ride plate. Reserve fixed columns so another
+  // digit or a changing kart position never moves the progress bar.
+  const stack=chip<222,height=(stack?57:43)+(practice?14:0);
+  const baseline=(practice?-2:5)+(stack?8:0),half=chip*.5;
+  plate(0,0,0,chip,height);
+  if(practice)text3('PRACTICE',0,height*.5-11,10,9.3,seaGlassUI);
+  const f=l.forks.get(t.start),split=half-100;
+  const labelX=stack?0:-49,labelW=stack?chip-18:chip-121;
   if(f?.starters){
    const pass=step(.38,.021,elapsed-f.passedAt);
    const tint=f.place===1?0xffcb5a:fade(white,seaGlassUI,pass);
-   fitText((chip>132?'KART  ':'')+'P'+f.place+' / '+f.starters,0,practice?-1:4.8,12,13+1.5*pass,chip-18,tint,.08)
-  }else fitText(route.ride,0,practice?-1:4.8,12,13,chip-18,white,.08);
+   fitText((labelW>112?'KART  ':'')+'P'+f.place+' / '+f.starters,labelX,baseline,12,13+1.5*pass,labelW,tint,.08)
+  }else fitText(route.ride,labelX,baseline,12,13,labelW,white,.08);
+  if(!stack)box(split,baseline,10,1.4,15,1,midInk);
+  const pace=speed*(1+boostGain*l.thrust);
+  const readout=stack?6:half-46,level=baseline-(stack?17:0);
+  const ink=fade(seaGlassUI,0xffc465,l.thrust);
+  fitText(pace.toFixed(1),readout,level,12,12.7,49,ink,.05,1);
+  fitText('M/S',readout+4,level-.9,12,9.7,30,0xcfdee3,0,-1);
   const span=chip-26,n=span*max(.025,t.u/t.len);
-  const h=practice?-15:-10;
+  const h=10.5-height*.5;
   round(0,h,10,span,4,1,1.8,midInk);
   round((n-span)*.5,h,13,n,4,1,1.8,expedition?seaGlassUI:signal)
  },k);
