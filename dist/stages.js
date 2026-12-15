@@ -26,12 +26,12 @@ function stagePlan(sec,rows){
  const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
  if(!sec.wild&&id===2){plan.yeti=chooseYeti(sec,plan);plan.slides=avalanchePlan(sec,event)}
- line.forks.set(start,plan);planKickers(sec,plan);planBolt(sec,plan)
+ line.forks.set(start,plan);planKickers(sec,plan);planBoost(sec,plan)
 }
-// One bolt every two or three rides. The cycle shifts by one ride on
+// One Boost ring every two or three rides. The cycle shifts by one ride on
 // each tour loop. Only replace the centre of an existing safe coin row,
 // leaving the steering cues and the seeded obstacle sequence intact.
-function planBolt(sec,f){
+function planBoost(sec,f){
  const edges=sec.track.edges,slot=sec.round*(edges.length-1)+edges.indexOf(sec.start);
  if(![0,2,5,8].includes(slot%11))return;
  const avoid=[f.gate,f.mid,f.skill,...f.event,...(f.kickers||[]),
@@ -47,11 +47,11 @@ function planBolt(sec,f){
   if(!row||weight>best){row=r;best=weight}
  }
  if(!row)return;
- const bolt=tokens.find(o=>o.s===row.s&&o.l===row.l&&!o.line&&!o.ring);
- if(!bolt)return;
- bolt.bolt=true;bolt.y=cruisingHeight(sec.id)+.194;
+ const cell=tokens.find(o=>o.s===row.s&&o.l===row.l&&!o.line&&!o.ring);
+ if(!cell)return;
+ cell.boost=true;cell.y=cruisingHeight(sec.id)+.194;
  const gap=max(2.7,speedAt(row.s)*.079);
- tokens=tokens.filter(o=>o===bolt||o.line||o.ring||o.l!==row.l||abs(o.s-row.s)>1.5*gap)
+ tokens=tokens.filter(o=>o===cell||o.line||o.ring||o.l!==row.l||abs(o.s-row.s)>1.5*gap)
 }
 function stageAt(s){
  const sec=section(s),f=line?.forks.get(sec.start);
@@ -141,7 +141,7 @@ function stageTick(sec,dt){
  const start=sec.start+(sec.start?1.8:3.35)*speedAt(sec.start||startD);
  const finish=f.gate.s-1.8*speedAt(f.gate.s);
  if(!f.trial&&D>=start&&D<finish){
-  f.trial=1;const available=tokens.filter(o=>!o.ring&&!o.bolt&&o.s>=start&&o.s<finish&&o.y<1.75).length;
+  f.trial=1;const available=tokens.filter(o=>!o.ring&&!o.boost&&o.s>=start&&o.s<finish&&o.y<1.75).length;
   f.goal=max(4,min(floor(available*.84),Math.round((finish-start)/speed*3.49)));
   l.trialScore=0
  }

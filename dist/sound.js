@@ -853,7 +853,7 @@ const audio=(()=>{
   if(type==='reverse'){stopImpact();return runTape(n)}
   if(type==='rejoin')return rejoin();
   if(type==='charged')return playNote(t,'charged',.83);
-  if(type==='bolt'){
+  if(type==='boostCell'){
    const root=note(chords[t<changeAt?previousHarmony:harmony][0]+12);
    tone(t,root*.5,.22,.113,'triangle',root*2,false,2200,.018);
    playNote(t,'charged',.54,.87,-1);

@@ -315,69 +315,6 @@ vec3 aerial(vec3 c,vec3 dir,float d){
 }
 ${volumeShader}
 ${waterShader}
-// Machined pickup surfaces. The brush grain follows the object while the
-// broad reflections slide over the metal as it turns against the sky.
-vec3 pickupFinish(vec3 paint,vec3 n,vec3 dir,float g,float d,bool hud){
- float facing=clamp(dot(n,-dir),0.,1.),edge=pow(1.-facing,2.4);
- vec3 refl=reflect(dir,n);
- float light=hud?1.:climate.x;
- float side=dot(n,normalize(vec3(-.603,.749,.582)));
- vec2 uv=local.xy;
- float detail=hud?0.:1.-smoothstep(5.8,14.,d);
- float t=.72*uv.x-.34*uv.y+refl.x*.83+.28*refl.y;
- float band=pow(.5+.5*cos(t*5.12+1.7),5.);
- float streak=pow(.5+.5*cos(6.17*t-.46),12.);
- float pinpoint=pow(max(0.,dot(refl,normalize(vec3(-.64,.51,.67)))),24.);
- float fine=0.;
- if(detail>0.){
-  vec2 grain=vec2(uv.x+.16*uv.y,uv.y-.18*uv.x);
-  float lathe=textureLod(vapour,vec3(grain*vec2(.229,1.72),local.z*.41),.873).r;
-  float scratches=textureLod(vapour,vec3(grain*vec2(1.46,4.77),local.z*.93),.53).r;
-  fine=detail*((lathe-.49)*.32+(scratches-.51)*.25+.294*smoothstep(.74,.93,scratches));
-  fine+=detail*.026*cos(613.*grain.y+109.*lathe)*(1.-smoothstep(.004,.015,fwidth(grain.y)));
- }
- float far=hud?0.:smoothstep(9.,36.,d);
- float skyBand=smoothstep(.08,.64,refl.y);
- vec3 white=vec3(1.,.922,.733);
- vec3 finish;
- if(g<6.855){
-  bool gold=g<6.845;
-  float sparkle=band*(.767+.198*light)+.479*streak+.194*pinpoint;
-  float face=smoothstep(.03,.63,facing);
-  float stripe=.5+.5*cos(dot(uv,vec2(3.43,-1.19))+refl.x*5.26+refl.y);
-  float warmth=.271+.235*side+.212*skyBand+.211*stripe+.45*sparkle+.16*face;
-  vec3 metal=mix(vec3(.344,.137,.021),vec3(1.04,.711,.116),warmth);
-  if(!gold)metal=mix(vec3(.223,.095,.037),vec3(.886,.607,.237),warmth);
-  finish=metal+vec3(1.,.814,.32)*fine;
-  finish+=white*(.291*sparkle+.16*streak+.262*edge);
-  finish*=mix(.476,1.,face);
-  finish+=vec3(1.,.61,.29)*smoothstep(.043,.68,side)*(.063+.308*edge);
-  if(gold){
-   // At distance the solid bands stay gold against snow or storm fog.
-   finish=mix(finish,vec3(1.11,.724,.11)+.174*sparkle,.64*far);
-   finish+=vec3(.117,.077,.011)*(1.-light);
-  }
- }else if(g<6.865){
-  finish=paint*(.587+.27*side+.131*skyBand+fine+.124*streak);
-  finish+=white*(.106*band+.24*pinpoint+.159*edge)+vec3(.018,.09,.114)*far;
-  finish*=.862+.135*smoothstep(-.54,.58,n.y);
- }else if(g<6.875){
-  float lightCut=.5+.5*cos(13.1*local.x+18.3*local.z+4.21*refl.y+.158*fine);
-  float rim=1.-smoothstep(.014,.09,.354-length(local.xz));
-  finish=paint*(.664+.149*skyBand+.096*lightCut+fine);
-  finish+=vec3(.577,.92,.783)*(.36*band+.53*edge+.175*pinpoint+rim*.171);
-  finish+=vec3(.014,.19,.148)*far;
- }else if(g<6.885){
-  finish=mix(paint,vec3(.89,1.,.989),.091+.334*band+.249*facing+.13*streak);
- }else{
-  float front=smoothstep(.17,.63,facing);
-  finish=paint*(.433+.363*front+.296*side+.102*skyBand+fine+.129*far);
-  finish+=vec3(1.,.567,.205)*(.188*band+.41*pinpoint+.413*edge+.077*streak);
-  if(g<6.895)finish+=vec3(.133,.003,0.);
-  else finish+=.143;
- }
- return max(finish,vec3(0.));
-}
 void main(){
  vec3 c=color.rgb;
  bool aura=color.a>26.;
@@ -388,9 +325,6 @@ void main(){
  bool laneActor=masked>1.5;
  float opacity=(laneActor?3.:1.)-masked;
  if(pass==2){
-   if(g>6.83&&g<6.91){
-    res=vec4(pickupFinish(c,normalize(normal),vec3(0.,0.,-1.),g,0.,true),1.);return;
-   }
    if(g< -3.){
     // Enamel, chamfer and recessed walls of the title share one solid mesh.
     vec3 n=normalize(normal);
@@ -1266,9 +1200,6 @@ void main(){
     c*=.907+micro*(.52*grit.a+.25*grit.r+.18*grit.b);
     c*=mix(1.,gravel,near*faceted);
    }
-  }else if(g>6.83){
-   emission=pickupFinish(c,n,dir,g,dist,false);
-   gloss=.096;c*=.038;
   }else{
    float edge=pow(1.-ndv,2.);
    c*=.91+.23*edge+.23*max(0.,reflection.y);

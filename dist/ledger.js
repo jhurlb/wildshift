@@ -131,7 +131,7 @@ function runHud(w,h){
   const total=pointsNow(),target=topPoints(expedition);
   const tint=target&&!practice&&total>target?seaGlassUI:white;
   fitText(total+' PTS',-63,9,10,18.6,runner.shield?111:127,tint,.08,-1);
-  if(runner.shield)brassAura(56,9,13,9.45,0,true);
+  if(runner.shield)draw(bolt,56,9,13,14,17,2,turq);
   fitText(distance()+' M',-63,-13,12,11.8,64,0xcfdee3,0,-1);
   coin(14,-13,12,7,.26,true);
   fitText(score,25,-13,12,11.8,44,0xffca75,0,-1)

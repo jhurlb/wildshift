@@ -463,7 +463,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  run("play()");expect("line.charge",0)
  console.log('Boost timing, extra distance, pause, collision, charge, touch button and Shift passed.')
 }
-// A rare bolt replaces a grounded coin in an already safe lane. No
+// A rare Boost ring replaces a grounded coin in an already safe lane. No
 // extra RNG calls, hazard edits, trial coins or overlapping rewards.
 run(`{
  const must=(ok,why)=>{if(!ok)throw Error(why)};
@@ -476,15 +476,15 @@ run(`{
    for(const start of track.edges.slice(0,-1)){
     const sec=section(start);
     hazards=[];tokens=[];line.forks.clear();generate(sec);
-    const f=line.forks.get(start),items=tokens.filter(o=>o.bolt);
+    const f=line.forks.get(start),items=tokens.filter(o=>o.boost);
     const expected=[0,2,5,8].includes(stage++%11);
-    must(items.length===+expected,'Bolt count '+tour+' '+start+' / '+items.length);
+    must(items.length===+expected,'Boost ring count '+tour+' '+start+' / '+items.length);
     if(!items.length)continue;
     seen++;rides.add(sec.wild?sec.index:sec.id);
     const b=items[0],s=b.s,l=b.l;
-    must(!b.ring&&!b.line&&f.rows.some(r=>r.l===l&&r.s===s),'Bolt off route');
-    must(!hazards.some(o=>o.s===s&&o.l===l),'Blocked bolt');
-    must(tokens.every(o=>o===b||o.l!==l||abs(s-o.s)>1.5*max(2.7,speedAt(s)*.079)),'Crowded bolt');
+    must(!b.ring&&!b.line&&f.rows.some(r=>r.l===l&&r.s===s),'Boost ring off route');
+    must(!hazards.some(o=>o.s===s&&o.l===l),'Blocked Boost ring');
+    must(tokens.every(o=>o===b||o.l!==l||abs(s-o.s)>1.5*max(2.7,speedAt(s)*.079)),'Crowded Boost ring');
     for(const q of [f.gate,f.mid,f.skill,...f.event,...(f.kickers||[]),...tokens.filter(o=>o.ring)])
      must(abs(timeAt(q.s)-timeAt(s))>=.58,'Stacked objectives');
    }
@@ -493,27 +493,27 @@ run(`{
   must(seen===rides.size*4&&rides.size===(tour?12:10),'Skipped ride');
  }
  expedition=false;ready();play();hazards=[];
- const b=tokens.find(o=>o.bolt);tokens=[b];D=b.s;time=elapsed=timeAt(D);
+ const b=tokens.find(o=>o.boost);tokens=[b];D=b.s;time=elapsed=timeAt(D);
  runner.x=(b.l?0:1)*LANE;line.charge=19;detect();
- must(!b.collected&&line.charge===19,'Remote bolt');
+ must(!b.collected&&line.charge===19,'Remote Boost ring');
  runner.x=b.l*LANE;recordFrame(true);detect();detect();
- must(b.collected&&line.charge===boostCost&&line.reserve===19&&!line.surge&&!score,'Bolt bank');
+ must(b.collected&&line.charge===boostCost&&line.reserve===19&&!line.surge&&!score,'Boost ring bank');
  action('boost');
  must(line.charge===19&&line.surge===boostSeconds&&!line.reserve,'Lost partial charge');
  restoreFrame(reel.frames.at(-1));
- must(!b.collected&&line.charge===19&&!line.reserve&&!line.surge,'Rewound bolt state');
+ must(!b.collected&&line.charge===19&&!line.reserve&&!line.surge,'Rewound Boost ring state');
  line.charge=boostCost;detect();detect();
  must(line.reserve===boostCost&&!score,'Full bank');
- bankBolt();must(score===15,'Full bank overflow');
+ bankBoost();must(score===15,'Full bank overflow');
  fireBoost();boostStep(1);fireBoost();
  must(line.surge===boostSeconds-1&&line.charge===boostCost&&!line.reserve,'Boost stacked mid-surge');
- boostStep(2);fireBoost();boostStep(.5);bankBolt();fireBoost();
- must(line.surge===boostSeconds-.5&&line.charge===boostCost,'Bolt during sprint');
+ boostStep(2);fireBoost();boostStep(.5);bankBoost();fireBoost();
+ must(line.surge===boostSeconds-.5&&line.charge===boostCost,'Boost ring during sprint');
  boostStep(2.5);action('boost');
- must(line.surge===boostSeconds&&!line.charge&&!line.reserve,'Queued bolt');
+ must(line.surge===boostSeconds&&!line.charge&&!line.reserve,'Queued Boost ring');
  ready()
 }`)
-console.log('Verified all 22 bolt sites across 11 laps, collection, saved charge, double Boost, active Boost and rewind.')
+console.log('Verified all 22 Boost ring sites across 11 laps, collection, saved charge, double Boost, active Boost and rewind.')
 // A transfer changes only the material. Pauses and rewinds resume the
 // pull at the original offset without restarting the pressure attack.
 {

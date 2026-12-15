@@ -1,5 +1,5 @@
 'use strict';
-// Build one boost through moves and coins. A bolt grants an extra full
+// Build one boost through moves and coins. A pickup grants an extra full
 // boost and keeps the progress already earned, even during a sprint.
 const boostCost=50,boostSeconds=3,boostGain=.25;
 function chargeBoost(n){
@@ -7,14 +7,14 @@ function chargeBoost(n){
  line.charge=min(boostCost,line.charge+n);
  if(line.charge===boostCost)audio.fx('charged')
 }
-function bankBolt(){
+function bankBoost(){
  if(line.reserve===boostCost){
   score+=15;notifyGame('+15 COINS')
  }else{
   line.reserve=line.charge;line.charge=boostCost;
   notifyGame(line.reserve===boostCost?'2 BOOSTS READY':line.surge?'BOOST BANKED':'BOOST READY')
  }
- audio.fx('bolt')
+ audio.fx('boostCell')
 }
 function takeCoin(){
  score+=(line.flow?2:1)+(line.surge>0?1:0);
@@ -67,7 +67,7 @@ function boostMeter({edge,strip,k}){
   const glow=ready?.5+.5*sin(time*6.78):0;
   const color=ready?hudInk:active?0xffdd8d:white;
   round(0,0,0,width,39,2,4,ready?fade(warm,0xffdf98,glow*.73):hudInk);
-  slipstreamBolt(-47,3,7,11.9+1.2*glow,0,true);
+  boostMark(-47+glow,3,7,11.9+glow,ready);
   const status=active?(full?'NEXT READY':'BOOST +1'):
    ready&&line.reserve===boostCost?'2 BOOSTS':
    ready&&!touch?'SHIFT / GO':'BOOST';

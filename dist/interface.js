@@ -230,8 +230,8 @@ function drawHud(W,H){
     }
     text3('DOUBLE UP OR X / TRICK',0,-50,12,12,seaGlassUI);
     text3('DOWN ON THE CUE / PERFECT LANDING',0,-70,12,10,cream);
-    slipstreamBolt(-109,-88,13,7.8,0,true);
-    text3('A BOLT BANKS A FULL BOOST',6,-88,12,10,0xffca75);
+    boostMark(-85,-88,13,10.1);
+    text3('BANKS A FULL BOOST',6,-88,12,10,0xffca75);
     text3('SHIFT OR TAP FULL METER TO BOOST',0,-106,12,10,0xffca75);
     text3('R OR TAP REWIND AFTER A HIT / TWO PER RUN',0,-126,12,9.5,seaGlassUI)
    }else{
