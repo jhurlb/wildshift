@@ -358,7 +358,11 @@ function tick(dt){
 }
 function camera(pose){
  let wide=W/H,portrait=step(1.25,.46,wide),intro=step(0,1.35,elapsed),fly=pose.fly;
- let t=tilt(D),slope=Math.tan(t),hop=pose.hop;
+ // Use the average grade over a short stretch of travel to keep the
+ // horizon stable at crests. Only the camera uses this longer chord.
+ const span=1+.36*max(0,speedAt(D)-27);
+ const slope=(height(D+span)-height(D-span))/(2*span);
+ const t=Math.atan(slope),hop=pose.hop;
  let boundary=section(D),v=max(20,speed);
  // Keep the downhill line centered on narrow screens while giving
  // the snowbank a little more room as the rider approaches.

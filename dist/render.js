@@ -34,17 +34,22 @@ ${boreVertex}
 // depends on the station's design speed, never on the player or a boost.
 // The same sampler supplies the eye and the visibility bounds in JS.
 uniform vec3 heading; // centreline easting, cosine and sine of the tangent
-uniform vec3 design;  // startSpeed squared, twice acceleration, startD
+uniform vec3 design; // speed at origin, twice acceleration, design speed for turns
 vec3 roadFrame(float z){
- vec2 phase=curve.xy-z*vec2(.022,.041);
  float s=curve.z-z;
- float v=sqrt(max(1.,design.x+design.y*(s-design.z)));
+ float v=sqrt(max(1.,design.x*design.x-design.y*z));
+ // Integrate the same station profile as roadStation(). On the long
+ // bends evaluate the local difference directly to retain precision.
+ vec2 extra=max(vec2(0.),vec2(v,design.x)-design.z);
+ float offset=min(v,design.x)>design.z?-z*(2.*design.z)/(v+design.x):
+              -z-dot(extra,vec2(extra.x,-extra.y))/design.y;
+ vec2 phase=curve.xy+offset*vec2(.022,.041);
  float a=clamp((s-35.)/75.,0.,1.),b=clamp((v-56.)/74.,0.,1.);
  float start=.79+.21*a*a*(3.-2.*a),end=1.-.52*b*b*(3.-2.*b);
  float f=dot(sin(phase),vec2(9.7,3.51));
- float change=.0168*a*(1.-a)*end-start*(1.56/74.)*design.y*b*(1.-b)/v;
+ float change=.0168*a*(1.-a)-(1.56/74.)*design.y*b*(1.-b)/v;
  float k=start*end;
- float slope=k*dot(cos(phase),vec2(.2134,.14391))+change*f;
+ float slope=k*min(1.,design.z/v)*dot(cos(phase),vec2(.2134,.14391))+change*f;
  return vec3(-k*f,normalize(vec2(1.,slope)));
 }
 vec3 sunView(vec3 p){
@@ -1581,8 +1586,16 @@ function beam(a,b,w,c,shape=cube,d=w,g=0,taper=1){
  draw(shape,0,0,0,w,l,d,c,g,0,-1,taper);M=m
 }
 function rod(a,b,w,c,t=1,n=8,g=0){beam(a,b,w,c,tubeGeom(n),w,g,t)}
-function turnScale(){
- return (.79+.21*step(35,110,D))*(1-.52*step(56,130,speed))
+// Leave the opening bends untouched. Beyond this design speed, longer
+// curves limit the rate of heading changes without moving any station
+// when a boost starts or ends. d(station)/ds = min(1, turnSpeed/v).
+const turnSpeed=94;
+function roadStation(s,v){
+ const extra=max(0,v-turnSpeed);
+ return s-extra*extra/(2*acceleration)
+}
+function turnScale(s=D,v=speedAt(s)){
+ return (.79+.21*step(35,110,s))*(1-.52*step(56,130,v))
 }
 let cam={x:0,y:3.3,z:6,pitch:.23,fov:1,roll:0},pal={sky:0x008df4,haze:0xfff5cf,light:0xffffff};
 // Snap the shadow projection to the light's texel grid in course space.
@@ -1596,11 +1609,14 @@ function shadowGrid(axis,x){
 function roadFrame(s,out={}){
  const v=sqrt(max(1,startSpeed**2+2*acceleration*(s-startD)));
  const a=clamp((s-35)/75),b=clamp((v-56)/74);
- const start=.79+.21*ease(a),end=1-.52*ease(b),k=start*end;
- const f=9.7*sin(s*.022)+3.51*sin(s*.041);
- const change=.0168*a*(1-a)*end-start*(3.12/74)*acceleration*b*(1-b)/v;
- const slope=k*(.2134*cos(s*.022)+.14391*cos(s*.041))+change*f;
+ const u=roadStation(s,v),k=turnScale(s,v);
+ const f=9.7*sin(u*.022)+3.51*sin(u*.041);
+ // The two amplitude ramps are disjoint. Include the rate of change of
+ // the phase as well as the amplitude when finding the tangent.
+ const change=.0168*a*(1-a)-(3.12/74)*acceleration*b*(1-b)/v;
+ const slope=k?k*min(1,turnSpeed/v)*(.2134*cos(u*.022)+.14391*cos(u*.041))+change*f:0;
  out.x=-k*f;out.c=1/sqrt(1+slope*slope);out.s=slope*out.c;
+ out.flat=!k;
  return out
 }
 // Lamp halos are integrated along the same world rays as clouds. Sample
@@ -1624,8 +1640,9 @@ function bindAtmosphere(b){
 }
 function bindProjection(v){
  uniform('heading',[v.x,v.c,v.s]);
- uniform('curve',[mod(D*.022,TAU),mod(D*.041,TAU),D]);
- uniform('design',[startSpeed**2,2*acceleration,startD])
+ const v0=speedAt(D),u=roadStation(D,v0);
+ uniform('curve',[mod(u*.022,TAU),mod(u*.041,TAU),D]);
+ uniform('design',[v0,2*acceleration,turnSpeed])
 }
 // Compute each half-metre cell once for conservative visibility tests.
 // The shader always uses the exact station, including fractional motion.
@@ -1634,8 +1651,7 @@ let viewStamp=0;
 function viewBounds(){
  const f=cos(cam.pitch),t=sin(cam.pitch),c=cos(cam.roll),r=sin(cam.roll);
  const tan=Math.tan(cam.fov*.5),basis=roadFrame(D);
- const flat=turnScale()===0;
- if(flat){basis.x=0;basis.c=1;basis.s=0}
+ const flat=basis.flat;
  return {f,t,c,r,tan,horizontal:tan*W/H,basis,flat,stamp:++viewStamp}
 }
 function visibleInstances(o,batch,v,cast){

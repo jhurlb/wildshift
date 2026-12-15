@@ -1,8 +1,13 @@
 'use strict';
-// Positive bends point to the right. Second derivative of the two
-// horizontal waves used by the vertex shader, in inverse metres.
+// The steering and rival wheels follow the surveyed centreline.
+// Use half a metre of road to measure the change in its tangent.
+const bendSample={};
+function roadSlope(s){
+ const r=roadFrame(s,bendSample);
+ return -r.s/r.c
+}
 function roadBend(s){
- return turnScale()*(.004695*sin(s*.022)+.00590*sin(s*.041))
+ return 2*(roadSlope(s+.25)-roadSlope(s-.25))
 }
 function newRide(){
  return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0,bite:0,rail:0,fin:0,

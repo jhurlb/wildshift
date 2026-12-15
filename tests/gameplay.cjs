@@ -1922,6 +1922,34 @@ run(`{
 console.log('Checked the sky, light rays and camera tangent through 22 rides and a frozen moonlit turn.')
 
 
+// Compare the centreline, its tangent and the steering cue on both tours.
+// A boost changes arrival time. Its speed cannot change a turn itself.
+run(`{
+ const state=[expedition,D,speed];
+ try{
+  for(expedition of [false,true]){
+   let base=0;
+   for(let lap=0;lap<4;lap++){
+    const c=courseAt(base);
+    base=c.finish;
+    for(let i=0;i<c.edges.length-1;i++)for(let j=0;j<19;j++){
+     D=mix(c.edges[i],c.edges[i+1],(j+.188)/19);
+     speed=speedAt(D);
+     const u=roadFrame(D),bend=roadBend(D);
+     const dx=(roadFrame(D+.01).x-roadFrame(D-.01).x)/.02;
+     const dd=(roadFrame(D+.1).x+roadFrame(D-.1).x-2*u.x)*100;
+     const next=roadFrame(D+speed*(1+boostGain)/60);
+     const change=abs(atan2(u.s,u.c)-atan2(next.s,next.c));
+     speed*=.79;
+     if(!(abs(dx+u.s/u.c)<1e-6&&abs(dd-bend)<.000002&&bend===roadBend(D)&&change<.017))
+      throw Error('Unstable turn at '+D)
+    }
+   }
+  }
+ }finally{[expedition,D,speed]=state}
+}`)
+console.log('Matched road position, steering and camera turns through four laps of each tour.')
+
 // New mechanics use the same input queue, collision system and clock as
 // the main game. Keep these after the original five-lap regression run.
 run(`{
