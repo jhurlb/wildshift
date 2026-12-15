@@ -1,6 +1,7 @@
 'use strict';
 let mode='home',score=0,record=false,muted=false,best=0,speed=0,elapsed=0,combo=0,lastCoin=-10,note='',noteTime=0;
-try{best=+(localStorage.getItem('wildshift.best')??localStorage.getItem('skybreak.best'))||0;muted=(localStorage.getItem('wildshift.mute')??localStorage.getItem('skybreak.mute'))==='1'}catch{}
+const bestKey=()=>expedition?'frontier':'best';
+best=+savedValue(bestKey())||0;muted=savedValue('mute')==='1';
 let hazards=[],tokens=[],particles=[],through=0,usedControls=false,failureTip='';
 const distance=()=>max(0,floor(D-startD));
 function put(s,l,type,id,color){hazards.push({s,l,type,id,color,hit:false})}
@@ -18,6 +19,7 @@ function transitionLine(edge,lane,side){
  }
 }
 function obstacleDepth(h){
+ if(h.chapter!==undefined&&h.id!==7&&h.id!==3&&h.id!==1)return h.type?.65:1.12;
  if(h.id===8)return h.type? .77 : 1.08;
  if(h.id===1&&h.type===2)return 1.67;
  if(h.id===5)return h.type===2?1.64:1;
@@ -27,11 +29,14 @@ function obstacleDepth(h){
  if(h.id===7)return h.bus?7.85:4.08;
  return h.id===3||h.id===6?1.21:.6
 }
-function generate({start:base,id,len,finish}){
+function generate(sec){
+ const {start:base,id,len,finish}=sec;
+ const path=[];
  let rng=(base+8)*3511>>>0;
  const dice=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
  let trail=0,u=max(48,1.39*speedAt(base))+5*dice(),row=0;
- if(!base){
+ if(!base&&sec.wild)u=87;
+ if(!base&&!sec.wild){
   put(38.4,-1,0,0,0xb45522);hazards.at(-1).coach=true;
   for(let j=0;j<5;j++)money(36.37+j*2.067,1,.719);
   for(let s=49;s<84;s+=2.8)money(s,0);
@@ -71,13 +76,14 @@ function generate({start:base,id,len,finish}){
   if(id===3&&row===0)type=0;
   if(id===8&&row%4<2)type=0;
   // Leave the final slalom clear of the racing pack.
-  const racing=id===6&&row<rows.length-4;
-  if(id===6)type=racing?0:1+row%2;
+  const racing=!sec.wild&&id===6&&row<rows.length-4;
+  if(id===6&&!sec.wild)type=racing?0:1+row%2;
   let color=dice()>.39?0xf33a25:0x0eb6d0;
   put(base+u,block,type,id,color);
-  if(pair)put(base+u,alt,id===6?(racing?0:3-type):(type+1+floor(dice()*2))%3,id,color);
+  if(pair)put(base+u,alt,!sec.wild&&id===6?(racing?0:3-type):(type+1+floor(dice()*2))%3,id,color);
   for(const h of hazards.slice(pair?-2:-1)){
-   if(id===7&&!h.type)h.bus=row%3===0||row%5===2;
+   if(sec.wild)h.chapter=sec.index;
+   if(!sec.wild&&id===7&&!h.type)h.bus=row%3===0||row%5===2;
    scheduleActor(h,section(h.s),base+(rows[row-1]??8),base+(rows[row+1]??len-1.6*speedAt(finish)),counts[h.type]++)
   }
   const gap=max(2.7,speedAt(base+u)*.079);
@@ -89,8 +95,9 @@ function generate({start:base,id,len,finish}){
   }
   if(special)money(base+u,safe,1.47,true);
   if(type===1&&row%2)for(let j=-2;j<=2;j++)money(base+u+j*gap*.92,block,(id===1||id===5?3.04:2.66)-.201*j*j);
-  trail=safe
+  path.push({s:base+u,l:safe});trail=safe
  }
+ stagePlan(sec,path);
  transitionLine(finish,trail,dice()>.5?1:-1);
 }
 function extend(){
@@ -98,6 +105,7 @@ function extend(){
  hazards=hazards.filter(h=>h.s>D||obstacleS(h)>D-10-obstacleDepth(h));tokens=tokens.filter(c=>c.s>D-10)
 }
 function ready(){
+ resetLine();
  D=startD;time=elapsed=score=combo=speed=through=noteTime=0;lastCoin=-10;record=false;
  particles=[];hazards=[];tokens=[];usedControls=false;resetTrails();resetTraffic();extend();
  Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,airTime:0,buffer:0,pace:0});
@@ -111,9 +119,16 @@ function unpause(){if(mode==='pause'){mode='play';audio.setLive(true)}}
 function choose(id){
  audio.open();
  if(id==='audio'){
-  muted=!muted;audio.volume();try{localStorage.setItem('wildshift.mute',muted?'1':'0')}catch{}
+  muted=!muted;audio.volume();saveValue('mute',muted?'1':'0');
   if(!muted)audio.fx('coin')
  }
+ else if(id==='log')mode='log';
+ else if(id==='coast'||id==='frontier'){
+  expedition=id==='frontier';
+  best=+savedValue(bestKey())||0
+  ready();mode='log'
+ }
+ else if(id.startsWith('dye')&&+id.slice(3)<unlocked()){journal.coat=+id.slice(3);storeJournal()}
  else if(id==='play'||id==='retry')play();
  else if(id==='pause')pause();
  else if(id==='help')mode='help';
@@ -124,6 +139,7 @@ function action(a){
  let p=runner;
  if(mode!=='play')return;
  usedControls=true;
+ if(lineInput(a))return;
  if(a==='left'||a==='right'){
   let l=clamp(p.target+(a==='left'?-1:1),-1,1);
   if(l!==p.target){
@@ -159,8 +175,8 @@ function movingEffects(dt,pose){
  }
 }
 function finish(){
- mode='fall';runner.fall=0;record=distance()>best;
- if(record){best=distance();try{localStorage.setItem("wildshift.best",String(best))}catch{}}
+ saveRecord();mode='fall';runner.fall=0;record=distance()>best;
+ if(record){best=distance();saveValue(bestKey(),best)}
  audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
 }
 function detect(){
@@ -174,7 +190,7 @@ function detect(){
    if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('SHIELD ON')}
    puff(o.l*LANE,o.y,o.s,turq,22,1.6);audio.fx("ring")
   }else{
-   score++;combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
+   score+=line.flow?2:1;line.trialScore++;combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
    if(o.line&&++o.line.count===17){
     score+=10;notifyGame('+10 COINS');audio.fx('finishLine',combo,o.l)
    }else audio.fx('coin',combo,o.l);
@@ -185,10 +201,11 @@ function detect(){
   let back=obstacleDepth(h);
   let front=h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
   const nose=obstacleS(h);
+  closePass(h,nose,front,back);
   if(h.hit||D-nose>back||nose-D>front||!occupiesLane(h))continue;
   if(h.type===1&&p.jump>.44||h.type===2&&p.low>.48)continue;
   if(p.shield||p.inv>0){
-   h.hit=true;
+   h.hit=true;loseLine();
    if(p.inv<=0){p.shield=false;p.inv=1.65;audio.fx('pop');notifyGame('SHIELD SAVE')}
    puff(h.l*LANE,1.28,D,turq,21,1.55)
   }else{
@@ -224,7 +241,7 @@ function tick(dt){
   if(p.crouch&&p.airTime<.45)p.airTime=.88-p.airTime;
   let t=clamp(p.airTime/.865);p.jump=4*t*(1-t);
   if(t>=1){
-   p.jump=p.airTime=0;if(pose.id!==1&&pose.id!==5)p.landVelocity=7.33;
+   touchdown();p.jump=p.airTime=0;if(pose.id!==1&&pose.id!==5)p.landVelocity=7.33;
    if(pose.id!==1&&pose.id!==5){puff(p.x,.093,D,pose.id===3?ice:cream,6,.75);audio.fx('touchdown',pose.id)}
    if(p.buffer>0)action('up')
   }
@@ -234,10 +251,10 @@ function tick(dt){
  p.low=ease(p.duckPhase);
  poseTick(p,pose,dt);rideTick(p,pose,dt,oldV);clothStep(p,pose,dt);
  noteTime-=dt;
- if(pose.id!==last.id){
-  audio.fx('land');notifyGame(routes[pose.id].name);puff(p.x,.39,D,pose.id===3?0x76efff:cream,24,1.36)
+ if(pose.id!==last.id||pose.index!==last.index){
+  audio.fx('land');notifyGame((pose.wild||routes[pose.id]).name);puff(p.x,.39,D,pose.id===3?0x76efff:cream,24,1.36)
  }
- trafficTick();detect();movingEffects(dt,pose);
+ lineTick(dt,pose,last);trafficTick();detect();movingEffects(dt,pose);
  const r=p.ride;
  cam.x=damp(cam.x,p.x*(.763+.034*pose.jet+.046*pose.kart+.091*pose.fly),8.3+2*pose.kart-1.25*pose.snow,dt);
  const roll=pose.snow*(.051*p.edge-.065*p.bearing)+p.roll*.013;
@@ -248,6 +265,10 @@ function camera(pose){
  let wide=W/H,portrait=step(1.25,.46,wide),intro=step(0,1.35,elapsed),fly=pose.fly;
  let t=tilt(D),slope=Math.tan(t),hop=pose.hop;
  let boundary=section(D),v=max(20,speed);
+ // Keep the downhill line centered on narrow screens while giving
+ // the snowbank a little more room as the rider approaches.
+ const visitor=portrait&&line.forks.get(boundary.start)?.yeti;
+ const sight=visitor?portrait*step(-2.26,-.73,yetiTime(visitor))*step(.76,-.26,yetiTime(visitor)):0;
  let reveal=max(step(1.47,.12,boundary.end/v),step(1.03,0,boundary.u/v)*step(2,3,elapsed));
  let bonus=.7*reveal+.3*step(-30,0,pose.a)*step(47,7,pose.a);
  let back=mix(3.384,5.49,intro)+portrait*mix(2.3,3.05,intro)+.8*reveal+.48*pose.atv-.42*pose.snow;
@@ -255,12 +276,12 @@ function camera(pose){
  // portrait displays and widen smoothly for each transfer.
  const follow=(1-.86*reveal)*(1-.69*portrait)*intro;
  back-=follow*(1.41*fly+.48*pose.swim+.61*pose.jet+.89*pose.atv+.98*pose.kart+.63*pose.skate+.56*pose.inline);
- cam.z=back;
+ back+=sight*.83+line.boost*.47+line.catchAir*.74;cam.z=back;
  cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+runner.jump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
  cam.pitch=mix(.054,.196,intro)-t-.181*fly-.036*pose.swim+.027*bonus-.022*runner.jump-.048*pose.snow;
  cam.y-=follow*(.179*fly+.021*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
  cam.pitch-=follow*(-.005*fly-.016*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
- cam.fov=mix(.939,.995,intro)+.083*portrait+fly*.068+.06*bonus+clamp((speed-16)/164,0,.067)
+ cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067)
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic=[[],[],[]];
@@ -282,7 +303,8 @@ function frame(dt){
   }
   if(hide<1){occlusion=max(hide,step(96,137,-passed));hazard(h,nose);occlusion=0}
  }
- crossings();avatar(runner,pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
+ if(!expedition)crossings();
+ stageScene();avatar(runner,pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
  for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
   occlusion=step(96,137,o.s-D);
   // A rival may cross a future reward line before we catch it.
@@ -318,7 +340,7 @@ function frame(dt){
    at(b.x,y,D-b.s,0,0,-atan2(b.vx,b.vy),()=>draw(gem,0,0,0,r,r*(b.droplet?2.21:.51),r*1.42,b.c,b.droplet?1.805:3.03))
   }else draw(gem,b.x,b.y+height(b.s)-trackY,D-b.s,r,r,r*1.6,b.c,-.37)
  }
- layer=1;waterline();flush();hud(dt)
+ layer=1;if(!expedition)waterline();flush();hud(dt)
 }
 let swipe=null;
 canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;audio.open();swipe=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});
@@ -330,16 +352,16 @@ canvas.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>swipe=null);window.addEventListener('pointercancel',()=>swipe=null);
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
- const cmd={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
+ const cmd={KeyX:'trick',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
  if(!cmd&&!['Enter','Escape','KeyM','KeyP','KeyF'].includes(e.code))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code))return;
  e.preventDefault();if(e.repeat)return;
  audio.open();
  if(e.code==='KeyF')showFPS=!showFPS;
  else if(e.code==='KeyM')choose('audio');
- else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='pause')unpause();else if(mode==='help')ready();else pause()}
+ else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='pause')unpause();else if(mode==='help'||mode==='log')ready();else pause()}
  else if(mode==='play'&&cmd)action(cmd);
- else if(e.code==='Space'||e.code==='Enter'){if(mode==='over'||mode==='home')play();else if(mode==='help')ready();else unpause()}
+ else if(e.code==='Space'||e.code==='Enter'){if(mode==='over'||mode==='home')play();else if(mode==='help'||mode==='log')ready();else unpause()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('blur',pause);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
@@ -348,6 +370,6 @@ let prevTime=0;
 function animate(now){
  qualityControl(now-prevTime);let dt=min(.079,(now-prevTime)/1000);prevTime=now;
  if(dt>0){let n=Math.ceil(dt*max(120,speed/.61));for(let j=0;j<n;j++)tick(dt/n)}
- audio.update();frame(dt);requestAnimationFrame(animate)
+ frame(dt);audio.update();requestAnimationFrame(animate)
 }
-ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);
+prepareAmbience();ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);

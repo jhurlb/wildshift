@@ -28,15 +28,54 @@ const mock=new Proxy({
 const addEventListener=(k,f)=>event[k]=f
 global.window=global;global.localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v};global.addEventListener=addEventListener;global.requestAnimationFrame=f=>{queue.push(f)}
 global.document={getElementById:()=>({getContext:()=>mock,style:{},appendChild(){},append(){},addEventListener,setPointerCapture(){}}),createElement:()=>({setAttribute(k,t){pressed[t]=this},style:{},addEventListener(){},remove(){}}),addEventListener}
-let samples=0,rendered=[],ambient=[],streetSources=[]
+let samples=0,rendered=[],ambient=[],streetSources=[],fieldSources=[]
 function param(){return {value:0,setValueAtTime(v,t){assert(Number.isFinite(v+t));this.value=v},exponentialRampToValueAtTime(v,t){assert(v>0&&Number.isFinite(v+t))},setTargetAtTime(v,t){assert(Number.isFinite(v+t));this.value=v}}}
-function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(){samples++;if(this.buffer?.sampleRate===32000)streetSources.push(this)},stop(){this.stopped=true}}}
+function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(t,offset=0){
+ samples++;this.offset=offset
+ if(this.buffer?.sampleRate===32000)streetSources.push(this)
+ if(this.buffer?.sampleRate===16000)fieldSources.push(this)
+},stop(){this.stopped=true}}}
 global.AudioContext=class {
 constructor(){this.currentTime=0;this.sampleRate=44100;this.createStereoPanner=this.createDynamicsCompressor=this.createOscillator=this.createGain=this.createBiquadFilter=this.createBufferSource=this.createDelay=source}
 createBuffer(channels,length,sampleRate){let data=new Float32Array(length);if(sampleRate===24000)rendered.push(data);if(sampleRate===32000)ambient.push(data);return {sampleRate,length,getChannelData:()=>data}}
 }
+// Exercise an upgrade with separate personal bests and an unlocked jacket.
+Object.assign(storage,{
+ 'skybreak.best':'14','skybreak.frontier':'876','skybreak.mute':'1',
+ 'skybreak.log':JSON.stringify({stamps:1,coat:1,duels:2,flow:4})
+})
 let run=s=>vm.runInThisContext(s)
 for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
+assert.equal(run('best'),14)
+assert.equal(run('muted'),true)
+assert.deepEqual(run('journal'),{stamps:1,coat:1,duels:2,flow:4})
+run("choose('frontier')")
+assert.equal(run('best'),876)
+run("choose('coast');choose('close')")
+for(const name of ['best','frontier','mute','log'])assert.equal(storage['wildshift.'+name],storage['skybreak.'+name])
+run("choose('audio')")
+assert.equal(run("savedValue('mute')"),'0')
+assert.equal(storage['skybreak.mute'],'1')
+run("Object.assign(journal,{stamps:0,coat:0,duels:0,flow:0});storeJournal()")
+assert.equal(JSON.parse(storage['wildshift.log']).stamps,0)
+assert.equal(JSON.parse(storage['skybreak.log']).stamps,1)
+console.log('Both tour records, audio and Field Log imported. New saves take priority and leave the original intact.')
+// Bound the rotated title and tagline together. The plate can go between
+// the controls or below them, leaving the rider visible in either case.
+run(`{
+ for(let w of [280,320,360,390,430,480,512,568,690,768,844,915,984,1024,1280,1440,1920,2560,3200]){
+  for(let h of [265,300,320,360,385,412,480,540,600,612,666,724,765,800,844,915,1032,1170,1280,1440,1880,2160]){
+   if(w/h>2.6||w/h<.39)continue;
+   const k=hudScale(w,h),margin=max(9,24*k),{y,scale}=titleLayout(w,h,margin,k);
+   const top=h/2-y-46*scale,left=w/2-250*scale,bottom=h/2-y+76*scale;
+   if(!(scale>0&&top>0&&left>0&&bottom<h*(w/h>1.11?.33:.4)))
+    throw Error('Title outside safe area '+w+'x'+h);
+   if(top<margin+52*k+6&&left<margin+144*k+6)
+    throw Error('Title overlaps controls '+w+'x'+h)
+  }
+ }
+}`)
+console.log('Wildshift title and tagline clear the corner controls on phone, tablet and desktop.')
 assert.equal(bakedSize,4096)
 assert.equal(mipCount,13)
 expectMaterials()
@@ -202,6 +241,28 @@ run(`{
  for(let o of items)o.i=0
 }`)
 console.log('Snowboard steering, edge pressure, fresh tracks, shield particles and landing passed.')
+
+// Inspect the drawn shell at peak pickup expansion, including a wave crest.
+// Its lower edge should follow the hull while the top stays out of the lane ahead.
+run(`{
+ play();
+ const ski=posture(courseAt(0).lake+195);
+ const p={...runner,ride:newRide(),shield:true,charged:elapsed};
+ time=PI/(2*5.2);
+ for(const low of [0,1])for(const heave of [-.08,.08]){
+  p.low=low;p.ride.heave=heave;
+  fieldEffect(p,ski);
+  const center=shieldGlass.u[7],radius=shieldGlass.u[5]/2;
+  if(shieldGlass.i!==shieldGlass.stride||!(radius>.7&&center+radius-heave<1.82-.25*low))
+   throw Error('Jet ski shield obstructs the lane');
+  if(abs(center-radius-heave)>.05)throw Error('Shield detached from hull');
+  for(const obj of items)obj.i=0
+ }
+ const jump=shieldShape({...p,jump:1},ski).y-shieldShape(p,ski).y;
+ if(abs(jump-1.97)>.001)throw Error('Shield left behind during jump');
+ if(shieldShape(p,{...ski,wild:frontier[2]}).ski)throw Error('Airboat received jet ski shield');
+}`)
+console.log('Jet ski shield clearance, hull tracking and jump passed.')
 
 // The meeting point is fixed, but both drawing and collision use the
 // moving nose. The cleared tail must be safe before the old static tail.
@@ -725,6 +786,224 @@ for(const [i,[a,b]] of banks.entries()){
 }
 console.log('Verified fixed cloud positions, dimensions and seeds across flight, turns and approach on both tiers.')
 
+// New mechanics use the same input queue, collision system and clock as
+// the main game. Keep these after the original five-lap regression run.
+run(`{
+ const advance=n=>{for(let j=0;j<n;j++)tick(1/120)};
+ const must=(ok,s)=>{if(!ok)throw Error(s+' at '+D)};
+ play();muted=true;hazards=[];tokens=[];
+ for(let j=0;j<3;j++){
+  action('up');advance(18);action('up');advance(57);
+  must(line.roll&&!line.roll.land,'No aerial trick');
+  action('down');advance(38);
+  must(line.perfect===j+1,'Landing failed');
+ }
+ must(line.flow&&line.peak===3,'Chain did not start Flow');
+ const before=score;
+ money(D,0);detect();detect();must(score===before+2,'Pickup multiplier');
+ put(D,0,0,0,0);runner.shield=true;detect();
+ must(mode==='play'&&!line.flow&&!line.chain,'Shield retained chain');
+ play();hazards=[];tokens=[];
+ action('trick');advance(31);
+ const angle=trickPhase(line.roll);
+ action('down');advance(1);
+ must(Math.abs(trickPhase(line.roll)-angle)<.08,'Cancel snapped the rider around');
+ advance(60);
+ must(!line.chain&&!line.roll,'Interrupted trick rewarded');
+ play();hazards=[];tokens=[];
+ put(D+1,1,0,0,0);const h=hazards[0];
+ runner.x=1.21;D=h.s;detect();
+ must(!score&&h.pass,'Close pass paid at the nose');
+ D=h.s+obstacleDepth(h)+.15;detect();detect();
+ must(line.chain===1&&score===4,'Close pass not paid exactly once');
+ play();hazards=[];tokens=[];
+ const boundary=courseAt(0).cliff;
+ D=boundary-7;time=elapsed=timeAt(D);speed=speedAt(D);extend();
+ hazards=[];tokens=[];action('up');advance(42);
+ must(line.perfect===1&&line.chain===1,'Missed transfer bonus');
+ ready();choose('log');choose('frontier');choose('close');
+ must(expedition&&mode==='home'&&posture(D).index===0,'Tour selection');
+ play();advance(13);pause();const t=elapsed;advance(75);
+ must(elapsed===t,'Clock ran on pause');unpause();
+ for(const alt of [true,false]){
+  expedition=alt;ready();play();
+  const keys=new Set(),end=courseAt(0).finish;
+  let last=null,elapsedFrames=0;
+  while(D<end){
+   const sec=section(D),f=line.forks.get(sec.start);
+   must(f&&f.event.length===3&&f.mid.s>f.from&&f.mid.s<f.to,'Missing or unreachable gates');
+   if(sec.start!==last){keys.add(f.item);last=sec.start}
+   const next=f.rows.find(a=>a.s>D+1.35);
+   if(next&&next.s-D<speed*.66&&runner.shift===1&&next.l!==runner.target)
+    action(next.l<runner.target?'left':'right');
+   for(const q of [f.gate,f.mid]){
+    const t=(q.s-D)/speed;
+    if(t>.4&&t<.413&&!runner.airTime)action('up')
+   }
+   if(D>f.mid.s+3)must(f.stamp,'Missed compass '+f.title);
+   if(D>=f.event[0].s&&D<f.event.at(-1).s){
+    if(!alt&&sec.id===8)must(!f.incident&&f.fx===0,'Storm on Copper Strand');
+    else must(f.incident&&f.fx>0,'Missing event on '+f.title);
+   }
+   if(D>f.event.at(-1).s+3)must(f.won===3,'Unreachable event '+f.incident);
+   runner.shield=false;
+   tick(1/120);
+   must(mode==='play','No open path on '+f.title);
+   if(elapsedFrames++%31===0)weather(D);
+   if(elapsedFrames%491===0)frame(1/60);
+   must(elapsedFrames<60000,'Tour did not finish')
+  }
+  must(line.wins>0,'No winnable Kite trial');
+  must(keys.size===(alt?12:9)&&line.stamp===keys.size,'Incorrect stage or compass count')
+ }
+ must(stampCount()===21&&unlocked()===finishes.length,'Gear progression incomplete');
+ choose('log');choose('dye6');choose('frontier');choose('close');play();
+ must(journal.coat===6&&line.stamp===0,'Progress lost on retry');
+ for(let i=0;i<12;i++){
+  const s=frontierCourse(0).edges[i],sec=section(s);
+  for(let v of [s+122,sec.finish-4,sec.finish+.1,sec.finish+7]){
+   D=v;elapsed=time=timeAt(v);speed=speedAt(D);extend();
+   const o=posture(D);
+   frame(1/60);
+   must(M===identity&&!items.some(o=>o.i),'Unbalanced Frontier transforms');
+   must(Number.isFinite(height(D)+o.cross+o.hop),'Invalid grade')
+  }
+ }
+ expedition=false;journal.coat=0;ready()
+}`)
+console.log('Verified Flow, close passes, cancel, landing, transfers, all 21 side routes and compasses without shields, unlocks and Frontier handoffs.')
+
+// Inspect the environmental mix independently of the in-lane warnings.
+// The audio mock exposes the most recent target for each parameter.
+{
+ const names=run('fieldLengths'),bank=run('fieldBank'),sampleRate=run('fieldRate')
+ const label=s=>Object.keys(names).find(key=>Math.round(names[key]*sampleRate)===s.buffer.length)
+ const playing=name=>fieldSources.filter(s=>!s.stopped&&(!name||name===label(s)))
+ const level=s=>s.output.output.gain.value,pan=s=>s.output.output.output.pan.value
+ const bus=s=>s.output.output.output.output.gain.value
+ assert.equal(bank.size,Object.keys(names).length)
+ for(const [name,data] of bank){
+  assert.equal(data.length,Math.round(names[name]*sampleRate))
+  assert(data.every(Number.isFinite))
+  const power=data.reduce((sum,x)=>sum+x*x,0)/data.length
+  assert(power>.006&&power<.024&&data.every(x=>Math.abs(x)<.87),name)
+  if(name==='whale'||name==='roar')assert(!data[0]&&!data.at(-1))
+  else assert(Math.abs(data[0]-data.at(-1))<.24,'Loop seam '+name)
+ }
+ // Randomness belongs to the encounter alone. All three lanes must stay
+ // usable at the sighting, even on the side route.
+ run(`{
+  muted=false;expedition=false;
+  const random=Math.random,visit=new Set(),banks=new Set();
+  const oldPine=pine,oldSnowman=snowman;
+  try{
+   const first=courseAt(0).summit;
+   let pattern;
+   for(let i=0;i<32;i++){
+    Math.random=()=>i/32;
+    play();D=first;extend();
+    const f=line.forks.get(first),v=f.yeti;
+    if(!v||v.s>=f.event[0].s||abs(v.x)<6||f.rows.some(q=>abs(v.s-q.s)<10))
+     throw Error('Invalid snowbank position');
+    if([...line.forks.values()].some(q=>q!==f&&q.yeti))throw Error('Yeti outside Frostline');
+    visit.add(v.s);banks.add(v.side);
+    const rows=JSON.stringify(f.rows);if(pattern&&rows!==pattern)throw Error('Yeti changed rows');pattern=rows
+   }
+   if(visit.size<2||banks.size!==2)throw Error('Fixed yeti encounter');
+   let count=0;
+   pine=()=>{throw Error('Tree still in the lane')};snowman=()=>count++;
+   const blocks=hazards.filter(h=>h.id===2&&!h.type);
+   for(const h of blocks)hazard(h);
+   if(!blocks.length||count!==blocks.length)throw Error('Missing snowmen');
+   const f=line.forks.get(first);
+   D=f.yeti.s;
+   for(const choice of [-1,1])for(const a of lanes){
+    f.choice=choice;runner.x=a*LANE;detect();
+    if(mode!=='play'||!yetiClearing(section(D),D,f.yeti.side))throw Error('Blocked by yeti')
+   }
+   D=blocks[0].s;runner.x=blocks[0].l*LANE;runner.shield=false;
+   runner.jump=1;detect();
+   if(mode!=='fall')throw Error('Snowman should require a lane change')
+  }finally{Math.random=random;pine=oldPine;snowman=oldSnowman;ready()}
+ }`)
+ for(const side of [-1,1]){
+  run(`{
+   play();D=courseAt(0).summit;extend();
+   const v=line.forks.get(D).yeti;
+   v.side=${side};v.x=v.side*abs(v.x);runner.x=-v.side*LANE;
+   D=positionAt(v.at-.7);speed=speedAt(D);time=elapsed=timeAt(D);weather(D);audio.update()
+  }`)
+  assert.equal(playing('roar').length,0)
+  run('D=positionAt(timeAt(D)+.69);audio.update();audio.update()')
+  const cry=playing('roar')[0]
+  assert(cry&&!cry.loop&&pan(cry)*side>.7&&playing('roar').length===1)
+  run('pause()');assert(cry.stopped)
+  run('D+=6;unpause();audio.update()')
+  assert(playing('roar')[0].offset>cry.offset)
+  run('D=positionAt(timeAt(D)+2);audio.update()')
+  assert.equal(playing('roar').length,0)
+ }
+ console.log('Verified snowman collisions, randomized off-lane yeti sightings and one spatial roar per pass.')
+ run(`muted=false;expedition=false;ready();play();hazards=[];tokens=[];
+  D=55;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+  hazards=[{s:78,id:0,type:0,l:1}];audio.update()`)
+ assert(!playing('rail').length&&!playing('rain').length)
+ const priorWarnings=streetSources.length
+ run('hazards[0].drive={room:19,at:timeAt(78),speed:14.8};trafficTick();audio.update()')
+ const rail=playing('rail')[0],far=level(rail)
+ assert(rail.playbackRate.value>1)
+ run('D=80;elapsed=time=timeAt(D);trafficTick();audio.update()')
+ assert(playing('rail')[0]===rail&&level(rail)>far&&pan(rail)>.6)
+ const beside=level(rail)
+ run('D=92;elapsed=time=timeAt(D);audio.update()')
+ assert(rail.playbackRate.value<1&&level(rail)<beside)
+ assert.equal(streetSources.length,priorWarnings,'An adjacent pass triggered a warning')
+ run('hazards=[];skyState.rain=.32;audio.update()')
+ const rain=playing('rain'),light=level(rain[0])
+ assert(rail.stopped&&rain.length===2&&pan(rain[0])*pan(rain[1])<0)
+ run('skyState.rain=1;audio.update()')
+ assert(level(rain[0])>light)
+ run('skyState.rain=0;skyState.wet=1;audio.update()')
+ assert(rain.every(s=>s.stopped),'Wet ground alone produced rain')
+ run(`D=3300;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+  hazards=[{s:D+4,id:3,type:0,l:-1}];audio.update()`)
+ assert.equal(playing('launch').length,0)
+ run('hazards[0].drive={room:18,at:timeAt(D+4),speed:11};audio.update()')
+ assert(pan(playing('launch')[0])<0)
+ run(`D=courseAt(0).dive-24;time=elapsed=timeAt(D);speed=speedAt(D);hazards=[];weather(D);audio.update()`)
+ const song=playing('whale')[0]
+ assert(song&&!song.loop&&song.offset>0)
+ run(`D+=42;time=elapsed=timeAt(D);weather(D);audio.update()`)
+ assert(playing('whale')[0]===song&&playing('reef').length&&!playing('rain').length)
+ run('pause()');assert(!playing().length)
+ run('unpause();audio.update()')
+ assert(playing('whale')[0].offset>song.offset,'Whale restarted on resume')
+ run(`D=4738;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);audio.update();
+  if(!skyState.submerged)throw Error('Reef location')`)
+ assert.equal(playing('fin').length,1,'Missing shoal')
+ run(`D=4707;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+  hazards=[0,1,2].map((type,i)=>({id:5,type,l:i-1,s:D+2,drive:{room:9,at:timeAt(D+2),speed:i-1}}));
+  audio.update()`)
+ assert.equal(playing('fin').length,3)
+ assert.equal(new Set(playing('fin').map(q=>q.playbackRate.value)).size,3)
+ assert(!playing('whale').length)
+ run(`D=11000;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+  hazards=Array.from({length:16},(_,i)=>({s:D+i,l:i%2?1:-1,id:7,type:0,bus:i%2===0,
+   drive:{room:9,at:timeAt(D+i),speed:12}}));audio.update()`)
+ const engines=playing('road')
+ assert(engines.length>1&&playing().length<=8)
+ assert(playing().reduce((sum,s)=>sum+level(s)**2,0)*bus(engines[0])**2<.021)
+ const normal=bus(engines[0])
+ run('audio.fx("horn",hazards[0]);audio.update()')
+ assert(bus(engines[0])<normal)
+ run('choose("audio");audio.update()')
+ assert(!playing().length)
+ run('choose("audio");audio.update()')
+ assert(playing().length)
+ run('finish();ready()');assert(!playing().length)
+ console.log('Verified ambient levels, adjacent passes, rain, creature strokes, whale continuity, voice cap, warning priority, pause and mute.')
+}
+
 // Measure the actual WebGL commands issued by the renderer over a
 // repeatable course sample. This is a work count, independent of GPU speed.
 if(process.argv.includes('--profile')){
@@ -737,16 +1016,17 @@ if(process.argv.includes('--profile')){
  mock.drawArraysInstanced=(type,start,n,count)=>submitted(n,count)
  console.log('Mean per frame, including shadows, effects and HUD')
  console.log('Tier | Ride | Draws | Instances | Triangles')
- for(const tier of [3,0])for(const start of [42,1120,2180,3330,4950,5890,7640,9250,10970]){
+ const newRides=run('frontierCourse(0).edges.slice(0,-1).map(s=>s+124)')
+ for(const tier of [3,0])for(const wild of [false,true])for(const start of wild?newRides:[42,1120,2180,3330,4950,5890,7640,9250,10970]){
   stats={calls:0,instances:0,triangles:0}
   run(`{
-   play();runner.age=1;usedControls=true;showFPS=false;
+   expedition=${wild};ready();play();runner.age=1;usedControls=true;showFPS=false;
    quality=${tier};geomDetail=detail=quality?1:.12;
    for(let j=17;j<117;j++){
     D=${start}+j*.73;speed=speedAt(D);time=elapsed=timeAt(D);
     extend();frame(1/60)
    }
   }`)
-  console.log([tier,run('routes[section(D).id].ride'),...Object.values(stats).map(n=>Math.round(n/100))].join(' | '))
+  console.log([tier,run('(section(D).wild||routes[section(D).id]).ride'),...Object.values(stats).map(n=>Math.round(n/100))].join(' | '))
  }
 }

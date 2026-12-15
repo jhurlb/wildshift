@@ -135,13 +135,19 @@ function tower(x,z,w,h,d,c,detailLevel){
 }
 // Moving cross traffic clears the avenue ahead of the player. Leave an
 // intersection open if any part of a lane obstacle extends into its path.
-function crossTraffic(s,sec){
+function crossingVehicle(s,sec){
  const line=s+2;
  if(hazards.some(h=>h.s<line+2.66&&h.s+obstacleDepth(h)>line-2.66))return;
  const a=sec.u%120===25?1:-1,bus=sec.u%180===85;
  const ahead=timeAt(line)-timeAt(D);
  const x=a*22*((bus?1.013:.84)-ahead);
- if(abs(x)<31)at(x,0,-2,0,a*half,0,()=>traffic(bus?oxide:0xc5b399,bus,a*x));
+ if(abs(x)<31)return {x,a,bus}
+}
+function crossTraffic(s,sec){
+ const vehicle=crossingVehicle(s,sec);
+ if(!vehicle)return false;
+ const {x,a,bus}=vehicle;
+ at(x,0,-2,0,a*half,0,()=>traffic(bus?oxide:0xc5b399,bus,a*x));
  return a*x>-5&&a*x<(bus?13:9)
 }
 function streetLamp(a){

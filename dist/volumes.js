@@ -124,6 +124,11 @@ vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
  light+=sunlight*trans*(.053+.29*pow(facing,4.));
  float distanceFade=1.-exp2(-max(0.,dist-8.)*(.003+.004*climate.y));
  light=mix(light,haze,distanceFade);
+ if(color.a<1.31){
+  vec3 tint=color.a<1.285?mix(vec3(.39,.201,.089),vec3(.98,.712,.39),lit/alpha):vec3(.84,.944,1.);
+  if(color.a<1.26)tint=mix(vec3(.24,.22,.21),vec3(.76,.67,.63),lit/alpha);
+  light=light*tint+.142*tint;
+ }
  return vec4(aerial(light,ray,dist),alpha*opacity*(1.-immersed));
 }
 `;

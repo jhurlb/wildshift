@@ -30,12 +30,14 @@ function makeCourse(){
  courses.push({cliff,summit,lake,dive,beach,pier,circuit,city,finish,base,edges,until:t,round:courses.length,datum})
 }
 function courseAt(d){
+ if(expedition)return frontierCourse(d);
  while(!courses.length||d>=courses.at(-1).finish)makeCourse();
  let i=courses.length-1;
  while(i>0&&d<courses[i].base)i--;
  return courses[i]
 }
 function section(d){
+ if(expedition)return frontierSection(d);
  const track=courseAt(d),edges=track.edges;
  let i=0;while(d>=edges[i+1])i++;
  const start=edges[i],finish=edges[i+1];
@@ -46,7 +48,7 @@ function drop(d,{cliff,summit,lake,dive,beach}){
  let diveDepth=8*step(dive-5,dive+51,d)*step(beach,beach-52,d);
  return -.47*curveInt(d-cliff,52)+.292*curveInt(d-summit+35,70)+.178*curveInt(d-lake+70,70)-diveDepth
 }
-function height(d){const c=courseAt(d);return c.datum+drop(d,c)}
+function height(d){if(expedition)return wildHeight(d);const c=courseAt(d);return c.datum+drop(d,c)+(line?.forks.size?branchHeight(d,section(d)):0)}
 function tilt(d){return Math.atan((height(d+1)-height(d-1))*.5)}
 const skyState={};
 function weather(d){
@@ -84,6 +86,18 @@ function weather(d){
  const seaMist=(.3+.52*rain+.38*gold+.32*(1-day))*bay;
  const region=[flight,alpine,bay],airData=[band,seaMist,gold];
  Object.assign(skyState,{submerged,region,airData,sun,side,up,day,gold,wet,rain,snowfall,lamps,hemi,ground})
+ skyState.blackout=0;
+ if(expedition)wildWeather(d);
+ const state=line?.forks.get(section(d).start),fx=state?.fx||0;
+ if(fx>0){
+  const k=section(d).wild?.incident??id;
+  if(k===7){
+   pal.sky=fade(pal.sky,0x101b35,fx*.92);pal.haze=fade(pal.haze,0x283443,fx*.84);
+   skyState.blackout=fx;skyState.day*=1-.89*fx;
+   skyState.hemi=hemi.map(h=>h*(1-.57*fx));pal.light=fade(pal.light,0x4f657a,fx*.74)
+  }
+  if(k===8||k===2)pal.haze=fade(pal.haze,k===8?0xd39253:0xe2f0ff,.67*fx)
+ }
 }
 function heavens(){
  if(skyState.submerged>.99)return;
@@ -95,7 +109,7 @@ function heavens(){
  // Keep the disc just above the horizon at twilight.
  const elevation=mix(.037,.079+abs(sun[1]-.172)*.41,day);
  ball(sun[0]*149,elevation*149,sun[2]*149,radius,radius,radius,c,-1.45);
- if(day<.65&&quality>0){
+ if(day<.65&&quality>0&&(!expedition||skyState.snowfall>.1)){
   at(0,-5+min(0,tilt(D)+.21)*72,0,0,.32*sin(time*.058),0,()=>draw(polarLights,0,0,0,1,1,1,0xffffff,-3))
  }
  if(day<.62){
@@ -287,7 +301,12 @@ function surf(s,sec){
   box(0,-1.5,0,16,3,10,0xcfe8ff,2.6);
   // Lane dye is embedded in the snow material so cuts can pass over it.
   for(let a of signs){
-   for(let j=0;j<3;j++)stone(a*(6+rnd()),-.29,3.3-j*3.3,4,.98+rnd(),5,0xf3fcff);
+   const clearing=yetiClearing(sec,s,a);
+   for(let j=0;j<3;j++){
+    const x=6+rnd(),h=.98+rnd();
+    if(!clearing)stone(a*x,-.29,3.3-j*3.3,4,h,5,0xf3fcff)
+   }
+   if(clearing)continue;
    cyl(a*4.83,.87,0,.089,1.87,ink);
    box(a*4.68,1.6,0,.48,.51,.07,a>0?orange:0x099dcb,1.88);
    box(a*4.68,1.6,.048,.4,.078,.022,cream,3.93);
@@ -352,7 +371,7 @@ function backdrop(s,sec,near){
    }
    boulder(a*13.3,-2,0,9.5,7.2+.23*h,14,0xa5bac9);
    for(let i=-1;i<=1;i++){
-    let x=7.4+rnd()*2.8;
+    let x=(yetiClearing(sec,s,a,27)?10.5:7.4)+rnd()*2.8;
     let h=4+rnd()*(tramZone?2:5),snow=end>65||rnd()<.42;if(i===0||rnd()<.69)pine(a*x,-1,i*3.33,h,snow)
    }
   }
@@ -463,6 +482,7 @@ function mountains(s,sec){
  }
 }
 function world(close){
+ if(expedition)return frontierWorld(close);
  // A tile owns structures beyond its 10 m of track. In particular the
  // cantilever reaches 27 m ahead, and the projecting piers cast shadows.
  const start=max(5,floor((D-55)/10)*10+5);
@@ -481,11 +501,13 @@ function world(close){
   const overhang=sec.id===0&&(sec.u%120===45||sec.u%100===15||sec.u%120===85);
   if(ahead< -(overhang?55:sec.id===0?35:45))continue;
   seed=(s+202)*45871;
-  at(0,height(s)-trackY,-ahead,0,0,0,()=>backdrop(s,sec,step(104,62,ahead)))
+  if(stageAt(s))here(s,()=>sideRoute(s,sec));
+  else at(0,height(s)-trackY,-ahead,0,0,0,()=>backdrop(s,sec,step(104,62,ahead)))
  }
  occlusion=0
 }
 function distanceScenery(){
+ if(expedition)return frontierDistance();
  layer=0;
  // Keep the bases of large mountains in view after passing their centres.
  for(let s=max(10,floor((D-70)/20)*20+10);s<D+234;s+=20){
@@ -620,6 +642,7 @@ function hazard(o,s=obstacleS(o)){
  let {id,type,l}=o,x=l*LANE,offset=D-s;
  const phase=time+o.s,plumage=birdColors[o.variant%4];
  at(x,height(s)-trackY,offset,tilt(s),0,0,()=>{
+  if(o.chapter!==undefined)return wildHazard(o,s);
   if(id===8)return strandObstacle(o,s);
   if(id>=5)return newHazard(o,s);
   if(id===0){if(type===0){
@@ -635,7 +658,7 @@ function hazard(o,s=obstacleS(o)){
    if(type===2)at(0,2.47+.062*sin(phase*2),0,0,0,.125*sin(phase*1.6),()=>plane(liveries[o.variant]))
   }
   if(id===2){
-   if(type===0){pine(0,-.2,0,4.12);stone(.24,.12,0,2.33,.72,1.83,0xd9f1ff)}
+   if(type===0)snowman(o.variant);
    if(type===1){boulder(0,.309,0,2.3,1.57,1.31,0x536b92);stone(.07,.87,0,1.76,.62,1.12,0xe0f7ff)}
    if(type===2)barrier(false,true)
   }
@@ -669,7 +692,7 @@ function gondola(s){
 function atmosphere(pose){
  if(skyState.submerged>.01)oceanLife(skyState.submerged);
  let {summit,lake,pier,circuit}=courseAt(D);
- for(let s=summit+62;s<lake-36;s+=96)if(s>D-25&&s<D+146){
+ for(let s=summit+62;s<lake-36;s+=96)if(!expedition&&s>D-25&&s<D+146){
   occlusion=step(98,146,s-D);gondola(s);occlusion=0
  }
  let snow=step(summit-120,summit+38,pose.s)*step(lake+10,lake-72,pose.s);
