@@ -953,7 +953,11 @@ void main(){
   float x=p.x,z=p.z;
   float ripple=sin(14.*x+3.6*z+2.78*field.r+.74*sin(z*2.17-x*.86));
   float streak=sin(x*34.+3.*sin(.31*z)+.63*field.a);
-  float groove=abs(mod(x+.061*sin(z*.6)+1.425,2.85)-1.425);
+  // Old quad tracks drift, cross footpaths and break where the
+  // wind has re-filled them. They are pressed into the sand.
+  float lane=floor(x/2.85+.5);
+  float wobble=.138*sin(z*.18-lane)+.108*cos(z*.401+lane*5.6);
+  float groove=abs(x-2.85*lane+wobble+.047*field.b);
   float ruts=(1.-smoothstep(.057,.158,abs(groove-.656)))*(1.-smoothstep(4.15,4.38,abs(x)));
   float lugs=smoothstep(.26,.32,sin(z*31.51+x*17.13))*(1.-smoothstep(5.,17.,dist));
   float tide=.676*sin(.57*z+flow.y*1.44)+.311*sin(1.61*z)+field.r;
@@ -964,7 +968,9 @@ void main(){
   vec4 loose=hasMaterial>.5?texture(surfaceMap,mat2(.41,-.23,.23,.41)*p.xz)-.5:vec4(0.);
   float grit=field.a*.39+field.r*.146+field.b*.105+.164*loose.r+.374*loose.a;
   float shade=.831+.021*ripple*roll+.022*streak*roll+grit*micro-.188*edge+.132*field.r;
-  shade-=ruts*(.066+.041*lugs);
+  float raked=.42+.52*smoothstep(-.75,.54,sin(.24*z+lane*3.41)+.9*field.r);
+  float ridge=1.-smoothstep(.03,.087,abs(abs(groove-.656)-.153));
+  shade+=raked*(.049*ridge*(1.-smoothstep(4.,4.41,abs(x)))-ruts*(.113+.083*lugs));
   c*=g>7.13?1.+grit*.45:shade;
   if(g<=7.13){
    float shell=smoothstep(.163,.32,loose.a+.63*field.b+.78*field.r);

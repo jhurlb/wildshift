@@ -364,7 +364,7 @@ const audio=(()=>{
  const passing=new Set();
  function followSource(sound,now,initial=false){
   const {h,src,gain,pan,filter,pitch}=sound;
-  const nose=obstacleS(h),dz=nose-D,dx=h.l*LANE-runner.x;
+  const nose=obstacleS(h),dz=nose-D,dx=actorX(h,nose)-runner.x;
   const distance=sqrt(dx*dx+dz*dz+2.25);
   const forward=dz/distance,side=dx/distance;
   // Differentiate the approach curve used by obstacleS. The lane change

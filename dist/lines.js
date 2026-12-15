@@ -154,7 +154,7 @@ function closePass(h,nose,front,back){
    if(gap<.365&&elapsed-h.tow>=.29)h.pass='SLIPSTREAM'
   }else h.tow=undefined
  }
- const z=D-nose,x=abs(runner.x-h.l*LANE)-hitWidth(h);
+ const z=D-nose,x=abs(runner.x-actorX(h,nose))-hitWidth(h);
  if(z< -front-.65||z>back+.99)return;
  if(z>=-front&&z<=back){
   if(x<=0){

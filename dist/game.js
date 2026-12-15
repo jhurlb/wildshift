@@ -75,13 +75,16 @@ function generate(sec){
   if(!base&&row<3){type=[0,1,2][row];pair=row===2}
   if((id===1||id===5)&&row<3)type=[1,0,2][row];
   if(id===3&&row===0)type=0;
-  if(id===8&&row%4<2)type=0;
+  if(id===8&&row%4<(sec.wild?2:3))type=0;
   // Leave the final slalom clear of the racing pack.
   const racing=!sec.wild&&id===6&&row<rows.length-4;
   if(id===6&&!sec.wild)type=racing?0:1+row%2;
   let color=dice()>.39?0xf33a25:0x0eb6d0;
   put(base+u,block,type,id,color);
-  if(pair)put(base+u,alt,!sec.wild&&id===6?(racing?0:3-type):(type+1+floor(dice()*2))%3,id,color);
+  if(pair){
+   const second=!sec.wild&&id===6?(racing?0:3-type):(type+1+floor(dice()*2))%3;
+   put(base+u,alt,!sec.wild&&id===8&&row%3===1?0:second,id,color)
+  }
   for(const h of hazards.slice(pair?-2:-1)){
    if(sec.wild)h.chapter=sec.index;
    if(!sec.wild&&id===7&&!h.type)h.bus=row%3===0||row%5===2;

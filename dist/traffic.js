@@ -55,7 +55,10 @@ function scheduleActor(h,sec,prev,next,index){
   h.activity=['walk','dog','run','rest','cooler','surf'][index%6];
   h.relax=h.activity==='rest';
   if(h.relax)return;
-  v=(h.activity==='run'?3.62:1.31+.049*variant)*(mod(index,4)<2?1:-1)
+  // A shallow approach from the edge of the sand on the two outside
+  // lines. They reach their chosen lane at the same time as the rider.
+  v=(h.activity==='run'?3.62:1.31+.049*variant)*(mod(index,4)<2?1:-1);
+  if(l&&(h.activity==='run'||h.activity==='walk'))h.cross=Math.sign(v)*l*(h.activity==='run'?.245:.437)
  }
  if(!v)return;
  const room=id===5||id===8||id===9?.42*(v>0?next-s:s-prev):next-s-max(3.6,.23*speedAt(next))-obstacleDepth(h);
@@ -71,6 +74,9 @@ function obstacleS(h,d=D){
  const {room,at,speed}=h.drive;
  const travel=(at-timeAt(d))*speed;
  return h.s+(d<h.s?room*Math.tanh(travel/room):travel)
+}
+function actorX(h,s=obstacleS(h)){
+ return h.l*LANE+(h.cross?1.31*Math.tanh((s-h.s)*h.cross/1.31):0)
 }
 function closingSpeed(h,s){
  if(h.race)return -speed*h.race.pace*min(1,(s-h.race.grid)/8);
@@ -110,7 +116,7 @@ function crowdReaction(h){
 // Use the same lateral footprint as hit detection, even during a lane
 // change. A vehicle's meeting point can be much closer than its cab.
 function occupiesLane(h){
- return abs(runner.x-h.l*LANE)<=hitWidth(h)
+ return abs(runner.x-actorX(h))<=hitWidth(h)
 }
 const hornRange=18,shoutRange=12;
 function trafficTick(){

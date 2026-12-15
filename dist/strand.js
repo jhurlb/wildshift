@@ -280,12 +280,14 @@ function beachBall(x,y,z,r){
 function walkingGuest(o,id,c,s){
  const {activity:act}=o,run=act==='run',dog=act==='dog',bag=act==='cooler',board=act==='surf';
  const travel=(s-o.s)*(o.drive?.speed<0?1:-1),stepLength=run?2.48:1.45;
- const cycle=travel/stepLength+id*.341,beat=TAU*cycle;
+ const drift=o.cross?actorX(o,s)-o.l*LANE:0;
+ const diagonal=o.cross?o.cross*(1-(drift/1.31)**2):0;
+ const cycle=Math.sign(travel)*Math.hypot(travel,drift)/stepLength+id*.341,beat=TAU*cycle;
  const skin=beachSkins[id%6],hair=[0x241c17,0x402518,0x805632,0x3b271d][id%4];
  const k=step(39,12,abs(M[11])),react=crowdReaction(o);
  const bob=(run?.073:.033)*cos(2*beat),y=.902+bob;
  const x=(dog?-.35:bag||board?-.187:0)*(o.drive?.speed<0?-1:1);
- at(x,0,0,0,o.drive?.speed<0?PI:0,0,()=>{
+ at(x,0,0,0,(o.drive?.speed<0?PI:0)-Math.atan(diagonal),0,()=>{
   const shorts=id%2?0x263d4e:0x71372a;
   draw(shortsWaist,0,y-.026,0,1,1,1,shorts,3.61);
   at(0,y,0,run?.196:.043,-.109*sin(beat),.031*cos(beat),()=>{
@@ -359,19 +361,8 @@ function strandObstacle(o,s){
    parasol(-.54,-.18,.775,2.111,c,j);
    at(.192,0,0,0,.038,0,()=>beachGuest(j,c,true,false,crowdReaction(o),true),.92)
   }else walkingGuest(o,j,c,s)
- }else if(o.type===1){
-  cooler(-.247,0,vermilion);beachBall(.57,.347,-.018,.694);
-  for(let a of signs)rod([-.247,.654,.026],[a*.301-.247,.654,.026],.043,carbon)
- }else{
-  for(let a of signs){
-   cyl(a*1.189,1.711,0,.085,3.422,0x6f5032,1,8,3.03);
-   box(a*1.189,1.132,0,.165,2.23,.183,0xe38038,3.6);
-   rod([a*.372,2.367,.134],[0,2.04,.134],.106,linen,1,8,1.89)
-  }
-  box(0,2.261,0,2.431,.796,.16,0x17626c,3.62);
-  box(0,1.903,0,2.45,.093,.183,0xf8aa3d,1.86);
-  for(let a of signs)for(let i=0;i<3;i++)box(a*(.686+i*.191),2.272,.092,.09,.713,.026,linen,3.63)
- }
+ }else if(o.type===1)beachPile(j,c);
+ else rescueCrew(j)
 }
 function wetShore(){
  // A broad stripe of wet sand at the water's edge.
@@ -380,12 +371,7 @@ function wetShore(){
 function strandSurface(s,sec){
  box(-4.112,-1.102,0,29.984,2.204,10,0xe2bd87,7.11);
  if(!stageAt(s))wetShore();
- draw(strandDashes,0,.009,0,1,1,1,0xfff2d2,7.14);
- for(let a of signs){
-  box(a*4.48,.012,0,.092,.024,10,0xaf6038,7.14);
-  cyl(a*4.747,.43,0,.081,.982,0x754526,.86,8,3.03);
-  cyl(a*4.747,.759,0,.096,.183,linen,1,8,1.86)
- }
+ footprints(floor(sec.u/10),s);
  const close=step(39,12,abs(D-s)/(.51+.49*geomDetail));
  if(close>0)for(let j=0;j<47;j++){
   const x=(rnd()-.5)*18;
@@ -564,7 +550,7 @@ function shoreSwimmers(s,i){
  occlusion=fade
 }
 function rentalRack(i){
- at(-11.368,0,-.27,0,half+.116,0,()=>{
+ at(-6.291,0,-.27,0,half+.034,0,()=>{
   for(let a of signs){
    box(a*1.828,.852,0,.143,1.807,.164,0x7f4d2b,3.03);
    box(a*1.828,.079,0,.186,.181,1.471,0x865436,3.03);
@@ -573,60 +559,33 @@ function rentalRack(i){
   for(let j=-2;j<=2;j++)at(.684*j,1.123,.016,-.057,0,0,()=>surfboard(resort[mod(i+j,6)]))
  })
 }
-function strandGuests(s,sec,stairs){
- const u=sec.u,j=floor(u/10),col=resort[j%6],other=resort[mod(j*5+1,6)];
- const station=u%90===45;
- if(station)lookout(-11.33,.083,col);
- else if(stairs)rentalRack(j);
- else if(j%4===1)cabana(-11.895,.661,col);
- else{
-  parasol(-11.338,.09,2.243,3.15,col,j);
-  for(let a of signs)at(-11.21+a*1.21,0,.433,0,.27,0,()=>beachGuest(j+3+a,other,true))
- }
- for(let a of signs){
-  if(a>0&&j%6===2){volley(j,col);continue}
-  if(a<0&&station)continue;
-  const face=a===1?-1.47:1.369;
-  if((a<0&&j%5!==0)||(a>0&&j%3!==1)){
-   const hue=resort[mod(j*7+(a<0?2:floor(j/5)),6)];
-   parasol(7.491*a,-1.76,1.586,2.413,hue,j*.69);
-   at(6.767*a,0,-1.79,0,.132*a,0,()=>beachGuest(j+2,linen,true));
-   cooler(a*8.514,-1.298,col)
-  }else{
-   at(7.181*a,.006,-1.707,0,face,0,()=>beachGuest(j,other,false,true));
-   beachBall(a*8.654,.343,-1.638,.686)
-  }
-  for(let k=0;k<2+mod(j+a,2);k++){
-   const phase=sin(time*.79+j*2.82+k);
-   const x=(5.851+1.137*k)*a+.051*phase,z=2.216+.839*cos(k*2.45+j)+phase*.419;
-   at(x,0,z,0,face+(k===0?2.26:0)+.69*sin(j+k*2.19)+phase*.18,0,
-    ()=>beachGuest(j*3+k+(a>0?5:0),resort[mod(j+2*k+a,6)]),.814+.082*(k+1))
-  }
-  if(a>0&&j%2)at(9.711,0,1.814,0,1.07,0,()=>beachGuest(j,other,true),.841);
-  if(j%2===0&&j%4!==1)at(a*9.184,0,3.356,0,-face,0,()=>beachGuest(j+7,col))
- }
-}
 const resortBays=sceneryBays();
 function resortFront(s,sec,i,stairs){
  const {u,end}=sec;
- resortBays(s,stairs,()=>{
-  strandArcade(s,i,stairs);
-  if(u%20===5&&u>10&&end>20)strandHotel(s,sec)
+ const access=stairs||u<10||end<10;
+ resortBays(s,access,()=>{
+  strandWalk.bays(sec,i,access);
+  at(-3.23,1.12,0,0,0,0,()=>{
+   strandArcade(s,i,stairs);
+   if(u%20===5&&u>10&&end>20)strandHotel(s,sec)
+  })
  });
+ strandWalk.traffic(s,sec);
  const bloom=stairs?0:step(62,43,s-D);
  if(bloom)for(let j=-2;j<=2;j++)for(let k=0;k<3;k++)
-  draw(pebble,-14.976,3.923+.203*sin(j+k+s),j*1.866+(k-1)*.517,
+  draw(pebble,-18.206,5.043+.203*sin(j+k+s),j*1.866+(k-1)*.517,
    .39*bloom,.434*bloom,.69*bloom,i%2?0xc23653:0xec8a58,3.63);
 }
 function strand(s,sec,near){
  if(s-D< -16)return;
- const {u,end}=sec,i=floor(u/10),stairs=i%8===7&&u%90!==45&&end>24;
+ const {u,end}=sec,i=floor(u/10),stairs=(i%7===3||i%17===4)&&end>24;
  strandWater(s,sec);
  resortFront(s,sec,i,stairs);
- if(!stairs&&u%90!==45&&u%20===5&&u>10&&end>19)palm(-14.128,0,3.411,7.41+rnd()*1.327,2.288);
  if(u<10||end<10)return;
- if(i%8===6)shoreSwimmers(s,i);
- strandGuests(s,sec,stairs)
+ if(i%5===2||i%9===6)shoreSwimmers(s,i);
+ if(!stairs&&i%13!==4&&(i%4===0||i%7===2))
+  palm(-10.476,0,4.322,7.41+rnd()*1.327,2.288);
+ dayAtBeach(s,sec,stairs)
 }
 // Green Cut. Build the slopes once. Both ends share the exact elevation
 // of the adjoining sand, and the water and terraces stay at sea level.

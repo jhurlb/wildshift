@@ -557,7 +557,7 @@ function boat(o,s){
  }
 }
 function hazard(o,s=obstacleS(o)){
- let {id,type,l}=o,x=l*LANE,offset=D-s;
+ let {id,type,l}=o,x=actorX(o,s),offset=D-s;
  const phase=time+o.s,plumage=birdColors[o.variant%4];
  at(x,height(s)-trackY,offset,tilt(s),0,0,()=>{
   if(o.chapter!==undefined)return wildHazard(o,s);

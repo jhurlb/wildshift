@@ -150,6 +150,7 @@ function rigPose(p,pose){
  const m={r,swim,edge,bearing,pressure,edgeLift,inline,slide,shock,vault,soaring,feet,turn,carve,phase,jump,duck,walking,leap,board,run,lean,hips,roll,yaw,shoulder,pelvis,base,
          crash,tuck,jumpPhase,compressed,skim,stepBeat,swing,gear:{},stride:phase}
  coastPose(m,p,pose);
+ if(!pose.wild&&pose.atv)m.lean-=.294*atv*step(.016,.651,duck);
  if(pose.gather){
   m.base+=pose.launch;
   if(pose.overJet)m.hips+=.189*pose.overJet*pose.gather;

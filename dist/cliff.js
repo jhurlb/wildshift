@@ -6,8 +6,6 @@ const spireGlazing=fittings(signs.flatMap(a=>[-1,0,1].flatMap(j=>[
 const depotSlats=fittings(Array.from({length:9},(_,i)=>[0,0,(i-4)*1.97,.071,19.36,.046]));
 const resortRails=fittings(Array.from({length:11},(_,j)=>[0,0,1.874*(j-5),.076,.893,.076]));
 const resortMullions=fittings(Array.from({length:9},(_,j)=>[0,0,2.01*(j-4),.282,2.819,.164]));
-const strandDashes=fittings(lanes.filter(a=>a!==0).flatMap(a=>
- Array.from({length:5},(_,j)=>[a*LANE*.5,0,(j-2)*2,.085,.017,1.129])));
 // A ten-metre bay of the permanent way. Reuse the same hardware on
 // every tile. The two tie colours, clips and bolts are separate batches.
 const railFence=fittings(Array.from({length:5},(_,i)=>[0,.688,2*i-4,.114,1.146,.115])
