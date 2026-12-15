@@ -20,7 +20,7 @@ function transitionLine(edge,lane,side){
 }
 function obstacleDepth(h){
  if(h.chapter!==undefined&&h.id!==7&&h.id!==3&&h.id!==1)return h.type?.65:1.12;
- if(h.id===9)return h.type===2?.75:h.type?1.25:1.74;
+ if(h.id===9)return h.activity==='log'?.57:h.activity==='planks'?.66:h.type===2?.75:1.25;
  if(h.id===8)return h.type? .77 : 1.08;
  if(h.id===1&&h.type===2)return 1.67;
  if(h.id===5)return h.type===2?1.64:1;
@@ -238,7 +238,7 @@ function detect(){
  }
  for(let h of hazards){
   let back=obstacleDepth(h);
-  let front=h.id===9?(h.type?.9:1.58):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
+  let front=h.id===9?(h.activity==='paddler'||!h.type?1.25:min(.9,back)):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
   const nose=obstacleS(h);
   closePass(h,nose,front,back);
   if(h.hit||D-nose>back||nose-D>front||!occupiesLane(h))continue;

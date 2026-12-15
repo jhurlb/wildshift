@@ -55,7 +55,7 @@ The Field Log under **Tours + Gear** shows one slot per ride, in travel order. A
 | Frostline | Snowboard | Snowmen, a roaring yeti, cable cars and waterfalls |
 | Glass Bay | Jet ski | Moving and anchored launches, whitecaps and a breaching whale |
 | Tidal Gardens | Sea scooter | Coral, turtles, jellyfish and rays moving in both directions |
-| Tidal Bore | Surfboard | A moving river wave, breaching dolphins, skiffs and diving gulls |
+| Tidal Bore | Surfboard | A moving river wave, waiting surfers, paddlers, driftwood and diving gulls |
 | Copper Strand | ATV | Walkers, dogs on leads, joggers, sunbathers, coolers and shade gates |
 | Sunset Pier | Skateboard | The boarding wheel, waterfront kiosks, the Arcade and a moving light show |
 | Port Circuit | Go-kart | A slower racing pack and a final slalom before the covered exit |
@@ -69,7 +69,7 @@ Some trains are parked, including the one on the starting platform. Oncoming tra
 
 **Tidal Gardens** starts with the jet ski dive. Dodge the pink jellyfish, climb over amber turtles and tuck below indigo rays. Silver schools and the two whales are harmless. The seafloor slopes into a deeper channel with overgrown arches. The teal gate leads to Lost Hull.
 
-**Tidal Bore** starts when you break the surface at the river mouth. Lean into the wave with Down and a lane change for a rail cut. Jump driftwood and porpoises, duck gulls and steer clear of fishing boats. Ride the Oyster Cut through the working estuary, then watch for cross swell at the orange gates.
+**Tidal Bore** starts when you break the surface at the river mouth. Lean into the wave with Down and a lane change for a rail cut. Steer around surfers sitting on their boards. Jump prone paddlers catching the wave, loose timbers and porpoises. Duck under gulls. Ride the Oyster Cut through the working estuary, then watch for cross swell at the orange gates.
 
 The louder plane, gull, foghorn and underwater cues trigger in your lane within 18 meters. A rival kart gets a sharper engine accent within 10 meters. You can hear quieter engines, train wheels and swimming strokes in neighboring lanes. Pitch, direction and volume follow the pass after you dodge.
 

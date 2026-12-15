@@ -87,8 +87,8 @@ function hardHat(k){
   round(0,.064,-.184,.114,.026*k,.016,.006,0x444848,4.12)
  }
 }
-function guestHead(y,z,skin,hair,cap,k,crew=false){
- rod([0,y-.29,z],[0,y-.09,z],.134,skin,1,7);
+function guestHead(y,z,skin,hair,cap,k,crew=false,neck=true){
+ if(neck)rod([0,y-.29,z],[0,y-.09,z],.134,skin,1,7);
  if(k>.001||cap||crew){
   draw(guestFace,0,y,z,1,1,1,skin);
   draw(crew||cap?tuckedHair:guestHair,0,y,z,1,1,1,hair,3.63)

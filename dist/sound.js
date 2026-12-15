@@ -2,7 +2,7 @@
 // Wildshift / "Following the tide" — two tours on one clock.
 // The title worker can make all of these before the first gesture.
 // Defining sounds as PCM keeps the worker independent of Web Audio.
-const warningLengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79,porpoise:.66,canoe:.736};
+const warningLengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79,porpoise:.66,surfer:.736};
 const instrumentLengths={kick:.29,snare:.21,brush:.108,bass:.47,wood:.52,glass:.87,bow:1.89,reed:1.23,keys:.92,chime:.51,pearls:.47,spring:.768,slap:.433};
 const cueBank=new Map(),cueSpecs={};
 for(const [key,seconds] of Object.entries(instrumentLengths))cueSpecs[key]=[22050,seconds];
@@ -186,13 +186,16 @@ function cueSample(name,rate,duration){
     x=call*(.691*sin(phase)+.17*sin(phase*2)+.407*hi)
       +clicks*(1.13*hi+.253*sin(phase))+
       step(.003,.04,t)*step(.473,.05,t)*(3.14*lo+1.041*hi)
-   }else if(kind==='canoe'){
-    // A paddle touches the gunwale, then catches water on the far side.
-    const b=max(0,t-.237),stroke=step(.1,.31,t)*step(.73,.34,t);
-    phase+=TAU*(175+29*sin(t*8)+5*lo)/rate;
-    const tap=exp(-19*t)+.56*step(.231,.238,t)*exp(-25*b);
-    x=tap*(sin(phase)+.42*sin(phase*2.79)+.21*sin(phase*5.11)+.92*hi)
-      +stroke*(2.33*lo+.51*hi)+.211*(data[i-2116]||0)
+   }else if(kind==='surfer'){
+    // A rounded, pitched whoop. The mouth opens at the peak before the
+    // voice drops back into the wash from a hand hitting the water.
+    const open=step(.041,.22,t)*step(.457,.268,t);
+    const breath=step(.017,.089,t)*step(.512,.256,t);
+    phase+=TAU*(207+147*step(0,.194,t)-124*step(.204,.475,t)+5*sin(t*51)+9*lo)/rate;
+    const throat=sin(phase)+(.48+.23*open)*sin(phase*2+.16)+
+      open*(.237*sin(phase*3+.32)+.154*sin(phase*4))+.069*sin(phase*7);
+    x=breath*(Math.tanh(.817*throat)+.218*hi)+.142*(data[i-3173]||0)+
+      step(.205,.254,t)*step(.695,.284,t)*(.827*lo+.269*hi)
    }else if(kind==='prop'||kind==='rival'){
     const kart=kind==='rival';
     const rev=kart?138+31*u+5*sin(t*17):49.3+2.64*u+1.11*sin(t*13);
@@ -219,7 +222,7 @@ function cueSample(name,rate,duration){
    const sample=x*step(0,kind==='prop'?.115:.021,t)*step(1,.764,u);
    data[i]=sample;peak=max(peak,abs(sample))
   }
-  const gain=({fog:.312,gull:.16,prop:.262,rival:.21,glide:.235,paddle:.221,plume:.19,porpoise:.185,canoe:.231})[kind]/peak;
+  const gain=({fog:.312,gull:.16,prop:.262,rival:.21,glide:.235,paddle:.221,plume:.19,porpoise:.185,surfer:.204})[kind]/peak;
   for(let i=0;i<data.length;i++)data[i]*=gain;
  }
  // A short clutch closes on two teeth when a cell is ready. Firing

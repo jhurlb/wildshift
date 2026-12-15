@@ -214,65 +214,143 @@ function riverDolphin(t,k,c){
  }
  ball(0,.291,.282,.048,.021,.031,ink,4.17)
 }
-const skiffSkin=hullMesh([[-1.877,0,0,.382],[-1.773,.148,.222,.273],[-1.453,.35,.318,.187],
- [-.724,.561,.353,.113],[.128,.586,.339,.084],[.9,.471,.347,.149],[1.42,.254,.321,.249],
- [1.679,.084,.191,.361],[1.781,0,0,.462]],22,3,.716);
-function riverBoat(h,k){
- const variant=h.variant%6,shade=resort[variant],body=variant%2?0x16536b:0x933b20;
- const oar=(variant%2?1:-1),skin=beachSkins[variant],phase=time*3.87+h.s;
- const work=h.drive?sin(phase):.13;
- hull(skiffSkin,body,4.33);
- at(0,.063,0,0,0,0,()=>hull(skiffSkin,shade,4.03),1.014,.922,.996);
- at(0,.177,.004,0,0,0,()=>hull(skiffSkin,0x8e542f,3.16),1.019,.801,.988);
- // A raised coaming, a bow locker, a bench and a small cargo basket.
- for(let a of signs){
-  const rail=[[0,.57,-1.79],[.29,.531,-1.391],[.473,.498,-.727],[.492,.479,.16],[.364,.544,.931],[.18,.602,1.411],[0,.632,1.738]];
-  for(let j=1;j<rail.length;j++){
-   const v=i=>[a*rail[i][0],rail[i][1],rail[i][2]];
-   rod(v(j-1),v(j),.061,linen,1,7,4.13)
-  }
- }
- round(0,.511,-.23,.961,.076,.348,.019,0xd5a25e,3.08);
- round(0,.556,1.011,.49,.184,.51,.032,0x744531,3.04);
- for(let n=0;n<3;n++)round(0,.665+n*.033,1.026,.36-n*.051,.026,.132,.012,0xd2b076,3.65);
- cyl(.052,.599,-.963,.596,.382,0xcb8e45,1.21,14,3.13);
- for(let i=0;i<3;i++)cyl(.052,.494+.128*i,-.963,.639+.044*i,.044,0x5c432d,1,14,3.02);
- if(k>.01)for(let j=0;j<8;j++)ball(.046+.2*cos(j*2.4),.811+.037*sin(j*7),-.96+.215*sin(j*2.4),.183*k,.16*k,.161*k,j%2?0xcace45:0xf3ae28,3.51);
- for(const a of signs){
-  const knee=[a*.211,.69,.22];
-  rod([.124*a,.61,-.28],knee,.22,0x2a3539,.81,9,3.61);
-  rod(knee,[a*.188,.481,.439],.144,0x354249,1,10,3.61)
- }
- const z=-.278+.081*work;
- at(0,.552,z,0,.112*work,0,()=>{
-  draw(shirt,0,.311,0,.948,.662,.664,linen,3.66);
-  // Orange flotation jacket and dark compression belts.
-  for(const a of signs)round(a*.115,.377,.064,.192,.5,.271,.047,0xdb5418,3.67);
-  for(let i=0;i<2;i++)round(0,.292+i*.166,.084,.441,.039,.265,.018,graphite,4.31);
-  guestHead(.932,.019,skin,0x282015,0xeab55a,k)
- });
- const p0=[oar*.079,1.387,.012+.373*work],p1=[oar*.926,-.086,.311-.898*work];
- const point=q=>mixPoint(p0,p1,q);
- for(let a of signs){
-  const hand=point(a===oar?.43:.12);
-  guestArm([a*.214,1.107,z],[a*.347,.934+.145*work,z+.308],hand,linen,skin,k)
- }
- rod(p0,p1,.046,0xbf8d51,1,9,3.16);
- rod([p0[0]-.061,p0[1],p0[2]],[p0[0]+.061,p0[1],p0[2]],.054,graphite,1,7);
- beam(point(.81),point(1.042),.163,body,form.pad,.046,3.14)
+// Longboards in the line-up are deliberately broad, with a round nose
+// and a bright rail visible a few seconds before the encounter.
+function longboardSection(t,a){
+ const w=(1-.12*t)*sqrt(max(0,1-t**4));
+ return [-.346*w*sin(a),.074*t**4+.042*w*cos(a),t*1.241]
 }
-function boreBoatWash(h,s,k){
- if(k<.002)return;
- const z=D-s,x=h.l*LANE;
- for(let a of signs){
-  for(let j=0;j<11;j++){
-   let u=mod(time*.69+.091*j+.1*a,1);
-   const v=.511+.36*u,l=1.32-3.23*u;
-   const y=boreLevel(x+a*v,z+l)+.026;
-   const r=.064*k*sin(PI*u);
-   at(a*v,y,l,.086*sin(j),a*.218,0,()=>draw(gem,0,0,0,r*2,r,.45*k,0xd1f1ed,1.866))
-  }
+const riverLongboard=surface(20,36,(j,a)=>longboardSection(sin(half*(j/18-1)),a));
+// The transverse bands share rings with the deck, even on the rocker.
+const riverBands=[11,14].map(i=>surface(20,2,(j,a)=>longboardSection((i+j*.6)/18,a)));
+const riverSuits=[0xfc5834,0xead039,0x2273d1,0xb63085,0xed6225,0x4f47a0,0xef3c54,0xf4b62c];
+// Cut the stripe from the same rings as the rash guard. It bends over
+// both shoulder blades rather than floating above the swimmer's back.
+const waveStripe=(()=>{
+ const out=[];
+ function p(j,t){
+  const a=shirt.grid[24+mod(j,12)],b=shirt.grid[36+mod(j,12)];
+  return [0,1,2].map(i=>mix(a[i],b[i],t)+.019*mix(a[i+3],b[i+3],t))
  }
+ for(let j=0;j<12;j++){
+  const h=.06+.168*abs(3-j%6),l=.06+.168*abs(3-(j+1)%6);
+  quad(out,p(j,h),p(j+1,l),p(j+1,l+.301),p(j,h+.301))
+ }
+ return mesh(out)
+})();
+function strokePhase(h){return (time+h.s*.381)*(h.variant%2?4.94:5.25)}
+function riderFoil(c,k){
+ draw(riverLongboard,0,0,0,1,1,1,c,4.33);
+ draw(riverLongboard,0,.013,0,.908,.936,.973,0xfff7db,4.33);
+ for(const a of signs)at(0,0,0,0,a<0?PI:0,0,()=>{
+  draw(riverBands[0],0,.018,0,.899,.943,.973,ink,4.33);
+  draw(riverBands[1],0,.018,0,.881,.943,.973,c,4.33)
+ });
+ if(k>.02)at(0,-.037,.906,-.53,0,0,()=>draw(gem,0,0,0,.035,.226,.203,c,4.21))
+}
+function riverSwimmer(h,s,k){
+ const paddle=h.activity==='paddler',v=h.variant,t=time+h.s*.381;
+ const phase=strokePhase(h),c=riverSuits[v],skin=beachSkins[(v+3)%6];
+ const dark=v%2?0x132e42:0x262335,cap=v%3===2?0xffb934:0;
+ const rail=riverSuits[(v+5)%8],hair=[0x27222a,0x5d3019,0x4b2923,0x342a25][v%4];
+ const z=D-s,x=h.l*LANE,signal=h.beep===undefined?0:
+    step(0,.13,elapsed-h.beep)*step(.72,.45,elapsed-h.beep);
+ const yaw=paddle?.062*sin(phase):.379*sin(t*.67)+.23*(v%2?1:-1);
+ const edge=paddle?.081*sin(phase):.053*cos(t*1.74);
+ const surface=surfAttitude(x,z,yaw,edge);
+ at(0,surface.y,0,0,yaw,0,()=>at(0,0,0,surface.pitch,0,surface.bank+edge,()=>{
+  riderFoil(rail,k);
+  // Keep the hips on the pad. Opposite legs flutter as each hand pulls.
+  const seat=paddle?.185:.154,back=paddle?.192:-.081;
+  const chest=paddle?-1.318+.048*cos(phase*2):.203+.072*cos(t*1.36);
+  const roll=paddle?.168*sin(phase):.12*sin(t*1.33);
+  const body=jointFrame(M,0,seat,back,chest,0,roll);
+  at(0,seat,back,chest,0,roll,()=>{
+   draw(shortsWaist,0,.003,0,1,1,1,dark,3.63);
+   draw(shirt,0,.303,0,.525,.623,.329,c,3.62);
+   if(k>.01){
+    draw(waveStripe,0,.303,0,.525,.623,.329,v%3===1?dark:linen,3.62);
+    cyl(0,.596,0,.222,.044,dark,1,11,4.25)
+   }
+  });
+  for(const a of signs){
+   const A=[.104*a,seat,back];
+   const kick=a*sin(phase+.31);
+   const B=paddle?[a*.127,.18+.032*kick,.604]:[a*.445,.116,.182];
+   const C=paddle?[a*.159,.239+.082*kick,1.005]:[a*.49,-.272,.214+.063*kick];
+   rod(A,B,.212,dark,.84,9,3.63);
+   rod(B,C,.163,dark,.62,8,3.67);
+   beachOval(...B,.181,.166,.182,dark,3.63);
+   at(...C,paddle?-.188*kick:.299,0,0,()=>beachOval(0,0,.082,.116,.103,.251,dark,3.65));
+   const upper=mount(body,.199*a,.493,0);
+   const u=phase+(a>0?0:PI),water=sin(u);
+   const arm=paddle?[a*(.438+.148*water*water),.198-.375*water,-.337-.509*cos(u)]:
+    [a*(.38+.206*signal),.277+.012*kick+(a>0?.689:.22)*signal,.142];
+   const elbow=bendJoint(upper,arm,[a,.44,paddle?.67:-.48],.329,.345);
+   const yoke=mixPoint(upper,elbow,.677);
+   rod(upper,yoke,.162,c,.9,8,3.63);rod(yoke,elbow,.15,dark,.852,8,3.63);
+   rod(elbow,arm,.131,dark,.66,8,3.65);
+   if(k>.01)rod(mixPoint(elbow,arm,.301),mixPoint(elbow,arm,.301+.126*k),.123,rail,.95,8,3.64);
+   beachOval(...upper,.161,.157,.161,c,3.63);
+   beachOval(...elbow,.136,.136,.136,dark,3.63);
+   at(...arm,paddle?.254-.37*water:0,0,-a*.346,()=>{
+    beachOval(0,0,0,.104,paddle?.074:.143,paddle?.16:.088,skin);
+    if(k>.01)beachOval(-.04*a,.017,.015,.061*k,.087*k,.055*k,skin)
+   });
+   if(paddle&&k>0){
+    // Each catch throws water from that hand, then sheds a short fan
+    // of droplets behind the forearm as it lifts out of the trough.
+    const force=step(.01,.52,water);
+    for(let j=0;j<10;j++){
+     const f=mod(t*3.5+.37*j,1),r=.048*k*force*sin(PI*f);
+     if(r>.001)draw(gem,arm[0]+a*f*(.183+.113*sin(j)),.039+.186*4*f*(1-f),arm[2]+.34*f,
+       r,1.44*r,2.35*r,0xe1fbff,1.87)
+    }
+   }
+  }
+  const head=mount(body,0,.748,0);
+  if(paddle){
+   // The neck follows the arched upper back while the chin lifts forward.
+   head[1]+=.084;
+   rod(mount(body,0,.559,0),[head[0],head[1]-.043,head[2]],.148,skin,.91,8)
+  }
+  at(...head,paddle?.321:0,paddle?PI+.19*sin(phase)+.836*signal:-.28*sin(t)-.119*signal,
+    -.27*roll,()=>{
+   guestHead(0,0,skin,hair,0,k,false,!paddle);
+   if(cap){
+    beachOval(0,.104,-.029,.318,.226,.39,cap,3.65);
+    cyl(0,.063,-.021,.328,.029,dark,1,14,3.65)
+   }
+  });
+ }));
+ for(const a of signs)for(let j=0;j<8;j++){
+  const f=mod(.113*j+time*(paddle?1.6:.51)+a*.317,1);
+  const l=(paddle?-.66:.33)+f*(paddle?2.52:.851),q=a*(.284+.33*f+.062*sin(17.66*j));
+  const r=.052*sin(f*PI)*step(78,32,-z);
+  if(r>.002)draw(gem,q,boreLevel(x+q,z+l)+.026,l,r*1.7,r,(paddle?4.71:2.8)*r,linen,1.88)
+ }
+}
+function looseTimber(h,w,t,k){
+ // A loose section of wharf, split at one end. The battens and knotted
+ // line distinguish it from both a vehicle and an upright obstacle.
+ at(0,w+.118,0,.107*cos(t*.48),.174*sin(h.s),.096*cos(t*.52),()=>{
+  for(let j=-1;j<=1;j++){
+   const l=1.816+.19*sin(h.variant+j*4);
+   at(.099*j,.085,.24*j,.026*j,-.027*j,0,()=>{
+    round(0,0,0,l,.141,.226,.016,j?0x905833:0xba7438,3.06);
+    if(k>.01)for(const a of signs){
+     cyl(.577*a,.076,0,.038,.016,ink,1,6,6.31);
+     box(l*.5,.03,a*.05,k*(.094+.075*sin(j*2+a)),.062,.039,0xcc9762,3.05)
+    }
+   })
+  }
+  for(const a of signs){
+   round(.6*a,-.037,0,.128,.113,.852,.019,0x543221,3.08);
+   at(.61*a,.111,0,0,0,0,()=>cyl(0,.053,0,.161,.184,0xf38429,.783,9,4.32));
+   rod([.61*a,.248,0],[.418*a,.257,.256],.053,cream,1,6,3.63)
+  }
+  rod([-.418,.257,.256],[.418,.257,.256],.052,cream,1,6,3.63)
+ })
 }
 function boreActor(h,s){
  const x=h.l*LANE,z=D-s,t=time*4.48+h.s,k=step(59,20,-z),w=boreLevel(x,z);
@@ -280,15 +358,12 @@ function boreActor(h,s){
   // Drawn low over the wave. Beating wings reach out to the lane edges
   // while a warm bill and dark wing tips remain legible in sea haze.
   const crest=step(-28,-4,z);
-  const y=w+2.53+.081*sin(t)+.126*crest;
+  const y=w+1.57+.071*sin(t)+.081*crest;
   at(0,y,0,-.071,-.156*cos(t*.46),.141*sin(t*.328),()=>gull(time+h.s,0xf2eee5),1.039);
   return
  }
- if(h.activity==='canoe'){
-  const surf=surfAttitude(x,z,0,0),yaw=.077*sin(.4*t);
-  at(0,surf.y,.0,surf.pitch,yaw,surf.bank+.04*sin(t),()=>riverBoat(h,k));
-  boreBoatWash(h,s,step(80,30,-z));return
- }
+ if(h.activity==='lineup'||h.activity==='paddler')return riverSwimmer(h,s,k);
+ if(h.activity==='planks')return looseTimber(h,w,t,k);
  if(h.activity==='log'){
   at(0,w+.178,0,.086*sin(t*.44),.119*sin(h.s),.127*sin(.82*t),()=>{
    rod([-1.173,0,0],[1.169,0,0],.52,0x653c28,.88,11,3.06);

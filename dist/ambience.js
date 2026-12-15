@@ -357,7 +357,10 @@ function createAmbience(ctx,output){
    rate=[1.48,1.01,.67][h.type]*(1+.052*stroke)
   }else if(h.id===9){
    const cue=h.activity;
-   if(cue==='canoe'){name='hull';amp=.093;rate=1.17}
+   if(cue==='paddler'){
+    const arm=sin(strokePhase(h));
+    name='surf';amp=.068*(.32+.68*arm*arm);rate=1.62
+   }
    else if(cue==='porpoise'){name='water';amp=.114;rate=1.39}
    else return
   }else if(h.id===0&&!h.type){name='rail';amp=.111}

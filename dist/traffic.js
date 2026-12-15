@@ -41,9 +41,13 @@ function scheduleActor(h,sec,prev,next,index){
   v=index%2?cruise:-cruise
  }
  if(id===9){
-  h.activity=type===0?'canoe':type===2?'gull':index%3===1?'log':'porpoise';
-  v=type===2?8.4+variant*.48:!type?(index%3===2?0:2.96+variant*.28):
-   h.activity==='log'?0:((index%2?1:-1)*(5.21+variant*.367))
+  // The wave travels downriver. Those waiting outside the break straddle
+  // their boards. Paddlers always travel with it and are overtaken.
+  h.activity=type===0?'lineup':type===2?'gull':
+   ['paddler','log','porpoise','paddler','planks','porpoise'][index%6];
+  if(h.activity==='gull')v=8.4+variant*.48;
+  if(h.activity==='paddler')v=-7.92-variant*.52;
+  if(h.activity==='porpoise')v=(index%2?1:-1)*(5.21+variant*.367)
  }
  if(id===8&&!type){
   h.activity=['walk','dog','run','rest','cooler','surf'][index%6];
@@ -73,7 +77,11 @@ function closingSpeed(h,s){
  return h.drive.speed*(1-fraction*fraction)
 }
 function signalFor(h){
- if(h.id===9)return h.activity==='log'?undefined:h.activity;
+ if(h.id===9){
+  if(h.activity==='paddler'||h.activity==='lineup')return 'surfer';
+  if(h.activity==='gull'||h.activity==='porpoise')return h.activity;
+  return
+ }
  if(h.chapter!==undefined&&(h.id===8||h.id===6||!h.type&&h.chapter!==3&&h.id===3))return;
  if(!h.type){
   if((h.id===0||h.id===7)&&h.drive)return 'horn';
@@ -108,9 +116,9 @@ function trafficTick(){
   if(h.hit||h.s<=D||h.s-D>54||h.beep!==undefined||h.call!==undefined||!occupiesLane(h))continue;
   const sound=signalFor(h);
   if(!sound)continue;
-  const range=sound==='shout'?shoutRange:sound==='rival'?10:hornRange;
+  const range=sound==='shout'||sound==='surfer'?shoutRange:sound==='rival'?10:hornRange;
   if(obstacleS(h)-D>range)continue;
-  const gap=sound==='shout'?2.24:sound==='fog'||h.id===0?1.35:sound==='horn'?1.04:.56;
+  const gap=sound==='shout'?2.24:sound==='surfer'?1.25:sound==='fog'||h.id===0?1.35:sound==='horn'?1.04:.56;
   if(elapsed-(warningTimes.get(sound)??-10)<gap)continue;
   if(sound==='shout')h.call=elapsed;
   else h.beep=elapsed;

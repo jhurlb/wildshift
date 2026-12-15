@@ -733,6 +733,14 @@ run(`{
   const actors=hazards.slice(),solid=actors.filter(h=>!h.type);
   if([0,3].includes(id)&&(!solid.some(h=>h.drive)||!solid.some(h=>!h.drive&&!h.coach)))throw Error('No parked or moving fleet');
   if(id===8&&new Set(solid.map(h=>h.activity)).size!==6)throw Error('Beach variety');
+  if(id===9){
+   if(!solid.length||solid.some(h=>h.activity!=='lineup'||h.drive))throw Error('Moving or missing line-up');
+   for(const activity of ['paddler','planks','log','porpoise']){
+    const group=actors.filter(h=>h.activity===activity);
+    if(!group.length||group.some(h=>h.type!==1))throw Error('Missing low river encounter '+activity);
+    if(activity==='paddler'&&group.some(h=>!(h.drive?.speed<0)))throw Error('Paddling against the wave')
+   }
+  }
   if(id===6&&new Set(solid.map(h=>h.color)).size<4)throw Error('Grid variety');
   if(id===5)for(const k of [0,1,2])for(const a of signs)
     if(!actors.some(h=>h.type===k&&h.drive.speed*a>0))throw Error('One-way reef');
