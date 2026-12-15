@@ -16,9 +16,11 @@ for(const [key,seconds] of Object.entries(warningLengths))cueSpecs[key]=[32000,s
 
 cueSpecs.charged=[22050,.29];cueSpecs.surge=[22050,3.29];
 
+for(let i=0;i<22;i++)cueSpecs['drive'+i]=[driveRate,cueSpecs.surge[1]];
 for(let j=0;j<22;j++)cueSpecs['fall'+j]=[22050,fallDuration];
 for(const [key,duration] of Object.entries(trickClips))cueSpecs['move'+key]=[22050,duration];
 function cueSample(name,rate,duration){
+ if(name.startsWith('drive'))return driveSample(+name.slice(5),rate,duration);
  if(name.startsWith('move'))return trickSample(name.slice(4),rate,duration);
  if(name.startsWith('fall'))return fallSample(name,rate,duration);
  if(scoreLengths[name])return synthSample(name,rate,duration);
@@ -251,7 +253,7 @@ function cueSample(name,rate,duration){
  }
  // A short clutch closes on two teeth when a cell is ready. Firing
  // it opens into three seconds of pressure and a soft bypass release.
- // Keep the low rotor in phase, with independent air on the two sides.
+ // The stereo cue carries air and pressure. The ride supplies the motor.
  function thrust(charged){
   const n=data.length/(charged?1:2);
   let seed=78423,bass=0,body=0,mist=0,left=0,right=0,phase=0;
@@ -288,11 +290,11 @@ function cueSample(name,rate,duration){
    const rotor=sin(phase)+.54*sin(2*phase+.21)+.32*sin(3*phase)+.19*sin(5*phase);
    const thump=sin(TAU*(47*t-3.1*exp(-27*max(0,t-.07))));
    const fleck=(.611+.238*sin(phase*3.09)+.094*sin(t*46.3)+.132*sin(t*28.7));
-   const motor=load*(.039*rotor+.257*bass+fleck*(.347*press+.094*grain+.094*air));
+   const wake=load*(.227*bass+fleck*(.266*press+.079*grain+.068*air));
    const impulse=intake*(.321*press+.081*grain)+hit*(.247*thump+1.17*bass+.54*press+.165*grain)
       +sweep*.354*air;
-   const release=vent*(.246*press+.09*grain+.212*air+.35*bass+.04*rotor);
-   const center=Math.tanh(impulse+motor+release);
+   const release=vent*(.246*press+.09*grain+.212*air+.35*bass+.019*rotor);
+   const center=Math.tanh(impulse+wake+release);
    const stream=.043*intake+.156*hit+.048*sweep+.066*vent+.069*load*fleck;
    const l=noise(),r=noise();
    left+=.113*(l-left);right+=.113*(r-right);
@@ -581,6 +583,7 @@ const audio=(()=>{
     filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=14800;
     filter.connect(mixBus);
     tricks=createTrickAudio(ctx,filter,clip);
+    drive=createDriveAudio(ctx,filter,clip);
     musicBus=ctx.createGain();musicBus.connect(filter);
     pump=ctx.createGain();pump.connect(musicBus);
     band=spread(pump,.891);drums=spread(musicBus,.45);effects=spread(filter,.43);
@@ -593,7 +596,7 @@ const audio=(()=>{
     const tape=ctx.createBiquadFilter(),back=ctx.createGain();
     tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
     bandDelay.connect(tape);tape.connect(back);back.connect(bandDelay);back.connect(band[2]);
-    for(const key of cueBank.keys())if(!scoreLengths[key]&&!key.startsWith('fall')&&!key.startsWith('move'))clip(key);
+    for(const key of cueBank.keys())if(!scoreLengths[key]&&!key.startsWith('fall')&&!key.startsWith('move')&&!key.startsWith('drive'))clip(key);
     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
     let w=ctx.createBufferSource();w.buffer=noise;w.loop=true;wind=ctx.createBiquadFilter();wind.type='lowpass';gust=ctx.createGain();gust.gain.value=0;
     w.connect(wind);wind.connect(gust);gust.connect(mixBus);w.start();
@@ -693,14 +696,15 @@ const audio=(()=>{
  }
  // Re-enter at the same point in the thrust envelope after a pause.
  // Fade any prior source out separately so an interruption stays quiet.
- let surgeAt=-10,jet;
+ let surgeAt=-10,jet,drive;
  function stopSurge(){
+  drive?.stop();
   if(!jet)return;
   const now=ctx.currentTime;
   jet.gain.setTargetAtTime(0,now,.011);
   jet.src.stop(now+.068);jet=null
  }
- function driveSurge(now){
+ function driveSurge(now,sec=section(D)){
   if(surgeAt<0)return 0;
   const age=elapsed-surgeAt;
   if(age<0||age>=cueSpecs.surge[1])return 0;
@@ -712,11 +716,14 @@ const audio=(()=>{
    src.onended=()=>{if(jet?.src===src){jet=null;surgeAt=-10}};
    src.start(now,age)
   }
-  const target=passing.size?.49:.79;
+  const duck=passing.size?.43:clamp(.25+1.7*(ambience.focus()-.56),.38,1);
+  drive.update(sec,age,duck);
+  const pressure=.457+.213*step(.46,.13,age)+.153*step(2.73,3.09,age);
+  const target=pressure*duck*(1-.43*(skyState.submerged||0));
   if(jet.target!==target){
    jet.target=target;jet.gain.setTargetAtTime(target,now,.017)
   }
-  return step(0,.29,age)*step(3.14,2.89,age)
+  return step(0,.29,age)*step(3,2.52,age)
  }
  function update(){
   if(!ctx||!active||muted)return;
@@ -742,7 +749,7 @@ const audio=(()=>{
    if(!line.roll)fx('jump',1)
   }
   tricks.update(passing.size>0);
-  ambience.update(now,passing.size>0,driveSurge(now));
+  ambience.update(now,passing.size>0,driveSurge(now,sec));
   const wet=skyState.wet||0,cut=r.load,roll=o.skate+o.inline;
   const spray=o.jet*(.046+.093*cut+.078*r.impact);
   const rumble=o.atv*(.052+.055*cut)+o.kart*(.024+.061*cut)+roll*(.035+.051*cut+.027*wet);

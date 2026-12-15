@@ -30,8 +30,10 @@ global.window=global;global.localStorage={getItem:k=>storage[k],setItem:(k,v)=>s
 global.document={getElementById:()=>({getContext:()=>mock,style:{},appendChild(){},append(){},addEventListener,setPointerCapture(){}}),createElement:()=>({setAttribute(k,t){pressed[t]=this},style:{},addEventListener(){},remove(){}}),addEventListener}
 let samples=0,rendered=[],ambient=[],streetSources=[],fieldSources=[],impacts=[]
 function param(){return {value:0,setValueAtTime(v,t){assert(Number.isFinite(v+t));this.value=v},exponentialRampToValueAtTime(v,t){assert(v>0&&Number.isFinite(v+t))},setTargetAtTime(v,t){assert(Number.isFinite(v+t));this.value=v}}}
+const boostVoices=[]
 function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(t,offset=0){
  samples++;this.offset=offset
+ if((this.buffer?.sampleRate===14700||this.buffer?.sampleRate===22050)&&this.buffer.length===Math.round(3.29*this.buffer.sampleRate))boostVoices.push(this)
  if(this.buffer?.sampleRate===32000&&ambient.includes(this.buffer.getChannelData(0)))streetSources.push(this)
  if(this.buffer?.sampleRate===16000)fieldSources.push(this)
  if(this.buffer?.sampleRate===22050&&this.buffer.length===Math.round(22050*1.55))impacts.push(this)
@@ -453,6 +455,43 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  expect("mode","fall");expect("line.surge",0)
  run("play()");expect("line.charge",0)
  console.log('Boost timing, extra distance, pause, collision, charge, touch button and Shift passed.')
+}
+// A transfer changes only the material. Pauses and rewinds resume the
+// pull at the original offset without restarting the pressure attack.
+{
+ const pcms=new Set
+ for(let id=0;id<22;id++){
+  boostVoices.length=0
+  run(`{
+   expedition=${id>=10};const slot=expedition?frontierOrder.indexOf(${id-10}):order.indexOf(${id});
+   ready(slot);play();D=courseAt(0).edges[slot]+126;time=elapsed=timeAt(D);
+   hazards=[];tokens=[];line.charge=boostCost;fireBoost();audio.update()
+  }`)
+  const [pulse,drive]=boostVoices
+  assert.equal(boostVoices.length,2)
+  assert.equal(pulse.buffer,run("cueBank.get('surge')"))
+  assert.equal(drive.buffer,run("cueBank.get('drive"+id+"')"))
+  const data=drive.buffer.getChannelData(0)
+  assert(data[0]===0&&data.at(-1)===0&&data.every(x=>Math.abs(x)<.8))
+  pcms.add(data.slice(312,318).join())
+  run("elapsed+=.86;pause();unpause();audio.update()")
+  assert(pulse.stopped&&drive.stopped&&boostVoices.length===4)
+  const prior=boostVoices[3]
+  assert(prior.buffer===drive.buffer&&Math.abs(prior.offset-.86)<1e-6)
+  run("D=section(D).finish+1;elapsed+=.52;audio.update()")
+  const next=boostVoices.at(-1)
+  assert(prior.stopped&&boostVoices.length===5&&Math.abs(next.offset-1.38)<1e-6)
+  assert.equal(next.buffer,run("cueBank.get('drive'+scorePart(section(D)))"))
+  run("choose('audio');audio.update()")
+  assert(next.stopped&&boostVoices.length===5)
+  run("choose('audio');audio.update();audio.fx('surge',.72)")
+  assert(boostVoices.length===9&&boostVoices[6].stopped&&Math.abs(boostVoices.at(-1).offset-.72)<1e-6)
+  run('cutBoost()')
+  assert(boostVoices.every(s=>s.stopped))
+ }
+ assert.equal(pcms.size,22)
+ run('expedition=false;ready();play()')
+ console.log('Boost material, phase, mute, pause, transfer, restore and cut verified across all 22 rides.')
 }
 // The music runs on the physical clock. New subdivisions on long
 // runs must preserve the pulse instead of capping its acceleration.

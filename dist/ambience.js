@@ -398,9 +398,10 @@ function prepareAmbience(){
  if(!window.AudioContext&&!window.webkitAudioContext)return;
  recordings.prepare();
  const jobs=[
-  ...Object.entries(cueSpecs).filter(([key])=>!key.startsWith('move')).map(([key,[rate,len]])=>[key,rate,len]),
+  ...Object.entries(cueSpecs).filter(([key])=>!key.startsWith('move')&&!key.startsWith('drive')).map(([key,[rate,len]])=>[key,rate,len]),
   ...Object.entries(fieldLengths).map(([key,len])=>[key,fieldRate,len]),
-  ...Object.keys(trickClips).map(k=>['move'+k,...cueSpecs['move'+k]])
+  ...Object.keys(trickClips).map(k=>['move'+k,...cueSpecs['move'+k]]),
+  ...Object.entries(cueSpecs).filter(([key])=>key.startsWith('drive')).map(([key,[rate,len]])=>[key,rate,len])
  ];
  function store(key,rate,data){
   const bank=rate===fieldRate?fieldBank:cueBank;
@@ -428,7 +429,7 @@ function prepareAmbience(){
   if(url)URL.revokeObjectURL(url)
  }
  try{
-  const code='const scoreLengths='+JSON.stringify(scoreLengths)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+cueSample.toString()+'\n'+citySample.toString()+'\n'+fieldSample.toString()+'\n'+
+  const code='const scoreLengths='+JSON.stringify(scoreLengths)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+driveSample.toString()+'\n'+cueSample.toString()+'\n'+citySample.toString()+'\n'+fieldSample.toString()+'\n'+
    'onmessage=({data:[jobs,fieldRate]})=>{'+
     'for(const [key,rate,len] of jobs){'+
      'const pcm=(rate===fieldRate?fieldSample:cueSample)(key,rate,len);'+
