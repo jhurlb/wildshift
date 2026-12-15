@@ -76,7 +76,11 @@ function crossTraffic(s,sec){
  const vehicle=crossingVehicle(s,sec);
  if(!vehicle)return false;
  const {x,a,bus}=vehicle;
- at(x,0,-2,0,a*half,0,()=>traffic(bus?oxide:0xc5b399,bus,a*x));
+ const old=occlusion;
+ occlusion=1-(1-old)*step(31,24,abs(x));
+ const colour=bus?oxide:[0xb67e54,0x64818d,0xd0be9d,0x394343][floor(s/10)%4];
+ at(x,0,-2,0,a*half,0,()=>traffic(colour,bus,a*x));
+ occlusion=old;
  return a*x>-5&&a*x<(bus?13:9)
 }
 function streetLamp(a){
@@ -93,16 +97,7 @@ function planter(a){
  box(x,.697,0,1.581,.121,1.631,alloy);
  box(x,.767,0,1.443,.048,1.476,0x422c24);
  cyl(x,1.738,0,.216,2.106,0x765638,.63,8,3.04);
- for(let i=-1;i<=1;i++){
-  rod([x,1.671,0],[x+i*.38,3,.466*i],.118,0x765638,.62,6,3.04);
-  const k=step(41,14,abs(M[11]));
-  drawLOD(puffs,k,x+.38*i,3.617+.42*i,.466*i,1.977,2.481,2.152,i?0x346b51:0x528843,3.51);
-  if(k)for(let j=0;j<5;j++){
-   const angle=j*2.52+2.13*i;
-   draw(softPuff,x+.38*i+.851*sin(angle),3.61+.42*i+.433*sin(j*8),.466*i+.85*cos(angle),
-    .94*k,1.127*k,1.019*k,(i+j)%2?0x366249:0x548256,3.51)
-  }
- }
+ streetTree(a,x)
 }
 function crossingSignal(a,occupied){
  const x=a*5.34,post=0x364658;
@@ -117,163 +112,58 @@ function crossingSignal(a,occupied){
   ball(a*3.91,4.85+j*.362,4.141,.296,.286,.086,lit?(occupied?0xff3819:0x21edaa):0x4a3631,lit?3.93:0)
  }
 }
-function boulevard(s,sec,near){
- let crossing=sec.u%60===25;
- const occupied=crossing&&crossTraffic(s,sec);
+function boulevard(s,sec){highStreet(s,sec)}
+function pedestrian(j,react,stride=null){
+ const c=[0xbf823d,0xbf5b42,0x4684a4,0x764153,0xccc8a7,0x354144][mod(j,6)];
+ const skin=beachSkins[mod(j+4,6)],trousers=j%3?0x293039:0x5e6061;
+ const walking=stride!==null,phase=walking?stride*TAU:0;
+ const near=step(29,12,abs(M[11])/(.55+.45*geomDetail));
+ const detail=step(55,34,abs(M[11])/(.66+.34*geomDetail));
+ const hip=walking?.863+.014*sin(2*phase):.914;
+ const shift=walking?.071*sin(phase):.062*sin(j*2+time*1.8);
  for(let a of signs){
-  const h=16+(1+cos(s*.063+a))*16+10*rnd();
-  if(!crossing&&sec.end>14){
-   tower(a*13.74,0,8.9,h,9.368,pick([0xa99f89,0x8592a5,0x8a6f62,0xc9c6b9,0x687682]),near);
-   if(sec.u%60===55)tower(a*26,0,12,42+48*rnd(),12,0x687986,false)
-  }
-  if(crossing){
-   crossingSignal(a,occupied);
-   // Bystanders can look up from the pavement but never sound a warning.
-   const wave=step(13,4,s-D)*step(-5,1,s-D)*step(1.5,2.8,runner.x*a);
-   for(let j=0;j<3;j++)at(a*(5.98+j*.61),0,2.11+.55*sin(s+j),0,a*half,0,()=>pedestrian(j+floor(s/10),j===0?wave:0))
-  }else if(sec.u%20===5){
-   streetLamp(a);planter(a)
-  }
+  const u=mod((stride||0)+(a<0?.5:0),1),swing=clamp((u-.54)/.46);
+  const z=walking?-.269+(swing?.538*(1-ease(swing)):u*.997):a*.099;
+  const lift=walking?.136*sin(PI*swing):0,ankle=.108+lift;
+  // Keep a planted foot still in world space and solve the leg in
+  // the sagittal plane. The swing leg lifts clear of the pavement.
+  const dy=hip-ankle,midZ=z*.5;
+  const len=Math.hypot(dy,z);
+  const arc=sqrt(max(0,.412**2-.25*len**2))/len;
+  const knee=[a*.115,(hip+ankle)*.5-z*arc,midZ-dy*arc];
+  rod([.105*a,hip,0],knee,.175,trousers,.939,6,3.61);
+  rod(knee,[.127*a,ankle,z],.173,trousers,.69,6,3.61);
+  if(near)at(.127*a,.031+lift,z-.036,.218*sin(TAU*swing),PI,0,
+   ()=>guestFoot(0,0,0,carbon,true));
+  else box(.127*a,.057+lift,z-.036,.127,.114,.266,carbon,3.61)
  }
-}
-function pedestrian(j,react){
- const c=[0xbf823d,0xbf5b42,0x4684a4,0x764153,0xccc8a7,0x354144][j%6];
- const skin=beachSkins[(j+4)%6],trousers=j%3?0x293039:0x5e6061;
- const shift=.062*sin(j*2+time*1.8);
- for(let a of signs){
-  const knee=[.097*a,.449,a*.088-.066];
-  rod([.105*a,.883,0],knee,.17,trousers,.95);
-  rod(knee,[.135*a,.094,a*.099],.156,trousers,.68);
-  at(.135*a,.028,a*.099-.036,0,PI,0,()=>guestFoot(0,0,0,carbon,true))
- }
- draw(shortsWaist,0,.848,0,1,1,1,trousers,3.61);
- at(0,.847,0,-.056,shift,shift-.082*react,()=>{
-  draw(shirt,0,.262,0,.486,.649,.341,c,3.63);
+ if(detail)draw(shortsWaist,0,hip,0,detail,1,detail,trousers,3.61);
+ at(0,hip,0,-.052,shift,shift-.082*react,()=>{
+  draw(shirt,0,.264,0,.497,.674,.363,c,3.63);
   for(let a of signs){
    const u=react*(a===1?1:.52);
-   const elbow=[a*(.252+.094*u),.193+.36*u,.087-.18*u];
-   const hand=[a*(.276+.126*u),-.112+.929*u,-.063-.14*u];
-   guestArm([a*.192,.47,0],elbow,hand,c,skin,step(32,12,abs(M[11])))
+   const angle=walking?.186*a*cos(phase):0;
+   const elbow=[a*(.252+.085*u),.193+.36*u,.087-.18*u+angle];
+   const hand=[a*(.276+.126*u),-.09+.929*u+.044*abs(angle),-.063-.14*u+1.42*angle];
+   guestArm([a*.192,.47,0],elbow,hand,c,skin,near);
+   if(walking&&j%4===1&&a===1){
+    const [x,y,z]=hand;
+    box(x,y-.201,z,.146,.344,.468,0x6a3928,3.61);
+    box(x,y-.062,z,.131,.097,.218,0x332c2a,3.61)
+   }
   }
-  at(0,.764,0,.046-.16*react,PI-.32*react,0,()=>guestHead(0,0,skin,j%2?0x29202a:0x4d3429,null,step(33,11,abs(M[11]))))
+  at(0,.743,0,.046-.16*react,PI-.32*react+.142*sin(time*.89+j),0,
+   ()=>guestHead(0,0,skin,j%2?0x29202a:0x4d3429,null,near))
  })
 }
 // A seated crowd. Reuse a coarse outline at long range and reveal the
 // legs, folded arms and caps as the stands come into view.
 const fanTorso=loft([[-.013,.174,.151],[.44,.23,.135],[.538,.221,.131],[.609,.081,.083],[.61,0]],8);
-function spectator(col,i,k){
- const skin=beachSkins[i%6],lean=.021*sin(i*13);
- draw(fanTorso,0,0,0,1,1,1,col,3.63);
- draw(rock,lean,.722,.027,.292,.341,.313,skin);
- if(!k)return;
- const cap=i%3?ink:i%2?linen:col;
- draw(rock,lean,.823,.008,.309*k,.192*k,.34*k,cap);
- if(i%3===0)box(lean,.807,.171,.238*k,.033*k,.179*k,cap);
- if(k>.6){
-  const w=step(.6,1,k);
-  box(lean,.735,.17,.218*w,.044*w,.043*w,carbon);
-  rod([lean,.682,.163],[lean,.723,.215],.052*w,skin,.65,5)
- }
- for(const a of signs){
-  const knee=[a*.129,.063,.421],elbow=[a*.218,.214,.207];
-  rod([a*.082,.029,.022],knee,.186*k,graphite,.894,6);
-  rod(knee,[a*.139,-.418,.454],.154*k,graphite,.63,6);
-  box(a*.139,-.434,.511,.132*k,.102*k,.217*k,carbon);
-  rod([a*.161,.496,0],elbow,.14*k,col,.79,6);
-  const hand=[a*.068,.165,.394];
-  rod(elbow,hand,.113*k,skin,.72,6);
-  draw(rock,...hand,.106*k,.091*k,.113*k,skin)
- }
-}
-function paddock(s,sec,near){
- for(let a of signs){
-  const x=5.26*a;
-  box(x,.374,0,.456,.763,10,0x26303a);
-  for(let j=-2;j<=2;j++)box(x-a*.222,.52,j*2,.067,.296,1.976,j%2?cream:0xdb402b,1.88);
-  if(sec.u%180===65&&sec.end>60){
-   box(a*6.42,3.864,0,.63,7.9,.75,concrete,6.1);
-   box(a*3.34,7.8,0,6.685,1.088,1.21,vermilion,6.2);
-   for(let j=0;j<7;j++)box(a*(.52+j*.76),7.83,.642,.321,.611,.111,j%2?cream:carbon,1.88)
-  }
-  if(sec.u%40===5){
-   cyl(a*6.22,3.93,0,.163,8.16,ink);
-   box(a*6.22,8.126,0,.49,.97,2.62,ink);
-   for(let i=-1;i<=1;i++)box(a*6.013,8.19,i*.82,.154,.682,.698,0xffedd3,3.93)
-  }
-  if(sec.u%80===15&&sec.end>11){
-   spire(a*25,-.86,0,8.63,16+12*(1+sin(s*.019)));
-  }
-  if((floor(sec.u/80)+(a>0?1:0))%3===0){
-   for(let j=0;j<6;j++){
-    box(a*(8.2+j*.96),.416+j*.3385,0,.96,.881+j*.677,10,0x596677);
-    box(a*(8.2+j*.96),.982+j*.677,0,.96,.251,9.94,j%3?0x1a5174:0xd65033);
-    // Vertical risers clear the lower legs. Feet rest on narrow treads.
-    box(a*(7.53+j*.96),.538+j*.677,0,.381,.137,9.966,0x586270);
-    if(j===0)box(a*7.535,.215,0,.322,.537,9.965,graphite);
-    for(let i=0;i<8;i++){
-     const col=pick([0x823930,0xb69550,0xbbb6a3,0x1a425e,0x558375,0xc35936,0x545179]);
-     if(!near)continue;
-     const k=step(31,14,abs(M[11]))*near;
-     const person=floor(s/10)+j*31+i*67;
-     const q=sin(person*2.063);
-     at(a*(8.034+j*.96),1.091+j*.677,i*1.229-4.34+.141*q,0,-a*half+.065*q,0,
-        ()=>spectator(col,person,k),near*(.957+.095*q),near,near)
-    }
-   }
-   box(a*14.16,3.79,0,.453,7.89,.454,ink);
-   for(const b of signs){
-    rod([a*14.16,5.063,0],[a*8.306,8.409,b*3.746],.152,ink);
-    at(a*11,8.102,b*4.836,0,0,-a*.111,()=>box(0,-.158,0,5.762,.081,.179,0xffdaa9,3.93))
-   }
-   at(a*11,8.102,0,0,0,-a*.111,()=>box(0,0,0,8.91,.26,9.97,0xb6bfc2))
-  }else{
-   if((floor(sec.u/80)+(a>0?1:0))%3===2){
-    box(a*10,1.91,0,4.6,4.236,10,limestone,6.1);
-    box(a*10,4.108,0,4.734,.212,9.991,ink);
-    box(a*10,4.364,0,5.1,.368,10,oxide,6.2);
-    box(a*7.65,2.36,0,.18,2.12,9.558,0x25404b,6.33);
-    for(let j=-3;j<4;j++)box(a*7.493,2.36,1.27*j,.174,2.16,.077,alloy,6.54);
-   }else for(let j=0;j<=2;j++)at(a*10,1.294+j*2.57,0,0,0,0,()=>{
-    box(0,0,0,4.5,2.487,9.87,pick([0x9a3327,0xa35e35,0x365570,0x215256]),6.235);
-    for(const b of signs){
-     for(let i=-4;i<=4;i++)box(b*2.26,0,i,.068,2.341,.103,0x454c51);
-     box(0,b*1.227,0,4.565,.12,9.937,ink);
-     for(let j=-1;j<=1;j++)box(j*1.323,0,b*4.94,.082,2.343,.088,alloy,6.52)
-    }
-   })
-  }
- }
-}
+function spectator(col,i,k){raceSpectator(col,i,k)}
+function paddock(s,sec){circuitDistrict(s,sec)}
 function newSurface(s,sec){
- let {id,u}=sec;
- if(id===5)return reefFloor(s,sec);
- const kart=id===6,crossing=!kart&&u%60===25;
- // A continuous quay supports the port buildings and the street grid.
- box(0,-3.45,0,75,6.63,9.996,0x706e66,6.1);
- if(kart&&u===5)for(let a of signs){
-  for(let j=0;j<6;j++){
-   const x=a*(6.73+4.89*j);
-   cyl(x,-3.36,5.04,.739,6.42,0x3f3830);
-   box(x,-.231,5.27,1.24,.616,.77,graphite,6.29)
-  }
- }
- box(0,-.525,0,crossing?64:17,1.05,10,0x3a4450,3.32);
- if(crossing){
-  for(let i=-6;i<=6;i++)box(i*.725,.017,1.86,.466,.034,3.123,cream,3.335);
-  box(0,.014,4.211,9.58,.026,.207,cream,3.335)
- }
- for(let a of signs){
-  if(!crossing){
-   box(a*4.42,.012,0,.112,.024,10,kart?cream:yellow,1.86);
-   for(let z of [-2.45,2.45])box(a*LANE*.5,.013,z,.095,.026,2.731,0xf3f0db,3.335)
-  }
-  if(kart){
-   for(let j=0;j<8;j++)box(a*4.76,.041,j*1.25-4.375,.53,.094,1.242,j%2?cream:0xd0251c,1.86)
-  }else if(!crossing){
-   box(a*7.563,-.135,0,5.588,.629,10,0x9ba8a4,6.1);
-   for(let j=-2;j<=2;j++)box(a*4.817,.122,j*2,.26,.173,1.952,0xbcc1ba)
-  }
- }
+ if(sec.id===5)return reefFloor(s,sec);
+ portRoad(s,sec)
 }
 function newScenery(s,sec,near){
  if(sec.id===5){

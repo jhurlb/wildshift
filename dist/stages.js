@@ -166,6 +166,8 @@ function stageScene(){
 function sideRoute(s,sec){
  const {id,u}=sec,alt=sec.wild?.branch??id;
  if(alt===5)return lostHull(s,sec);
+ if(!sec.wild&&alt===6)return pitRoad(s,sec);
+ if(!sec.wild&&alt===7)return skyWalk(s,sec);
  const k=floor(u/10),near=abs(s-D)<56;
  for(const a of signs){
   const x=5.88*a;
