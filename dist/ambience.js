@@ -8,6 +8,7 @@ const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  thunder:6.41,sleet:3.73,torrent:5.123,
  kart11:1.41,kart34:1.46,kart46:1.51,kart58:1.56,kart64:1.61,kart73:1.66,kart86:1.71,kart91:1.76,kart27:1.81,
  grandstand:4.67,skid:1.42,
+ hoist:2.347,vault:2.727,fumarole:3.187,plywood:1.971,
  motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53};
 function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
@@ -159,6 +160,38 @@ function fieldSample(name,rate,seconds){
     phase+=TAU*(172+103*exp(-3.5*u)+3.5*sin(6*t)+.58*bass)/rate;
     y=.79*rumble+.22*foam+1.37*bass+
       step(.04,.18,u)*step(.76,.29,u)*(.27*sin(phase)+.15*sin(1.98*phase)+.12*sin(3.07*phase));break
+   }
+   case 'hoist':{
+    // Gear train under load. Uneven links excite the short return
+    // from the steel enclosure more strongly than the drive motor.
+    phase+=TAU*(9.86+.46*sin(7*t)+.63*low)/rate;
+    const chain=(.5+.5*cos(phase+.27*sin(2.61*phase)))**9;
+    y=.64*rumble+.38*bass+.086*sin(phase*8.23)+.031*sin(phase*30.7)
+      +(.084+.53*chain)*foam+chain*(.089*sin(phase*47.3)+.081*hiss);
+    y+=.274*(raw[i-263]||0)+.221*(raw[i-479]||0);break
+   }
+   case 'vault':{
+    // Two wind-excited cavities with a diffuse, delayed return.
+    far+=.027*(low-far);close+=.105*(mid-close);
+    const gust=.78+.14*cos(4.71*t)+.114*sin(11.74*t+sin(5.3*t));
+    y=gust*(1.24*(far-bass)+.64*(close-far)+.47*rumble+.14*foam
+      +.47*low*sin(1033*t+.7*cos(8*t))+.24*low*cos(2133*t));
+    y+=.341*(raw[i-641]||0)+.228*(raw[i-1463]||0);break
+   }
+   case 'fumarole':{
+    // Low turbulent gas with small sputters of scoria above it.
+    far+=.008*(bass-far);close+=.051*(low-close);
+    const burst=(.5+.5*sin(23.57*t+3.62*cos(9.83*t)+.18*sin(66*t)))**4;
+    y=(1.41*(bass-far)+.82*(close-bass)+.73*rumble)*(.88+.19*sin(8.31*t))
+      +.089*foam+burst*(.56*rumble+.314*foam+.213*hiss);
+    y+=.44*(raw[i-1207]||0)+.19*(raw[i-2433]||0);break
+   }
+   case 'plywood':{
+    // Two axles crossing a seam on the curved wall of the bowl.
+    phase+=TAU*(5.42+.86*sin(6.491*t)+.33*low)/rate;
+    const tap=(.5+.5*cos(phase))**18+.68*(.5+.5*cos(phase-1.449))**19;
+    y=(.65+.42*tap)*rumble+.411*foam+.131*hiss+.26*tap*sin(1114*t+2.21*low);
+    y+=.341*(raw[i-101]||0)+.216*(raw[i-283]||0);break
    }
    case 'fin':y=(.67+.28*cos(t*11.31))*(2.38*rumble+.2*foam);break;
    case 'ice':y=(foam+.66*hiss)*(.57+.23*cos(37*t)+.19*sin(t*14))+.24*rumble;break;
@@ -682,6 +715,91 @@ function createAmbience(ctx,output){
   }
   if(!f.slides&&(k===2||k===8))add('squall','surf',.054*fx,.26*sin(2*t),index===4?1.48:.53,1800)
  }
+ // Use one world-space source for each landmark as the two vehicles
+ // fade. Keep its voice across the boundary, including at lap end.
+ function crossingScene(sec){
+  const past=sec.u<sec.end,edge=past?sec.start:sec.finish,z=D-edge;
+  if(!edge||abs(z)>168)return;
+  if(!sec.wild&&edge!==sec.track.summit&&edge!==sec.track.pier)return;
+  const v=speedAt(edge),t=z/v,scale=clamp(v/45,.82,1.41);
+  function pass(name,station,x,range,level,rate,cutoff){
+   const dz=z-station,reach=range*scale;
+   if(abs(dz)>=reach||level<=0)return;
+   const gain=level*step(reach,.18*reach,abs(dz)),dx=x-runner.x;
+   const pan=.83*dx/sqrt(dx*dx+18+.069*dz*dz),recede=dz/sqrt(81+dx*dx+dz*dz);
+   add('pass'+name,name,gain,pan,rate*(1-.084*recede),cutoff*(.88-.12*recede),
+       mod(.991*edge+.417*station,fieldLengths[name]))
+  }
+  if(!sec.wild){
+   if(edge===sec.track.summit){
+    pass('vault',0,-4,49,.094,1.22,3390);
+    const contact=runner.ride.grip*step(.36,.043,runner.jump)*step(.013,.24,t);
+    pass('ice',14,3,28,.066*contact,.73,4310)
+   }else{
+    // The halfpipe skater leaves the lip when |t+.104| < v/g.
+    const ground=step(.494,.563,abs(t+.104));
+    pass('plywood',10.72,12.59,52,.075*ground,1.13,4320);
+    pass('crowd',5.41,8.74,57,.064,.98,2790);
+    pass('surf',-17,16,66,.045,.82,2540)
+   }
+   return
+  }
+  const i=past?frontierOrder[mod(sec.slot-1,frontierOrder.length)]:sec.index;
+  switch(i){
+   case 0:{ // The crane slews and lowers a launch beside the freighter.
+    const lower=step(-.381,2.137,t),turn=step(-3.148,.101,t);
+    const drive=4*(turn*(1-turn)+lower*(1-lower));
+    pass('hoist',-5,10.931,73,.047+.044*drive,.78+.19*drive,2530);
+    pass('hull',12,-11,55,.061,.71,1210);break
+   }
+   case 1:{
+    const rise=step(-1.944,-.243,t);
+    pass('hoist',5,-5.89,88,.273*rise*(1-rise),1.24,2940);
+    pass('railSpray',9,6.21,62,.086,.79,3820);break
+   }
+   case 4:{ // Each blade hits the water once per revolution.
+    const paddle=.709+.291*cos(time*14*.737);
+    pass('water',23.12,9.12,66,.091*paddle,.87,3820);
+    pass('hull',25,9.12,64,.063,1.31,2260);
+    pass('surf',-19,-6,61,.059,1.37,2650);break
+   }
+   case 3:{
+    const flight=step(-1.75,.247,(z+15)/v);
+    pass('wing',-15,6.1-13.26*step(.631,1,flight),59,.057,1.41,3100);
+    pass('canopy',-7,-7.7,62,.065,.79,3910);break
+   }
+   case 2:
+    pass('prop',-35,10.49,79,.069,.66,1370);
+    pass('wing',15,6.1,58,.072,.97,2130);break;
+   case 5:
+    pass('fumarole',5,-19.45,92,.109*step(-2.909,-.917,t),.91,2580);
+    pass('grit',14,6.62,44,.045,1.24,4390);break;
+   case 6:
+    pass('fumarole',-21,-7,62,.063,1.47,3110);
+    pass('vault',35,7,82,.078,.71,2090);break;
+   case 7:{ // The carriage crosses overhead before the rider reaches the station.
+    const travel=step(-2.813,.471,t);
+    pass('hoist',-25,13.911*(2*travel-1),89,.331*travel*(1-travel),.71,1760);
+    pass('wing',-3,-11,63,.048,1.32,1880);break
+   }
+   case 9:{
+    const fall=step(-.574,.041,t)*step(1.463,.218,t);
+    pass('floe',-15,-9,71,.087,.78,1580);
+    pass('ice',15,9,58,.063*fall,.56,3430);break
+   }
+   case 10:
+    pass('water',-3,5.91,64,.058,1.31,3630);
+    pass('leaves',14,-7.3,67,.059,.77,2510);break;
+   case 8:
+    pass('leaves',-18,-8,61,.053,1.17,2840);
+    pass('crowd',11,6.3,69,.077,1.22,2730);break;
+   case 11:{
+    const lift=step(-1.642,-.343,t);
+    pass('motor',-25,10,83,.047+.123*lift*(1-lift),.59+.57*lift*(1-lift),1230);
+    pass('hull',-15,-7.5,72,.066,1.21,2120);break
+   }
+  }
+ }
  // A bed of water pressure, a modulated screw and separate left and
  // right colonies deliberately run at incommensurate speeds. In Lost
  // Hull, creaking timber replaces some of the reef's high frequencies.
@@ -804,6 +922,7 @@ function createAmbience(ctx,output){
   if(wild?[2,8,9].includes(i):id===2||id===8){
    add('trees','leaves',.04*fade*(.81+.18*cos(1.18*time)),.54*sin(time*.86),.84,3560)
   }
+  crossingScene(sec);
   if(wild?.cycle&&i!==6){
    add('hub','cycle',fade*r.grip*(.023+.018*abs(r.bank)),.16,.78+min(.55,speed*.007),4180)
   }
