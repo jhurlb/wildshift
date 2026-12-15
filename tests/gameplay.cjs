@@ -1026,12 +1026,12 @@ run(`{
 }`)
 // Instruments share the warning sample rate. Identify buffers by name.
 ambient=run("Object.keys(cueSpecs).filter(k=>cueSpecs[k][0]===32000&&!scoreLengths[k]).map(k=>cueBank.get(k).getChannelData(0))")
-assert.equal(ambient.length,15)
+assert.equal(ambient.length,17)
 for(const a of ambient){
  const peak=a.reduce((s,x)=>Math.max(s,Math.abs(x)),0)
  assert(peak>.15&&peak<.5&&a.every(Number.isFinite))
 }
-console.log('Verified lane and proximity gates, silent sidewalks, vehicle hitboxes and all fifteen pass buffers.')
+console.log('Verified lane and proximity gates, silent sidewalks, vehicle hitboxes and all seventeen pass buffers.')
 
 // Exercise the actual first express warning, then dodge right and let
 // the cab pass. The voice must follow the original train after the dodge.
@@ -1159,10 +1159,10 @@ run(`{
   }
  }
  audio.fx=report;
- if(heard.size!==9)throw Error('Missing sound '+[...heard])
+ if(heard.size!==11||!heard.has('raptor')||!heard.has('wingsail'))throw Error('Missing sound '+[...heard])
 }`)
-assert.equal(new Set(ambient.slice(6).map(a=>Buffer.from(a.buffer).toString('base64'))).size,9)
-console.log('Verified mixed traffic, beach activities, both swimming directions, slower karts and nine proximity sounds.')
+assert.equal(new Set(ambient.slice(6).map(a=>Buffer.from(a.buffer).toString('base64'))).size,11)
+console.log('Verified mixed traffic, beach activities, both swimming directions, slower karts and eleven proximity sounds.')
 
 // The wingsuit gate line must stay clear of cargo and parachutes.
 run(`{

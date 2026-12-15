@@ -2,7 +2,7 @@
 // Both tours, recorded music and in-world cues share one clock.
 // The title worker can make all of these before the first gesture.
 // Defining sounds as PCM keeps the worker independent of Web Audio.
-const warningLengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79,porpoise:.66,surfer:.736};
+const warningLengths={fog:1.37,gull:.69,prop:1.02,wingsail:.939,raptor:.732,rival:.79,plume:.52,paddle:.61,glide:.79,porpoise:.66,surfer:.736};
 const instrumentLengths={brush:.108,glass:.87,chime:.51,pearls:.47,slap:.433};
 const cueBank=new Map(),cueSpecs={};
 for(const [key,seconds] of Object.entries(scoreLengths))cueSpecs[key]=[32000,seconds];
@@ -177,6 +177,19 @@ function cueSample(name,rate,duration){
      x+=sin(a)+.53*sin(2*a+.27)+.28*sin(3*a)+.115*sin(5*a)+.079*sin(7*a)
     }
     x=breath*(Math.tanh(x*.69)+.21*lo)+.193*(data[i-5919]||0)+.104*(data[i-8267]||0)
+   }else if(kind==='wingsail'){
+    // Air over a tensioned leading edge. A brief fabric ripple
+    // follows the rush of the nose. Pitch shift comes from the pass.
+    const rush=step(.01,.343,t)*step(.932,.417,t);
+    phase+=TAU*(239+92*step(.15,.418,t)-64*step(.46,.77,t)+21*hi)/rate;
+    const rattle=step(.296,.438,t)*step(.739,.495,t)*(.57+.42*sin(t*146+cos(t*56)));
+    x=rush*(3.24*lo+.937*hi+.146*sin(phase)+.073*sin(phase*3))+rattle*(.46*n+.36*hi)
+   }else if(kind==='raptor'){
+    const v=step(.03,.177,t),end=step(.224,.586,t);
+    phase+=TAU*(1149+803*v-1174*end+73*sin(83*t)+34*hi)/rate;
+    const cry=step(.009,.129,t)*step(.617,.326,t);
+    x=cry*(.639*sin(phase)+.176*sin(2*phase+.37)+.183*hi)*(.87+.13*sin(137*t))
+      +step(.2,.476,t)*step(.73,.52,t)*(1.402*lo+.417*hi)+.177*(data[i-4019]||0)
    }else if(kind==='gull'){
     const v=t<.445?t/.445:(t-.445)/.245;
     const f=(t<.445?1:.79)*(1230+239*step(0,.18,v)-598*step(.16,1,v)+43*sin(57*t));
@@ -233,7 +246,7 @@ function cueSample(name,rate,duration){
    const sample=x*step(0,kind==='prop'?.115:.021,t)*step(1,.764,u);
    data[i]=sample;peak=max(peak,abs(sample))
   }
-  const gain=({fog:.312,gull:.16,prop:.262,rival:.21,glide:.235,paddle:.221,plume:.19,porpoise:.185,surfer:.204})[kind]/peak;
+  const gain=({fog:.312,gull:.16,prop:.262,wingsail:.218,raptor:.158,rival:.21,glide:.235,paddle:.221,plume:.19,porpoise:.185,surfer:.204})[kind]/peak;
   for(let i=0;i<data.length;i++)data[i]*=gain;
  }
  // A short clutch closes on two teeth when a cell is ready. Firing
@@ -414,7 +427,7 @@ const audio=(()=>{
    else param.setTargetAtTime(value,now,.021)
   }
   target(src.playbackRate,pitch*doppler);
-  target(gain.gain,level*(sound.kind==='gull'?.65:1));
+  target(gain.gain,level*(sound.kind==='gull'||sound.kind==='raptor'?.65:1));
   target(filter.frequency,brightness);
   if(pan)target(pan.pan,h.id===5?.89*dx/sqrt(dx*dx+2.25+.015*dz*dz):.94*side)
  }

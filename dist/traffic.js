@@ -35,6 +35,10 @@ function scheduleActor(h,sec,prev,next,index){
  }
  let v=0;
  if(id===1&&type)v=type===2?26+variant:8+variant*.54;
+ if(!sec.wild&&id===1&&type===1){
+  h.activity=index%5===1||index%5===3?'flock':'glider';
+  if(h.activity==='glider')v=12.3+.53*variant
+ }
  if(id===3){
   if(!type&&index%4!==1)v=9+variant*.94;
   if(type===2)v=7+variant*.51
@@ -87,6 +91,8 @@ function closingSpeed(h,s){
  return h.drive.speed*(1-fraction*fraction)
 }
 function signalFor(h){
+ if(h.activity==='glider')return 'wingsail';
+ if(h.activity==='flock')return 'raptor';
  if(h.id===9){
   if(h.activity==='paddler'||h.activity==='lineup')return 'surfer';
   if(h.activity==='gull'||h.activity==='porpoise')return h.activity;

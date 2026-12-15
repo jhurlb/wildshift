@@ -22,7 +22,9 @@ function obstacleDepth(h){
  if(h.chapter!==undefined&&h.id!==7&&h.id!==3&&h.id!==1)return h.type?.65:1.12;
  if(h.id===9)return h.activity==='log'?.57:h.activity==='planks'?.66:h.type===2?.75:1.25;
  if(h.id===8)return h.type? .77 : 1.08;
- if(h.id===1&&h.type===2)return 1.67;
+ if(h.activity==='flock')return 2.86;
+ if(h.activity==='glider')return 1.06;
+ if(h.id===1)return h.type===2?1.72:h.type?.6:1.17;
  if(h.id===5)return h.type===2?1.64:1;
  if(h.id===3&&!h.type)return 2.04;
  if(h.type)return .51;
@@ -262,7 +264,7 @@ function detect(){
  }
  for(let h of hazards){
   let back=obstacleDepth(h);
-  let front=h.id===9?(h.activity==='paddler'||!h.type?1.25:min(.9,back)):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
+  let front=h.id===9?(h.activity==='paddler'||!h.type?1.25:min(.9,back)):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1?airFront(h):h.id===5?1:.43;
   const nose=obstacleS(h);
   closePass(h,nose,front,back);
   if(h.race&&!h.settled&&D-nose>back)scoreOvertake(h);

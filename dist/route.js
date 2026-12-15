@@ -565,8 +565,8 @@ function hazard(o,s=obstacleS(o)){
    }else barrier(type===1)}
   if(id===1){
    if(type===0)balloon(0,-.34,0,.91);
-   if(type===1)bird(1.03+.09*sin(phase*3),phase,.99,plumage);
-   if(type===2)at(0,2.47+.062*sin(phase*2),0,0,0,.125*sin(phase*1.6),()=>plane(liveries[o.variant]))
+   if(type===1)mountainFlight(o,s);
+   if(type===2)at(0,2.63+.052*sin(phase*2),0,0,0,.125*sin(phase*1.6),()=>plane(liveries[o.variant]))
   }
   if(id===2){
    if(type===0)snowman(o.variant);
