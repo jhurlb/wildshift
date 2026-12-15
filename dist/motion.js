@@ -197,7 +197,9 @@ function rigPose(p,pose){
  const phase=p.stride/TAU,stepBeat=sin(p.stride),swing=cos(p.stride);
  const cycle=run&&!pose.wild&&!pose.studio&&!pose.neutral?sprintSample:strideSample;
  const feet=[cycle(phase+.5),cycle(phase)];
- const jumpPhase=clamp(p.airTime/.865),tuck=step(.01,.32,jumpPhase)*step(.963,.59,jumpPhase);
+ const cut=p===runner&&line.roll?.abort;
+ const clock=cut?mix(cut.clock,.865,line.roll.returning):p.airTime;
+ const jumpPhase=clamp(clock/.865),tuck=step(.01,.32,jumpPhase)*step(.963,.59,jumpPhase);
  const vaultPhase=easeReturn&&p.vaultClock&&pose.id===0?p.vaultClock/.865:jumpPhase;
  const vault=vaultPhase?sampleKeys(vaultKeys,vaultPhase*(vaultKeys.length-1),false):null;
  const soaring=run*step(0,.155,vaultPhase)*step(1,.827,vaultPhase)*(1-duck)*(easeReturn?step(0,.382,leap):1);
@@ -231,6 +233,7 @@ function rigPose(p,pose){
  const base=lift+(.079+edgeLift)*snow+.209*skate+.412*jet+.13*inline+1.53*air+hop+jump;
  const m={r,swim,edge,bearing,pressure,edgeLift,inline,slide,shock,vault,soaring,feet,turn,carve,phase,jump,duck,walking,leap,board,run,lean,hips,roll,yaw,shoulder,pelvis,base,
          crash,tuck,jumpPhase,compressed,skim,stepBeat,swing,gear:{},stride:phase}
+ m.air=m.gear.air=trickMotion(p,pose);
  coastPose(m,p,pose);
  if(!pose.wild&&pose.atv)m.lean-=.294*atv*step(.016,.651,duck);
  if(pose.gather){
@@ -253,6 +256,7 @@ function rigPose(p,pose){
   if(pose.wild.water&&pose.kart)m.hips+=r.heave;
   frontierRidePose(m,p,pose)
  }
+ if(m.air)airBody(m,p,pose);
  if(pose.neutral)Object.assign(m,{base:0,hips:shoeHeight+1.004,lean:0,roll:0,yaw:0,pelvis:0,shoulder:0,walking:0,stepBeat:0,turn:0});
  return m
 }
@@ -459,8 +463,8 @@ function solveLeg(m,o,a,track,p){
  let binding=0,seated=0,quad=0;
  if(gear.deck){
   binding=gear.surfboard?gear.contact:o.wild?gear.lock:gear.binding;
-  const boot=gear.surfboard?mount(gear.deck,...surfFoot(a)):
-    mount(gear.deck,0,o.snow>0?.174:.163,-a*(o.wild?.257:.295));
+  const boot=gear.freeFeet?mount(gear.freeFeet[a>0?1:0],0,0,0):gear.surfboard?mount(gear.deck,...surfFoot(a)):
+    mount(gear.deck,0,o.snow>0?.174:.163,-a*(o.wild?.34438:.295));
   C=mixPoint(C,boot,binding);angle=mix(angle,0,binding)
  }
  if(gear.jet){
@@ -518,6 +522,7 @@ function solveLeg(m,o,a,track,p){
   C=mixPoint(C,mount(g.frame,...g.points[a>0?1:0]),gear.lock);
   angle*=1-gear.lock
  }
+ if(m.air&&(o.run||o.inline))({C,angle}=airLeg(m,o,p,a,C,angle));
  // Build a forward knee bend perpendicular to the hip-to-ankle vector
  // and the track's right axis, then express it in the pelvis frame.
  const side=[0,1,2].map(i=>M[i]*track[0]+M[4+i]*track[4]+M[8+i]*track[8]);
@@ -609,10 +614,6 @@ function solveArm(m,o,a,p){
   const inside=max(0,a*m.edge);
   hand[1]-=inside*.514+.076*m.pressure;
   hand[2]+=.26*inside+.19*m.bearing;
-  if(line.roll&&p===runner&&gear.deck&&a===line.roll.direction){
-   const weight=step(.21,.43,p.airTime)*step(.79,.58,p.airTime);
-   hand=mixPoint(hand,mount(gear.deck,.14*a,.13,-a*.51),weight)
-  }
  }
  hand=mixPoint(hand,[a*1.045-.098*m.drive,.541+.045*sin(time*2.88+a)-.16*duck-.11*a*m.drive,
                      -.013+.119*a*m.drive],o.fly);
@@ -719,6 +720,18 @@ function solveArm(m,o,a,p){
   elbow=mixPoint(elbow,turn,m.glideHand);
   const d=Math.hypot(hand[0]-P[0],hand[1]-P[1],hand[2]-P[2]);
   if(d>.634)hand=mixPoint(P,hand,mix(1,(.634+.093*Math.tanh((d-.634)/.093))/d,m.glideHand))
+ }
+ if(m.air)({hand,elbow}=airArms(m,o,p,a,hand,elbow));
+ // A dive from a spin can bring the knees over the wrists very quickly.
+ // Sweep the free hand round the outside as the knee comes up.
+ if(duck>.01&&(o.surf||(o.run||o.inline)&&m.air)&&gear[a]){
+  const knee=mount(gear.hip,...gear[a].B);
+  const along=Math.hypot(knee[1]-hand[1],knee[2]-hand[2]);
+  const clear=o.inline?step(.65,.26,along)*step(.024,.19,duck):step(.437,.135,along)*step(.024,.487,duck);
+  hand[0]+=a*clear*clamp(.226+a*(knee[0]-hand[0]),0,.322);
+  if(o.surf)hand[1]+=.184*clear;
+  if(o.inline)hand[0]+=a*.198*clear;
+  elbow[0]+=a*.471*clear
  }
  let E=bendJoint(P,hand,elbow,.373,.368);
  return {P,E,Q:hand}

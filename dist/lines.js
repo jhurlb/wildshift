@@ -28,7 +28,7 @@ const finishes=[
 const stampCount=()=>journal.stamps.toString(2).split('1').length-1;
 const unlocked=()=>finishes.filter(f=>f[2]<=stampCount()).length;
 journal.coat=mod(journal.coat,unlocked());
-const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','MISTY 360','QUAD WHIP','AIR REVERSE'];
+const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','SAFETY 360','QUAD WHIP','AIR REVERSE'];
 let line;
 function resetLine(){
  line={style:0,personal:false,charge:0,surge:0,thrust:0,stream:[],chain:0,peak:0,until:0,flow:0,boost:0,roll:null,stamp:0,perfect:0,wins:0,
@@ -75,14 +75,14 @@ function startTrick(dir){
  if(t<.008||t>.44||l.roll||p.crouch||p.inv>0)return;
  const sec=section(D);
  if(min(sec.end,sec.u)<1.45*speed||!expedition&&sec.id===6&&t>.32)return;
- l.roll={direction:dir||p.lead,from:t,section:sec,land:false,early:t<.31};
+ l.roll={start:time,direction:dir||p.lead,from:t,section:sec,land:false,early:t<.31};
  audio.fx('spin')
 }
 function touchdown(){
  const t=line.roll;line.roll=null;
  if(!t)return;
  if(t.abort||!t.early&&!t.land){loseLine();callout('MISSED LANDING');return}
- const title=t.section.wild?.trick||moves[t.section.id];
+ const title=trickTitle(t);
  if(t.land){
   line.perfect++;
   link('PERFECT '+title,6);
@@ -104,10 +104,8 @@ function lineInput(a){
   }
  }
  if(a==='down'&&l.roll&&!l.roll.abort){
-  if(p.airTime>=.559&&!l.roll.land){l.roll.land=true;return true}
-  // A dive mirrors the vertical arc. Keep the angular phase independent
-  // of that jump in time and unwind toward the nearest upright pose.
-  l.roll.abort={phase:trickPhase(l.roll),height:p.jump}
+  if(p.airTime>=.559){l.roll.land=true;return true}
+  releaseTrick(l.roll,p)
  }
  if(p.airTime&&(a==='left'||a==='right'||a==='up'||a==='trick')){
   startTrick(a==='left'?-1:a==='right'?1:0);
@@ -118,29 +116,6 @@ function lineInput(a){
   return true
  }
  return false
-}
-// Apply the rotation to the whole contact rig, around its airborne
-// centre of mass. A dive unwinds the figure before landing.
-function trickPhase(t){
- if(t.abort){
-  const {phase,height}=t.abort;
-  return mix(Math.round(phase),phase,step(0,max(.01,height),runner.jump))
- }
- return ease(clamp((runner.airTime-t.from)/(.844-t.from)))
-}
-function trickFrame(p,pose){
- const t=line.roll;
- if(!t||p!==runner||mode!=='play'&&mode!=='pause'&&mode!=='rewind')return;
- const v=trickPhase(t);
- const w=sin(PI*v),a=t.direction;
- const roll=pose.fly+pose.swim,vehicle=pose.jet+pose.atv+pose.kart;
- const bike=pose.wild?.cycle;
- const whip=vehicle||bike;
- const spin=whip?1.57*sin(TAU*v)*w:roll||pose.skate>.9?0:TAU*v;
- const pivot=mix(1.97,1.64,roll)*p.jump+.83+.69*roll-.33*vehicle;
- M=transform(p.x,pivot,0,(-.31+pose.inline*.54)*w,a*spin,
-    a*(roll?TAU*v:(pose.snow?.59:pose.atv?.37:.21)*w));
- M=transform(-p.x,-pivot,0)
 }
 const hitWidth=h=>h.id===0&&!h.type?1.39:1.17;
 function closePass(h,nose,front,back){

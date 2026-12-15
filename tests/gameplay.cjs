@@ -680,6 +680,71 @@ run(`{
 }`)
 console.log('Checked takeoff, submerged gear and Frontier controls through duck and reversal.')
 
+// Inspect the rendered grip and sole matrices through both spins. An
+// airborne skateboard must be able to rotate without taking the shoes
+// with it. After the catch both soles should align with the deck again.
+run(`{
+ const arm=solveArm,leg=solveLeg,render=draw,quiet=muted;
+ const gap=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+ let contacts,caught,released,stroke,deck;
+ draw=()=>{};muted=true;
+ solveLeg=(m,o,a,t,p)=>{
+  const z=leg(m,o,a,t,p),g=m.gear,k=m.air;
+  if(k&&g.freeFeet){
+   deck=g.deck;
+   if(abs(Math.hypot(...axisOf(deck,2))-1)>.001)throw Error('Spinning deck stretched');
+   const normal=axisOf(deck,1),pt=axisOf(z.shoe.sole,3);
+   const lift=dot3(normal,pt.map((v,j)=>v-deck[j*4+3]));
+   if(k.u>.83&&!k.back){
+    if(abs(lift-.163)>.001||dot3(normal,axisOf(z.shoe.sole,1))<.999)throw Error('Missed board catch');
+    caught++
+   }
+   if(k.u>.31&&k.u<.56&&
+      (o.wild?dot3(axisOf(deck,2),axisOf(g.track,2))<-.63:dot3(normal,axisOf(z.shoe.sole,1))<-.63))released++
+  }
+  return z
+ };
+ solveArm=(m,o,a,p)=>{
+  const z=arm(m,o,a,p),g=m.gear,k=m.air;
+  if(k&&a===k.a){
+   stroke=max(stroke,k.shape);
+   let target;
+   if(k.grab===1){
+    const q=g.railGrip;
+    target=mount(g.deck,q.x,q.y,q.z)
+   }else if(!o.wild&&o.inline&&k.shape===1){
+    const c=g[a].C;
+    target=mount(g.hip,c[0]+.117*a,c[1]+.089,c[2]-.021)
+   }
+   if(target){
+    if(gap(z.Q,target)>.001)throw Error('Missed grab');
+    contacts++
+   }
+  }
+  return z
+ };
+ for(const slot of [0,2,5,7,9,19,21])for(const dir of [1,-1]){
+  expedition=slot>=10;
+  const i=slot%10+(slot>=20?10:0);
+  ready(i);play();
+  const s=section(courseAt(0).edges[i]);
+  D=s.start+.27*s.len;speed=speedAt(D);elapsed=time=timeAt(D);
+  hazards=[];tokens=[];line.forks.get(s.start).kickers=[];
+  contacts=caught=released=stroke=0;deck=null;
+  action('trick');line.roll.direction=dir;
+  for(let j=0;j<113;j++){
+   if(j===73)action('down');
+   tick(1/120);trackY=height(D);
+   if(j%2===0)avatar(runner,posture(D))
+  }
+  if(stroke<.99||!line.perfect||line.roll)throw Error('Missed landing '+slot);
+  if((slot===2||slot===5||slot===9)&&!contacts)throw Error('Skipped grab '+slot);
+  if((slot===7||slot===21)&&(!deck||!released||!caught))throw Error('Skipped flip or catch '+slot)
+ }
+ draw=render;solveArm=arm;solveLeg=leg;expedition=false;muted=quiet;ready()
+}`)
+console.log('Verified both spin directions, real grab points, independent flips, board catches and perfect landings.')
+
 // A foot can remain attached even with the crank running in reverse.
 run(`{
  const oldTime=time;
@@ -1155,7 +1220,7 @@ run(`{
    close(cross3(axisOf(frame,0),axisOf(frame,1)),axisOf(frame,2),'Shoe skew');
   }
   let mountFrame=null;
-  if(result.binding===1)mountFrame=g.surfboard?jointFrame(g.deck,...surfFoot(a),0,surfFootYaw(a)):jointFrame(g.deck,0,o.snow?.174:.163,-a*.295,0,bindingYaw(a,o.snow));
+  if(result.binding===1)mountFrame=g.freeFeet?g.freeFeet[a>0?1:0]:g.surfboard?jointFrame(g.deck,...surfFoot(a),0,surfFootYaw(a)):jointFrame(g.deck,0,o.snow?.174:.163,-a*.295,0,bindingYaw(a,o.snow));
   if(o.jet===1)mountFrame=jointFrame(g.jet,a*.399,.509,.058);
   if(o.kart===1)mountFrame=jointFrame(g.kart,a*.335,.448,-.728,pedalPitch);
   if(o.atv===1)mountFrame=jointFrame(g.quad,a*.434,.401,-.013);

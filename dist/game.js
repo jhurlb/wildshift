@@ -309,12 +309,17 @@ function tick(dt){
  steer(p,pose,dt);
  p.crouch=max(0,p.crouch-dt);p.inv=max(0,p.inv-real);p.buffer=max(0,p.buffer-dt);
  if(p.airTime){
-  p.airTime+=dt*(p.crouch?2.48:1);
-  if(p.crouch&&p.airTime<.45)p.airTime=.88-p.airTime;
+  if(line.roll?.abort)diveTrick(line.roll,p,dt);
+  else{
+   p.airTime+=dt*(p.crouch?2.48:1);
+   if(p.crouch&&p.airTime<.45)p.airTime=.88-p.airTime
+  }
   let t=clamp(p.airTime/.865);p.jump=4*t*(1-t);
   if(t>=1){
+   const trick=line.roll;
    touchdown();p.jump=p.airTime=0;if(pose.id!==1&&pose.id!==5)p.landVelocity=7.33;
-   if(pose.id!==1&&pose.id!==5){puff(p.x,.093,D,pose.id===3?ice:cream,6,.75);audio.fx('touchdown',pose.id)}
+   if(pose.id!==1&&pose.id!==5)puff(p.x,.093,D,pose.id===3?ice:cream,6,.75);
+   if(trick||pose.id!==1&&pose.id!==5)audio.fx('touchdown',pose.id,trick)
    if(p.buffer>0)action('up')
   }
  }

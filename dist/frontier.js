@@ -13,8 +13,8 @@ const frontier=[
  ['RED NARROWS','HANG GLIDER',1,'fly',0x518caa,0xe5b391,0x9d5733,-.153,'SLOT CANYON','AIRLIFT','WINGOVER',1,1],
  ['FIR LINE','DOWNHILL MTB',8,'atv',0x6592ac,0xc5d8d1,0x755642,-.138,'OLD GROWTH','ROCKFALL','X UP',2,2],
  ['NORTH PASS','SNOWMOBILE',8,'atv',0x5e7794,0xccd6e8,0xc8e1ef,-.081,'BLUE ICE','WHITEOUT','SLED WHIP',2,2],
- ['STILL FJORD','ICE SKATES',7,'inline',0x537f9f,0xc7deeb,0x88b9c8,0,'ICE PALACE','POLAR LIGHTS','AXEL',1,4],
- ['RAIN STEPS','LONGBOARD',4,'skate',0x56657d,0x92a7b8,0x3e4c57,-.105,'UPPER DECK','POWER CUT','BOARD SPIN',7,7]
+ ['STILL FJORD','ICE SKATES',7,'inline',0x537f9f,0xc7deeb,0x88b9c8,0,'ICE PALACE','POLAR LIGHTS','SPLIT LEAP',1,4],
+ ['RAIN STEPS','LONGBOARD',4,'skate',0x56657d,0x92a7b8,0x3e4c57,-.105,'UPPER DECK','POWER CUT','360 SHUVIT',7,7]
 ].map(([name,ride,id,rig,sky,fog,ground,grade,path,event,trick,branch,incident],i)=>({
  name,ride,id,rig,sky,fog,ground,grade,path,event,trick,branch,incident,
  cycle:[0,1,6,8].includes(i),water:i>=2&&i<=4,rise:[2,6,0,0,0,0,5,-6,-4,-3,0,7][i]

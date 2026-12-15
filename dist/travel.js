@@ -353,7 +353,7 @@ function wildGear(p,o,m){
    if(i===5)sailCart(mount,turn,tuck,steer,next?1:step(.002,.117,o.cross));
    if(i===7)at(0,-pivot,0,0,0,0,()=>deltaWing(mount,o,turn,tuck));
    if(i===9)snowSled(mount,steer);
-   if(i===11)at(0,0,0,0,0,0,()=>skateDeck(r,mount),1,1,1.34)
+   if(i===11)skateDeck(r,mount,D,1.34)
   }));
   if(berth){
    const d=o.s-entry;

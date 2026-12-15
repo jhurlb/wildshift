@@ -192,16 +192,11 @@ function streetDeck(lo,hi){
  return mesh(out)
 }
 const skateboard=[streetDeck(0,.012),streetDeck(.012,.027),streetDeck(.027,.032)];
-function skateDeck(r,gear,travel=D){
+function skateDeck(r,gear,travel=D,length=1){
  const old=M;
- const t=line.roll;
- if(t&&r===runner.ride&&t.section.id===4){
-  const u=trickPhase(t);
-  M=transform(0,.139-.23*sin(PI*u),0,0,0,t.direction*u*TAU);
-  M=transform(0,-.139,0)
- }
+ if(gear.air)freeDeck(gear,-r.bank*.194,length);
  for(const a of signs){
-  at(0,.084,a*.41,0,a*r.steer*.204,0,()=>{
+  at(0,.084,a*.41*length,0,a*r.steer*.204,0,()=>{
    rod([-.225,0,0],[.225,0,0],.036,alloy,1,12,4.22);
    for(const f of signs){
     const x=.249*f;
@@ -213,17 +208,19 @@ function skateDeck(r,gear,travel=D){
     rod([.162*f,0,0],[f*.057,.059,.007],.035,alloy,1,9,4.21)
    }
   });
-  rod([0,.085,a*.41],[0,.198,a*.41],.065,graphite);
-  cyl(0,.143,a*.41,.096,.029,0x994821,1,12,4.11)
+  rod([0,.085,a*.41*length],[0,.198,a*.41*length],.065,graphite);
+  cyl(0,.143,a*.41*length,.096,.029,0x994821,1,12,4.11)
  }
  at(0,.167,0,0,0,-r.bank*.194,()=>{
-  gear.deck=jointFrame(old,0,.167,0,0,0,-r.bank*.194);
-  draw(skateboard[0],0,0,0,1,1,1,0x90542b,4.53);
-  draw(skateboard[1],0,0,0,1,1,1,0x9c6132,4.65);
-  draw(skateboard[2],0,0,0,1,1,1,graphite,4.42);
+  gear.deck=M;
+  at(0,0,0,0,0,0,()=>{
+   draw(skateboard[0],0,0,0,1,1,1,0x90542b,4.53);
+   draw(skateboard[1],0,0,0,1,1,1,0x9c6132,4.65);
+   draw(skateboard[2],0,0,0,1,1,1,graphite,4.42)
+  },1,1,length);
   for(let a of signs){
-   round(0,.029,a*.41,.172,.026,.185,.012,0x474f51,4.22);
-   for(const b of signs)for(const j of signs)cyl(.066*b,.075,.41*a+.06*j,.021,.008,alloy,1,8,4.22)
+   round(0,.029,a*.41*length,.172,.026,.185,.012,0x474f51,4.22);
+   for(const b of signs)for(const j of signs)cyl(.066*b,.075,.41*a*length+.06*j,.021,.008,alloy,1,8,4.22)
   }
  });M=old
 }
@@ -616,7 +613,7 @@ function renderRider(p,pose){
    draw(form.pad,0,.019,0,.442,.304,.37,navy,3.62);
    for(let a of signs){
     let {A,B,C,shoe}=solveLeg(m,pose,a,track,p);
-    if(fly>0||pose.surf)gear[a]={A,B,C};
+    if(fly>0||pose.surf||m.air)gear[a]={A,B,C};
     beam(A,B,.257,0x303235,form.thigh,.257,3.66);
     draw(crown,...B,.183,.194,.186,0x232729,3.65);
     beam(B,C,.194,0x272a2e,form.calf,.197,3.63);
@@ -641,7 +638,7 @@ function renderRider(p,pose){
     }
     if(!pose.suitOnly)footwear(m,a,shoe);
    }
-   at(0,0,0,lean*(1-fly*.054)-.19*kick-brace,m.shoulder,-p.chest*.108-.117*r.bank*(pose.atv+pose.kart+boatRide)+.058*m.swing*walking,()=>{
+   at(0,0,0,lean*(1-fly*.054)-.19*kick-brace,m.shoulder,(m.spine||0)-p.chest*.108-.117*r.bank*(pose.atv+pose.kart+boatRide)+.058*m.swing*walking,()=>{
     if(pose.swim>.045){
      const deployed=step(.267,.681,pose.swim)*(m.submerge??1);
      at(0,1.207,-.273,0,0,0,()=>{
@@ -705,7 +702,7 @@ function renderRider(p,pose){
     }
     at(0,.021*m.stepBeat*walking-.11*m.compressed,0,.035*m.stepBeat*walking,.045*p.chest,.044*p.bank,pack,.802);
     if(!pose.suitOnly)at(0,.874,-.042,-lean*.57+.37*(fly+pose.swim)-.117*m.tuck-.273*m.slide-brace+(m.neckLift||0),
-       -.58*board+.106*sin(time*1.3)*(1-p.age)+.36*(1-p.age)+.18*m.swing*walking-.23*m.cut-.22*p.chest,
+       (m.look||0)-.58*board+.106*sin(time*1.3)*(1-p.age)+.36*(1-p.age)+.18*m.swing*walking-.23*m.cut-.22*p.chest,
        .094*turn+.034*m.swing*walking,()=>{head(time,step(.28,.92,max(pose.atv,pose.kart)),!pose.wild);if(pose.swim>.05)diveMask(pose.swim)},.792)
    })
   })
