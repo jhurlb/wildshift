@@ -1197,9 +1197,16 @@ void main(){
   // The broad rim keeps a dolphin or a wing legible against dark reeds.
   float edge=pow(1.-abs(dot(n,dir)),2.13);
   float rise=.55+.45*n.y;
-  V+=c*(.13+.24*rise+.116*(1.-day));
-  V+=edge*vec3(.231,.287,.316)*(.68+.32*rise);
-  V+=vec3(.09,.22,.196)*(1.-rise)*.78;
+  vec3 light=c*(.13+.24*rise+.116*(1.-day));
+  light+=edge*vec3(.231,.287,.316)*(.68+.32*rise);
+  light+=vec3(.09,.22,.196)*(1.-rise)*.78;
+  float catchLight=(1.-day)*smoothstep(9.,30.,dist);
+  light+=catchLight*(c*vec3(.296,.268,.224)+vec3(.222,.178,.104)*(.107+edge));
+  // A broad white launch needs less reflected light than a narrow
+  // swimmer or a gull. Preserve the paint and shadows on the hull.
+  bool launch=boreBounds.x-world.z<0.&&g<5.3;
+  V+=light*(launch?.332-.276*day:1.);
+  fog*=1.-.411*catchLight;
  }
  if(aura){
   float f=1.-clamp(dot(n,-dir),0.,1.);

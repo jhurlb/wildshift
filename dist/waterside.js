@@ -184,9 +184,7 @@ function skimGull(h,s,river){
  const w=river?boreLevel(x,z):waveY(x,s,time)*.43;
  const y=w+(river?1.731:1.912)+(.109-.095*glide)*sin(4.37*t);
  const color=fade(0xfff6df,birdColors[h.variant%4]||cream,.32);
- const prior=animalPass;animalPass=16;
  at(0,y,0,-.053,-.119*cos(t*1.51),(.148-.1*glide)*sin(t*1.72),()=>gull(t,color,glide),.98);
- animalPass=prior
 }
 
 // Some surfers in the line-up are holding station on broad paddleboards.

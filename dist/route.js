@@ -574,9 +574,11 @@ function hazard(o,s=obstacleS(o)){
   }
   if(id===2)snowman(o.variant);
   if(id===3){
+   animalPass=16;
    if(type===0)boat(o,s,true);
    if(type===1)bayBoom(x,s);
-   if(type===2)skimGull(o,s,false)
+   if(type===2)skimGull(o,s,false);
+   animalPass=0
   }
   if(id===4)pierMarketHazard(o)
  })

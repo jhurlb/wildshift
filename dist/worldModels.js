@@ -168,8 +168,8 @@ function seaTurtle(t,shell){
  }
  rod([0,0,-.567],[0,-.052,-.857],.138,skin,.052,8,5.34)
 }
-const rayBody=hullMesh([[-.906,0,0,0],[-.576,.134,.091,0],[-.114,.462,.243,.012],
- [.291,.489,.229,.023],[.591,.407,.127,.031],[.681,0,0,.036]],20);
+const rayBody=hullMesh([[-.906,0,0,0],[-.576,.193,.112,-.004],[-.114,.487,.249,-.008],
+ [.291,.496,.239,-.008],[.591,.407,.151,.011],[.692,0,0,.019]],20);
 // A travelling bend rolls through each fin from shoulder to tip. Share
 // the rest/extended shapes across both sides and morph the normals too.
 const rayMembrane=(()=>{
@@ -184,7 +184,7 @@ const rayMembrane=(()=>{
   return [x,y+h*sin(a),z+span*v,-tangent*sin(a),sin(a),v*h/span]
  }
  for(let i=0;i<12;i++)for(let j=0;j<16;j++){
-  const edge=j===0||j===15||j===7||j===8||i===11;
+  const edge=j<=1||j>=14||j>=6&&j<=9||i===11;
   for(let [r,o] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
    (edge?band:wing).push(...ring(i+r,j+o,0));
    (edge?bandUp:wingUp).push(...ring(i+r,j+o,1))
@@ -192,22 +192,24 @@ const rayMembrane=(()=>{
  }
  return [mesh(wing,wingUp),mesh(band,bandUp)]
 })();
-function eagleRay(t,c){
+function eagleRay(t,c,sail){
  const stroke=t*3.1;
- hull(rayBody,c,5.39);
- draw(crown,0,-.117,.089,.908,.316,1.18,0xe7f8fa,5.35);
+ hull(rayBody,c,5.396);
  for(let a of signs){
-  at(0,0,0,.076*cos(stroke),0,a*(.168*sin(stroke)-.03),()=>{
-   const fold=.5+.5*sin(stroke-1.27);
+  at(0,0,0,.076*cos(stroke),0,a*(.168*sin(stroke)-.03+sail*(.184-.047*sin(stroke))),()=>{
+   const fold=mix(.5+.5*sin(stroke-1.27),1,.247*sail);
    draw(rayMembrane[0],0,0,0,a,1,1,c,5.39,fold);
-   draw(rayMembrane[1],0,0,0,a,1,1,0xecfcf4,5.35,fold)
+   draw(rayMembrane[1],0,0,0,a,1,1,0xc5fbff,5.357,fold)
   });
   rod([a*.222,.045,.478],[a*.257,.022,.846],.202,c,.57,12,5.39);
-  rod([a*.257,.022,.838],[a*.198,.054,.917],.123,0xbbfcfb,.35,10,5.35);
+  rod([a*.257,.022,.838],[a*.198,.054,.917],.123,0xddeeff,.35,10,5.357);
   ball(.336*a,.149,.379,.175,.144,.217,c,5.39);
   ball(.364*a,.163,.444,.081,.093,.098,0xf3b537);
   draw(fleck,.384*a,.174,.461,.069,.068,.077,ink);
-  for(let j=0;j<4;j++)rod([a*.144,-.261,.261-j*.112],[a*.279,-.211,.237-j*.105],.029,0x334142,.59,6)
+  for(let j=0;j<5;j++){
+   const y=-.257+.004*(j-2.32)**2,z=.288-.1*j;
+   rod([a*.151,y,z],[a*.269,y+.026,z-.014],.024,0x334142,.76,6)
+  }
  }
  let prev=[0,0,-.624];
  for(let j=1;j<=7;j++){

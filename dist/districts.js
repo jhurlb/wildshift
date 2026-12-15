@@ -7,7 +7,7 @@ function fish(x,y,z,phase,c,r){
 function turtle(r,t=time,shell=0x926636){
  at(0,0,0,0,0,0,()=>seaTurtle(t,shell),r)
 }
-function rayFish(t=time,c=0x2763a0){eagleRay(t,c)}
+function rayFish(t=time,c=0x2763a0,sail=0){eagleRay(t,c,sail)}
 function jelly(t,c){jellyBell(t,c)}
 function oceanLife(k){
  const track=courseAt(D),{dive,bore}=track;
@@ -196,9 +196,13 @@ function newHazard(o,s){
    ()=>jelly(t,[0xff2773,0xff653c,0xe32778,0xff4d79][i]));
   if(o.type===1)at(0,.994+.103*sin(t*2.46)-.119*near,0,.078*cos(t*2.46)+.086*near,yaw,.098*sin(2*t),
    ()=>turtle(1,t+.232*step(-34,8,z),[0xd35c14,0xd57421,0xca5324,0xb96414][i]));
-  if(o.type===2)at(0,2.316+(.097-.074*near)*sin(t*2),0,.097*sin(t*3)-.029*near,
-   yaw,side*(.15+.065*cos(t*1.74))*(1-.78*near),
-   ()=>rayFish(t+.213*step(-32,9,z),[0x172875,0x155883,0x2655a9,0x413178][i]),.961,1.15,.951);
+  if(o.type===2){
+   // Bank into a shallow dive, then flatten the disc for the crossing.
+   const sail=step(-5,-18,z),pitch=.097*sin(t*3)-.029*near+(o.drive?.speed<0?.236:-.236)*sail;
+   at(0,2.316+(.097-.074*near)*sin(t*2),0,pitch,
+    yaw,side*((.15+.065*cos(t*1.74))*(1-.78*near)+.139*sail),
+    ()=>rayFish(t+.213*step(-32,9,z),[0x172875,0x155883,0x2655a9,0x413178][i],sail),.961,1.15,.951)
+  }
   animalPass=0
  }else if(!o.type){
   if(o.id===6){

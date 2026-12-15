@@ -92,6 +92,20 @@ vec3 submerge(vec3 c,vec3 base,vec3 dir,float d,vec3 p,vec3 n,float g,bool anima
   lit=c*vec3(.727,.804,.887)+base*vec3(.325,.297,.243)*(.69+.64*distanceLight)+.32*caustic;
   lit+=vec3(.91,.94,.849)*(.012+edge*(.156+.121*distanceLight))+vec3(.09,.044,.013)*direct;
   range*=.49+.51*smoothstep(43.,94.,d);
+  // Preserve the amber plates against the blue bed before the jump.
+  if(g>5.3&&g<5.354){
+   lit+=base*vec3(.339,.135,.038)*distanceLight;
+   range*=1.-.532*distanceLight;
+  }
+  // Countershading wraps across the same mesh as the ray's back.
+  // Its pale belly and fin margins return the diver light at range.
+  float pearl=0.;
+  if(g>5.394&&g<5.4){
+   pearl=smoothstep(-.031,.023,local.z+.017*cos(local.y*15.));
+   lit=mix(lit,vec3(.411,.494,.513)+.242*lit+.143*edge+.152*direct+.234*caustic,pearl);
+  }else if(g>5.354&&g<5.36)pearl=1.;
+  lit+=vec3(.223,.363,.296)*(distanceLight*pearl);
+  range*=1.-.448*(distanceLight*pearl);
  }else if(abs(world.z)<2.3&&length(offset)<2.85&&world.y>.12){
   float suit=1.-smoothstep(1.15,2.3,abs(world.z));
   lit+=suit*(base*vec3(.328,.251,.193)+vec3(.032,.044,.062)*(.48+.52*direct));
