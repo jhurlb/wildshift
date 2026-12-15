@@ -360,13 +360,14 @@ function boreSkiff(i,a,edge){
   rod(eye,[edge+.272,2.97,a*3.472],.047,0xc3ae83,1,6,3.63)
  }
 }
+const potRibs=fixedRods(Array.from({length:8},(_,j)=>{
+ const t=j*PI/4;
+ return [[.568*cos(t),.033,.568*sin(t)],[.456*cos(t),.638,.456*sin(t)],.038,1,5]
+}));
 function borePot(x,y,z,c){
  cyl(x,y+.336,z,1.083,.642,c,.843,10,6.29);
  for(let a of signs)draw(trawlRing,x,y+.312+a*.258,z,a>0?1.069:1.226,.724,a>0?1.069:1.226,0x765835,3.03);
- for(let j=0;j<8;j++){
-  const t=j*PI/4;
-  rod([x+.568*cos(t),y+.033,z+.568*sin(t)],[x+.456*cos(t),y+.638,z+.456*sin(t)],.038,0x998b6b,1,5)
- }
+ draw(potRibs,x,y,z,1,1,1,0x998b6b)
 }
 function boreDavit(k){
  const base=10.283,z=-1.438,t=.823*time+k;
@@ -382,6 +383,7 @@ function boreDavit(k){
   borePot(-reach,y,0,0x395f54)
  })
 }
+const gableFins=fittings(Array.from({length:11},(_,i)=>[0,0,.486*(i-5),.132,.619,.058]));
 function boreStore(k,far){
  const wall=fleetPaint[k%6],roof=k%3?0x364c54:0x8f422a;
  const height=k%4===0?5.491:3.329,rise=1.661+.411*sin(k);
@@ -423,7 +425,7 @@ function boreStore(k,far){
   cyl(19.337,top+3.129,1.863,.643,.227,tidalRust,1,9,6.18)
  }
  if(!far){
-  for(let j=-5;j<=5;j++)box(14.038,top+.311,j*.486,.132,.619,.058,0x745338,3.02);
+  draw(gableFins,14.038,top+.311,0,1,1,1,0x745338,3.02);
   for(let j=0;j<3;j++)box(12.593,2.854+j*.336,1.098,.809,.337,1.034,j%2?0xbd854e:0x367175,6.23)
  }
 }
@@ -452,24 +454,40 @@ function wharfWorker(x,y,z,k){
     rod([a*.226,.537,.042],elbow,.211,waterproof,.772,7,3.62);
     rod(elbow,hand,.171,waterproof,.79,6,3.62);
     draw(guestRound[0],...hand,.134,.172,.151,pants,3.61);
-    if(d<36)rod([a*.151,.345,.232],[a*.158,.637,.076],.052,pants,1,5,3.61)
+    const belt=step(40,28,d);
+    if(belt)rod([a*.151,.345,.232],[a*.158,.637,.076],.052*belt,pants,1,5,3.61)
    }
    rod([0,.553,0],[0,.813,0],.161,skin,1,6);
    draw(guestRound[0],0,.828,.039,.311,.382,.354,skin);
    cyl(0,.925,.011,.447,.049,waterproof,.884,10,3.62);
    cyl(0,.984,.011,.322,.161,waterproof,.621,9,3.62);
-   if(d<43){
-    draw(guestRound[0],0,.805,.198,.057,.091,.068,skin);
-    box(0,.853,.181,.243,.044,.061,carbon,3.84)
+   const face=step(49,37,d);
+   if(face){
+    draw(guestRound[0],0,.805,.198,.057*face,.091*face,.068*face,skin);
+    box(0,.853,.181,.243*face,.044*face,.061*face,carbon,3.84)
    }
   })
  });
  occlusion=prior
 }
+const fishingBays=[sceneryBays(),sceneryBays()];
 function boreVillage(s,sec,i,a,inland=false){
  const k=mod(i+8*a+5*floor(i/17),13),skiff=!inland&&(k===5||k===11);
- const edge=skiff?12.294:9.512+(inland?0:.321*sin(i+a)),far=inland||s-D>68;
+ const edge=skiff?12.294:9.512+(inland?0:.321*sin(i+a));
  const davit=!inland&&(k===2||k===9);
+ fishingBays[a<0?0:1](s,inland,()=>villageFrame(i,k,edge,skiff,davit,inland));
+ if(inland)return;
+ if(skiff)boreSkiff(i,a,edge);
+ if(davit)boreDavit(i);
+ if(!skiff&&k%5!==1)wharfWorker(edge+.52,2.686,1.121,i+1);
+ if(k%7===1&&s-D<83){
+  const fade=occlusion;
+  occlusion=1-(1-fade)*step(83,59,s-D);
+  boreEgret(edge+.272,3.244,3.472,i,-1);
+  occlusion=fade
+ }
+}
+function villageFrame(i,k,edge,skiff,davit,inland){
  box(24.69,.084,0,8.454,5.158,10,0x8e765a,6.1);
  box((21.111+edge)*.5,2.531,0,21.111-edge,.311,10,0xac7b4f,3.03);
  box(edge+.097,2.413,0,.241,.347,10,0x70442b,3.03);
@@ -480,7 +498,7 @@ function boreVillage(s,sec,i,a,inland=false){
   girder([edge+.277,.042,z],[edge+3.129,2.421,z],.221,.212,pileWood,3.02);
   girder([edge+.279,.188,z],[edge+.279,2.468,z*.207],.157,.227,0x845335,3.03);
   box((edge+20.348)*.5,2.341,z,20.348-edge,.314,.193,pileWood,3.03);
-  if(!far&&!davit&&k%3===0)at(edge-.008,1.973,z,0,0,half,()=>draw(trawlRing,0,0,0,1,1.334,1,0x282724,4.11))
+  if(!inland&&!davit&&k%3===0)at(edge-.008,1.973,z,0,0,half,()=>draw(trawlRing,0,0,0,1,1.334,1,0x282724,4.11))
  }
  if(k===3||k===7){
   for(let b of signs)for(let j=0;j<3;j++)cyl(14.1+j*3.089,.133,b*3.553,.361,5.082,pileWood,.949,8,3.04);
@@ -488,17 +506,13 @@ function boreVillage(s,sec,i,a,inland=false){
  }else if(skiff||k===0||k===6){
   const space=2.391+1.012*cos(i);
   box(21.111+space*.5,2.531,0,space,.311,10,0xac7b4f,3.03);
-  at(space,0,0,0,0,0,()=>boreStore(k,far))
- }else boreStore(k,far);
+  at(space,0,0,0,0,0,()=>boreStore(k,inland))
+ }else boreStore(k,inland);
  if(!davit&&!skiff&&!inland&&k%3===1)boreLadder(edge);
- if(skiff)boreSkiff(i,a,edge);
- if(davit)boreDavit(i);
- if(!far&&k%3===1&&!skiff){
+ if(!inland&&k%3===1&&!skiff){
   borePot(10.721,2.686,-1.614,tidalSteel);
   borePot(10.721,2.686,-2.847,0x725230)
  }
- if(!far&&!skiff&&k%5!==1)wharfWorker(edge+.52,2.686,1.121,i+1);
- if(!far&&k%7===1)boreEgret(edge+.272,3.244,3.472,i,-1)
 }
 // The suspended net is woven from folded, narrow ribbons. Both warp and
 // weft are curved in three dimensions. Its four ties carry it with the spar.
@@ -529,7 +543,8 @@ function boreDipNet(i){
  box(x+2.67*cos(ang),height-2.67*sin(ang),0,.689,.727,.871,0x804328,6.19);
  draw(ebbNet,net,basket,0,1.957,1,2.813,0x4c623b,3.62)
 }
-function oysterPier(i,edge,net,far){
+const oysterBays=[sceneryBays(),sceneryBays()];
+function oysterPier(i,edge,net){
  box(edge*.5+11.089,2.527,0,22.178-edge,.318,net?4.514:1.84,0x986d47,3.03);
  for(let b of signs){
   for(let j=0;j<3;j++){
@@ -538,11 +553,7 @@ function oysterPier(i,edge,net,far){
    girder([x,1.018,z],[x+1.621,2.47,z],.153,.173,0x895c36,3.03)
   }
  }
- if(net){
-  boreDipNet(i);
-  if(!far)wharfWorker(edge+5.701,2.686,1.311,i);
-  return
- }
+ if(net)return;
  for(let j of signs){
   const z=2.88*j,x=8.517;
   for(let c of signs){
@@ -557,10 +568,6 @@ function oysterPier(i,edge,net,far){
    box(x,1.342,zz,1.727,.133,.768,0x324c45,6.29);
    box(x,1.421,zz,1.536,.146,.689,0x38453f,6.23);
    for(let h of signs)box(x,1.426,zz+h*.352,1.669,.223,.072,0x344d48,6.29);
-   if(!far&&abs(M[11])<17+9*geomDetail)for(let l=-3;l<=3;l++){
-    const m=mod(i+k+l,5);
-    draw(gem,x+.199*l,1.488,zz+.112*cos(i+l),.218,.137+m*.037,.398,l%2?0x857467:0xb3a78e,3.45)
-   }
   }
   const xx=14.821;
   for(let k=0;k<3;k++){
@@ -569,10 +576,7 @@ function oysterPier(i,edge,net,far){
   }
   rod([xx,1.904,z],[xx+5.324,1.904,z],.078,0xbaac8e,1,5)
  }
- if(!far){
-  borePot(edge+.824,2.686,0,0x3b5950);
-  wharfWorker(edge+2.183,2.686,.18,i+7)
- }
+ borePot(edge+.824,2.686,0,0x3b5950)
 }
 function boreOysters(s,sec,i,a){
  const net=mod(i+2*a+floor(i/7),5)===0;
@@ -580,7 +584,19 @@ function boreOysters(s,sec,i,a){
  // Behind the working beds the original village remains accessible
  // along a second quay at the same elevation as each pier.
  at(12.666,0,0,0,0,0,()=>boreVillage(s,sec,i,a,true));
- oysterPier(i,edge,net,s-D>38+13*geomDetail)
+ oysterBays[a<0?0:1](s,net,()=>oysterPier(i,edge,net));
+ if(net){
+  boreDipNet(i);
+  wharfWorker(edge+5.701,2.686,1.311,i)
+ }else{
+  wharfWorker(edge+2.183,2.686,.18,i+7);
+  const detail=step(24,13,abs(M[11])-9*geomDetail);
+  if(detail)for(let j of signs)for(let k=-1;k<=1;k++)for(let l=-3;l<=3;l++){
+   const m=mod(i+k+l,5),zz=2.88*j+k*.933;
+   draw(gem,8.517+.199*l,1.488,zz+.112*cos(i+l),.218,(.137+m*.037)*detail,
+    .398,l%2?0x857467:0xb3a78e,3.45)
+  }
+ }
 }
 
 // Salt marsh. A piston rod follows the eccentric on each wind pump.
@@ -684,9 +700,10 @@ function marshVista(s,sec,k,a){
  for(let j=0;j<3;j++)boreBrush(28.473+j*2.321,1.511,z-7.72+7.731*j,8.698,3.512+sin(k*3.13+j),9.821,k+j);
  if(sec.end>112&&mod(k+a,3)===1)boreMangrove(32.926,z,k+a,1)
 }
+const wharfRungs=fixedRods(Array.from({length:9},(_,j)=>[[0,.254+j*.306,-1.271],[0,.254+j*.306,-.471],.069,1,5]));
 function boreLadder(edge){
  for(let b of signs)cyl(edge-.184,1.693,b*.371-.871,.082,3.173,0xc6bca9,1,6,6.51);
- for(let j=0;j<9;j++)rod([edge-.185,.254+j*.306,-1.271],[edge-.185,.254+j*.306,-.471],.069,tidalSteel,1,5,6.29);
+ draw(wharfRungs,edge-.185,0,0,1,1,1,tidalSteel,6.29);
  for(let b of signs)rod([edge-.184,2.514,b*.371-.871],[edge+.091,2.514,b*.371-.871],.083,tidalSteel,1,6,6.29)
 }
 

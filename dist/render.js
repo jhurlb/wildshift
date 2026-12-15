@@ -1335,15 +1335,62 @@ function at(x,y,z,rx,ry,rz,fn,sx=1,sy=sx,sz=sx){let m=M;M=transform(x,y,z,rx,ry,
 // reuses its existing VAO and streams only the visible instance records.
 const translucent=[[],[],[]];
 let occlusion=0,layer=1,animalPass=0,suitLight=0;
+// A 24-slot ring covers the visible stretch, including projecting piers.
+// Store only the rigid fittings in each 10 m bay. The camera-relative
+// translation, current fade, shadows and reflections are reapplied on
+// every draw. Moving subjects and adaptive meshes stay out of this path.
+let buildingBay=null;
+function sceneryBays(){
+ const slots=[];
+ return (s,variant,build)=>{
+  const m=M;
+  if(buildingBay||abs(m[0])!==1||m[5]!==1||m[10]!==1)return build();
+  const n=floor(s/10)%24;
+  let slot=slots[n];
+  if(!slot||slot.s!==s||slot.variant!==variant||slot.seed!==seed||slot.origin!==m[3]||slot.sign!==m[0]){
+   const prior=occlusion;
+   slot=slots[n]={s,variant,seed,origin:m[3],sign:m[0],parts:[]};
+   buildingBay=new Map();
+   M=m.slice();M[7]=M[11]=occlusion=0;
+   try{
+    build();
+    for(const [mesh,{i,u}] of buildingBay)slot.parts.push({mesh,data:u.subarray(0,i)});
+    slot.end=seed
+   }finally{buildingBay=null;M=m;occlusion=prior}
+  }
+  seed=slot.end;
+  for(let k=0;k<slot.parts.length;k++){
+   const {mesh,data}=slot.parts[k],o=occlusion?fadingBatch(mesh):mesh;
+   const end=o.i+data.length;
+   if(end>o.u.length){
+    const buffer=new Float32Array(max(end,o.u.length*2));
+    buffer.set(o.u);o.u=buffer
+   }
+   const a=o.u,y=m[7],z=m[11];
+   a.set(data,o.i);
+   for(let j=o.i;j<end;j+=o.stride){
+    a[j+7]+=y;a[j+11]+=z;a[j+16]=occlusion
+   }
+   o.i=end
+  }
+ }
+}
+function fadingBatch(o){
+ o.layers??=[];
+ const b=o.layers[layer]??={mesh:o,stride:o.stride,i:0,u:new Float32Array(o.stride*4)};
+ if(!b.i)translucent[layer].push(b);
+ return b
+}
 function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
  if(!w||!h||!l||occlusion>=1)return;
- if(occlusion){
-  const group=layer;
-  o.layers??=[];
-  let batch=o.layers[group]??={mesh:o,stride:o.stride,i:0,u:new Float32Array(o.stride*4)};
-  if(!batch.i)translucent[group].push(batch);
-  o=batch
- }
+ if(buildingBay){
+  let bucket=buildingBay.get(o);
+  if(!bucket){
+   bucket={stride:o.stride,i:0,u:new Float32Array(o.stride*8)};
+   buildingBay.set(o,bucket)
+  }
+  o=bucket
+ }else if(occlusion)o=fadingBatch(o);
  if(o.i===o.u.length){let a=new Float32Array(o.i*2);a.set(o.u);o.u=a}
  let a=o.u,p=o.i,m=M;
  for(let j=0;j<12;j+=4){
@@ -1355,7 +1402,9 @@ function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
  if(o.stride===19){a[p++]=px;a[p++]=py}
  o.i=p
 }
-const box=(...p)=>draw(cube,...p),ball=(...p)=>draw(sphere,...p),stone=(...p)=>boulder(...p);
+const box=(x,y,z,w,h,d,c,g)=>draw(cube,x,y,z,w,h,d,c,g);
+const ball=(x,y,z,w,h,d,c,g)=>draw(sphere,x,y,z,w,h,d,c,g);
+const stone=(...p)=>boulder(...p);
 function round(x,y,z,w,h,d,r,c,g=0){draw(curvedBlock,x,y,z,w,h,d,c,g,0,min(.495,r/w),min(.495,r/h))}
 function cyl(x,y,z,w,h,c,t=1,n=10,g=0){draw(tubeGeom(n),x,y,z,w,h,w,c,g,0,-1,t)}
 function beam(a,b,w,c,shape=cube,d=w,g=0,taper=1){
@@ -1429,46 +1478,65 @@ function visibleInstances(o,batch,v,cast){
  let size=0,shadows=0;
  for(let i=0;i<batch.i;i+=stride){
   const x=a[i+3],y=a[i+7],z=a[i+11],g=a[i+15];
-  // Bounds enclose both mesh resolutions, the widest end of each cone,
-  // and the maximum displacement of the animated water surface.
-  const t=stride===19&&a[i+17]<0?max(1,abs(a[i+18])):1;
-  const w=(X*abs(a[i])+Z*abs(a[i+2]))*t+Y*abs(a[i+1]);
-  const h=(X*abs(a[i+4])+Z*abs(a[i+6]))*t+Y*abs(a[i+5])+(g>2.195&&g<2.205?4:g>2.15&&g<2.24?.1:0);
-  const l=(X*abs(a[i+8])+Z*abs(a[i+10]))*t+Y*abs(a[i+9]);
   const bank=o===cloudCell;
   const sky=g< -1.38||bank&&g>1.35;
-  let px=x,pz=z,wx=w,wz=l;
-  if(!sky&&!v.flat){
-   px-=v.basis.x;
-   if(bank||abs(x)<64+w){
+  const curved=!sky&&!v.flat,B=v.basis,ax=abs(x);
+  let px=x,pz=z;
+  if(curved){
+   px-=B.x;
+   if(bank||ax<64){
     const index=Math.round(z*2),p=bendCache[index&2047];
     if(p.stamp!==v.stamp||p.index!==index){
      roadFrame(D-index*.5,p);p.stamp=v.stamp;p.index=index
     }
-    if(bank){
-     px+=p.x;wx+=.12
-    }else{
-     const ax=abs(x),offset=x*(1-step(10,32,ax));
-     px+=p.x*(1-step(20,64,ax))+offset*(p.c-1);
-     pz-=offset*p.s;
-     // Bound the first derivatives across the curved mesh as well
-     // as the half-cell rounding used only for this visibility test.
+    if(bank)px+=p.x;
+    else{
+     const offset=ax<10?x:x*(1-step(10,32,ax));
+     px+=p.x*(ax<20?1:1-step(20,64,ax))+offset*(p.c-1);
+     pz-=offset*p.s
+    }
+   }
+  }
+  const xx=B.c*px-B.s*pz-(sky?0:cam.x),dy=y-(sky?0:cam.y);
+  const dz=(sky?0:cam.z)-B.s*px-B.c*pz;
+  const depth=dz*v.f-dy*v.t,yy=dy*v.f+dz*v.t;
+  const sx=abs(v.c*xx-v.r*yy),sy=abs(v.r*xx+v.c*yy);
+  // A visible centre is already sufficient. Expand to the complete
+  // bounds only when an edge could change either clipping decision.
+  let visible=g< -1.5||depth>.11&&sx<=v.horizontal*depth&&sy<=v.tan*depth;
+  let lx=0,ly=0,shadow=false;
+  if(i<shadowLimit){
+   lx=abs(px*side[0]+(pz+13)*side[2]);
+   ly=abs(px*up[0]+y*up[1]+(pz+13)*up[2]);
+   shadow=lx<=23.06&&ly<=23.06
+  }
+  if(!visible||i<shadowLimit&&!shadow){
+   // Bounds cover both mesh resolutions, both ends of a tapered tube
+   // and the largest displacement of the animated water surface.
+   const t=stride===19&&a[i+17]<0?max(1,abs(a[i+18])):1;
+   const w=(X*abs(a[i])+Z*abs(a[i+2]))*t+Y*abs(a[i+1]);
+   const h=(X*abs(a[i+4])+Z*abs(a[i+6]))*t+Y*abs(a[i+5])+(g>2.195&&g<2.205?4:g>2.15&&g<2.24?.1:0);
+   const l=(X*abs(a[i+8])+Z*abs(a[i+10]))*t+Y*abs(a[i+9]);
+   let wx=w,wz=l;
+   if(curved){
+    if(bank)wx+=.12;
+    else if(ax<64+w){
+     // Include derivatives across the curved mesh and half-cell
+     // rounding of the visibility test's centreline sample.
      wx=(ax+w<10?w:1.57*w)+.54*l+.18;
      wz=(ax+w<10?.4:.57)*w+1.23*l+.08
     }
    }
+   if(!visible){
+    const hx=B.c*wx+abs(B.s)*wz+.01,hz=B.c*wz+abs(B.s)*wx;
+    const far=depth+hz*v.f+h*abs(v.t)+.025;
+    const hy=h*v.f+hz*abs(v.t);
+    visible=far>.11&&sx<=v.horizontal*far+v.c*hx+abs(v.r)*hy&&sy<=v.tan*far+abs(v.r)*hx+v.c*hy
+   }
+   if(i<shadowLimit)shadow=lx<=23.06+wx*abs(side[0])+wz*abs(side[2])&&
+    ly<=23.06+wx*abs(up[0])+h*abs(up[1])+wz*abs(up[2])
   }
-  const B=v.basis;
-  const xx=B.c*px-B.s*pz-(sky?0:cam.x),dy=y-(sky?0:cam.y);
-  const dz=(sky?0:cam.z)-B.s*px-B.c*pz;
-  const hx=B.c*wx+abs(B.s)*wz+.01,hz=B.c*wz+abs(B.s)*wx;
-  const far=dz*v.f-dy*v.t+hz*v.f+h*abs(v.t)+.025;
-  const yy=dy*v.f+dz*v.t,hy=h*v.f+hz*abs(v.t);
-  const visible=g< -1.5||far>.11&&
-    abs(v.c*xx-v.r*yy)<=v.horizontal*far+v.c*hx+abs(v.r)*hy&&
-    abs(v.r*xx+v.c*yy)<=v.tan*far+abs(v.r)*hx+v.c*hy;
-  if(i<shadowLimit&&abs(px*side[0]+(pz+13)*side[2])<=23.06+wx*abs(side[0])+wz*abs(side[2])&&
-   abs(px*up[0]+y*up[1]+(pz+13)*up[2])<=23.06+wx*abs(up[0])+h*abs(up[1])+wz*abs(up[2])){
+  if(shadow){
    // The two passes can share a single upload while the shadow casters
    // form a prefix of the visible instances. Split only on divergence.
    if(!visible||size!==shadows||o.separate){

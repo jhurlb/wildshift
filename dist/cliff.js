@@ -1,4 +1,13 @@
 'use strict';
+// Repeated window bays, slats and railings on the built coast.
+const spireGlazing=fittings(signs.flatMap(a=>[-1,0,1].flatMap(j=>[
+ [a*.499,0,j*.186,.008,.961,.092],[j*.186,0,a*.499,.092,.961,.008]
+])));
+const depotSlats=fittings(Array.from({length:9},(_,i)=>[0,0,(i-4)*1.97,.071,19.36,.046]));
+const resortRails=fittings(Array.from({length:11},(_,j)=>[0,0,1.874*(j-5),.076,.893,.076]));
+const resortMullions=fittings(Array.from({length:9},(_,j)=>[0,0,2.01*(j-4),.282,2.819,.164]));
+const strandDashes=fittings(lanes.filter(a=>a!==0).flatMap(a=>
+ Array.from({length:5},(_,j)=>[a*LANE*.5,0,(j-2)*2,.085,.017,1.129])));
 // A ten-metre bay of the permanent way. Reuse the same hardware on
 // every tile. The two tie colours, clips and bolts are separate batches.
 const railFence=fittings(Array.from({length:5},(_,i)=>[0,.688,2*i-4,.114,1.146,.115])
@@ -217,7 +226,7 @@ function lowStation(s,sec){
   for(let j=0;j<2;j++)box(side*5.963,5.359+j*.19,0,.154,.139,10,j?alloy:oxide,6.29)
  }
 }
-function waysideSignal(side,near,index){
+function waysideSignal(side,index){
  const x=5.178*side;
  box(x,.384,0,.417,.453,.354,0x7f7768,6.1);
  cyl(x,1.684,0,.123,2.46,graphite,.799,8,6.29);
@@ -225,13 +234,13 @@ function waysideSignal(side,near,index){
  const proceed=index%3!==1;
  for(let j=-1;j<=1;j++){
   const on=proceed?j<0:j===0;
-  if(near)box(x,3.112+.349*j,.179,.382,.041,.273,graphite,6.29);
+  box(x,3.112+.349*j,.179,.382,.041,.273,graphite,6.29);
   ball(x,2.941+.349*j,.119,.236,.236,.083,on?(proceed?0x6ce6bc:0xffb746):0x523932,on?3.93:6.33)
  }
  box(x,2.038,0,.438,.363,.121,cream,6.1);
  box(x,2.052,.069,.234,.112,.049,ink,6.29)
 }
-function railwayDepot(s,sec,i,near){
+function railwayDepot(i){
  const door=i%3===0;
  box(-8.051,-.254,-4.99,3.841,.789,19.937,0x8a7c6d,6.1);
  at(-9.466,0,-5.621,0,0,0,()=>{
@@ -240,11 +249,8 @@ function railwayDepot(s,sec,i,near){
    draw(depotDoor,.131,0,0,1,1,1,0x667375,6.29);
    box(.479,3.718,0,1.452,.217,5.311,alloy,6.29);
    box(.941,3.536,0,.116,.148,4.376,0xffd4a6,3.92);
-   if(near){
-    box(1.969,.718,1.016,1.039,1.159,1.017,0x725132,3.04);
-    for(const a of signs)box(2.506,.716,1.018+a*.332,.038,1.178,.077,0x322829,6.29);
-    onlooker(2.057,.141,-.779,i+7,'crew',-.988)
-   }
+   box(1.969,.718,1.016,1.039,1.159,1.017,0x725132,3.04);
+   for(const a of signs)box(2.506,.716,1.018+a*.332,.038,1.178,.077,0x322829,6.29);
   }else{
    box(.075,2.249,0,.193,2.263,6.878,0x19383d,6.33);
    for(let j=-2;j<=2;j++)box(.198,2.248,j*1.243,.124,2.472,.129,limestone,6.1);
@@ -269,7 +275,7 @@ function endGallery(){
  box(-.543,6.528,-28.339,.082,.492,.084,graphite,6.29);
  girder([-6.317,3.98,-28.348],[-4.939,5.316,-28.348],.362,.642,cement,6.1)
 }
-function stationBridge(u,near){
+function stationBridge(u){
  at(0,0,0,0,.21,0,()=>{
   bayArch(7.38,7.48,1.33,5.54,1.01);
   at(16.778,0,0,0,0,0,()=>bayArch(7.38,7.48,1.33,5.53,1.006));
@@ -308,14 +314,13 @@ function stationBridge(u,near){
   }
   spire(30.29,15.459,.015,7.22,19.287+5.6*sin(u));
   spire(-7.39,11.87,.013,3.43,7.54);
-  if(near)onlooker(11.49,11.921,1.456,floor(u/20),'visitor',.211);
   for(const a of signs)draw(stacks[(floor(u/20)+(a+1))%5].stack[0],
     29.117,-2.811,a*7.33,12.46,5.16,8.7,0x908d88,2.46)
  })
 }
 
 // A survey launch, winch and instrument shed at the tidal steps.
-function surveyQuay(s,near){
+function surveyQuay(){
  box(9.73,-2.138,0,6.65,4.512,16.745,0x766858,6.1);
  box(9.73,.086,0,6.824,.237,16.907,cement,6.1);
  for(const a of signs){
@@ -329,7 +334,6 @@ function surveyQuay(s,near){
   box(13.673,-1.226-.115*i,5.193-i*.453,1.422,2.327-i*.221,.463,0xa99b85,6.1);
  box(13.984,-2.385,-1.849,2.134,.457,5.33,0x7c583c,3.04);
  for(let z of [-4.071,.237])cyl(14.69,-2.68,z,.212,2.421,0x745844,1,7,3.04);
- at(16.591,-2.829,-1.647,.013*sin(time),0,.021*cos(time),()=>boat({s:s+1.647,l:5.82,color:oxide},s+1.647));
  for(const a of signs)rod([14.69,-1.65,-1.99+a*2.112],[15.714,-1.986,-1.647+a*1.41],.034,0x916342,1,6);
  box(9.534,.898,-5.106,4.021,1.42,3.98,0x9d4a2d,6.18);
  box(9.532,2.141,-5.106,3.942,1.214,3.822,0x254453,6.33);
@@ -347,10 +351,13 @@ function surveyQuay(s,near){
  cyl(16.088,2.311,5.462,.041,9.117,graphite,1,6);
  cyl(16.088,-2.119,5.462,.791,1.09,orange,.794,10,6.18);
  cyl(16.088,-2.161,5.462,.771,.262,cream,.811,10,6.18);
- if(near){
-  onlooker(8.569,.207,1.226,floor(s/20),'crew',-.88);
-  onlooker(10.893,.207,2.974,floor(s/20)+3,'crew',-.69)
- }
+}
+function surveyLaunch(s){
+ at(16.591,-2.829,-1.647,.013*sin(time),0,.021*cos(time),()=>boat({s:s+1.647,l:5.82,color:oxide},s+1.647));
+}
+function surveyCrew(s){
+ onlooker(8.569,.207,1.226,floor(s/20),'crew',-.88);
+ onlooker(10.893,.207,2.974,floor(s/20)+3,'crew',-.69)
 }
 function launchCliff(s){
  // The tidal shelf falls away just under the final gantry.

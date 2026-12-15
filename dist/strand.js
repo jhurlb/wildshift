@@ -28,10 +28,10 @@ function beachOval(x,y,z,w,h,d,c,g=0){
  const d0=abs(M[11]+z)/(.553+.447*geomDetail);
  drawLOD(guestRound,step(17,8,d0*.214/max(w,h,d)),x,y,z,w,h,d,c,g)
 }
-function canopyPanel(odd,n=4){
+function canopySkin(odd,n,snap){
  const out=[];
  const point=(i,k)=>{
-  const angle=(i+k/n)*TAU/12;
+  const angle=(i+(snap?k-k%2:k)/n)*TAU/12;
   return (r,h)=>[r*sin(angle),h,r*cos(angle)]
  };
  for(let i=odd;i<12;i+=2)for(let k=0;k<n;k++){
@@ -39,17 +39,20 @@ function canopyPanel(odd,n=4){
   const normal=[.41*sin((i+.5)*TAU/12),1,.41*cos((i+.5)*TAU/12)];
   tri(out,u(0,.46),u(.63,.312),v(.63,.312),normal);
   quad(out,u(.63,.312),u(1,.107),v(1,.107),v(.63,.312),normal);
-  quad(out,u(1,.107),u(1,.018-.076*sin(k*PI/n)),v(1,.018-.076*sin((k+1)*PI/n)),v(1,.107),[normal[0],.02,normal[2]])
+  const edge=j=>.018-.076*sin((snap?j-j%2:j)*PI/n);
+  quad(out,u(1,.107),u(1,edge(k)),v(1,edge(k+1)),v(1,.107),[normal[0],.02,normal[2]])
  }
- return mesh(out)
+ return out
 }
-const parasolFabric=[canopyPanel(0),canopyPanel(1)],distantFabric=[canopyPanel(0,2),canopyPanel(1,2)];
+const parasolFabric=[0,1].map(odd=>[
+ mesh(canopySkin(odd,2,false)),mesh(canopySkin(odd,4,false),canopySkin(odd,4,true))
+]);
 function parasol(x,z,r,h,col,angle){
  cyl(x,h*.5,z,.068,h,0xb47c49,1,8,3.02);
  at(x,h-.34*r,z,.053*sin(time*.94+z),angle,.084*sin(angle),()=>{
-  const cloth=abs(M[11])>23+17*geomDetail?distantFabric:parasolFabric;
-  draw(cloth[0],0,0,0,r,r,r,col,3.62);
-  draw(cloth[1],0,0,0,r,r,r,linen,3.63);
+  const cloth=step(32,16,abs(M[11])-17*geomDetail);
+  drawLOD(parasolFabric[0],cloth,0,0,0,r,r,r,col,3.62);
+  drawLOD(parasolFabric[1],cloth,0,0,0,r,r,r,linen,3.63);
   beachOval(0,.48*r,0,.132,.162,.132,0xb19b66,6.5);
   const k=step(38,18,abs(M[11]));
   if(k>0)for(let i=0;i<12;i++){
@@ -144,46 +147,73 @@ function surfboard(c){
   rod([a*.094,-.847,-.019],[a*.094,-.954,-.179],.083,graphite,.16,8)
  }
 }
-// The same body proportions are used for walkers, bathers and paddlers.
-// Preserve the height, head, equipment and resting posture of distant
-// guests without animating fingers that are already smaller than a pixel.
+// Keep the stance and the towel layout through every level of detail.
+// Only people stopped on the beach share these lower limbs. Walkers
+// and runners still articulate both legs independently.
+const beachPose=(()=>{
+ const thighs=[],shins=[],soles=[],rest=[],feet=[],knees=[];
+ for(const a of signs){
+  const foot=[a*.164,.083,-a*.079],hip=[a*.102,.892,0];
+  const knee=bendJoint(hip,foot,[0,0,1],.411,.413);
+  thighs.push([hip,knee,.199,.827,8]);shins.push([knee,foot,.156,.619,7]);
+  knees.push(knee);feet.push(foot);
+  soles.push([[foot[0],.074,foot[2]-.066],[foot[0],.063,foot[2]+.177],.129,.882,6]);
+  const raised=[a*.135,.256+(a>0?.123:0),.53];
+  rest.push([[a*.102,.203,.16],raised,.182,.79,8],[raised,[a*.157,.129,.969],.141,.672,8])
+ }
+ // Match the standing arm pose where the close animation eases in.
+ const arms=[0,1,2].map(kind=>{
+  const ribs=[];
+  for(const a of signs){
+   const reach=1.21+(kind===1&&a>0?.64*2.34:0);
+   const elbow=[a*.265,1.394-.337*cos(reach-.99),.053+.337*sin(reach-.99)];
+   const hand=kind===2&&a>0?[.48,1.025,.165]:
+    [a*.22,elbow[1]-.304*cos(reach-.79),elbow[2]+.304*sin(reach-.79)];
+   ribs.push([[a*.174,1.388,0],elbow,.154,.76,5],[elbow,hand,.115,.69,5])
+  }
+  return fixedRods(ribs)
+ });
+ return {thighs:fixedRods(thighs),shins:fixedRods(shins),legs:fixedRods(shins.concat(soles)),
+  rest:fixedRods(rest),feet,knees,arms}
+})();
 const farBeachBody=loft([[-.03,.17,.128],[.365,.222,.146],[.51,.217,.127],[.613,.081,.078]],7);
 function beachGroupSilhouette(id,c,rest,board,hit,skin,hair,pants){
  if(rest){
-  box(0,.027,0,.944,.069,2.251,c,3.63);
-  box(0,.166,-.74,.517,.229,.377,linen,3.63);
-  draw(guestRound[0],0,.39,-.719,.327,.347,.372,skin);
-  box(0,.257,-.31,.466,.283,.716,linen,3.63);
-  box(0,.204,.096,.428,.271,.36,pants,3.62);
-  for(let a of signs){
-   const knee=[.136*a,.293+a*.047,.537];
-   rod([.123*a,.201,.162],knee,.179,skin,.809,5);
-   rod(knee,[.153*a,.127,.971],.137,skin,.697,5)
-  }
+  box(0,.027,0,.927,.054,2.246,c,3.63);
+  box(0,.166,-.754,.548,.2,.416,linen,3.63);
+  draw(guestRound[0],0,.41,-.719,.308,.347,.372,skin);
+  draw(guestRound[0],0,.408,-.824,.304,.285,.261,hair,3.63);
+  box(0,.252,-.31,.424,.283,.695,linen,3.61);
+  box(0,.201,.09,.425,.283,.367,0x203b48,3.62);
+  draw(beachPose.rest,0,0,0,1,1,1,skin)
  }else{
   draw(farBeachBody,0,.886,0,1,1,1,c,3.63);
-  draw(guestRound[0],0,1.666,.017,.305,.351,.347,skin);
-  draw(guestRound[0],0,1.766,-.042,.315,.216,.334,hair);
-  if(id%3===0)cyl(0,1.826,.017,.412,.087,linen,.71,8,3.62);
-  for(let a of signs){
-   const knee=[a*.13,.477,.037];
-   rod([a*.094,.927,0],knee,.186,pants,.806,5,3.63);
-   rod(knee,[a*.16,.067,-.077*a],.139,skin,.646,5);
-   box(a*.16,.047,.031-.077*a,.102,.095,.196,skin);
-   const wave=board?0:hit||(a===1&&id%7===0?.65:0);
-   const reach=1.21+wave*2.34;
-   rod([.194*a,1.378,0],[a*(board&&a>0?.453:.259),1.379-.617*cos(reach-.86),.041+.619*sin(reach-.86)],.143,skin,.683,5)
-  }
-  if(board)at(.525,1.128,.067,.121,0,-.086,()=>draw(longboard,0,0,0,.876,1,1,0xd45a2c,3.14))
+  draw(guestRound[0],0,1.685,.047,.292,.365,.337,skin);
+  draw(guestRound[0],0,1.781,-.008,.304,.221,.349,hair,3.63);
+  if(id%3===0)cyl(0,1.811,.038,.43,.099,linen,.72,8,3.62);
+  draw(beachPose.thighs,0,0,0,1,1,1,pants,3.62);
+  draw(beachPose.legs,0,0,0,1,1,1,skin);
+  if(hit){
+   const a=1.21+hit*2.34-.86;
+   for(const side of signs)rod([.194*side,1.378,0],[side*.259,1.379-.617*cos(a),.041+.619*sin(a)],.143,skin,.683,5)
+  }else draw(beachPose.arms[board?2:id%7===0?1:0],0,0,0,1,1,1,skin);
+  if(board)at(.488,1.13,.067,.121,0,-.086,()=>draw(longboard,0,0,0,1,1,1,0xe35a2c,3.14))
  }
 }
 function beachGuest(id,c,rest=false,board=false,hit=0,actor=false){
- const depth=abs(M[11])/(.567+.433*geomDetail);
+ let depth=abs(M[11])/(.567+.433*geomDetail);
+ // Keep off-screen bystanders as complete shadow casters, but omit
+ // facial and finger animation once well outside the widest fringe.
+ if(!actor&&depth<37&&M[11]>-20){
+  const tan=Math.tan(cam.fov*.5)*W/H;
+  const gap=abs(M[3]-cam.x)+(M[11]-cam.z)*tan;
+  if(gap>5+2*tan)depth+=38*step(5,7,gap-2*tan)
+ }
  const skin=beachSkins[mod(id,6)],hair=[0x241c17,0x3b271d,0x805632,0x402518][mod(id,4)];
  const shorts=[0x213c48,0x9d6543,0x34464a,0x583337][mod(id,4)];
  if(!actor&&depth>37)return beachGroupSilhouette(id,c,rest,board,hit,skin,hair,shorts);
  const k=step(24,12,depth),cap=id%3===0?linen:null;
- const swing=sin(time*2.1+id),phase=.064*swing;
+ const swing=sin(time*2.1+id)*(actor?1:step(37,26,depth)),phase=.064*swing;
  if(rest){
   // Head is on the raised end, with a slight lift under the knees.
   box(0,.024,0,.927,.048,2.246,linen,3.64);
@@ -193,11 +223,10 @@ function beachGuest(id,c,rest=false,board=false,hit=0,actor=false){
   at(0,.411+hit*.092,-.724,-1.192+hit*.368,0,0,()=>guestHead(0,0,skin,hair,null,k));
   at(0,.25,-.303,-1.39,0,0,()=>draw(shirt,0,0,0,.424,.695,.29,linen,3.61));
   round(0,.201,.09,.425,.283,.367,.123,0x203b48,3.62);
+  draw(beachPose.rest,0,0,0,1,1,1,skin);
   for(let a of signs){
    const knee=[a*.135,.256+(a>0?.123:0),.53];
-   rod([a*.102,.203,.16],knee,.182,skin,.79,8);
    beachOval(...knee,.145,.146,.147,skin);
-   rod(knee,[a*.157,.129,.969],.141,skin,.672,8);
    beachOval(a*.157,.166,.985,.103,.197,.126,skin);
    guestArm([a*.181,.288,-.511],[a*.319,.167,-.19],[a*.337,.135,.143],linen,skin,k)
   }
@@ -216,24 +245,22 @@ function beachGuest(id,c,rest=false,board=false,hit=0,actor=false){
   }
  });
  draw(shortsWaist,0,.86,0,1,1,1,shorts,3.61);
- for(let a of signs){
-  const ankle=[a*.164,.083,-a*.079],hip=[a*.102,.892,0];
-  const knee=bendJoint(hip,ankle,[0,0,1],.411,.413);
-  rod(hip,knee,.199,shorts,.827,8,3.62);
-  rod(knee,ankle,.156,skin,.619,7);
-  if(k)beachOval(...knee,.151*k,.164*k,.155*k,skin);
-  guestFoot(ankle[0],.008,ankle[2]+.047,skin)
- }
+ draw(beachPose.thighs,0,0,0,1,1,1,shorts,3.62);
+ draw(beachPose.shins,0,0,0,1,1,1,skin);
+ if(k)for(const knee of beachPose.knees)beachOval(...knee,.151*k,.164*k,.155*k,skin);
+ for(const foot of beachPose.feet)guestFoot(foot[0],.008,foot[2]+.047,skin);
  if(board)at(.488,1.13,.067,.121,0,-.086,()=>surfboard(0xe35a2c))
 }
 function cooler(x,z,c){
- if(abs(M[11]+z)>19+9*geomDetail){
-  box(x,.277,z,.916,.562,.576,c,3.23);
-  box(x,.574,z,.95,.119,.607,linen,3.26);
+ const t=step(27,14,abs(M[11]+z)-9*geomDetail);
+ if(!t){
+  box(x,.29,z,.918,.539,.577,c,3.23);
+  box(x,.574,z,.952,.119,.611,linen,3.26);
   return
  }
- round(x,.29,z,.918,.539,.577,.062,c,3.23);
- round(x,.574,z,.952,.119,.611,.039,linen,3.26);
+ round(x,.29,z,.918,.539,.577,.062*t,c,3.23);
+ round(x,.574,z,.952,.119,.611,.039*t,linen,3.26);
+ const prior=occlusion;occlusion=1-(1-prior)*t;
  for(let a of signs)box(x+a*.29,.484,z+.302,.094,.174,.051,ink);
  box(x,.211,z+.311,.314,.091,.038,linen);
  for(const a of signs){
@@ -242,6 +269,7 @@ function cooler(x,z,c){
   box(x+a*.47,.356,z,.058,.032,.311,linen);
   for(const b of signs)cyl(x+a*.351,.021,z+b*.199,.091,.043,carbon)
  }
+ occlusion=prior
 }
 function beachBall(x,y,z,r){
  // One continuous sphere. Contrast panels follow the meridians.
@@ -352,8 +380,8 @@ function wetShore(){
 function strandSurface(s,sec){
  box(-4.112,-1.102,0,29.984,2.204,10,0xe2bd87,7.11);
  if(!stageAt(s))wetShore();
+ draw(strandDashes,0,.009,0,1,1,1,0xfff2d2,7.14);
  for(let a of signs){
-  for(let j=-2;j<=2;j++)box(a*LANE*.5,.009,j*2,.085,.017,1.129,0xfff2d2,7.14);
   box(a*4.48,.012,0,.092,.024,10,0xaf6038,7.14);
   cyl(a*4.747,.43,0,.081,.982,0x754526,.86,8,3.03);
   cyl(a*4.747,.759,0,.096,.183,linen,1,8,1.86)
@@ -479,7 +507,6 @@ function strandArcade(s,i,stairs){
   box(-15.693,3.823,0,.614,.539,9.721,0x9e7548,6.18);
   for(let j=-2;j<=2;j++){
    draw(softPuff,-15.472,4.068,j*1.866,1.136,.731+.241*sin(i+j),2.063,0x3e672e,3.51);
-   if(s-D<53)for(let k=0;k<3;k++)draw(pebble,-14.976,3.923+.203*sin(j+k+s),j*1.866+(k-1)*.517,.39,.434,.69,i%2?0xc23653:0xec8a58,3.63)
   }
  }
 }
@@ -499,10 +526,10 @@ function strandHotel(s,sec){
    box(-22.4,y+1.513,z+a*9.879,.176,2.107,.074,limestone,6.1)
   }
   box(-16.588,y+1.089,z,.093,.074,19.34,alloy,6.51);
-  for(let j=-5;j<=5;j++)box(-16.592,y+.697,z+1.874*j,.076,.893,.076,graphite,6.29);
+  draw(resortRails,-16.592,y+.697,z,1,1,1,graphite,6.29);
   box(-18.398,y+1.618,z,.197,2.266,18.471,0x375c66,1.57);
   box(-17.489,y+.127,z,2.226,.351,19.413,linen,6.1);
-  for(let j=-4;j<=4;j++)box(-18.271,y+1.493,z+2.01*j,.282,2.819,.164,wall,6.1)
+  draw(resortMullions,-18.271,y+1.493,z,1,1,1,wall,6.1)
  }
  for(let k=-2;k<=2;k++){
   box(-17.797,3.58+h*.5,z+k*3.87,.419,h+.116,.521,facade,6.18);
@@ -536,7 +563,9 @@ function strandWater(s,sec){
  if(sec.u%370===165&&sec.end>51)swimmingPavilion(s)
 }
 function shoreSwimmers(s,i){
- if(s-D>59||s-D< -8)return;
+ const amount=step(71,51,s-D)*step(-13,-8,s-D);
+ if(!amount)return;
+ const fade=occlusion;occlusion=1-(1-fade)*amount;
  for(let j=0;j<3;j++){
   const phase=time*1.7+i+j*2.43,x=14.12+j*1.71+.468*sin(phase*.61),z=-2.77+j*2.683;
   const skin=beachSkins[mod(i+j,6)],c=resort[mod(5*i+j,6)];
@@ -551,6 +580,7 @@ function shoreSwimmers(s,i){
    }
   })
  }
+ occlusion=fade
 }
 function rentalRack(i){
  at(-11.368,0,-.27,0,half+.116,0,()=>{
@@ -595,12 +625,23 @@ function strandGuests(s,sec,stairs){
   if(j%2===0&&j%4!==1)at(a*9.184,0,3.356,0,-face,0,()=>beachGuest(j+7,col))
  }
 }
+const resortBays=sceneryBays();
+function resortFront(s,sec,i,stairs){
+ const {u,end}=sec;
+ resortBays(s,stairs,()=>{
+  strandArcade(s,i,stairs);
+  if(u%20===5&&u>10&&end>20)strandHotel(s,sec)
+ });
+ const bloom=stairs?0:step(62,43,s-D);
+ if(bloom)for(let j=-2;j<=2;j++)for(let k=0;k<3;k++)
+  draw(pebble,-14.976,3.923+.203*sin(j+k+s),j*1.866+(k-1)*.517,
+   .39*bloom,.434*bloom,.69*bloom,i%2?0xc23653:0xec8a58,3.63);
+}
 function strand(s,sec,near){
  if(s-D< -16)return;
  const {u,end}=sec,i=floor(u/10),stairs=i%8===7&&u%90!==45&&end>24;
  strandWater(s,sec);
- strandArcade(s,i,stairs);
- if(u%20===5&&u>10&&end>20)strandHotel(s,sec);
+ resortFront(s,sec,i,stairs);
  if(!stairs&&u%90!==45&&u%20===5&&u>10&&end>19)palm(-14.128,0,3.411,7.41+rnd()*1.327,2.288);
  if(u<10||end<10)return;
  if(i%8===6)shoreSwimmers(s,i);
@@ -717,8 +758,7 @@ function duneTrack(s,sec){
   strandWater(s,sec);
   wetShore();
   box(-13.275,-1.178,0,7.72,2.321,10,0xe2bd87,7.11);
-  strandArcade(s,i,false);
-  if(u%20===5&&end>20)strandHotel(s,sec);
+  resortFront(s,sec,i,false);
   if(bridge)strandCrossing(i);
   if(i%11===5)shoreSwimmers(s,i);
   for(let j=0;j<2;j++){

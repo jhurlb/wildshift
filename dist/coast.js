@@ -36,13 +36,7 @@ function spire(x,y,z,r,h){
   for(let k=0;k<3;k++){
    let d=r*(1-.216*k),b=h*[0,.67,.89][k],v=h*[.67,.22,.11][k];
    round(0,b+v/2,0,d,v,d,.34,body,6.1);
-   for(let side of signs){
-    for(let j=-1;j<=1;j++){
-     let w=.092*d;
-     box(d*.499*side,b+.496*v,j*d*.186,.046,v*.961,w,0x2a363b,6.29);
-     box(j*d*.186,b+.496*v,d*.499*side,w,v*.961,.047,0x2a363b,6.29)
-    }
-   }
+   draw(spireGlazing,0,b+.496*v,0,d,v,d,0x2a363b,6.29);
    box(0,b+v-.096,0,d+.056,.199,d+.072,alloy,6.5)
   }
   rod([0,h,0],[0,h*1.099,0],.082,carbon,.28)
@@ -67,48 +61,87 @@ function terraceSpan(){
  return mesh(out)
 }
 const promenadeDeck=terraceSpan();
-function gallery(){
- draw(promenadeDeck,0,0,0,1,1,1,limestone,6.1);
- const post=(t,y)=>[-3.54+step(0,.72,t)*2.94+.32*sin(t*TAU),y+.56*cos(t*PI),-2.21-t*24.64];
+// Bake rigid sets of tapered rods once, in local space. The endpoints,
+// radial seams and end caps match rod(), so they can share a moving rig.
+function fixedRods(parts){
+ const out=[];
+ for(const [a,b,w,t=1,n=8] of parts){
+  const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
+  const basis=transform(0,0,0,atan2(Math.hypot(x,z),y),atan2(x,z),0);
+  const point=(end,r,j)=>{
+   const q=TAU*j/n;
+   return end.map((v,i)=>v+.5*r*(basis[4*i]*sin(q)+basis[4*i+2]*cos(q)))
+  };
+  for(let j=0;j<n;j++){
+   const k=(j+1)%n,p=point(a,w,j),q=point(a,w,k),r=point(b,w*t,k),s=point(b,w*t,j);
+   quad(out,p,q,r,s);tri(out,a,q,p);tri(out,s,r,b)
+  }
+ }
+ return mesh(out)
+}
+const galleryPost=(t,y)=>[-3.54+step(0,.72,t)*2.94+.32*sin(t*TAU),y+.56*cos(t*PI),-2.21-t*24.64];
+const galleryRails=(()=>{
+ const posts=[],rails=[],brackets=[];
  for(let i=0;i<=20;i++){
   const t=i/20;
-  rod(post(t,6.842),post(t,7.377),.066,carbon,1,6);
+  posts.push([galleryPost(t,6.842),galleryPost(t,7.377),.066,1,6]);
   if(!i)continue;
-  for(let y of [7.35,7.048])rod(post(t-.05,y),post(t,y),.067,alloy,1,6,6.5);
-  if(i%2===0)rod(post(t-.003,6.856),post(t-.003,5.92),.038,cement,1,5)
+  for(let y of [7.35,7.048])rails.push([galleryPost(t-.05,y),galleryPost(t,y),.067,1,6]);
+  if(i%2===0)brackets.push([galleryPost(t-.003,6.856),galleryPost(t-.003,5.92),.038,1,5])
  }
+ return [fixedRods(posts),fixedRods(rails),fixedRods(brackets)]
+})();
+function gallery(){
+ draw(promenadeDeck,0,0,0,1,1,1,limestone,6.1);
+ draw(galleryRails[0],0,0,0,1,1,1,carbon);
+ draw(galleryRails[1],0,0,0,1,1,1,alloy,6.5);
+ draw(galleryRails[2],0,0,0,1,1,1,cement);
  for(let j=0;j<3;j++){
   const t=.16+j*.384,z=-2.21-t*24.64;
-  const target=post(t,5.74);
+  const target=galleryPost(t,5.74);
   rod([-5.94,3.61,z],[target[0]-.44,target[1],z],.54,limestone,1.22,12,6.1);
   box((-5.94+target[0])/2,target[1]-.221,z,target[0]+5.94,.32,.596,cement,6.1);
   box(-4.98,target[1]-.398,z,.42,.081,.368,0xffc27d,3.93)
  }
 }
+const railBays=sceneryBays();
 function promenade(s,sec,near){
  const u=sec.u;
  const f=line.forks.get(sec.start),pivot=f?.event[1]?.s??f?.event[0]?.s;
  const range=pivot===undefined?Infinity:pivot-s;
  const island=abs(range)>27&&u%240===85&&sec.end>38;
  const galleryBay=(range< -21||range>38)&&u%240===45&&sec.end>39;
+ const quay=u%240===205&&sec.end>34&&abs(range)>28;
+ const depot=u%20===15&&sec.end>22&&abs(range-5)>15;
+ railBays(s,pivot,()=>promenadeFrame(s,sec,range,island,galleryBay,quay,depot));
+ if(galleryBay)gallery();
+ if(quay)surveyLaunch(s);
+ if(!near)return;
+ if(depot&&floor(u/20)%3===0)
+  onlooker(-7.409,.141,-6.4,floor(u/20)+7,'crew',-.988);
+ if(island)at(0,0,0,0,.21,0,()=>onlooker(11.49,11.921,1.456,floor(u/20),'visitor',.211));
+ if(quay)surveyCrew(s)
+}
+function promenadeFrame(s,sec,range,island,galleryBay,quay,depot){
+ const u=sec.u;
  if(range>=-5&&range<5)at(0,-.618,-range,0,0,0,expressBridge);
  box(0,-10.74,0,12.973,19.28,10,cement,6.1);
  box(0,-.721,0,12.979,.858,10,limestone,6.1);
  if(sec.end<14||u<10)return;
  // A double deck viaduct on the landward side, open sea on the right.
  box(-8.72,-3.06,0,6.53,4.71,10,cement,6.1);
- if(u%20===15&&sec.end>22&&abs(range-5)>15){
+ if(depot){
   at(-8.18,0,-4.99,0,half,0,()=>bayArch(8.9,7.7,2.21,3.36,1.102));
   const tall=20+13*sin(u*.071);
   round(-13.2,6.4,0,6.1,22,19.98,.51,carbon,6.29);
   round(-11.02,8,0,2.83,19.38,18.2,.2,vermilion,6.2);
-  for(let i=-4;i<=4;i++)box(-9.575,8,i*1.97,.071,19.36,.046,0x48291e);
+  draw(depotSlats,-9.575,8,0,1,1,1,0x48291e);
   for(let j=-1;j<=1;j++)box(-9.496,12.85,7.7+j*.29,.084,8.47,.131,alloy,6.5);
   if(u%60===15)spire(-17.1,-2.47,0,7.66,tall+15);
-  railwayDepot(s,sec,floor(u/20),near)
+  railwayDepot(floor(u/20))
  }
- if(island)stationBridge(u,near);
- if(u%240===205&&sec.end>34&&abs(range)>28)surveyQuay(s,near);
+ if(island)stationBridge(u);
+ if(quay)surveyQuay();
  if(sec.end===15)launchCliff(s);
  if(galleryBay){
   // The retaining wall lifts into a cantilever above the train.
@@ -117,7 +150,7 @@ function promenade(s,sec,near){
   draw(overhang,3.18,2.71,1.6,9.24,5.628,3.688,limestone,6.1);
   box(-2.09,10.082,1.6,10.83,.248,4.11,carbon,6.29);
   box(-2.09,10.52,1.6,10.83,.68,4.01,limestone,6.1);
-  gallery();endGallery();
+  endGallery();
   spire(-6.21,6.53,-11.41,3.28,11.728);
   for(let j=0;j<2;j++){
    let x=-4.49+j*1.78,z=-12.49-j*5.226;
@@ -153,7 +186,7 @@ function promenade(s,sec,near){
  }
  if(u%40===25&&sec.end>24&&abs(range)>7){
   const j=floor(u/40);
-  waysideSignal(j%3===1?-1:1,near,j)
+  waysideSignal(j%3===1?-1:1,j)
  }
 }
 // Crushed track ballast has split faces instead of rounded river stones.
