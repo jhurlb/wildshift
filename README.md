@@ -1,6 +1,8 @@
 # Skybreak
 
-Open **Skybreak.html** in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
+**Play online:** https://jhurlb.github.io/wildshift/
+
+Or open **Skybreak.html** in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
 
 ## How to play
 
