@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opengame.io/schema/opengame.json",
+  "title": "Wildshift",
+  "tagline": "auto",
+  "description": "auto",
+  "genre": "auto",
+  "kind": "game",
+  "build": {
+    "command": "rm -rf web && mkdir web && python3 build.py && cp Wildshift.html web/index.html",
+    "output": "web"
+  },
+  "controls": "auto",
+  "players": {
+    "mode": "single"
+  },
+  "requires": {
+    "renderer": "webgl2"
+  }
+}
