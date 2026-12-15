@@ -399,17 +399,6 @@ function pack(){
   }
  })
 }
-function boostRing(x,y,z,r,rot=0){
- at(x,y,z,0,.1*sin(time),rot,()=>{
-  for(let j=0;j<16;j++){
-   let p=i=>[sin(i*PI/8),cos(i*PI/8),0];
-   rod(p(j),p(j+1),.117,j%4===0?cream:0x03f7ca,1,8,-.45);
-   if(j%4===0)draw(gem,...p(j),.253,.258,.246,0xffbd0a,6.82);
-   if(j%4===2)rod(p(j-.19),p(j+.19),.159,alloy,1,10,6.51)
-  }
-  draw(bolt,0,0,0,.76,.77,.19,0x00ffbc,-.36)
- },r)
-}
 let runner={x:0,target:0,roll:0,jump:0,low:0,age:0,stride:0,shield:false,inv:0};
 function posture(d){
  if(expedition)return wildPose(d);

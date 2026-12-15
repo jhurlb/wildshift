@@ -1,11 +1,20 @@
 'use strict';
-// The player banks one boost. Coins and moves earn it, never time spent
-// steering in place. The base acceleration and Flow clock stay continuous.
+// Build one boost through moves and coins. A bolt grants an extra full
+// boost and keeps the progress already earned, even during a sprint.
 const boostCost=50,boostSeconds=3,boostGain=.25;
 function chargeBoost(n){
  if(mode!=='play'||line.surge>0||line.charge>=boostCost)return;
  line.charge=min(boostCost,line.charge+n);
  if(line.charge===boostCost)audio.fx('charged')
+}
+function bankBolt(){
+ if(line.reserve===boostCost){
+  score+=15;notifyGame('+15 COINS')
+ }else{
+  line.reserve=line.charge;line.charge=boostCost;
+  notifyGame(line.reserve===boostCost?'2 BOOSTS READY':line.surge?'BOOST BANKED':'BOOST READY')
+ }
+ audio.fx('bolt')
 }
 function takeCoin(){
  score+=(line.flow?2:1)+(line.surge>0?1:0);
@@ -14,7 +23,7 @@ function takeCoin(){
 }
 function fireBoost(){
  if(mode!=='play'||line.charge!==boostCost||line.surge>0)return;
- line.charge=0;line.surge=boostSeconds;
+ line.charge=line.reserve;line.reserve=0;line.surge=boostSeconds;
  line.stream.length=0;
  audio.fx('surge')
 }
@@ -48,7 +57,7 @@ function boostStep(dt){
  return dt+boostGain*(boostIntegral(b)-boostIntegral(a))
 }
 function boostMeter({edge,strip,k}){
- const active=line.surge>0,ready=line.charge===boostCost;
+ const active=line.surge>0,full=line.charge===boostCost,ready=full&&!active;
  const width=132,x=(edge-width/2)*k,y=strip*k;
  const press=ready?hit('boost','Activate three second speed boost',x,y,k*width,51*k):1;
  const touch=globalThis.navigator?.maxTouchPoints>0;
@@ -58,11 +67,15 @@ function boostMeter({edge,strip,k}){
   const glow=ready?.5+.5*sin(time*6.78):0;
   const color=ready?hudInk:active?0xffdd8d:white;
   round(0,0,0,width,39,2,4,ready?fade(warm,0xffdf98,glow*.73):hudInk);
-  for(let i=0;i<2;i++)draw(arrowhead,-50+9*i+glow*2,3,4,.574,.599,1,ready?hudInk:warm);
-  const status=ready&&!touch?'SHIFT / GO':active?'BOOST +1':'BOOST';
+  slipstreamBolt(-47,3,7,11.9+1.2*glow,0,true);
+  const status=active?(full?'NEXT READY':'BOOST +1'):
+   ready&&line.reserve===boostCost?'2 BOOSTS':
+   ready&&!touch?'SHIFT / GO':'BOOST';
   fitText(status,10,3,4,12,89,color,.062);
   round(0,-11,4,108,4,1,1.9,ready?0x784519:midInk);
-  if(amount>.001)round(-54*(1-amount),-11,6,108*amount,4,1,1.9,ready?white:warm)
+  if(amount>.001)round(-54*(1-amount),-11,6,108*amount,4,1,1.9,ready?white:warm);
+  const saved=(active?line.charge:line.reserve)/boostCost;
+  if(saved>.001)round(-54*(1-saved),-16,6,108*saved,1.9,1,.89,ready?hudInk:warm)
  },k*press)
 }
 // Samples stay at fixed positions along the track so a turn leaves a curl

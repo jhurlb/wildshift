@@ -223,14 +223,15 @@ function puff(x,y,s,c,count=8,k=1){
 // at the centre formed an opaque mass between the camera and the board.
 function pickupBurst(o,ring){
  const x=o.l*LANE,s=o.s,h=o.y+(section(s).id===9?boreLevel(x,D-s):0);
- const n=ring?22:5,offset=2.41*combo+s;
+ const n=ring?22:o.bolt?16:5,offset=2.41*combo+s;
  for(let j=0;j<n;j++){
   const a=offset+j*TAU/n,dx=cos(a),dy=sin(a),v=.68+.32*sin(j*13.117+s);
-  const r=ring?.908:.193;
+  const r=ring?.908:o.bolt?.558:.193;
   particles.push({x:x+r*dx,y:h+r*dy,s:s-.142*v,
-   vx:dx*(ring?5.28:1.59)*v,vy:dy*(ring?4.19:1.56)+.79,
-   vz:-speed*(.35+.25*v),life:(ring?.282:.174)+.078*v,
-   sz:(ring?.053:.042)*(.61+.49*v),spark:true,c:ring?(j%3?0x52ecd9:0xd3fffc):j%3?0xffbc27:0xffea74})
+   vx:dx*(ring?5.28:o.bolt?3.65:1.59)*v,vy:dy*(ring?4.19:o.bolt?3.1:1.56)+.79,
+   vz:-speed*(.35+.25*v),life:(ring?.282:o.bolt?.239:.174)+.078*v,
+   sz:(ring||o.bolt?.053:.042)*(.61+.49*v),spark:true,
+   c:ring?(j%3?0x52ecd9:0xd3fffc):o.bolt?(j%3?0xff5e0c:0xfff4d7):j%3?0xffbc27:0xffea74})
  }
 }
 function movingEffects(dt,pose){
@@ -264,6 +265,8 @@ function detect(pose=posture(D)){
   if(o.ring){
    if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('AURA ON')}
    pickupBurst(o,true);audio.fx("ring")
+  }else if(o.bolt){
+   bankBolt();pickupBurst(o,false)
   }else{
    takeCoin();combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
    if(o.line&&++o.line.count===17){
@@ -472,14 +475,21 @@ function frame(dt){
   let x=o.l*LANE,z=D-o.s,y=height(o.s)-trackY+o.y+.068*sin(o.s*.29+time*2.3);
   if(!expedition&&o.s>oTrack.bore&&o.s<oTrack.beach)y+=boreLevel(x,z);
   if(o.line&&o.line.count<17)transferMarker(x,y-.54,z);
-  if(o.ring)boostRing(x,y,z,1.04,time*.85);
+  if(o.ring)brassAura(x,y,z,.955,time*.85);
+  else if(o.bolt){
+   const sweep=sin(time*2.85+o.s);
+   at(x,y,z,tilt(o.s)*.92,0,0,()=>slipstreamBolt(0,0,0,.781+.021*sweep,.285*sweep))
+  }
   else{
    let a=.25+time*2.61+o.s*.123;
    const read=o.guide?o.guide*step(52,126,speed):0;
-   const u=clamp(-z-14,0,93),r=.291*(1+.0187*read*u*u/(u+10));
-   const yaw=(1.166*sin(a)+.204)*(1-.593*read*step(14,48,-z));
+   const u=clamp(-z-14,0,93),r=.307*(1+.0187*read*u*u/(u+10));
+   const yaw=(.762*sin(a)+.102)*(1-(.334+.311*read)*step(9,39,-z));
    at(x,y,z,tilt(o.s)*.92,0,0,()=>coin(0,0,0,r,yaw));
-   if(cos(a)>.51){let r=.22*step(.51,1,cos(a));draw(twinkle,x+.22,y+.286,z+.106,r,r*1.52,.064,cream,-.27)}
+   if(cos(a)>.81){
+    const size=.169*step(.81,1,cos(a));
+    draw(twinkle,x+.564*r,y+.832*r,z+.104,size,size*1.36,.042,cream,-.27)
+   }
   }
  }
  occlusion=0;

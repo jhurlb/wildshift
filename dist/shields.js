@@ -30,7 +30,7 @@ function shieldButton(y,s){
  const q=hit('shields','Preview aura styles',0,y*s,354*s,42*s);
  at(0,y,18,0,0,0,()=>{
   round(0,0,0,354,40,3,4,0x314950);
-  draw(bolt,-151,0,5,16,20,2,seaGlassUI);
+  brassAura(-151,0,7,11.5,0,true);
   text3('PROTECTION',-130,0,5,12,white,0,-1);
   text3(shieldNames[shieldStyle],126,0,5,12,seaGlassUI,0,1);
   draw(arrowhead,152,0,6,.58,.58,2,white)

@@ -225,11 +225,13 @@ function drawHud(W,H){
    if(help){
     text3('SWIPE OR USE ARROW KEYS',0,98,10,13,turq);
     for(let [i,key,cmd] of [[0,'LEFT / RIGHT','SWITCH LANES'],[1,'UP','JUMP / CLIMB'],[2,'DOWN','DUCK / DIVE']]){
-     round(-83,57-i*43,10,141,30,2,9,midInk);
-     text3(key,-83,57-i*43,13,12);text3(cmd,1,57-i*43,12,13,white,0,-1)
+     round(-83,61-i*39,10,141,30,2,9,midInk);
+     text3(key,-83,61-i*39,13,12);text3(cmd,1,61-i*39,12,13,white,0,-1)
     }
-    text3('DOUBLE UP OR X / TRICK',0,-64,12,12,seaGlassUI);
-    text3('DOWN ON THE CUE / PERFECT LANDING',0,-86,12,10,cream);
+    text3('DOUBLE UP OR X / TRICK',0,-50,12,12,seaGlassUI);
+    text3('DOWN ON THE CUE / PERFECT LANDING',0,-70,12,10,cream);
+    slipstreamBolt(-109,-88,13,7.8,0,true);
+    text3('A BOLT BANKS A FULL BOOST',6,-88,12,10,0xffca75);
     text3('SHIFT OR TAP FULL METER TO BOOST',0,-106,12,10,0xffca75);
     text3('R OR TAP REWIND AFTER A HIT / TWO PER RUN',0,-126,12,9.5,seaGlassUI)
    }else{

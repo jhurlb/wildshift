@@ -853,6 +853,12 @@ const audio=(()=>{
   if(type==='reverse'){stopImpact();return runTape(n)}
   if(type==='rejoin')return rejoin();
   if(type==='charged')return playNote(t,'charged',.83);
+  if(type==='bolt'){
+   const root=note(chords[t<changeAt?previousHarmony:harmony][0]+12);
+   tone(t,root*.5,.22,.113,'triangle',root*2,false,2200,.018);
+   playNote(t,'charged',.54,.87,-1);
+   return playNote(t+.082,'charged',.67,1.19,1)
+  }
   const ride=section(D).id,water=!expedition&&ride===5;
   if(type==='style'||type==='flow')return reward(t,n,lane,name,type==='flow',water);
   if(type==='ring'&&t-lastCompass<.035)return;
