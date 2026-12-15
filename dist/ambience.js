@@ -396,8 +396,9 @@ const fieldBank=new Map();
 function prepareAmbience(){
  if(!window.AudioContext&&!window.webkitAudioContext)return;
  const jobs=[
-  ...Object.entries(cueSpecs).map(([key,[rate,len]])=>[key,rate,len]),
-  ...Object.entries(fieldLengths).map(([key,len])=>[key,fieldRate,len])
+  ...Object.entries(cueSpecs).filter(([key])=>!key.startsWith('move')).map(([key,[rate,len]])=>[key,rate,len]),
+  ...Object.entries(fieldLengths).map(([key,len])=>[key,fieldRate,len]),
+  ...Object.keys(trickClips).map(k=>['move'+k,...cueSpecs['move'+k]])
  ];
  function store(key,rate,data){
   const bank=rate===fieldRate?fieldBank:cueBank;
@@ -425,7 +426,7 @@ function prepareAmbience(){
   if(url)URL.revokeObjectURL(url)
  }
  try{
-  const code='const scoreLengths='+JSON.stringify(scoreLengths)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+cueSample.toString()+'\n'+fieldSample.toString()+'\n'+
+  const code='const scoreLengths='+JSON.stringify(scoreLengths)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+cueSample.toString()+'\n'+fieldSample.toString()+'\n'+
    'onmessage=({data:[jobs,fieldRate]})=>{'+
     'for(const [key,rate,len] of jobs){'+
      'const pcm=(rate===fieldRate?fieldSample:cueSample)(key,rate,len);'+
@@ -537,7 +538,7 @@ function createAmbience(ctx,output){
    const spool=.91+.47*step(0,.66,age)-.212*step(.66,.73,age)+.25*step(.74,1.33,age)
     -.174*step(1.33,1.41,age)+.116*step(1.42,2.43,age);
    const rev=spool*(.957+.022*sin(7*time)+.084*surge+.052*line.boost-.14*turn-.083*r.load+.124*(1-r.grip));
-   add('kart27','kart27',(.083+.019*(1-turn)+.009*r.load)*engage,.091*r.bank,rev,1360+806*rev+612*r.load);
+   add('kart27','kart27',(.083+.019*(1-turn)+.009*r.load)*engage,.091*r.bank,rev*trickRev(),1360+806*rev+612*r.load);
    add('skid','skid',(.007+.038*r.load)*r.grip*engage,-.6*r.bank,.84+.16*r.load,2670)
   }
   // Use the occupied bays on the same 10 m grid as the scenery. The
@@ -856,7 +857,7 @@ function createAmbience(ctx,output){
   if(motor){
    const rev=motor*(.87+.32*drive+.18*(1-r.grip)-.136*load+.082*line.boost+.124*surge+.039*r.impact+.019*sin(7.1*time));
    const engage=sec.start?step(0,.34,min(u,sec.end)/speed):1;
-   add('engine','motor',(.09+.027*load+.008*drive)*engage,.11*bank,rev,810+370*rev+460*load)
+   add('engine','motor',(.09+.027*load+.008*drive)*engage,.11*bank,rev*trickRev(),810+370*rev+460*load)
   }
   if(wild?.water||(!wild&&id===3)){
    const fan=i===2,rapids=i===4,planing=!wild||fan;

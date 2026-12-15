@@ -17,7 +17,9 @@ for(const [key,seconds] of Object.entries(warningLengths))cueSpecs[key]=[32000,s
 cueSpecs.charged=[22050,.29];cueSpecs.surge=[22050,3.29];
 
 for(let j=0;j<22;j++)cueSpecs['fall'+j]=[22050,fallDuration];
+for(const [key,duration] of Object.entries(trickClips))cueSpecs['move'+key]=[22050,duration];
 function cueSample(name,rate,duration){
+ if(name.startsWith('move'))return trickSample(name.slice(4),rate,duration);
  if(name.startsWith('fall'))return fallSample(name,rate,duration);
  if(scoreLengths[name])return synthSample(name,rate,duration);
  const {PI,sin,cos,abs,exp,max,min,floor}=Math,TAU=PI*2;
@@ -335,6 +337,7 @@ const audio=(()=>{
  let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
  const chords=scoreChords;
  let bandDelay,pump,drums,division=1;
+ let tricks,pendingJump=false;
  // Each ride has a resonator of its own. The stereo lane positions and
  // all ten recordings can be reused over the whole run.
  let harmony=0,previousHarmony=0,changeAt=0,lastStrike=-1;
@@ -541,6 +544,7 @@ const audio=(()=>{
     ambience=createAmbience(ctx,fieldLevel);
     filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=14800;
     filter.connect(mixBus);
+    tricks=createTrickAudio(ctx,filter,clip);
     musicBus=ctx.createGain();musicBus.connect(filter);
     pump=ctx.createGain();pump.connect(musicBus);
     band=spread(pump,.891);drums=spread(musicBus,.45);effects=spread(filter,.43);
@@ -553,7 +557,7 @@ const audio=(()=>{
     const tape=ctx.createBiquadFilter(),back=ctx.createGain();
     tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
     bandDelay.connect(tape);tape.connect(back);back.connect(bandDelay);back.connect(band[2]);
-    for(const key of cueBank.keys())if(!scoreLengths[key]&&!key.startsWith('fall'))clip(key);
+    for(const key of cueBank.keys())if(!scoreLengths[key]&&!key.startsWith('fall')&&!key.startsWith('move'))clip(key);
     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
     let w=ctx.createBufferSource();w.buffer=noise;w.loop=true;wind=ctx.createBiquadFilter();wind.type='lowpass';gust=ctx.createGain();gust.gain.value=0;
     w.connect(wind);wind.connect(gust);gust.connect(mixBus);w.start();
@@ -650,6 +654,11 @@ const audio=(()=>{
    wind.frequency.setTargetAtTime(k===2?903+2900*edge:722+590*edge+210*p.low,now,.038)
   }
   fieldLevel.gain.setTargetAtTime(1.53+.67*sub+(k===9?.23:0)+(sec.wild?0:.36*o.kart),now,.12);
+  if(pendingJump){
+   pendingJump=false;
+   if(!line.roll)fx('jump',1)
+  }
+  tricks.update(passing.size>0);
   ambience.update(now,passing.size>0,driveSurge(now));
   const wet=skyState.wet||0,cut=r.load,roll=o.skate+o.inline;
   const spray=o.jet*(.046+.093*cut+.078*r.impact);
@@ -726,6 +735,14 @@ const audio=(()=>{
    return
   }
   if(!ctx||muted)return;let t=ctx.currentTime;
+  // X requests a jump and a trick in one input turn. Wait for both
+  // signals before choosing either the ordinary hop or the tail pop.
+  if(type==='jump'&&!n){pendingJump=active;return}
+  if(type==='spin'&&line.roll){
+   tricks.start(line.roll,pendingJump);pendingJump=false;return
+  }
+  if(type==='touchdown'&&lane?.section)return tricks.land(lane);
+  if(line.roll&&(type==='dive'||type==='shift'||type==='seam'||type==='stride'))return;
   if(type==='gridGreen'||type==='raceFinish')return ambience.signal(type,n);
   if(type==='reverse'){stopImpact();return runTape(n)}
   if(type==='rejoin')return rejoin();
@@ -825,7 +842,7 @@ const audio=(()=>{
  function setLive(b,reset=false){
   if(!ctx)return;
   stopImpact();
-  if(!b||reset){hushBand();stopStreet();stopSurge();ambience.stop(reset)}
+  if(!b||reset){pendingJump=false;tricks.stop();hushBand();stopStreet();stopSurge();ambience.stop(reset)}
   if(reset){surgeAt=-10;played.length=0}
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
   if(reset){division=1;tick=changeAt=0;harmony=previousHarmony=scoreHarmony(scorePart(section(D)),0);lastLink=lastCompass=lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
@@ -835,7 +852,7 @@ const audio=(()=>{
  }
  function volume(){
   if(!ctx)return;
-  if(muted){stopImpact();hushBand();stopStreet();stopSurge();ambience.stop()}
+  if(muted){pendingJump=false;tricks.stop();stopImpact();hushBand();stopStreet();stopSurge();ambience.stop()}
   mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.58:.32,ctx.currentTime,.027)
  }
  return {open,fx,setLive,volume,update}

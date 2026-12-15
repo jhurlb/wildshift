@@ -1704,6 +1704,51 @@ run(`{
 }`)
 console.log('Verified Flow, close passes, cancel, landing, transfers, all 22 side routes and compasses with and without boosts, no shields, unlocks and Frontier handoffs.')
 
+// Observe actual clips through the game input, air motion and landing.
+run(`{
+ const saved=cueBank.get,heard=[],variants=new Set();
+ function configureTrickTest(far,slot){
+  expedition=far;ready(slot);play();
+  const tr=courseAt(0);
+  D=mix(tr.edges[slot],tr.edges[slot+1],.126);
+  elapsed=time=timeAt(D);speed=speedAt(D);extend();
+  hazards=[];tokens=[];heard.length=0
+ }
+ function advanceTrickAudio(n){while(n--){tick(1/120);audio.update()}}
+ try{
+  muted=false;audio.volume();
+  cueBank.get=function(key){
+   if(key.startsWith('move'))heard.push({name:key.slice(4),phase:line.roll?trickClock(line.roll):-1});
+   return saved.call(this,key)
+  };
+  for(const far of [false,true])for(let j=0;j<(far?frontierOrder:order).length;j++){
+   configureTrickTest(far,j);
+   const sec=section(D);
+   action('trick');audio.update();advanceTrickAudio(109);
+   const voices=heard.map(h=>h.name);
+   if(line.roll||heard.length<3||heard[0].phase!==0||heard.at(-1).phase!==-1||
+      voices.filter(k=>k==='air'||k==='wash').length!==1)throw Error('Trick voices '+voices);
+   if(sec.id===4){
+    const caught=heard.filter(h=>h.name==='deck'&&h.phase>0);
+    if(caught.length!==1||caught[0].phase<.745||caught[0].phase>.758)throw Error('Loose deck catch');
+   }
+   if(sec.id===5&&voices.some(k=>k!=='wash'&&k!=='eddy'))throw Error('Dry sound underwater');
+   variants.add(voices.join(' '))
+  }
+  if(variants.size!==22)throw Error('Repeated ride sounds');
+  const park=order.indexOf(4);
+  configureTrickTest(false,park);action('up');advanceTrickAudio(110);
+  if(heard.length)throw Error('Trick accent on ordinary jump');
+  configureTrickTest(false,park);action('trick');advanceTrickAudio(32);action('down');advanceTrickAudio(94);
+  if(heard.some(q=>q.name==='deck'&&q.phase>0))throw Error('Catch after abort');
+  configureTrickTest(false,park);action('up');advanceTrickAudio(24);action('right');advanceTrickAudio(33);
+  pause();unpause();advanceTrickAudio(62);
+  if(heard.some(q=>q.name==='ply')||heard.filter(q=>q.name==='grip').length!==1||
+      heard.filter(q=>q.name==='deck'&&q.phase>0).length!==1)throw Error('Repeated contact on resume')
+ }finally{delete cueBank.get;expedition=false;audio.setLive(false);ready()}
+}`)
+console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary jumps, abort and resume.')
+
 // Inspect the environmental mix independently of the in-lane warnings.
 // The audio mock exposes the most recent target for each parameter.
 {
