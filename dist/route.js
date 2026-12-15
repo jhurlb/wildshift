@@ -568,9 +568,11 @@ function hazard(o,s=obstacleS(o)){
     }
   }
   if(id===1){
+   animalPass=16;
    if(type===0)balloon(0,-.34,0,.91);
    if(type===1)mountainFlight(o,s);
-   if(type===2)at(0,2.63+.052*sin(phase*2),0,0,0,.125*sin(phase*1.6),()=>plane(liveries[o.variant]))
+   if(type===2)at(0,2.63+.052*sin(phase*2),0,0,0,.125*sin(phase*1.6),()=>plane(liveries[o.variant]));
+   animalPass=0
   }
   if(id===2)snowman(o.variant);
   if(id===3){

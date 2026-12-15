@@ -111,7 +111,10 @@ function generate(sec){
   for(let j=-3;j<=4;j++){
    let y=cruisingHeight(id);
    if(special&&abs(j)<2)continue;
-   money(base+u+j*gap,safe,y+.076*cos(j*.8))
+   money(base+u+j*gap,safe,y+.076*cos(j*.8));
+   // Emphasize the first pickups in the safe lane. Leave the trailing
+   // coins at normal scale so the previous turn recedes.
+   if(j<=0)tokens.at(-1).guide=j<0?1:.42
   }
   if(special)money(base+u,safe,1.47,true);
   if(type===1&&row%2)for(let j=-2;j<=2;j++)money(base+u+j*gap*.92,block,(id===1||id===5?3.04:2.66)-.201*j*j);
@@ -462,7 +465,10 @@ function frame(dt){
   if(o.ring)boostRing(x,y,z,1.04,time*.85);
   else{
    let a=.25+time*2.61+o.s*.123;
-   at(x,y,z,tilt(o.s)*.92,0,0,()=>coin(0,0,0,.291,1.166*sin(a)+.204));
+   const read=o.guide?o.guide*step(52,126,speed):0;
+   const u=clamp(-z-14,0,93),r=.291*(1+.0187*read*u*u/(u+10));
+   const yaw=(1.166*sin(a)+.204)*(1-.593*read*step(14,48,-z));
+   at(x,y,z,tilt(o.s)*.92,0,0,()=>coin(0,0,0,r,yaw));
    if(cos(a)>.51){let r=.22*step(.51,1,cos(a));draw(twinkle,x+.22,y+.286,z+.106,r,r*1.52,.064,cream,-.27)}
   }
  }

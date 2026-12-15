@@ -79,7 +79,8 @@ vec3 submerge(vec3 c,vec3 base,vec3 dir,float d,vec3 p,vec3 n,float g,bool anima
    caustic=(vec3(.92,1.,1.03)*c+vec3(.027,.104,.12))*intensity*
            (.12+.88*direct)*(.47+.53*day)*(1.-smoothstep(12.,43.,d));
  }
- float range=max(0.,d-4.6);
+ float optical=animal?approachDepth(d):d;
+ float range=max(0.,optical-4.6);
  float illumination=clamp(1.06-.027*depth-.109*trenchDepth,.58,1.03);
  vec3 lit=filtered*illumination+caustic+vec3(.0,.016,.029)*water;
  lit+=lamp*(base*vec3(.265,.232,.19)+vec3(.019,.037,.034))*(1.2-.56*day);
@@ -91,7 +92,7 @@ vec3 submerge(vec3 c,vec3 base,vec3 dir,float d,vec3 p,vec3 n,float g,bool anima
   float distanceLight=smoothstep(7.,33.,d);
   lit=c*vec3(.727,.804,.887)+base*vec3(.325,.297,.243)*(.69+.64*distanceLight)+.32*caustic;
   lit+=vec3(.91,.94,.849)*(.012+edge*(.156+.121*distanceLight))+vec3(.09,.044,.013)*direct;
-  range*=.49+.51*smoothstep(43.,94.,d);
+  range*=.49+.51*smoothstep(43.,94.,optical);
   // Preserve the amber plates against the blue bed before the jump.
   if(g>5.3&&g<5.354){
    lit+=base*vec3(.339,.135,.038)*distanceLight;
@@ -128,7 +129,7 @@ vec3 submerge(vec3 c,vec3 base,vec3 dir,float d,vec3 p,vec3 n,float g,bool anima
    range*=.752;
  }
  vec3 transmission=exp2(-vec3(coral?.061:.087,.051,.043)*range);
- float horizon=smoothstep(45.,84.,d);
+ float horizon=smoothstep(45.,84.,optical);
  transmission*=1.-horizon;
  float cloud=lightCurtain(dir,d);
  vec3 scatter=ocean(dir);

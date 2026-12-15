@@ -177,7 +177,7 @@ out vec4 res;
 uniform vec3 sky,haze,eye,sunlight,flow,riderContact,contactPoint,solar,climate,hemi,groundLight,locals;
 uniform vec3 region,airData,frontBeam,backBeam,storm;
 uniform highp int pass;
-uniform float shadowStep,immersed,fieldTime;
+uniform float shadowStep,immersed,fieldTime,approachLight;
 uniform vec3 backspin;
 uniform sampler2DShadow shadowMap;
 uniform sampler2D surfaceMap;
@@ -202,6 +202,12 @@ float spill(vec3 light){
  float width=.69+.31*max(0.,delta.z);
  vec2 v=vec2(abs(delta.x)-.78,delta.y+.132*delta.z)/width;
  return light.z*reach*exp(-dot(v,v)*1.6);
+}
+// Only adjust light loss on the approaching subject. The path and
+// silhouette stay in world space and attenuation is always monotonic.
+float approachDepth(float d){
+ float u=max(0.,d-26.);
+ return d-.824*approachLight*u*u/(u+17.);
 }
 float hazeAmount(float d){
  // Humid coastal air scatters noticeably before the far clipping distance.
@@ -466,7 +472,8 @@ void main(){
    else sh=texture(shadowMap,b);
    sh=mix(1.,sh,smoothstep(.132,.35,detail)*(1.-smoothstep(.43,.5,max(abs(sm.x-.5),abs(sm.y-.5)))));
  }
- float fog=hazeAmount(dist);
+ bool inbound=animal&&region.x>0.;
+ float fog=hazeAmount((inbound||(g>6.8&&g<7.))?approachDepth(dist):dist);
  float ndv=clamp(dot(n,-dir),0.,1.);
  float glint=pow(max(0.,dot(n,normalize(solar-dir))),32.);
  float rim=sq(1.-ndv)*max(0.,ndl+.24);
@@ -1192,7 +1199,11 @@ void main(){
  if(g< -1.1)fog*=.48;
  if(g<-.1)fog*=.76;
  V=V/(1.+max(V-.89,vec3(0.))*.69);
- if(animal&&immersed<.97){
+ if(inbound){
+  // Moonlight on a wing is most legible before the final bank.
+  float k=(1.-day)*approachLight*smoothstep(29.,83.,dist);
+  V+=k*(.41*c+vec3(.049,.063,.072));
+ }else if(animal&&immersed<.97){
   // Open sky above the gorge and reflected green light off the water.
   // The broad rim keeps a dolphin or a wing legible against dark reeds.
   float edge=pow(1.-abs(dot(n,dir)),2.13);
@@ -1678,6 +1689,7 @@ function flush(ui=false){
   uniform('vapour',2);uniform('surfaceMap',1);uniform('hasMaterial',materialTexture?1:0);
   if(view)bindProjection(view.basis);
   uniform('immersed',skyState.submerged);
+  if(!ui)uniform('approachLight',step(52,126,speed));
   if(!ui){uniform('frontBeam',beams[0]);uniform('backBeam',beams[1])}
   uniform('pass',pass);uniform('eye',[cam.x,cam.y,cam.z]);uniform('screen',[2/W,2/H,cam.roll]);uniform('view',[cam.pitch,1/Math.tan(cam.fov/2),W/H]);
   if(pass!==2)uniform('gridOffset',[shadowGrid(skyState.side,view.basis.x),shadowGrid(skyState.up,view.basis.x),0]);
