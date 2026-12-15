@@ -17,7 +17,7 @@ function clothStep(p,o,dt){
  const air=clamp(speed/29+.26*(line?.boost||0)),load=air*air*(1-.28*p.low),now=time;
  const soak=max((skyState.rain||0)*.9,o.swim,o.jet*.73,o.snow*.17,(o.surf||0)*.86);
  rig.wet=damp(rig.wet,soak,soak>rig.wet?1.86:.128,dt);
- const lift=p.jump*1.9+o.hop,rate=(lift-rig.lastLift)/dt;
+ const lift=p.jump*jumpHeight(o,1.9)+o.hop,rate=(lift-rig.lastLift)/dt;
  const impulse=clamp((rig.liftRate-rate)*.24,-1,1);
  rig.liftRate=rate;rig.lastLift=lift;
  const dtRatio=dt/(rig.prevDt||dt);rig.prevDt=dt;
@@ -195,7 +195,7 @@ function wingTip(a,Q){
 const shieldGlass=globe(25,true);
 function shieldShape(p,o){
  const prone=clamp(o.air+o.fly),seat=clamp(o.kart+o.atv);
- const lift=o.hop+(1.97-.33*(o.fly+o.swim))*p.jump;
+ const lift=o.hop+jumpHeight(o)*p.jump;
  const y=1.10+.25*o.jet+(o.surf||0)*(p.ride.heave+.04)+.18*o.atv-.21*seat+.43*prone-.37*p.low*(1-prone)-.11*o.snow;
  const w=1.015+.42*prone+.27*seat+.17*(o.snow+o.skate);
  const h=1.184-.395*prone-.164*seat-.32*p.low*(1-prone);

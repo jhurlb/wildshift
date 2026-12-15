@@ -226,6 +226,8 @@ function lineHud({k,edge,lower,bottom,compact},t){
   if(!now&&!l.pass)tone=white
  }else if(l.roll){
   cue=l.roll.abort?'TUCK':l.roll.land?'LOCKED':runner.airTime<.559?'GET READY':'DOWN NOW';
+  const zone=l.roll.section;
+  if(zone&&!zone.wild&&coastLate[zone.id])cue=trickTitle(l.roll)+' / '+cue;
   if(runner.airTime<.559){tone=white;wait=clamp((.559-runner.airTime)/.559)}
  }else if(f){
   const ahead=(f.gate.s-D)/speed,brass=(f.mid.s-D)/speed;

@@ -28,7 +28,7 @@ const finishes=[
 const stampCount=()=>journal.stamps.toString(2).split('1').length-1;
 const unlocked=()=>finishes.filter(f=>f[2]<=stampCount()).length;
 journal.coat=mod(journal.coat,unlocked());
-const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','SAFETY 360','QUAD WHIP','AIR REVERSE'];
+const moves=['VAULT SPIN','BARREL ROLL','CORK 360','WAKE FLICK','KICKFLIP','CORKSCREW','KERB HOP','SAFETY 360','SAND SCRUB','AIR REVERSE'];
 let line;
 function resetLine(){
  line={style:0,personal:false,charge:0,surge:0,thrust:0,stream:[],chain:0,peak:0,until:0,flow:0,boost:0,roll:null,lastSpin:0,stamp:0,perfect:0,wins:0,
@@ -74,7 +74,7 @@ function startTrick(dir){
  const p=runner,l=line,t=p.airTime;
  if(t<.008||t>.44||l.roll||p.crouch||p.inv>0)return;
  const sec=section(D);
- if(min(sec.end,sec.u)<1.45*speed||!expedition&&sec.id===6&&t>.32)return;
+ if(min(sec.end,sec.u)<1.45*speed||!expedition&&sec.id===6&&t>.396)return;
  // Take the impulse from the active turn. With a fixed riding stance
  // and no directional input, trade sides on successive aerials.
  const turn=p.shift<1?Math.sign(p.target*LANE-p.from):0;
@@ -185,7 +185,7 @@ function lineTick(dt,o,last){
  if(p.low<.14)l.slidePaid=false;
  if(l.boost>.15&&Math.random()<dt*24*l.boost){
   const a=Math.random()<.5?-1:1;
-  particles.push({x:p.x+a*(.51+.4*Math.random()),y:.55+o.air+p.jump*1.84,s:D-.45,
+  particles.push({x:p.x+a*(.51+.4*Math.random()),y:.55+o.air+p.jump*jumpHeight(o,1.84),s:D-.45,
    vx:a*.41,vy:1.1,vz:speed*.24,life:.24,sz:.042,spark:true,c:0x85ebde})
  }
  stageTick(s,dt);

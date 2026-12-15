@@ -251,12 +251,12 @@ function finish(){
  if(record){best=distance();saveValue(bestKey(),best)}
  audio.setLive(false);audio.fx('crash')
 }
-function detect(){
+function detect(pose=posture(D)){
  let p=runner;
  for(let o of tokens){
   if(o.collected||abs(o.s-D)>1.06||abs(p.x-o.l*LANE)>1.08)continue;
   let y=o.line?o.y:cruisingHeight(section(o.s).id);
-  if(!o.ring&&abs(o.y-(y+1.8*p.jump-.41*p.low))>1.13)continue;
+  if(!o.ring&&abs(o.y-(y+jumpHeight(pose,1.8)*p.jump-.41*p.low))>1.13)continue;
   o.collected=true;
   if(o.ring){
    if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('AURA ON')}
@@ -341,7 +341,7 @@ function tick(dt){
  if(pose.id!==last.id||pose.index!==last.index){
   audio.fx('land');notifyGame((pose.wild||routes[pose.id]).name)
  }
- lineTick(real,pose,last);trafficTick();detect();movingEffects(dt,pose);traceBoost(pose);
+ lineTick(real,pose,last);trafficTick();detect(pose);movingEffects(dt,pose);traceBoost(pose);
  const r=p.ride;
  cam.x=damp(cam.x,p.x*(.763+.034*pose.jet+.046*pose.kart+.091*pose.fly),8.3+2*pose.kart-1.25*pose.snow,dt);
  const roll=pose.snow*(.051*p.edge-.065*p.bearing)+p.roll*.013;
@@ -366,8 +366,9 @@ function camera(pose){
  back+=(1-intro)*step(1.45,.86,wide)*step(.39,.82,wide)*2.62;
  back-=follow*(1.41*fly+.48*pose.swim+.61*pose.jet+.89*pose.atv+.98*pose.kart+.63*pose.skate+.56*pose.inline);
  back+=sight*.83+line.boost*.47+line.catchAir*.74;cam.z=back;
- cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+runner.jump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
- cam.pitch=mix(.054,.196,intro)-t-.181*fly-.092*pose.swim+.027*bonus-.022*runner.jump-.048*pose.snow;
+ const followJump=runner.jump*jumpHeight(pose,1.97)/1.97;
+ cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+followJump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
+ cam.pitch=mix(.054,.196,intro)-t-.181*fly-.092*pose.swim+.027*bonus-.022*followJump-.048*pose.snow;
  cam.y-=follow*(.179*fly+.335*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
  cam.pitch-=follow*(-.005*fly-.002*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
  cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067);
@@ -387,7 +388,7 @@ function camera(pose){
  // Extend the boom parallel to the grade, including the recovery climb.
  const glider=pose.wild?pose.fly:0;
  const sail=pose.wild===frontier[5]?1-pose.cross:pose.other===frontier[5]?pose.cross:0;
- const arc=step(0,.95,runner.jump);
+ const arc=step(0,.95,followJump);
  const cabin=pose.kart+pose.jet,room=clamp(cabin+.33*pose.atv);
  const pull=glider*(1.34+.24*arc+.29*portrait)+sail*.41+arc*(.18+.434*room+.29*sail);
  cam.y+=arc*(.079+.183*room+.27*sail)+sail*.141-slope*pull;

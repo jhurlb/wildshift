@@ -90,7 +90,7 @@ function drawLanding(b){
 // the deck and first contact when the third move is a transfer.
 function flowLift(){
  const p=runner,o=posture(D),r=p.ride;
- const y=height(D)+o.hop+o.air+.791+1.78*p.jump+(o.surf?r.heave:0);
+ const y=height(D)+o.hop+o.air+.791+jumpHeight(o,1.78)*p.jump+(o.surf?r.heave:0);
  for(const a of signs)for(let j=0;j<6;j++){
   const q=j/5,h=.5+.5*cos(j*4.78+a);
   particles.push({x:p.x+a*(.68+.15*q),s:D-.544,y:y+.397*q,vx:a*(2.95+.82*h)+.41*p.lineV,

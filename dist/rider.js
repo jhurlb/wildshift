@@ -648,7 +648,8 @@ function renderRider(p,pose){
    at(0,0,0,lean*(1-fly*.054)-.19*kick-brace,m.shoulder,(m.spine||0)-p.chest*.108-.117*r.bank*(pose.atv+pose.kart+boatRide)+.058*m.swing*walking,()=>{
     if(pose.swim>.045){
      const deployed=step(.267,.681,pose.swim)*(m.submerge??1);
-     at(0,1.207,-.273,0,0,0,()=>{
+     const arm=m.air?.cue?.arm;
+    at(arm?.x||0,arm?.y??1.207,arm?.z??-.273,arm?.pitch||0,arm?.roll||0,arm?.yaw||0,()=>{
       gear.scooter=M;
       if(deployed>.001){
        const opacity=occlusion;

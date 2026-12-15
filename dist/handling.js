@@ -130,6 +130,9 @@ function ridingLine(r,o){
 }
 function jetBank(r){return r.roll-.396*r.bank}
 function bowAngle(p){
- const u=p.airTime/.865;
+ // A cancelled wake flick starts its dive at the mirrored height.
+ // Ease the bow from the trim at release instead of reversing pitch.
+ const cut=!expedition&&p===runner&&line?.roll?.abort;
+ const u=(cut?mix(cut.clock,.865,line.roll.returning):p.airTime)/.865;
  return p.ride.pitch+.247*p.jump*(1-2.39*u)
 }

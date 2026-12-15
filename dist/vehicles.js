@@ -58,9 +58,12 @@ function seaScooter(rider,wash=true){
   at(a*.628,-.064,0,0,a*(time*30+rider.stroke*.31),0,()=>{for(let j=0;j<3;j++)at(0,0,0,0,j*TAU/3,0,()=>box(.089,0,0,.156,.017,.054,0x2b4349,4.23))})
  }
  if(wash)nozzleTrace();
- draw(crown,0,.228,0,.495,.925,.491,0xd74c16,4.03);
- cyl(0,-.116,0,.337,.054,ink,1,24,4.13);
- for(let j=-2;j<=2;j++)box(j*.042,-.148,0,.021,.012,.166,0x61848b,4.22);
+ // Seat the battery housing on the inlet collar. Keep the grille
+ // outside the housing and clear of the mask as the diver tucks.
+ draw(crown,0,.309,0,.495,.763,.491,0xd74c16,4.03);
+ cyl(0,-.023,0,.328,.074,graphite,.882,24,4.12);
+ cyl(0,-.073,0,.337,.054,ink,1,24,4.13);
+ for(let j=-2;j<=2;j++)box(j*.042,-.105,0,.021,.012,.166,0x61848b,4.22);
  cyl(0,.22,0,.51,.107,ink,1,24);
  cyl(0,.22,0,.516,.037,ice,1,24,3.93);
  for(let a of signs)ball(.098*a,.614,.091,.138,.122,.126,ice,3.93)

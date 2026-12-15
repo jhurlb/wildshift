@@ -34,9 +34,11 @@ function trickMotion(p,o){
  const back=t.abort?ease(t.returning):0,force=(1-back)*(1-.342*step(.217,.443,t.from));
  const shape=step(.035,.39,u)*step(.93,.593,u)*force;
  const ramp=!!line.flight;
- return {u,v,a,back,shape,force,ramp,late:!t.early,exit:step(.53,.86,u),
+ const k={u,v,a,back,shape,force,ramp,late:!t.early,exit:step(.53,.86,u),
   push:step(0,.091,u)*step(.285,.106,u)*force,
-  open:step(.539,.801,u)*step(1,.82,u)*force}
+  open:step(.539,.801,u)*step(1,.82,u)*force};
+ if(!o.wild&&coastLate[o.id])k.cue=coastTechnique(k,o,t);
+ return k
 }
 function trickTitle(t){
  const {id,wild,index}=t.section;
@@ -44,6 +46,7 @@ function trickTitle(t){
  if(!t.early){
   if(wild&&index===11)return 'SHUVIT';
   if(!wild){
+   if(coastLate[id])return coastLate[id];
    if(id===0)return 'SIDE VAULT';
    if(id===2)return t.direction===1?'NOSE GRAB':'TAIL GRAB';
    if(id===7)return 'SAFETY GRAB';
@@ -56,11 +59,11 @@ function trickFrame(p,o){
  if(o.wild?.cycle)return;
  const k=trickMotion(p,o);
  if(!k)return;
+ if(k.cue)return coastTrickFrame(p,o,k);
  if(o.wild&&frontierTrickFrame(p,o,k))return;
  const {a,u,v,shape:w,force,push,open,ramp,late}=k;
- const vehicle=o.jet+o.atv+o.kart,fly=o.fly+o.swim;
  let x=0,y=0,z=0;
- let pivot=(1.97-.33*fly)*p.jump+.83+.69*fly-.33*vehicle;
+ let pivot=1.97*p.jump+.83;
  if(o.run){
   // Vault. Drive the lead knee through before drawing the arms in.
   y=a*((late?.853*w:TAU*v)-.159*push);x=-.339*w+.147*open;z=-a*.403*w
@@ -82,11 +85,6 @@ function trickFrame(p,o){
   // The rider stays above the trucks while the board rotates freely.
   y=a*(-.209*push+.126*w-.053*open);
   z=a*(.137*w-.049*open);x=.067*w
- }else if(fly){
-  z=a*TAU*v;x=-.245*w
- }else{
-  y=1.57*a*sin(TAU*v)*sin(PI*v);
-  x=-.31*w;z=a*(o.atv?.37:.21)*w
  }
  // Rotate about the travelling centre of mass, parallel to the slope.
  // The outside ramp transform adds lift but never changes the axis.
@@ -102,6 +100,7 @@ function trickFrame(p,o){
 // this pose, then solve the soles and grips on the moving equipment.
 function airBody(m,p,o){
  const k=m.air;
+ if(k.cue)return coastTrickBody(m,o,k);
  const {u,a,shape:w,push,open,force}=k;
  const wind=step(0,.118,u)*step(.39,.126,u)*force;
  const spot=step(.421,.695,u)*step(.991,.742,u)*force;
@@ -138,6 +137,7 @@ function airBody(m,p,o){
  }
 }
 function airLeg(m,o,p,a,C,angle){
+ if(m.air.cue)return coastTrickBoot(m,o,a,C,angle);
  const k=m.air,w=k.shape,lead=a===k.a;
  let foot=null,tip=0;
  if(o.run){
@@ -160,6 +160,7 @@ function airLeg(m,o,p,a,C,angle){
  return {C,angle}
 }
 function airArms(m,o,p,a,hand,elbow){
+ if(m.air.cue)return coastTrickGrip(m,o,a,hand,elbow);
  const k=m.air,{shape:w,open,push}=k,lead=a===k.a,g=m.gear;
  let target=null,bend=[a*.709,-.262,.719],weight=w;
  if(o.run){

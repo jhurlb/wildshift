@@ -212,7 +212,7 @@ function rigPose(p,pose){
  const weight=abs(turn),lift=.128*(step(0,-2,a)+step(-4,0,end));
  const skim=sin(2.67*time+.73)*.034*(1-leap);
  const carve=(.043*sin(3.5*time)+.69*turn)*board;
- const jump=p.jump*(1.97-.33*(fly+swim));
+ const jump=p.jump*jumpHeight(pose);
  const slide=pose.run*duck*(1-leap);
  const crouch=duck*(.465+.22*(fly+swim)-.439*jet-.302*board-.443*kart-.437*atv-.278*inline)+.331*slide;
  const shock=r.shock;
@@ -525,7 +525,7 @@ function solveLeg(m,o,a,track,p){
   C=mixPoint(C,mount(g.frame,...g.points[a>0?1:0]),gear.lock);
   angle*=1-gear.lock
  }
- if(m.air&&(o.run||o.inline))({C,angle}=airLeg(m,o,p,a,C,angle));
+ if(m.air&&(o.run||o.inline||m.air.cue?.prone))({C,angle}=airLeg(m,o,p,a,C,angle));
  // Build a forward knee bend perpendicular to the hip-to-ankle vector
  // and the track's right axis, then express it in the pelvis frame.
  const side=[0,1,2].map(i=>M[i]*track[0]+M[4+i]*track[4]+M[8+i]*track[8]);
@@ -554,6 +554,7 @@ function solveLeg(m,o,a,track,p){
   }
  }
  let B=bendJoint(A,C,pole,.491,.513);
+ if(m.air?.cue?.prone)angle=coastFinPitch(m,o,a,B,C,angle);
  const shoe=soleFrame(m,o,a,B,C,angle,binding,seated,quad);
  return {A,B,C,angle,binding,shoe}
 }
@@ -693,6 +694,10 @@ function solveArm(m,o,a,p){
   for(let j=0;j<3;j++)hand[j]+=lift*dot3(axisOf(ground,1),axisOf(M,j))
  }
  let elbow=mixPoint([a*(.36+.65*o.kart+.31*o.atv+.24*o.jet),-.66,1.09-.51*o.kart],[a*.27,-cos(upper),-sin(upper)],walking);
+ if(gear.jet&&!o.wild){
+  const brace=jetContact(o)*step(.016,.224,m.leap);
+  elbow=mixPoint(elbow,[a*1.819,.241,.612],brace)
+ }
  if(gear.kart&&!o.wild){
   const brace=o.kart*step(-1,-4,o.street);
   elbow[1]+=1.49*brace;
