@@ -641,7 +641,7 @@ const audio=(()=>{
   }
   lastLink=t;
   const perfect=name.startsWith('PERFECT '),compass=name==='BRASS COMPASS';
-  const prize=compass||name==='KITE BEATEN'||name==='CLEAN ESCAPE';
+  const prize=compass||name==='PERSONAL BEST'||name==='KITE BEATEN'||name==='CLEAN ESCAPE';
   const close=name==='NEAR MISS'||name==='SLIPSTREAM'||name==='CLEARANCE'||name==='UNDERCUT';
   if(compass)lastCompass=t;
   if(close){

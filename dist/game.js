@@ -107,7 +107,7 @@ function extend(){
 }
 function ready(slot=null){
  dev.prefix='';
- resetLine();resetReel();practice=null;
+ resetLine();resetReel();runResult=null;practice=null;
  D=startD;time=elapsed=score=combo=speed=through=noteTime=0;lastCoin=-10;record=false;
  // Enter on the clear run-up to the actual transfer, using the same clock
  // and row seed as a full run. Never generate the entire tour on a seek.
@@ -139,7 +139,7 @@ function unpause(){
 function choose(id){
  audio.open();
  if(id==='rewind'){rewindRun();return}
- if(shieldControl(id))return;
+ if(scoreControl(id)||shieldControl(id))return;
  if(id==='audio'){
   muted=!muted;audio.volume();saveValue('mute',muted?'1':'0');
   if(!muted)audio.fx('coin')
@@ -224,7 +224,7 @@ function movingEffects(dt,pose){
  }
 }
 function finish(){
- markImpact();cutBoost();if(!practice)saveRecord();
+ markImpact();cutBoost();finishScore();if(!practice)saveRecord();
  mode='fall';runner.fall=0;record=!practice&&distance()>best;
  if(record){best=distance();saveValue(bestKey(),best)}
  audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
@@ -467,6 +467,10 @@ window.addEventListener('keydown',e=>{
   else queueRecovery(cmd)
  }
  else if(mode==='home'&&(e.code==='ArrowLeft'||e.code==='ArrowRight'))choose(e.code==='ArrowRight'?'frontier':'coast');
+ else if(mode==='scores'){
+  if(['Escape','KeyP','Enter','Space'].includes(e.code))choose('scoreBack');
+  else if(cmd==='left'||cmd==='right')choose(cmd==='right'?'frontierScores':'coastScores')
+ }
  else if(mode==='dev'){
   if(e.code==='Escape'||e.code==='KeyP')ready();
   else if(e.code==='Enter'||e.code==='Space')choose('rides');

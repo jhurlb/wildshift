@@ -31,7 +31,7 @@ journal.coat=mod(journal.coat,unlocked());
 const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','MISTY 360','QUAD WHIP','AIR REVERSE'];
 let line;
 function resetLine(){
- line={charge:0,surge:0,thrust:0,stream:[],chain:0,peak:0,until:0,flow:0,boost:0,roll:null,stamp:0,perfect:0,wins:0,
+ line={style:0,personal:false,charge:0,surge:0,thrust:0,stream:[],chain:0,peak:0,until:0,flow:0,boost:0,roll:null,stamp:0,perfect:0,wins:0,
   basic:0,lastBasic:-10,slidePaid:false,
   label:'',flash:0,last:-10,cut:-20,drift:0,lean:0,transfer:-1,accent:0,pass:0,
   catchAir:0,forks:new Map(),trialScore:0,wind:0,traction:0,grind:0,lift:0}
@@ -64,7 +64,9 @@ function link(name,points=2,plain=false){
  score+=award;chargeBoost(plain?2:clamp(points,3,7));
  l.trialScore+=2;
  l.accent=1;
- callout((!active&&l.flow?'FLOW X2':name)+'  +'+award);
+ const bonus=stylePoints(name,l.chain);
+ l.style+=bonus;
+ callout((!active&&l.flow?'FLOW X2':name)+'  +'+bonus+' PTS');
  audio.fx(!active&&l.flow?'flow':'style',l.chain,runner.target,name);
  if(!active&&l.flow)puff(runner.x,1.15,D,0x6debe3,18,1.4)
 }
@@ -206,7 +208,13 @@ function lineTick(dt,o,last){
   particles.push({x:p.x+a*(.51+.4*Math.random()),y:.55+o.air+p.jump*1.84,s:D-.45,
    vx:a*.41,vy:1.1,vz:speed*.24,life:.24,sz:.042,spark:true,c:0x85ebde})
  }
- stageTick(s,dt)
+ stageTick(s,dt);
+ const target=topPoints(expedition);
+ if(target&&!practice&&!l.personal&&pointsNow()>target&&l.flash<=0&&noteTime<=0){
+  l.personal=true;
+  callout('NEW TOP SCORE',1.32);
+  audio.fx('style',l.chain,0,'PERSONAL BEST')
+ }
 }
 function saveRecord(){
  journal.flow=max(journal.flow,line.peak);

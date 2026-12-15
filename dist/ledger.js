@@ -128,10 +128,13 @@ function runHud(w,h){
  const t=section(D),route=t.wild||routes[t.id],l=line;
  at((-edge+76)*k,y*k,10,0,0,0,()=>{
   plate(0,0,0,152,55);
-  fitText(distance()+' M',-63,9,10,18.6,127,white,.08,-1);
-  coin(-55,-13,12,8,.26,true);
-  fitText(score,-39,-13,12,12.5,runner.shield?78:102,0xffca75,0,-1);
-  if(runner.shield)draw(bolt,54,-12,13,14,17,2,turq)
+  const total=pointsNow(),target=topPoints(expedition);
+  const tint=target&&!practice&&total>target?seaGlassUI:white;
+  fitText(total+' PTS',-63,9,10,18.6,runner.shield?111:127,tint,.08,-1);
+  if(runner.shield)draw(bolt,56,9,13,14,17,2,turq);
+  fitText(distance()+' M',-63,-13,12,11.8,64,0xcfdee3,0,-1);
+  coin(14,-13,12,7,.26,true);
+  fitText(score,25,-13,12,11.8,44,0xffca75,0,-1)
  },k);
  if(mode==='play'){
   disc('audio',(edge-r)*k,y*k,r*k);

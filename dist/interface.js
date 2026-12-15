@@ -133,15 +133,20 @@ function homeTours(layout,slide){
  }
  playButton('play','PLAY',0,playY-slide*(30+83*size),size)
 }
-function gearButton(x,y,k){
- const q=hit('log','Gear and field log',x,y,144*k,52*k);
- at(x,y,6,0,0,0,()=>{
-  plate(0,0,0,144,52);
-  const accent=expedition?seaGlassUI:0xff8742;
-  text3('GEAR + LOG',-58,9,10,12.1,white,.06,-1);
-  fitText('BEST '+best+' M',-58,-10,10,11,104,accent,0,-1);
-  draw(arrowhead,53,0,10,.67,.67,2,accent)
- },q*k)
+function menuTools(w,margin,k){return min(249,(w-2*margin)/k-128)}
+function titleTools(x,y,k,width){
+ const accent=expedition?seaGlassUI:0xff9658;
+ const total=topPoints(expedition),a=(width-9)*.453,b=width-9-a;
+ function tool(id,tag,dx,w,heading,value,color){
+  const mid=x+dx*k,q=hit(id,tag,mid,y,w*k,52*k);
+  at(mid,y,6,0,0,0,()=>{
+   plate(0,0,0,w,52);
+   fitText(heading,0,9,10,12.1,w-16,white,.06);
+   fitText(value,0,-10,10,10.5,w-16,color)
+  },min(q,1.031)*k)
+ }
+ tool('log','Gear and field log',a/2,a,'GEAR + LOG','BEST '+best+' M',accent);
+ tool('scores','Best runs',width-b/2,b,'BEST RUNS',total?total+' PTS':'TOP 10',0xffca75)
 }
 function startTips(layout,slide){
  const {x,y,scale}=layout;
@@ -201,12 +206,13 @@ function drawHud(W,H){
   fpsY=layout.playY+41*layout.tips.scale+21*k
  }
  if(menu){
-  gearButton(x+72*k,y,k);
+  titleTools(x,y,k,menuTools(W,margin,k));
   topButtons('help');
  }else if(mode==='play'||mode==='fall'||mode==='rewind'){
   runHud(W,H);
   if(mode!=='play')rewindHud(W,H)
- }else if(mode==='log')journalPage(W,H);
+ }else if(mode==='scores')scorePage(W,H);
+ else if(mode==='log')journalPage(W,H);
  else if(mode==='rides')ridePicker(W,H);
  else if(mode==='dev')developerPanel(W,H);
  else if(mode==='shields')shieldPanel(W,H);
@@ -227,13 +233,9 @@ function drawHud(W,H){
     text3('SHIFT OR TAP FULL METER TO BOOST',0,-106,12,10,0xffca75);
     text3('R OR TAP REWIND AFTER A HIT / TWO PER RUN',0,-126,12,9.5,seaGlassUI)
    }else{
-    fitText(distance()+' M',0,70,15,47,340,0xffd234,.1);
-    if(dead){
-     fitText('CHAIN '+line.peak+'  /  PERFECT '+line.perfect+'  /  WINS '+line.wins,0,29,14,10,350,cream);
-     const coins=score+' COINS',size=min(16,280/textWidth(coins));
-     coin(-7-textWidth(coins)*size/2,-2,22,13,.23,true);text3(coins,14,-2,18,size,cream);
-     text3(practice?'PRACTICE':record?'NEW BEST!':'BEST   '+best+' M',0,-42,16,15,turq,.09);text3(failureTip,0,-68,13,11,0xc5dadb)
-    }else{
+    if(dead)resultDetails();
+    else{
+     fitText(distance()+' M',0,70,15,47,340,0xffd234,.1);
      text3('LEFT / RIGHT   SWITCH LANES',0,16,13,12);
      text3('UP TWICE TO TRICK / DOWN TO DUCK',0,-4,14,10.5);
      text3('SHIFT OR TAP FULL METER TO BOOST',0,-22,14,9.6,0xffca75);
@@ -246,12 +248,15 @@ function drawHud(W,H){
    playButton('retry','TRY AGAIN',92*s,-118*s,.739*s)
   }else playButton(help?'close':dead?'retry':'resume',help?'GOT IT':dead?'TRY AGAIN':'RESUME',0,-(help?165:117)*s,.88*s);
   if(!help){
-   const x=practice?88*s:0;
+   const x=practice||dead?88*s:0;
    const q=hit('home','Main menu',x,-176*s,156*s,41*s);
    text3('MAIN MENU',x,-176*s,125,s*q*13,0xd1d9d8);
    if(practice){
     const v=hit('rides','Change practice ride',-x,-176*s,167*s,41*s);
     text3('TRY A RIDE',-x,-176*s,125,s*v*13,seaGlassUI)
+   }else if(dead){
+    const v=hit('scores','Best runs',-x,-176*s,164*s,41*s);
+    text3('BEST RUNS',-x,-176*s,125,s*v*13,seaGlassUI)
    }
   }
  }

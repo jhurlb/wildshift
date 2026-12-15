@@ -69,7 +69,7 @@ function wordmark(){
 // Fit the 500 by 122 mark between the corner buttons, or below both
 // on a narrow display. Leave the rider's face clear in either layout.
 function titleLayout(w,h,margin,k){
- const inset=margin+144*k+12,below=margin+52*k+9;
+ const inset=margin+menuTools(w,margin,k)*k+12,below=margin+52*k+9;
  const across=min((w-2*inset)/500,w/918,h/500,2.5);
  // The camera backs up in portrait, leaving more space above the head.
  const room=h*(.314+.083*step(1.16,.72,w/h));

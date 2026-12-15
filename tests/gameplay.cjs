@@ -136,7 +136,7 @@ run(`{
   showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
   showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
   reel.stop=0;reel.left=2;
-  for(const name of ['fall','rewind','home','pause','over','log','shields','help','dev','rides']){
+  for(const name of ['fall','rewind','home','pause','over','scores','log','shields','help','dev','rides']){
    mode=name;frameCheck()
   }
  }
@@ -1629,3 +1629,36 @@ run(`{
  }
 }`)
 console.log('Verified weather over three laps of both routes and rain contacts on exposed and covered water at both detail extremes.')
+
+// Points, records and the displaced tenth place all rewind together.
+run(`{
+ const old=bestRuns.slice();
+ try{
+  const seed=Array.from({length:10},(_,j)=>({metres:100-j*7,coins:1,style:0,peak:2}));
+  storeRuns(false,seed);storeRuns(true,[]);
+  expedition=false;ready();play();
+  for(let i=0;i<180;i++){hazards=[];tokens=[];tick(1/120)}
+  link('VAULT SPIN',3,true);link('PERFECT TRANSFER',10);
+  const n=pointsNow();
+  if(line.style!==175||n!==distance()+5*score+175)throw Error('Score breakdown');
+  finish();finishScore();
+  if(runResult.rank!==1||topPoints(false)!==n||readRuns(false).length!==10||readRuns(true).length)throw Error('Rank');
+  mode='over';choose('scores');choose('frontierScores');
+  if(!viewTour||expedition)throw Error('Board changed active tour');
+  choose('scoreBack');rewindRun();
+  if(mode!=='rewind'||JSON.stringify(readRuns(false))!==JSON.stringify(seed))throw Error('Lost last place');
+  for(let i=0;i<160;i++)tick(1/120);
+  if(line.style||pointsNow()>=n||runResult)throw Error('Leaked score');
+  ready(0);play();score=5000;finish();
+  if(topPoints(false)!==105)throw Error('Practice leaked');
+  expedition=true;ready();play();score=68;finish();
+  if(topPoints(true)!==340||topPoints(false)!==105)throw Error('Separate scores');
+  saveValue(runKey(true),'[{"metres":2},{"coins":"3"},null]');
+  if(readRuns(true).length)throw Error('Invalid records accepted');
+  storeRuns(true,seed);viewTour=true;mode='scores';
+  frame(1/60)
+ }finally{
+  storeRuns(false,old[0]);storeRuns(true,old[1]);expedition=false;ready()
+ }
+}`)
+console.log('Verified points, separate top tens, tenth-place restoration, practice, tour switching and corrupt saves.')

@@ -68,6 +68,7 @@ function canRewind(){
 }
 function rewindRun(){
  if(!canRewind())return;
+ reopenScore();
  const v=reel.frames;
  reel.age=reel.settle=0;reel.left--;reel.hold=false;
  reel.from=runner.fall;reel.index=v.length-1;reel.queued.length=0;
