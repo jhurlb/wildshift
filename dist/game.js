@@ -107,7 +107,7 @@ function extend(){
 }
 function ready(slot=null){
  dev.prefix='';
- resetLine();practice=null;
+ resetLine();resetReel();practice=null;
  D=startD;time=elapsed=score=combo=speed=through=noteTime=0;lastCoin=-10;record=false;
  // Enter on the clear run-up to the actual transfer, using the same clock
  // and row seed as a full run. Never generate the entire tour on a seek.
@@ -128,10 +128,17 @@ function play(){
  if(mode!=='home')ready(practice?.slot);
  mode='play';speed=speedAt(D);audio.setLive(true,true);audio.fx('begin')
 }
-function pause(){if(mode==='play'){mode='pause';audio.setLive(false)}}
-function unpause(){if(mode==='pause'){mode='play';audio.setLive(true)}}
+function pause(){
+ if(mode==='play'){mode='pause';audio.setLive(false)}
+ if(mode==='rewind'){reel.hold=true;audio.setLive(false)}
+}
+function unpause(){
+ if(mode==='pause'){mode='play';audio.setLive(true)}
+ if(mode==='rewind'&&reel.hold){reel.hold=false;audio.fx('reverse',reel.age)}
+}
 function choose(id){
  audio.open();
+ if(id==='rewind'){rewindRun();return}
  if(shieldControl(id))return;
  if(id==='audio'){
   muted=!muted;audio.volume();saveValue('mute',muted?'1':'0');
@@ -159,7 +166,7 @@ function choose(id){
  else if(id==='play'||id==='retry')play();
  else if(id==='pause')pause();
  else if(id==='help')mode='help';
- else if(id==='home'||id==='close')ready();
+ else if(id==='home'||id==='close'){audio.setLive(false);ready()}
  else if(id==='resume')unpause()
 }
 function action(a){
@@ -217,7 +224,7 @@ function movingEffects(dt,pose){
  }
 }
 function finish(){
- cutBoost();if(!practice)saveRecord();
+ markImpact();cutBoost();if(!practice)saveRecord();
  mode='fall';runner.fall=0;record=!practice&&distance()>best;
  if(record){best=distance();saveValue(bestKey(),best)}
  audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
@@ -258,6 +265,7 @@ function detect(){
  }
 }
 function tick(dt){
+ if(mode==='rewind'){rewindTick(dt);return}
  if(mode==='shields'){shieldTime+=dt;return}
  if(mode==='home'){time+=dt;return}
  if(mode==='fall'){
@@ -267,6 +275,11 @@ function tick(dt){
   return
  }
  if(mode!=='play')return;
+ recordFrame();
+ if(reel.settle>0){
+  reel.settle=max(0,reel.settle-dt);
+  dt*=mix(.39,1,step(.42,0,reel.settle))
+ }
  const real=dt;dt=boostStep(real);
  elapsed+=real;time+=dt;
  let p=runner,last=section(D);
@@ -337,7 +350,13 @@ function camera(pose){
   cam.pitch-=.033*load;cam.fov+=.053*load
  }
  rampCamera();
- cam.fov+=.132*line.thrust;cam.z+=.296*line.thrust;cam.pitch-=.012*line.thrust
+ cam.fov+=.132*line.thrust;cam.z+=.296*line.thrust;cam.pitch-=.012*line.thrust;
+ if(mode==='rewind'){
+  const w=rewindPower();
+  cam.z+=1.81*w;cam.y+=w*(.847-1.81*slope);
+  cam.fov+=.136*w;cam.pitch+=.031*w;
+  cam.roll+=.048*w*sin(TAU*reel.age/rewindDuration)
+ }
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic=[[],[],[]];
@@ -379,7 +398,7 @@ function frame(dt){
  }
  if(!expedition)crossings();
  if(pose.surf||pose.bore> -35&&pose.shore<14)boreSpray(pose);
- drawKickers();stageScene();avatar(runner,pose);boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
+ drawKickers();stageScene();avatar(runner,pose);if(mode==='rewind')rewindWake();boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
  const oTrack=courseAt(D);
  for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
   occlusion=step(96,137,o.s-D);
@@ -422,21 +441,31 @@ function frame(dt){
 let swipe=null;
 canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;audio.open();swipe=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{
- if(!swipe||!e.isPrimary||mode!=='play')return;
+ if(!swipe||!e.isPrimary||mode!=='play'&&mode!=='rewind')return;
  let dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];
- if(max(abs(dx),abs(dy))>clamp(W*.047,19,45)){action(abs(dx)>abs(dy)?dx>0?'right':'left':dy<0?'up':'down');swipe=null}
+ if(max(abs(dx),abs(dy))>clamp(W*.047,19,45)){
+  const cmd=abs(dx)>abs(dy)?dx>0?'right':'left':dy<0?'up':'down';
+  if(mode==='rewind')queueRecovery(cmd);else action(cmd);
+  swipe=null
+ }
 });
 window.addEventListener('pointerup',()=>swipe=null);window.addEventListener('pointercancel',()=>swipe=null);
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(devSequence(e)){e.preventDefault();return}
  const cmd={ShiftLeft:'boost',ShiftRight:'boost',KeyX:'trick',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
- if(!cmd&&!['Enter','Escape','KeyM','KeyP','KeyF'].includes(e.code))return;
+ if(!cmd&&!['Enter','Escape','KeyM','KeyP','KeyF','KeyR'].includes(e.code))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code))return;
  e.preventDefault();if(e.repeat)return;
  audio.open();
  if(e.code==='KeyF')showFPS=!showFPS;
  else if(e.code==='KeyM')choose('audio');
+ else if(e.code==='KeyR')rewindRun();
+ else if(mode==='rewind'){
+  if(e.code==='Escape'||e.code==='KeyP')reel.hold?unpause():pause();
+  else if(reel.hold&&(e.code==='Space'||e.code==='Enter'))unpause();
+  else queueRecovery(cmd)
+ }
  else if(mode==='home'&&(e.code==='ArrowLeft'||e.code==='ArrowRight'))choose(e.code==='ArrowRight'?'frontier':'coast');
  else if(mode==='dev'){
   if(e.code==='Escape'||e.code==='KeyP')ready();

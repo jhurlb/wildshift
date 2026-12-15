@@ -128,7 +128,7 @@ function trickPhase(t){
 }
 function trickFrame(p,pose){
  const t=line.roll;
- if(!t||p!==runner||mode!=='play'&&mode!=='pause')return;
+ if(!t||p!==runner||mode!=='play'&&mode!=='pause'&&mode!=='rewind')return;
  const v=trickPhase(t);
  const w=sin(PI*v),a=t.direction;
  const roll=pose.fly+pose.swim,vehicle=pose.jet+pose.atv+pose.kart;

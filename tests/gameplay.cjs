@@ -135,7 +135,8 @@ run(`{
   W=w;H=h;mode='play';
   showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
   showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
-  for(const name of ['home','pause','over','log','shields','help','dev','rides']){
+  reel.stop=0;reel.left=2;
+  for(const name of ['fall','rewind','home','pause','over','log','shields','help','dev','rides']){
    mode=name;frameCheck()
   }
  }
@@ -285,6 +286,75 @@ run('runner.shield=true');advance(4);expect('runner.shield',false);expect("mode"
 for(let i of run('courseAt(0).edges.slice(1,-1).map(s=>s+175)')){run('D='+i+';extend()');frame()}
 for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("mode","play")}
 console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play, pause/resume, jump and low clearance, shield, collision, retry and best storage passed.',samples,'audio sources started.')
+
+// Spend charges both during the fall and on the results screen. A replay
+// of the same stretch must be worth exactly the same number of coins.
+{
+ const timer=()=>run('[elapsed,score,D]');
+ run("ready();play()");advance(3.15);expect('mode','fall');frame();
+ const [end,points,stop]=timer();
+ assert(points>0);assert(run("hot.has('rewind')"));
+ key("KeyR");expect('mode','rewind');expect('reel.left',1);
+ advance(.336);frame();const r=timer();assert(r[2]<stop);
+ event.blur();advance(.35);assert.deepEqual(timer(),r);key("KeyP");
+ advance(.94);frame();expect('mode','play');
+ assert(run('score')<points&&Math.abs(run('elapsed')-end+2)<.12);
+ advance(4);frame();expect('mode','over');expect('score',points);
+ click('Rewind two seconds, 1 remaining');expect('mode','rewind');
+ advance(1.32);expect('mode','play');expect('reel.left',0);
+ advance(4);frame();expect('mode','over');expect('score',points);
+ key("KeyR");expect('mode','over');assert(!run("hot.has('rewind')"));
+ click("TRY AGAIN");expect('reel.left',2);advance(3.1);key("KeyR");
+ advance(1.02);key("ArrowRight");advance(.64);
+ expect('runner.target',1);expect('runner.x',2.85);
+ advance(1.98);expect('mode','play');run('ready()')
+}
+run(`{
+ const steps=n=>{for(let j=0;j<n;j++)tick(1/120)};
+ // The history crosses a real equipment handoff in every developer ride.
+ for(const wild of [false,true]){
+  expedition=wild;
+  for(let i=0;i<rideList().length;i++){
+   ready(i);play();hazards=[];line.charge=boostCost;fireBoost();
+   line.chain=3;line.flow=6;
+   steps(259);
+   const boundary=courseAt(0).edges[i];
+   if(i&&D<=boundary)throw Error('Failed to enter ride');
+   finish();
+   if(reel.frames.length>121||reel.stop<0)throw Error('Bad history length');
+   const q=reel.frames[reel.stop],start=q.D,points=q.score,gain=q.route.surge;
+   rewindRun();tick(.41);frame(1/60);const past=D;
+   tick(.45);frame(1/60);
+   if(!(D<past&&D>start&&rewindPower()>.05))throw Error('Rewind did not travel');
+   tick(.5);
+   if(mode!=='play'||D!==start||!runner.ride||reel.left!==1||score!==points||
+      line.surge!==gain||gain<=0||line.flow<=0||practice.slot!==i||
+      Math.abs(through-q.through)>.001||i&&D>=boundary)throw Error('Partial restore '+i);
+   steps(290);if(mode!=='play'||i&&D<=boundary)throw Error('Cannot resume transfer '+i)
+  }
+ }
+ expedition=false;ready();play();
+ // Rewind across a side-route choice, a collected ramp token and a
+ // previously paid near miss. Replaying them must not earn both outcomes.
+ const f=line.forks.get(0),h=hazards[1],before=journal.duels,stamps=journal.stamps;
+ hazards=[h];tokens=[{s:D+24,l:0,y:1.04,collected:false,line:{count:16}}];
+ const coin=tokens[0],air=f.kickers?.[0]?.coins[0];
+ steps(35);const a=score;
+ f.choice=1;f.stamp=true;f.idx=2;h.hit=h.paid=true;h.call=elapsed;
+ if(air)air.collected=true;
+ journal.duels++;journal.stamps|=1;storeJournal();steps(224);
+ if(coin.line.count!==17||score!==a+11)throw Error('Rewind bonus setup');
+ finish();rewindRun();tick(1.5);
+ const old=line.forks.get(0);
+ if(old.choice||old.stamp||old.idx||hazards[0].hit||hazards[0].paid||
+    hazards[0].call!==undefined||coin.line.count!==16||coin.collected||
+    journal.duels!==before||journal.stamps!==stamps||score!==a||
+    old.kickers?.[0]?.coins[0].collected)throw Error('Award rollback');
+ steps(190);
+ if(score!==a+11||coin.line.count!==17)throw Error('Double-counted transfer');
+ ready()
+}`)
+console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, reward rollback and boosted reversals for 22 rides.')
 
 // Practice must use the real approaches, preserve all progress and start
 // again on the same approach. Exercise the entire real picker, including

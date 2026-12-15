@@ -203,8 +203,9 @@ function drawHud(W,H){
  if(menu){
   gearButton(x+72*k,y,k);
   topButtons('help');
- }else if(mode==='play'||mode==='fall'){
-  runHud(W,H)
+ }else if(mode==='play'||mode==='fall'||mode==='rewind'){
+  runHud(W,H);
+  if(mode!=='play')rewindHud(W,H)
  }else if(mode==='log')journalPage(W,H);
  else if(mode==='rides')ridePicker(W,H);
  else if(mode==='dev')developerPanel(W,H);
@@ -223,7 +224,8 @@ function drawHud(W,H){
     }
     text3('DOUBLE UP OR X / TRICK',0,-64,12,12,seaGlassUI);
     text3('DOWN ON THE CUE / PERFECT LANDING',0,-86,12,10,cream);
-    text3('SHIFT OR TAP FULL METER TO BOOST',0,-106,12,10,0xffca75)
+    text3('SHIFT OR TAP FULL METER TO BOOST',0,-106,12,10,0xffca75);
+    text3('R OR TAP REWIND AFTER A HIT / TWO PER RUN',0,-126,12,9.5,seaGlassUI)
    }else{
     fitText(distance()+' M',0,70,15,47,340,0xffd234,.1);
     if(dead){
@@ -239,7 +241,10 @@ function drawHud(W,H){
     }
    }
   },s);
-  playButton(help?'close':dead?'retry':'resume',help?'GOT IT':dead?'TRY AGAIN':'RESUME',0,-(help?151:117)*s,.88*s);
+  if(dead&&canRewind()){
+   rewindButton(-91*s,-118*s,.96*s);
+   playButton('retry','TRY AGAIN',92*s,-118*s,.739*s)
+  }else playButton(help?'close':dead?'retry':'resume',help?'GOT IT':dead?'TRY AGAIN':'RESUME',0,-(help?165:117)*s,.88*s);
   if(!help){
    const x=practice?88*s:0;
    const q=hit('home','Main menu',x,-176*s,156*s,41*s);

@@ -429,12 +429,89 @@ const audio=(()=>{
   }
   passing.clear()
  }
- function playNote(t,key,level,pitch=1,side=0,send=false){
+ // Keep a short log of actual note attacks. During a save, read the same
+ // PCM in reverse along the camera's eased curve, with the original pan,
+ // chord changes, mutes, pitch bends and stereo lead responses.
+ const played=[],bandVoices=new Set();
+ let reverse;
+ function hushBand(){
+  const now=ctx.currentTime;
+  for(const src of bandVoices)src.stop(now+.026);
+  bandVoices.clear();
+  musicBus.gain.setTargetAtTime(0,now,.008);
+  if(reverse){
+   reverse.gain.setTargetAtTime(0,now,.009);
+   reverse.src.stop(now+.037);reverse=null
+  }
+ }
+ function runTape(offset){
+  const now=ctx.currentTime,a=reel.frames[reel.stop],b=reel.frames.at(-1);
+  if(!a||!b||offset>=rewindDuration)return;
+  const rate=22050,n=Math.ceil(rewindDuration*rate),track=ctx.createBuffer(2,n,rate);
+  const left=track.getChannelData(0),right=track.getChannelData(1);
+  const cursor=new Float32Array(n);
+  for(let i=0;i<n;i++)cursor[i]=mix(b.elapsed,a.elapsed,step(.12,rewindDuration,i/rate));
+  for(const p of played){
+   if(p.start>=b.elapsed||p.end<a.elapsed)continue;
+   const samples=p.buffer.getChannelData(0),hz=p.buffer.sampleRate*p.pitch;
+   const gain=p.level,pan=p.side*.59,lg=sqrt(.5-.5*pan),rg=sqrt(.5+.5*pan);
+   for(let i=0;i<n;i++){
+    const t=cursor[i];
+    if(t>p.end)continue;
+    if(t<p.start)break;
+    const x=(t-p.start)*hz,j=floor(x);
+    if(j+1>=samples.length)continue;
+    const y=mix(samples[j],samples[j+1],x-j)*gain*step(0,.012,p.end-t);
+    left[i]+=lg*y;right[i]+=rg*y
+   }
+  }
+  let l=0,r=0,phase=0;
+  const wash=noise.getChannelData(0);
+  for(let j=0;j<n;j++){
+   const t=j/rate,u=t/rewindDuration,gate=step(.031,.23,t)*step(rewindDuration,rewindDuration-.088,t);
+   const pull=sin(PI*u),a=.31+.37*pull;
+   phase+=TAU*(64+167*pull+28*u)/rate;
+   const hum=.076*pull*sin(phase);
+   l+=a*(left[j]-l);r+=a*(right[j]-r);
+   left[j]=gate*.77*Math.tanh(l+hum+.045*wash[j]);
+   right[j]=gate*.77*Math.tanh(r+hum+.045*wash[j+261])
+  }
+  const src=ctx.createBufferSource(),amp=ctx.createGain();
+  src.buffer=track;src.connect(amp);amp.connect(filter);
+  amp.gain.value=0;amp.gain.setTargetAtTime(1.09,now,.011);src.start(now,offset);
+  reverse={src,gain:amp.gain}
+ }
+ function rejoin(){
+  // Re-establish a downbeat at the bar that the rider returned to.
+  let anchor=tick;
+  for(const p of played)if(p.start<=elapsed)anchor=p.tick;
+  played.length=0;
+  tick=floor(max(0,anchor)/16)*16;when=ctx.currentTime+.019;
+  lastLink=lastCompass=lastStrike=-1;
+  tone(ctx.currentTime,52,.196,.145,'sine',113,false,0,.023)
+ }
+ function playNote(t,key,level,pitch=1,side=0,send=false,gate=0){
   const src=ctx.createBufferSource(),amp=ctx.createGain();
   src.buffer=clip(key);src.playbackRate.value=pitch;
   amp.gain.value=level;src.connect(amp);
   amp.connect((music?band:effects)[side+1]);
   if(send)amp.connect(echo);
+  if(music){
+   const start=elapsed+t-ctx.currentTime;
+   const whole=src.buffer.length/src.buffer.sampleRate/pitch,span=gate?min(gate,whole):whole;
+   if(span<whole){
+    amp.gain.setValueAtTime(level,t+max(.001,span-.026));
+    amp.gain.exponentialRampToValueAtTime(.0001,t+span)
+   }
+   if(reel.left){
+    while(played.length&&(played[0].start<elapsed-5.56||played.length>299))played.shift();
+    played.push({buffer:src.buffer,start,end:start+span,level,pitch,side,tick:tick-1})
+   }
+   bandVoices.add(src);
+   src.onended=()=>bandVoices.delete(src);
+   src.start(t);if(span<whole)src.stop(t+span+.002);
+   return
+  }
   src.start(t)
  }
  function spread(bus,amount){
@@ -700,11 +777,13 @@ const audio=(()=>{
  }
  function fx(type,n=0,lane=0,name=''){
   if(type==='surge'||type==='cancelSurge'){
-   stopSurge();surgeAt=type==='surge'?elapsed:-10;
+   stopSurge();surgeAt=type==='surge'?elapsed-n:-10;
    if(ctx&&active&&!muted)driveSurge(ctx.currentTime);
    return
   }
   if(!ctx||muted)return;let t=ctx.currentTime;
+  if(type==='reverse')return runTape(n);
+  if(type==='rejoin')return rejoin();
   if(type==='charged')return playNote(t,'charged',.83);
   const ride=section(D).id,water=!expedition&&ride===5;
   if(type==='style'||type==='flow')return reward(t,n,lane,name,type==='flow',water);
@@ -798,8 +877,8 @@ const audio=(()=>{
  }
  function setLive(b,reset=false){
   if(!ctx)return;
-  if(!b||reset){stopStreet();stopSurge();ambience.stop()}
-  if(reset)surgeAt=-10;
+  if(!b||reset){hushBand();stopStreet();stopSurge();ambience.stop()}
+  if(reset){surgeAt=-10;played.length=0}
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
   if(reset){tick=harmony=previousHarmony=changeAt=0;lastLink=lastCompass=lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
   surfaceGain.gain.setTargetAtTime(0,ctx.currentTime,.04);
@@ -808,7 +887,7 @@ const audio=(()=>{
  }
  function volume(){
   if(!ctx)return;
-  if(muted){stopStreet();stopSurge();ambience.stop()}
+  if(muted){hushBand();stopStreet();stopSurge();ambience.stop()}
   mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.58:.32,ctx.currentTime,.027)
  }
  return {open,fx,setLive,volume,update}

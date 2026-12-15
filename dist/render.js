@@ -172,6 +172,7 @@ uniform vec3 sky,haze,eye,sunlight,flow,riderContact,solar,climate,hemi,groundLi
 uniform vec3 region,airData,frontBeam,backBeam;
 uniform highp int pass;
 uniform float shadowStep,immersed,fieldTime;
+uniform vec3 backspin;
 uniform sampler2DShadow shadowMap;
 uniform sampler2D surfaceMap;
 uniform float hasMaterial;
@@ -287,6 +288,12 @@ void main(){
 #endif
  float dist=length(dir);
  dir/=max(.001,dist);
+ if(color.a>54.){
+  float rim=1.-abs(dot(normalize(normal),dir));
+  float light=.12+.25*clamp(normal.y,0.,1.)+.71*rim*rim;
+  vec3 streak=mix(vec3(.04,.92,.92),vec3(1.,.42,.074),step(75.,color.a));
+  res=vec4(streak+light*vec3(.62,.78,.82),opacity*(.46+light));return;
+ }
  if(immersed>.0&&g< -1.38){
   res=vec4(mix(atmosphere(dir),ocean(dir),immersed),opacity);return;
  }
@@ -1137,6 +1144,19 @@ void main(){
   float strength=smoothstep(.23,.96,f)*.87+.18*shimmer+.08;
   V=mix(V,halo+.18*V,min(1.,strength)*riderContact.z);
  }
+ // A pulse travels through world geometry, including vehicles, instead
+ // of crossing the picture like a screen wipe. Keep warm objects in colour.
+ if(backspin.x>0.){
+  float wave=length(toRider*vec3(1.,.86,.77));
+  float front=mod(wave+34.*backspin.y,14.);
+  float band=1.-smoothstep(.04,.94,abs(front-6.));
+  float L=dot(V,vec3(.21,.7,.09));
+  float rimLight=1.-abs(dot(normalize(normal),dir));
+  vec3 cool=vec3(.18,.54,.71)*(L+.09)+vec3(.066,.138,.16)*rimLight;
+  float away=smoothstep(.75,2.6,wave);
+  V=mix(V,cool,backspin.x*away*.76);
+  V+=vec3(.054,.71,.69)*(band*(.42+rimLight)+.083*rimLight)*backspin.x*away;
+ }
  if(immersed>.001){
   vec3 wet=submerge(V,c,dir,dist,p,n,g,animal);
   if(immersed>=.999){res=vec4(wet,opacity);return;}
@@ -1574,7 +1594,10 @@ function flush(ui=false){
   gl.clear(gl.DEPTH_BUFFER_BIT|(pass===0?gl.COLOR_BUFFER_BIT:0));
   used=pass===1?depthShader:mainShader;gl.useProgram(used);
   if(pass===0)bindWash();
-  if(pass===0)uniform('fieldTime',mode==='shields'?shieldTime:time);
+  if(pass===0){
+   uniform('fieldTime',mode==='shields'?shieldTime:time);
+   uniform('backspin',[rewindPower(),reel.age,0])
+  }
   uniform('mirrorMap',3);uniform('capture',[1/canvas.width,1/canvas.height,strength]);
   uniform('vapour',2);uniform('surfaceMap',1);uniform('hasMaterial',materialTexture?1:0);
   if(view)bindProjection(view.basis);

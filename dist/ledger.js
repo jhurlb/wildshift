@@ -147,7 +147,7 @@ function runHud(w,h){
   round(0,h,10,span,4,1,1.8,midInk);
   round((n-span)*.5,h,13,n,4,1,1.8,expedition?seaGlassUI:signal)
  },k);
- if(elapsed<.56||mode==='fall')return;
+ if(elapsed<.56||mode!=='play')return;
  flowMeter(layout);boostMeter(layout);
  if(noteTime>0){
   const scale=step(0,.16,noteTime)*step(1.7,1.51,noteTime);
