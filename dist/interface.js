@@ -178,6 +178,7 @@ function drawHud(W,H){
  }else if(mode==='play'||mode==='fall'){
   runHud(W,H)
  }else if(mode==='log')journalPage(W,H);
+ else if(mode==='rides')ridePicker(W,H);
  else if(mode==='shields')shieldPanel(W,H);
  else{
   let help=mode==='help',dead=mode==='over',s=min(W/434,H/480,1.33);
@@ -200,7 +201,7 @@ function drawHud(W,H){
      fitText('CHAIN '+line.peak+'  /  PERFECT '+line.perfect+'  /  WINS '+line.wins,0,29,14,10,350,cream);
      const coins=score+' COINS',size=min(16,280/textWidth(coins));
      coin(-7-textWidth(coins)*size/2,-2,22,13,.23,true);text3(coins,14,-2,18,size,cream);
-     text3(record?'NEW BEST!':'BEST   '+best+' M',0,-42,16,15,turq,.09);text3(failureTip,0,-68,13,11,0xc5dadb)
+     text3(practice?'PRACTICE':record?'NEW BEST!':'BEST   '+best+' M',0,-42,16,15,turq,.09);text3(failureTip,0,-68,13,11,0xc5dadb)
     }else{
      text3('LEFT / RIGHT   SWITCH LANES',0,16,13,12);
      text3('UP TWICE   TRICK      DOWN   DUCK',0,-6,14,11);
@@ -210,7 +211,13 @@ function drawHud(W,H){
   },s);
   playButton(help?'close':dead?'retry':'resume',help?'GOT IT':dead?'TRY AGAIN':'RESUME',0,-(help?151:117)*s,.88*s);
   if(!help){
-   let q=hit('home','Main menu',0,-176*s,145*s,31*s);text3('MAIN MENU',0,-176*s,125,s*q*13,0xd1d9d8)
+   const x=practice?88*s:0;
+   const q=hit('home','Main menu',x,-176*s,156*s,41*s);
+   text3('MAIN MENU',x,-176*s,125,s*q*13,0xd1d9d8);
+   if(practice){
+    const v=hit('rides','Change practice ride',-x,-176*s,167*s,41*s);
+    text3('TRY A RIDE',-x,-176*s,125,s*v*13,seaGlassUI)
+   }
   }
  }
  for(let [id,b] of hot)if(!seen.has(id)){b.remove();hot.delete(id)}

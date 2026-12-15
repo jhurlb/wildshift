@@ -3,7 +3,7 @@ let mode='home',score=0,record=false,muted=false,best=0,speed=0,elapsed=0,combo=
 const bestKey=()=>expedition?'frontier':'best';
 best=+savedValue(bestKey())||0;muted=savedValue('mute')==='1';
 let hazards=[],tokens=[],particles=[],through=0,usedControls=false,failureTip='';
-const distance=()=>max(0,floor(D-startD));
+const distance=()=>max(0,floor(D-(practice?.start??startD)));
 function put(s,l,type,id,color){hazards.push({s,l,type,id,color,hit:false})}
 function money(s,l,y=1.04,ring=false,line=null){tokens.push({s,l,y,ring,line,collected:false})}
 const cruisingHeight=id=>id===1||id===5?1.5:1.04;
@@ -105,15 +105,27 @@ function extend(){
  while(through<D+max(170,speed*1.6)){let r=section(through);generate(r);through=r.finish}
  hazards=hazards.filter(h=>h.s>D||obstacleS(h)>D-10-obstacleDepth(h));tokens=tokens.filter(c=>c.s>D-10)
 }
-function ready(){
- resetLine();
+function ready(slot=null){
+ resetLine();practice=null;
  D=startD;time=elapsed=score=combo=speed=through=noteTime=0;lastCoin=-10;record=false;
+ // Enter on the clear run-up to the actual transfer, using the same clock
+ // and row seed as a full run. Never generate the entire tour on a seek.
+ if(slot!==null){
+  const edge=courseAt(0).edges[slot];
+  if(slot){
+   time=elapsed=timeAt(edge)-1.79;D=positionAt(elapsed);
+   through=section(D).start;speed=speedAt(D)
+  }
+  practice={slot,start:D}
+ }
  particles=[];hazards=[];tokens=[];usedControls=false;resetTrails();resetTraffic();extend();
  Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,airTime:0,buffer:0,pace:0});
- cam.x=0;cam.roll=0;mode='home'
+ cam.x=0;cam.roll=0;mode='home';
+ if(practice){runner.age=step(0,.42,elapsed);weather(D)}
 }
 function play(){
- if(mode!=='home')ready();mode='play';speed=startSpeed;audio.setLive(true,true);audio.fx('begin')
+ if(mode!=='home')ready(practice?.slot);
+ mode='play';speed=speedAt(D);audio.setLive(true,true);audio.fx('begin')
 }
 function pause(){if(mode==='play'){mode='pause';audio.setLive(false)}}
 function unpause(){if(mode==='pause'){mode='play';audio.setLive(true)}}
@@ -125,6 +137,14 @@ function choose(id){
   if(!muted)audio.fx('coin')
  }
  else if(id==='log')mode='log';
+ else if(id==='rides'){
+  rideCursor=practice?.slot??0;
+  ready();mode='rides'
+ }
+ else if(mode==='rides'&&/^ride[0-9]+$/.test(id)){
+  const slot=Number(id.slice(4));
+  if(slot<rideList().length){ready(slot);play()}
+ }
  else if(id==='coast'||id==='frontier'){
   expedition=id==='frontier';
   best=+savedValue(bestKey())||0
@@ -191,7 +211,8 @@ function movingEffects(dt,pose){
  }
 }
 function finish(){
- saveRecord();mode='fall';runner.fall=0;record=distance()>best;
+ if(!practice)saveRecord();
+ mode='fall';runner.fall=0;record=!practice&&distance()>best;
  if(record){best=distance();saveValue(bestKey(),best)}
  audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
 }
@@ -405,6 +426,16 @@ window.addEventListener('keydown',e=>{
  audio.open();
  if(e.code==='KeyF')showFPS=!showFPS;
  else if(e.code==='KeyM')choose('audio');
+ else if(mode==='rides'){
+  const count=rideList().length;
+  if(e.code==='Escape'||e.code==='KeyP')choose('log');
+  else if(e.code==='Space'||e.code==='Enter')choose('ride'+rideCursor);
+  else if(cmd==='left'||cmd==='right'||cmd==='up'||cmd==='down'){
+   const step=cmd==='left'?-1:cmd==='right'?1:cmd==='up'?-rideColumns:rideColumns;
+   rideCursor=mod(rideCursor+step,count);
+   if(e.target.tagName==='BUTTON')hot.get('ride'+rideCursor)?.focus()
+  }
+ }
  else if(mode==='shields'){
   if(e.code==='Escape'||e.code==='KeyP')choose('shieldCancel');
   else if(e.code==='Space'||e.code==='Enter')choose('shieldApply');

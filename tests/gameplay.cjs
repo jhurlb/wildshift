@@ -138,7 +138,7 @@ run(`{
   W=w;H=h;mode='play';
   showFPS=true;l.flow=8;frameCheck();
   showFPS=false;l.flow=0;l.chain=2;frameCheck();
-  for(const name of ['pause','over','log','shields','help']){
+  for(const name of ['pause','over','log','shields','help','rides']){
    mode=name;frameCheck()
   }
  }
@@ -275,6 +275,41 @@ for(let i of run('courseAt(0).edges.slice(1,-1).map(s=>s+175)')){run('D='+i+';ex
 for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("mode","play")}
 console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play, pause/resume, jump and low clearance, shield, collision, retry and best storage passed.',samples,'audio sources started.')
 
+// Practice must use the real approaches, preserve all progress and start
+// again on the same approach. Exercise the entire real picker, including
+// one won race, one compass and one crash per ride.
+{
+ const prior=run('JSON.stringify(journal)'),saved=storage['wildshift.log'];
+ const records=[storage['wildshift.best'],storage['wildshift.frontier']];
+ run(`{
+  for(const wild of [false,true]){
+   choose(wild?'frontier':'coast');
+   for(let slot=0;slot<rideList().length;slot++){
+    choose('rides');choose('ride'+slot);
+    const start=D,origin=best,course=courseAt(0),edge=course.edges[slot];
+    if(mode!=='play'||slot!==practice?.slot||distance()||start>edge&&slot)throw Error('Wrong practice entry');
+    if(slot&&abs(timeAt(edge)-timeAt(start)-1.79)>1e-6)throw Error('Missing approach');
+    while(D<edge+8&&mode==='play')tick(1/120);
+    if(mode!=='play'||section(D).start!==edge)throw Error('Practice handoff');
+    const sec=section(D),f=line.forks.get(edge);
+    f.trial=1;f.goal=2;line.trialScore=5;
+    f.choice=1;D=f.mid.s;runner.jump=.9;runner.x=f.mid.l*LANE;
+    stageTick(section(D),1/120);
+    if(!f.stamp||!line.wins)throw Error('Practice disabled the challenge');
+    finish();tick(2);play();
+    if(!practice||D!==start||record||best!==origin||distance()||line.stamp)throw Error('Wrong practice retry');
+    pause();choose('rides');
+    if(mode!=='rides'||rideCursor!==slot)throw Error('Picker navigation');
+   }
+  }
+  choose('coast');choose('close');
+  if(practice||mode!=='home')throw Error('Stuck in practice mode')
+ }`)
+ assert.equal(prior,run('JSON.stringify(journal)'))
+ assert.equal(storage['wildshift.log'],saved)
+ assert.deepEqual([storage['wildshift.best'],storage['wildshift.frontier']],records)
+ console.log('All 22 practice entries, retries, race wins and compasses leave tour records intact.')
+}
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
 assert.equal(rendered.length,10)
 assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)

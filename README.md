@@ -10,6 +10,8 @@ Your best distances, Field Log, jacket and audio preference carry over from Skyb
 
 Press **Play** for Coast Run, a tour of ten rides. For the second tour, open **Tours + Gear → Frontier → Done → Play**. You start on a BMX in the container yard. Both tours loop until you crash, share jacket unlocks and track best distances separately.
 
+**Try any ride.** Choose a tour under **Tours + Gear**, then select **Try a Ride**. Tap a ride or use the arrow keys and Enter. Practice starts on the approach at the usual speed and lets you continue into later rides. You can try again or pick another ride from Pause or Run Over. Practice leaves your bests, jacket unlocks, compasses and wins alone.
+
 ## How to play
 
 | Action | Keyboard | Touch |

@@ -85,9 +85,10 @@ function stageTick(sec,dt){
  const ahead=f.mid.s-D;
  if(!f.stamp&&abs(ahead)<1.22&&f.choice===1&&abs(p.x-f.mid.l*LANE)<1.07&&p.jump>.48){
   const prior=unlocked(),newOne=!(journal.stamps&1<<f.item);
-  journal.stamps|=1<<f.item;storeJournal();l.stamp++;f.stamp=true;
+  if(!practice){journal.stamps|=1<<f.item;storeJournal()}
+  l.stamp++;f.stamp=true;
   link('BRASS COMPASS',20);audio.fx('ring');
-  notifyGame(prior<unlocked()?'NEW JACKET':newOne?'COMPASS FOUND':'COMPASS BONUS')
+  notifyGame(practice?'COMPASS BONUS':prior<unlocked()?'NEW JACKET':newOne?'COMPASS FOUND':'COMPASS BONUS')
  }
  // Race a pacing ghost in the first third. Its lead responds to clean
  // pickups and manoeuvres. Ghost geometry has no hitbox.
@@ -103,7 +104,7 @@ function stageTick(sec,dt){
   f.gap=damp(f.gap,clamp(9+4*f.elapsed-16*l.trialScore/f.goal,-9,16),4.5,dt);
   if(D>=finish){
    const win=l.trialScore>=f.goal;
-   if(win){l.wins++;journal.duels++;storeJournal();link('KITE BEATEN',12)}
+   if(win){l.wins++;if(!practice){journal.duels++;storeJournal()}link('KITE BEATEN',12)}
    f.trial=2
   }
  }

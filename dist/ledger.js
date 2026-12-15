@@ -1,5 +1,7 @@
 'use strict';
 const seaGlassUI=0x77e5d6;
+let practice=null,rideCursor=0,rideColumns=2;
+const rideList=()=>expedition?frontierOrder:order;
 function tourButton(x,y,scale){
  const q=mode==='play'?1:hit('log','Choose tour and jacket',x,y,230*scale,62*scale);
  at(x,y,62,0,0,0,()=>{
@@ -47,7 +49,39 @@ function journalPage(W,H){
   shieldButton(-118,s);
   fitText('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,0,-166,12,11,360,seaGlassUI)
  },s);
- playButton('close','DONE',0,-227*s,1.02*s)
+ const pick=hit('rides','Try a ride',-93*s,-227*s,174*s,53*s);
+ at(-93*s,-227*s,81,0,0,0,()=>{
+  round(0,0,0,174,53,2,4,0x31585c);
+  text3('TRY A RIDE',-8,0,5,13,white,.05);
+  draw(arrowhead,68,0,5,.61,.61,1,seaGlassUI)
+ },pick*s);
+ playButton('close','DONE',94*s,-227*s,.756*s)
+}
+function ridePicker(W,H){
+ const rides=rideList();
+ const columns=rideColumns=W>1.645*H&&H<716?(expedition?4:5):2;
+ const rows=rides.length/columns,span=columns*98+19,tall=rows*29.5+109;
+ const s=min(W/(2*span+29),H/(2*tall+26),1.32);
+ at(0,0,55,0,0,0,()=>{
+  plate(0,0,0,span*2,tall*2);
+  text3('TRY A RIDE',24-span,tall-42,10,26,white,.11,-1);
+  text3(expedition?'FRONTIER':'COAST RUN',span-24,tall-42,10,12,seaGlassUI,.03,1);
+  fitText('PRACTICE RUNS DO NOT COUNT TOWARD RECORDS OR UNLOCKS',0,tall-76,10,11,span*2-40,cream);
+  for(let i=0;i<rides.length;i++){
+   const o=(expedition?frontier:routes)[rides[i]];
+   const x=(i%columns-(columns-1)*.5)*196,y=((rows-1)*.5-floor(i/columns))*59-6;
+   const q=hit('ride'+i,'Practice '+o.name,x*s,y*s,186*s,52*s);
+   const selected=i===rideCursor;
+   at(x,y,12,0,0,0,()=>{
+    round(0,0,0,186,52,2,4,selected?0x1c5851:0x2b3c43);
+    box(-90,0,3,4,44,1,selected?seaGlassUI:midInk);
+    fitText(o.name,-76,8,6,13.5,143,white,.04,-1);
+    fitText(o.ride,-76,-11,6,10.6,142,seaGlassUI,0,-1);
+    draw(arrowhead,75,0,5,.58,.58,1,selected?white:0xa2b5b0)
+   },min(q,1.035))
+  }
+ },s);
+ playButton('log','BACK',0,(47-tall)*s,.8*s)
 }
 // The running display has three independent columns. No animated notice
 // can enter the score, the controls or their two meter tracks. Coordinates
@@ -80,11 +114,13 @@ function runHud(w,h){
  }
  const enter=step(.36,.82,elapsed);
  at(mid*k,(y+(1-enter)*129)*k,8,0,0,0,()=>{
-  plate(0,0,0,chip,41);
-  fitText(route.ride,0,4.8,12,13,chip-18,white,.08);
+  plate(0,0,0,chip,practice?55:41);
+  if(practice)text3('PRACTICE',0,15.5,10,9.3,seaGlassUI);
+  fitText(route.ride,0,practice?-1:4.8,12,13,chip-18,white,.08);
   const span=chip-26,n=span*max(.025,t.u/t.len);
-  round(0,-10,10,span,4,1,1.8,midInk);
-  round((n-span)*.5,-10,13,n,4,1,1.8,expedition?seaGlassUI:signal)
+  const h=practice?-15:-10;
+  round(0,h,10,span,4,1,1.8,midInk);
+  round((n-span)*.5,h,13,n,4,1,1.8,expedition?seaGlassUI:signal)
  },k);
  if(elapsed<.56||mode==='fall')return;
  flowMeter(layout);
