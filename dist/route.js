@@ -297,10 +297,7 @@ function surf(s,sec){
     });M=m
    }
   }
-  for(let k of [-1.5,-.5,.5,1.5])for(let i=0;i<3;i++)draw(gem,k*LANE,-.07,3.32-i*3.32,.058,.04,1.76,0xa4dbec,1.86);
-  if((u-5)%30===0&&end>20)for(let k of signs){
-   rod([k*5,.6,0],[k*5,3.5,0],.24,cream,.55);draw(gem,k*5,1,0,.45,2.9,.45,0x00c9cd);draw(gem,k*5,3.78,0,.34,.62,.34,yellow)
-  }
+  skyMarkers(s,sec)
  }
  if(id===2){
   box(0,-1.5,0,16,3,10,0xcfe8ff,2.6);
@@ -354,9 +351,10 @@ function backdrop(s,sec,near){
  if(id===0){
   promenade(s,sec,near)
  }else if(id===1){
+  if(bridgeApproach(u)<.1)mountainCrossing(s,sec);
   for(let a of signs){
-   let x=a*(27+rnd()*22),h=rnd()*24+12;
-   if(a===1&&(u===205||u===725))skyViaduct();
+   let x=a*(27+rnd()*22);
+   if(bridgeApproach(u)<22)continue;
    if(u>35&&end>70&&(a===1?u%30===5:u%40===25)){
     summitMesh(s,x,-99,0,58,104,55,end<330);
     ledge(x,a,u)
@@ -720,32 +718,6 @@ function atmosphere(pose){
    },sunset)
   }
  }
-}
-// Landmark spans live outside the lane envelope. All supports are beyond x=5,
-// and the overhead crossbeams sit above the highest chase-camera position.
-function skyViaduct(){
- const rust=0xd16339,shade=0x884034;
- for(let a of signs){
-  let x=13.8*a;
-  boulder(x,-9,0,10.2,40,14,0x536586);
-  boulder(x,10.05,0,9.7,4.7,13,0x29a589);
-  box(x,12,0,1.54,18,1.11,rust);
-  box(x,21.19,0,2.27,.4,1.65,shade);
-  ball(x,21.63,0,.55,.58,.55,orange,3.92);
-  for(let z of [-1.24,1.24]){
-   for(let j=1;j<6;j++){
-    let p=j/6;rod([x,20.77,z*.39],[a*(13.8-p*14),12.8,z],.081,cream,1,6)
-   }
-   rod([x,20.77,z*.39],[27*a,12.8,z],.171,cream,1,6)
-  }
- }
- box(0,12.46,0,54,.77,3.22,shade);
- box(0,12.62,1.63,54,.43,.19,rust);
- for(let j=-12;j<=12;j++){
-  box(j*2,13.23,1.42,.085,1.17,.09,ink);
-  if(j%2===0)ball(j*2,13.87,1.42,.21,.21,.21,0xffd74b,3.92)
- }
- box(0,13.57,1.42,54,.089,.1,ink)
 }
 function mountainLodge(a){
  at(a*11.82,.32,0,0,-a*.47,0,()=>{
