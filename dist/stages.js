@@ -168,6 +168,7 @@ function sideRoute(s,sec){
  if(alt===5)return lostHull(s,sec);
  if(!sec.wild&&alt===6)return pitRoad(s,sec);
  if(!sec.wild&&alt===7)return skyWalk(s,sec);
+ if(!sec.wild&&alt===8)return duneTrack(s,sec);
  const k=floor(u/10),near=abs(s-D)<56;
  for(const a of signs){
   const x=5.88*a;
