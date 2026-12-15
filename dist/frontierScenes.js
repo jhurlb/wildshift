@@ -4,6 +4,7 @@
 // Give every verge its own random stream. Skipping a distant detail must
 // never move the next building, tree, boat, or the opposite bank.
 function frontierScene(s,sec,branch){
+ if(frontierTransfer(s,sec,branch))return;
  const {index:i,u,end}=sec,k=floor(u/10);
  const d=abs(s-D)/(.64+.36*geomDetail),near=step(68,26,d),fine=step(37,13,d);
  const airshow=(i===1||i===7)&&u>sec.len*.67&&end>sec.len*.046;
