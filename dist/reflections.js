@@ -38,7 +38,8 @@ function createMirror(){
 }
 function reflectScene(view){
  if(!mirror.complete||geomDetail<=.39)return 0;
- const {id,u,end}=section(D);
+ const {id,u,end,wild}=section(D);
+ if(wild&&!wild.water&&id!==7)return 0;
  const bay=id===3,coast=id===8||id===4||id===0,road=(id===7||id===6)&&skyState.rain>.08;
  if(!bay&&!coast&&!road)return 0;
  const weight=step(.39,.7,geomDetail)*step(0,18,min(u,end))*(road?step(.08,.34,skyState.rain):1);

@@ -1,7 +1,7 @@
 'use strict';
-// Skybreak / "Following the tide" — a nine-ride arrangement on one clock.
+// Wildshift / "Following the tide" — a nine-ride arrangement on one clock.
 const audio=(()=>{
- let ctx,mixBus,echo,noise,motor,motorGain,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
+ let ambience,ctx,mixBus,musicBus,filter,music=false,echo,noise,motor,motorGain,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
  const chords=[[50,57,61,64,66],[52,56,59,62,66],[49,56,59,64,68],[47,54,57,61,64],[50,54,57,64,69],[52,59,62,66,68],[54,57,61,64,69],[52,56,59,62,66]],
  melody=[0,,3,4,,3,,,2,,1,,,2,,1, 0,,,3,,4,,2,,,1,,2,,,4, 3,,,2,1,,0,,,3,,2,1,,,, 2,,3,,,4,,3,,1,,,0,,,];
  // One contact, a ringing tongue and a second, lighter strike against the rim.
@@ -249,6 +249,9 @@ const audio=(()=>{
     ctx=new (window.AudioContext||window.webkitAudioContext)();
     let master=ctx.createDynamicsCompressor();master.threshold.value=-17;master.ratio.value=5;master.connect(ctx.destination);
     mixBus=ctx.createGain();mixBus.gain.value=muted?0:.58;mixBus.connect(master);
+    ambience=createAmbience(ctx,mixBus);
+    musicBus=ctx.createGain();filter=ctx.createBiquadFilter();filter.type='lowpass';
+    musicBus.connect(filter);filter.connect(mixBus);
     echo=ctx.createDelay();echo.delayTime.value=.352;let fb=ctx.createGain();fb.gain.value=.24;echo.connect(fb);fb.connect(echo);fb.connect(mixBus);
     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
     coins=routes.map((_,k)=>mint(k));
@@ -280,22 +283,37 @@ const audio=(()=>{
    if(cut>0)fl.frequency.exponentialRampToValueAtTime(max(100,cut*.23),t+d);
    osc.connect(fl);fl.connect(env)
   }else osc.connect(env);
-  env.connect(mixBus);if(del)env.connect(echo);osc.start(t);osc.stop(t+d+.01)
+  env.connect(music?musicBus:mixBus);if(del)env.connect(echo);osc.start(t);osc.stop(t+d+.01)
  }
  function note(n){return 440*2**((n-69)/12)}
  function bar(t,i,k){
   let c=chords[floor(i/16)%8],j=i%16,b=i%4,sky=k===1,beach=k>=3;
   // Playback runs ahead. Keep using the old harmony until the downbeat actually sounds.
   if(!j){previousHarmony=harmony;harmony=floor(i/16)%8;changeAt=t}
-  if(!b&&(!sky||!j||j===8)){
+  const l=line,hand=section(D).end/speed;
+  const airborne=runner.jump>.63||hand<.51;
+  const rush=clamp((speed-18)/40);
+  if(l.boost>.04||rush>.3){
+   // A bowed fifth and a syncopated octave follow the same bar as the
+   // main arrangement. Bring up the answer as the chain builds.
+   const amount=.17*rush+.83*l.boost;
+   if([2,5,8,11,13,15].includes(j)){
+    const f=note(c[1+floor(i/3)%4]+(b===3?12:0));
+    tone(t,f,.255,.109*amount,'triangle',f*.994,false,1850,.013);
+    tone(t+.031,f*2.003,.174,.036*amount,'sine')
+   }
+   if(!airborne&&[0,3,6,10,14].includes(j))tone(t,note(c[0]-12),.19,.246*amount,'sine');
+   if(!airborne&&b===1)tone(t,0,.061,.041*amount,'noise',0,false,-5700,.002)
+  }
+  if(!airborne&&!b&&(!sky||!j||j===8)){
    tone(t,141,.28,.59,'sine',32,false,0,.002);
    tone(t,0,.036,.061,'noise',0,false,3800,.001)
   }
-  if((j===4||j===12)&&!sky||sky&&j===8){
+  if(!airborne&&((j===4||j===12)&&!sky||sky&&j===8)){
    tone(t,184,.16,.175,'triangle',106);
    tone(t,0,.22,.153,'noise',0,false,-1800,.004);tone(t+.027,0,.13,.085,'noise',0,false,-2200)
   }
-  if(b===2||beach&&b===3||j===15)tone(t,0,b===2?.113:.058,b===2?.064:.025,'noise',0,false,-7500,.002);
+  if(!airborne&&(b===2||beach&&b===3||j===15))tone(t,0,b===2?.113:.058,b===2?.064:.025,'noise',0,false,-7500,.002);
   if(j===0||j===6||j===10||j===14&&!sky||j===3&&beach){
    let f=note(c[0]-(j===14?0:12));
    tone(t,f,.44,.32,'triangle',0,false,590);
@@ -332,8 +350,9 @@ const audio=(()=>{
    wind.frequency.setTargetAtTime(k===2?903+3100*edge:722+690*edge+240*p.low,now,.038)
   }
   // Continuous throttle follows speed, turns, impacts and wheel lift.
+  ambience.update(now,passing.size>0);
   const pull=clamp((speed-19)/62),cut=r.load,air=1-r.grip;
-  const motorLevel=.085*o.atv+.057*o.kart+.05*o.jet+.024*o.swim;
+  const motorLevel=o.wild?([2,6,9].includes(o.index)?.083:0):.085*o.atv+.057*o.kart+.05*o.jet+.024*o.swim;
   motorGain.gain.setTargetAtTime(motorLevel*(1+.19*cut+.15*air),now,.092);
   if(motorLevel){
    const revs=79*o.atv+121*o.kart+105*o.jet+49*o.swim;
@@ -341,15 +360,30 @@ const audio=(()=>{
   }
   const wet=skyState.wet||0;
   const roll=o.skate+o.inline;
-  const spray=o.jet*(.112+.192*cut+.156*r.impact);
+  const spray=(o.wild?.water?1:o.jet)*(.112+.192*cut+.156*r.impact);
   const rumble=o.atv*(.096+.113*cut)+o.kart*(.023+.083*cut)+roll*(.043+.052*cut+.033*wet);
   surfaceGain.gain.setTargetAtTime((spray+rumble)*r.grip+o.swim*(.04+.047*abs(r.bank)),now,.046);
   surface.frequency.setTargetAtTime(327+o.jet*(1410+1190*cut)+o.atv*(302+515*cut)+o.kart*(835+860*cut)+roll*(1271+536*cut)+o.swim*172,now,.052);
+  const release=section(D).end/speed;
+  const breath=step(1.03,.22,release);
+  filter.frequency.setTargetAtTime(mix(14800,910,o.swim),now,.17);
+  musicBus.gain.setTargetAtTime((1-.86*breath)*(1-.14*o.swim),now,.082);
+  music=true;
   while(when<now+.16){bar(when,tick++,k);when+=15/(128+min(12,D*.003))}
+  music=false
  }
  function fx(type,n=0,lane=0){
   if(!ctx||muted)return;let t=ctx.currentTime;
-  if(type==='horn'||type==='shout'||encounters[type]){
+  if(type==='flow'||type==='style'||type==='spin'||type==='event'){
+   const c=chords[t<changeAt?previousHarmony:harmony],f=note(c[0]);
+   if(type==='spin')tone(t,0,.49,.089,'noise',0,false,2200,.17);
+   if(type==='style')tone(t,note(c[n%4+1]+12),.25,.096,'triangle',0,true,3100);
+   if(type==='event'){tone(t,0,1.72,.27,'noise',0,false,580,.34);tone(t,f*.92,1.55,.181,'sine',39)}
+   if(type==='flow'){
+    tone(t,133,.45,.34,'sine',43);
+    c.slice(1).forEach((v,i)=>tone(t+i*.059,note(v+12),.71,.104,'triangle',0,true,3110,.031))
+   }
+  }else if(type==='horn'||type==='shout'||encounters[type]){
    playStreet(n,type==='shout',type)
   }else if(type==='coin'){
    pickup(t,n,lane)
@@ -390,7 +424,7 @@ const audio=(()=>{
  }
  function setLive(b,reset=false){
   if(!ctx)return;
-  if(!b||reset)stopStreet();
+  if(!b||reset){stopStreet();ambience.stop()}
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
   if(reset){tick=harmony=previousHarmony=changeAt=0;lastStrike=-1}
   surfaceGain.gain.setTargetAtTime(0,ctx.currentTime,.04);
@@ -399,7 +433,7 @@ const audio=(()=>{
  }
  function volume(){
   if(!ctx)return;
-  if(muted)stopStreet();
+  if(muted){stopStreet();ambience.stop()}
   mixBus.gain.setTargetAtTime(muted?0:active?.58:.32,ctx.currentTime,.037)
  }
  return {open,fx,setLive,volume,update}

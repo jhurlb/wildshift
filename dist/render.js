@@ -1,6 +1,6 @@
 'use strict';
 const canvas=document.getElementById("game"), gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:"high-performance"});
-if(!gl){document.getElementById('msg').textContent='Skybreak needs WebGL 2. Enable graphics acceleration to play.';throw Error('WebGL2 unavailable')}
+if(!gl){document.getElementById('msg').textContent='Wildshift needs WebGL 2. Enable graphics acceleration to play.';throw Error('WebGL2 unavailable')}
 const {PI,sin,cos,abs,sqrt,max,min,floor,atan2,pow,exp}=Math, TAU=2*PI, half=PI/2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t),step=(a,b,x)=>ease(clamp((x-a)/(b-a))),damp=(a,b,k,dt)=>mix(a,b,1-exp(-k*dt));
 let seed=77; function rnd(){seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296}
 function pick(a){return a[floor(a.length*rnd())]}
@@ -247,6 +247,15 @@ void main(){
  float g=color.a;
  float opacity=1.-masked;
  if(pass==2){
+   if(g< -3.){
+    // Enamel, chamfer and recessed walls of the title share one solid mesh.
+    vec3 n=normalize(normal);
+    float face=smoothstep(.78,.96,n.z),h=clamp(local.y/60.+.5,0.,1.);
+    float glint=max(0.,1.-abs(local.x-.46*local.y+318.-mod(flow.y*252.,1600.))/58.);
+    vec3 edge=c*(.39+.28*n.z+.38*n.y-.14*n.x)+vec3(.18*max(0.,n.y));
+    vec3 enamel=mix(c*vec3(.9,.81,.78),c*1.04+vec3(.04),h);
+    res=vec4(mix(edge,enamel,face)+glint*glint*.18,1.);return;
+   }
    float f=clamp(localY+.5,0.,1.);
    c*=1.+g*(f-.45);if(g>.24)c.r+=.26*(1.-f);
    res=vec4(c,1.);return;
@@ -291,7 +300,10 @@ void main(){
   vec3 tint=mix(vec3(.22,.52,1.),vec3(.022,.97,.91),c.b);
   vec3 shine=mix(tint,vec3(.835,1.,1.),min(1.,rim+.23*sheen+c.g*.56));
   float alpha=.027+rim*1.55+sweep*(.084+.77*rim)+.045*sheen+c.g*.193;
-  res=vec4(shine,c.r*min(.98,alpha));return;
+  // The shield material carries the jet ski blend above its base value.
+  float ski=clamp(g-8.55,0.,1.);
+  float visibility=1.-ski*smoothstep(.2,.94,v);
+  res=vec4(shine,c.r*min(.98,alpha)*visibility);return;
  }
 #ifdef STUDIO
  vec3 p=coursePoint+vec3(0.,flow.z,-flow.x);
@@ -317,7 +329,8 @@ void main(){
  bool stripe=g>3.334&&g<3.34;
  bool forest=g>3.5&&g<3.56;
  bool skin=g>3.57&&g<3.58;
- bool fibre=textile||organic||skin;
+ bool pelt=g>5.63&&g<5.65;
+ bool fibre=textile||organic||skin||pelt;
  bool rockFace=g>3.4&&g<3.5;
  bool marine=g>2.455&&g<2.47;
  vec2 plane=abs(axis.y)>.68?p.xz:vec2(abs(axis.x)>.68?p.z:p.x,p.y);
@@ -545,6 +558,15 @@ void main(){
  }
  // Animal markings stay in the local mesh coordinates as limbs articulate.
  // Hexagonal keratin plates, stippling, countershading and ventral pleats.
+ if(pelt){
+   // The coat follows the local direction of each limb and lock.
+   vec3 comb=local*vec3(.49,.068,.47);
+   comb.xz+=.013*sin(local.y*12.+comb.zx*5.);
+   float strands=textureLod(vapour,comb,1.+3.*(1.-micro)).r-.5;
+   c*=.974+micro*(.59*strands+.23*field.r+.19*field.a);
+   emission+=.116*hemi*sq(1.-ndv)+.063*c*(1.-day);
+   gloss=.037;
+ }
  if(g>5.28&&g<5.6){
    float grain=field.r+.42*field.a;
    float scales=textureLod(vapour,local*vec3(2.41,1.861,1.497),1.34).r;
@@ -721,7 +743,7 @@ void main(){
    float blind=smoothstep(.97-.33*lampType,1.-.33*lampType,uv.y);
    float ceiling=1.-smoothstep(.017,.064,abs(back.y-.82));
    float bevel=1.-smoothstep(.005,.019+fwidth(bay)*.4,abs(uv.x-.5)-.473);
-   float lit=(1.-day*.946)*smoothstep(.55,.64,id);
+   float lit=(1.-day*.946)*smoothstep(.55,.64,id)*(1.-airOrigin.z);
    vec3 tint=mix(vec3(1.,.56,.271),vec3(.61,.831,.976),smoothstep(.54,.94,lampType));
    vec3 sky=atmosphere(reflection);
    c=mix(c*.67,sky,.163+.226*sq(1.-ndv)+.13*reflection.y)*(.838+.306*id);
@@ -1352,7 +1374,7 @@ function flush(ui=false){
   uniform('solar',skyState.sun);uniform('lightSide',skyState.side);uniform('lightUp',skyState.up);
   uniform('hemi',skyState.hemi);uniform('groundLight',skyState.ground);uniform('locals',skyState.lamps);
   uniform('region',skyState.region);uniform('airData',skyState.airData);
-  if(pass===0)uniform('airOrigin',[cam.x+view.scale*(cam.z*view.slope-view.base),view.scale*view.slope,0]);
+  if(pass===0)uniform('airOrigin',[cam.x+view.scale*(cam.z*view.slope-view.base),view.scale*view.slope,skyState.blackout||0]);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
   uniform('flow',[D%64000,time,trackY%8192]);uniform('riderContact',[runner.x,1-clamp(runner.jump+posture(D).hop+posture(D).air),runner.shield?1:.3*step(0,.36,runner.inv)]);uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
   for(let o of active){

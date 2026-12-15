@@ -1,0 +1,328 @@
+'use strict';
+// Each stage has an optional line, a challenge and a single stamped
+// brass compass. All lanes, including bonus gates, use obstacle row data.
+const linesByRide=[
+ ['LOW STATION','RUSH HOUR'],['THE LENS','AIRLIFT'],
+ ['CEDAR BOWL','AVALANCHE'],['BLUE GROTTO','WHALE CROSSING'],
+ ['THE ARCADE','LIGHT SHOW'],['LOST HULL','BAIT BALL'],
+ ['PIT ROAD','NIGHT GRID'],['SKY WALK','BLACKOUT'],
+ ['GREEN CUT',null]
+];
+function stagePlan(sec,rows){
+ const {start,id,len}=sec;
+ const gate=rows[floor(rows.length*.245)],mid=rows[floor(rows.length*.568)];
+ if(!gate||!mid)return;
+ const from=Math.ceil((gate.s+max(103,2.22*speedAt(gate.s)))/10)*10;
+ const to=Math.floor((start+len*.69)/10)*10;
+ const pulse=rows.filter(r=>r.s>start+.716*len&&r.s<start+.895*len);
+ const event=[0,.5,1].map(x=>pulse[Math.round((pulse.length-1)*x)]).filter((a,i,b)=>a&&b.indexOf(a)===i);
+ const item=sec.wild?9+sec.index:id;
+ const title=sec.wild?.path||linesByRide[id][0];
+ const incident=sec.wild?.event||linesByRide[id][1];
+ const skill=rows[floor(rows.length*.434)];
+ const move=sec.wild?.water||id===3?'LAUNCH':id===1||id===5?'SKIM':
+   sec.wild?.cycle||id===2||id===4||id===7||!id?'GRIND':'TUCK';
+ const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,item,title,event,incident,won:0,
+  stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
+ if(!sec.wild&&id===2)plan.yeti=chooseYeti(sec,plan);
+ line.forks.set(start,plan)
+}
+function stageAt(s){
+ const sec=section(s),f=line?.forks.get(sec.start);
+ return f?.choice===1&&s>=f.from&&s<f.to?f:null
+}
+function branchHeight(s,sec){
+ const f=line?.forks.get(sec.start);
+ if(f?.choice!==1||s<=f.from||s>=f.to)return 0;
+ const diff=sec.wild?sec.wild.rise:[-5,9,-5,0,4,-3,2.1,9,-1.8][sec.id];
+ const r=min(74,(f.to-f.from)*.38);
+ return diff*step(f.from,f.from+r,s)*step(f.to,f.to-r,s)
+}
+function checkpoint(s,l,y,kind){
+ const z=D-s;
+ if(z>2.2||z< -109)return;
+ const before=occlusion;
+ occlusion=1-(1-step(74,109,-z))*step(1.04,-.21,z);
+ at(l*LANE,height(s)-trackY+y,z,tilt(s),0,0,()=>{
+  const brass=kind===2,c=kind===1?0xff7541:0x49dfcf;
+  if(brass){
+   at(0,.1*sin(time*3),0,.17,sin(time*2)*.81,0,()=>{
+    for(let i=0;i<12;i++){
+     const point=t=>[sin(t*PI/6)*.47,cos(t*PI/6)*.47,0];
+     rod(point(i),point(i+1),.084,i%3?0xffbe55:cream,1,6,6.82)
+    }
+    at(0,0,0,half,0,0,()=>cyl(0,0,0,.86,.11,0x12505a,1,24,4.24));
+    for(const a of signs)at(0,0,.109,0,0,.43+half*(a+1),()=>{
+     draw(flag,0,.147,0,.244,-.39,.071,a<0?0x6df9ec:cream,3.93)
+    });
+    ball(0,0,.161,.151,.151,.064,orange,6.82)
+   });
+   return
+  }
+  for(const a of signs){
+   for(let j=0;j<2;j++){
+    const x=a*1.16;
+    girder([x,-.66+j*.56,0],[x-a*.204,-.31+j*.56,0],.081,.092,c,3.93);
+    girder([x-a*.204,-.31+j*.56,0],[x,.04+j*.56,0],.081,.092,c,3.93)
+   }
+  }
+  if(!kind)for(let j=0;j<2;j++)for(let a of signs)
+    girder([a*.44,.81+j*.29,0],[0,1.07+j*.29,0],.116,.094,0x8af9dd,3.93)
+ });
+ occlusion=before
+}
+function stageTick(sec,dt){
+ const l=line,f=l.forks.get(sec.start),p=runner;
+ for(const [key,old] of l.forks)if(key<sec.start&&D>sec.start+170)l.forks.delete(key);
+ if(!f)return;
+ rideFeature(f,dt);
+ if(!f.choice&&D>=f.gate.s){
+  const v=abs(p.x-f.gate.l*LANE)<1.03&&p.jump>.35;
+  f.choice=v?1:-1;
+  if(v){link('SIDE ROUTE',4);notifyGame(f.title)}
+ }
+ const ahead=f.mid.s-D;
+ if(!f.stamp&&abs(ahead)<1.22&&f.choice===1&&abs(p.x-f.mid.l*LANE)<1.07&&p.jump>.48){
+  const prior=unlocked(),newOne=!(journal.stamps&1<<f.item);
+  journal.stamps|=1<<f.item;storeJournal();l.stamp++;f.stamp=true;
+  link('BRASS COMPASS',20);audio.fx('ring');
+  notifyGame(prior<unlocked()?'NEW JACKET':newOne?'COMPASS FOUND':'COMPASS BONUS')
+ }
+ // Race a pacing ghost in the first third. Its lead responds to clean
+ // pickups and manoeuvres. Ghost geometry has no hitbox.
+ const start=sec.start+(sec.start?1.8:3.35)*speedAt(sec.start||startD);
+ const finish=f.gate.s-1.8*speedAt(f.gate.s);
+ if(!f.trial&&D>=start&&D<finish){
+  f.trial=1;const available=tokens.filter(o=>!o.ring&&o.s>=start&&o.s<finish&&o.y<1.75).length;
+  f.goal=max(4,min(floor(available*.84),Math.round((finish-start)/speed*3.49)));
+  l.trialScore=0
+ }
+ if(f.trial===1){
+  f.elapsed=clamp((D-start)/(finish-start));
+  f.gap=damp(f.gap,clamp(9+4*f.elapsed-16*l.trialScore/f.goal,-9,16),4.5,dt);
+  if(D>=finish){
+   const win=l.trialScore>=f.goal;
+   if(win){l.wins++;journal.duels++;storeJournal();link('KITE BEATEN',12)}
+   f.trial=2
+  }
+ }
+ const first=f.event[0],last=f.event.at(-1);
+ if(!first)return;
+ const t=(D-first.s)/speed,end=(last.s-D)/speed;
+ // The beach keeps the orange gates and bonus without a weather event.
+ f.fx=f.incident?step(-2.13,-.54,t)*step(-1.01,0,end):0;
+ if(!f.started&&t>=-1.86&&end>0){
+  f.started=true;
+  if(f.incident){audio.fx('event');notifyGame(f.incident)}
+ }
+ if(f.started&&f.idx<f.event.length){
+  const mark=f.event[f.idx];
+  if(D>=mark.s){
+   f.idx++;
+   if(abs(p.x-mark.l*LANE)<1.13&&!p.inv){
+    f.won++;audio.fx('style',f.won);
+    if(f.won===f.event.length)link('CLEAN ESCAPE',15)
+   }
+  }
+ }
+}
+function pacedRider(f){
+ if(f.trial!==1||f.gap< -2.3)return;
+ const alpha=step(0,.12,f.elapsed)*step(1,.91,f.elapsed)*step(-2,3,f.gap);
+ if(alpha<.01)return;
+ const s=D+f.gap;
+ let j=0;
+ while(f.rows[j+1]&&s>f.rows[j+1].s)j++;
+ const a=f.rows[j],b=f.rows[j+1]||a;
+ const k=step(a.s+.34*(b.s-a.s),b.s-1,s);
+ const x=mix(a.l,b.l,k)*LANE,u=(f.elapsed-.49)*6;
+ const jump=abs(u)<1?1-u*u:0;
+ const q={...runner,echo:true,x,age:1,inv:0,shield:false,low:0,land:0,fall:0,
+  stride:runner.stride+1.2,airTime:jump?(u+1)*.4325:0,jump,roll:(b.l-a.l)*k*(1-k),ride:newRide()};
+ q.ride.stroke=runner.ride.stroke+1.3;
+ const before=occlusion,depth=layer;
+ occlusion=1-alpha*.51;layer=1;
+ const pose=posture(s);
+ at(0,height(s)-trackY,D-s,tilt(s)-tilt(D),0,0,()=>{
+  avatar(q,pose);
+  at(x,2.77+jump*1.83,0,0,0,PI,()=>draw(flag,0,0,0,.37,.28,.055,0x6ef9ea,3.93))
+ });
+ occlusion=before;layer=depth
+}
+function stageScene(){
+ if(mode==='home'||mode==='help'||mode==='log')return;
+ const sec=section(D),f=line.forks.get(sec.start);
+ if(!f)return;
+ if(f.yeti)drawYeti(f.yeti);
+ pacedRider(f);featureModel(f);
+ const y=cruisingHeight(sec.id);
+ if(!f.choice)checkpoint(f.gate.s,f.gate.l,y,0);
+ if(f.choice===1&&!f.stamp)checkpoint(f.mid.s,f.mid.l,y+1.61,2);
+ for(let i=f.idx;i<f.event.length;i++)checkpoint(f.event[i].s,f.event[i].l,y,1);
+ if(f.fx>.004)incidentScene(sec,f)
+}
+// The fork rises or descends along an eased grade. Keep the same rail,
+// piste or channel surface on both sides of the join.
+function sideRoute(s,sec){
+ const {id,u}=sec,alt=sec.wild?.branch??id;
+ const k=floor(u/10),near=abs(s-D)<56;
+ for(const a of signs){
+  const x=5.88*a;
+  if(alt===0||alt===5||alt===6){
+   const wreck=alt===5,track=alt===6;
+   const body=wreck?0x795847:track?0x424f56:0xd2c9b2;
+   box(a*6.81,2.1,0,1,11,10,body,wreck?6.29:6.06);
+   box(x,3.24,0,.31,7.3,.31,graphite,6.29);
+   girder([x,4.47,0],[x*.63,6.34,0],.375,.24,body,6.29);
+   box(x*.5,6.43,0,6.02,.44,.32,graphite,6.29);
+   if(!wreck||k%3!==2)box(a*3.4,6.92,0,6.8,.53,10,body,6.06);
+   for(let j=0;j<3;j++){
+    box(6.26*a,1.8+.191*j,0,.15,.086,10,j===1?orange:ink,6.29);
+    if(near)box(x*.97,2.2+j,.182,.28,.089,.04,alloy,6.52)
+   }
+   box(a*4.12,6.17,0,.39,.125,6.43,k%3?0xfddc8a:turq,3.94);
+   if(wreck){
+    kelp(a,s);fish(a*5,1.51+sin(s),-.16,s*.41+time,turq,.57)
+   }else{
+    box(x,.04,0,1.58,.79,10,body,6.05);
+    box(a*5.19,.465,0,.17,.051,10,track?berry:yellow,6.19);
+    if(k%2)round(a*6.25,3.39,1,.12,1.54,3.14,.04,track?berry:0x174d53,6.18);
+    if(track&&near)for(let i=0;i<3;i++)cyl(x,.63+i*.41,1.45,.91,.39,ink,1,14,4.12)
+   }
+  }else if(alt===1||alt===3){
+   const water=alt===3;
+   draw(stacks[mod(k+a,5)].stack[1],a*12,-6,0,9,18+3*sin(k),14,0x656358,2.46);
+   if(water||k%3===0){
+    boulder(a*5.1,11.93,0,13,6,11,0x58656b);
+    for(let i=0;i<5;i++)
+     cyl(a*(3+1.61*sin(i+k)),9.09,-3.77+i*1.56,.046,.99+.43*cos(i),0x60e5cb,.14,6,3.94)
+   }
+   if(k%5===1)draw(runnel,x,5,0,.23,.52,.92,0x86dfda,5.71)
+  }else if(alt===2||alt===8){
+   const snow=alt===2;
+   if(snow&&yetiClearing(sec,s,a))continue;
+   boulder(a*10,-.87,0,8,3.75,11,snow?ice:0x616634);
+   for(let i=0;i<3;i++){
+    const z=(i-1)*3.42,xx=a*((snow&&yetiClearing(sec,s,a,27)?10.1:6.92)+rnd()*4.37);
+    if(snow)pine(xx,.23,z,7+6*rnd(),true);
+    else {palm(xx,0,z,6+4*rnd(),a);bush(xx,.89,z,2.72)}
+   }
+   if(k%2===0)for(let i=0;i<4;i++)draw(softPuff,a*(5.9+i),1.1+i*.42,i,1.61,1.25,2.3,snow?0xe7ffff:0x538335,3.49)
+  }else if(alt===4){
+   box(x,3.31,0,.26,7.22,.3,oxide,6.29);
+   box(a*2.94,6.69,0,6.11,.2,.34,graphite);
+   for(let j=0;j<8;j++){
+    const p=j*.725;
+    ball(a*p,6.11+.44*sqJS(p/5.88),0,.204,.243,.204,[berry,cream,turq][(k+j)%3],3.94)
+   }
+   if(k%2)at(a*7.84,0,0,0,-a*half,0,()=>{
+    round(0,1.21,0,6.7,2.51,2.7,.09,0x136262,6.13);
+    for(let i=-4;i<=4;i++)box(i*.714,2.5,.31,.707,.44,3.37,i%2?linen:berry,3.65)
+   })
+  }else{
+   box(x,.72,0,.21,1.64,10,graphite,6.29);
+   box(x,.95,0,.241,.067,10,turq,3.92);
+   if(k%3===0)tower(a*(15+4*rnd()),0,12,37+45*rnd(),19,0x405669,near?1:0);
+   if(k%4===1){
+    girder([x,0,0],[a*4.9,9,0],.21,.13,alloy,6.52);
+    box(a*2.65,8.6,0,5.3,.24,.19,alloy)
+   }
+  }
+ }
+}
+const sqJS=x=>x*x;
+function incidentScene(sec,f){
+ const k=sec.wild?.incident??sec.id;
+ const t=(D-f.event[0].s)/speed;
+ const phase=(D-f.event[0].s)/(f.event.at(-1).s-f.event[0].s||1);
+ const pivot=f.event[1]||f.event[0],z=D-pivot.s,sea=height(pivot.s)-trackY;
+ const v=f.fx;
+ const old=occlusion;
+ occlusion=1-v;
+ if(k===0){
+  // A passing elevated express casts moving bands across the track.
+  const s=pivot.s;
+  if(z>-125&&z<25)at(0,sea+8.52,z,0,0,0,()=>{
+   box(0,-.31,0,87,.62,4.27,graphite,6.29);
+   for(let j=0;j<5;j++){
+    const x=22+(phase-.5)*64-j*9.13;
+    if(abs(x)<38)at(x,0,0,0,half,0,()=>coach())
+   }
+  })
+ }else if(k===1){
+  at(8*sin(phase*3.5),8.1,clamp(42*(phase-.77),-63,14),.08,PI,-.14,()=>plane(orange),1.84);
+  for(let i=0;i<3;i++){
+   const d=phase*2-i*.34;
+   if(d>0&&d<1)at((i%2?1:-1)*(8+4*d),10-19*d*d,-27+12*d,.06,.4,.1*sin(t),()=>{
+    cargoBox();ball(0,3.39,0,3.84,1.24,3.84,linen,3.62);
+    for(let a of signs)rod([a,.86,0],[a*1.57,3.2,0],.03,ink)
+   })
+  }
+ }else if(k===3){
+  const y=6.7*sin(clamp(phase)*PI)-4;
+  if(z<28)at(10.7+phase,sea+y,z-18,.27,-.41,1.28*(phase-.54),()=>cetacean(t),1.11);
+  for(let i=0;i<41;i++){
+   const a=2.4*i,h=mod(t*1.6+i*.217,1);
+   draw(gem,10.7+sin(a)*(3+h),sea+max(0,1-abs(phase-.52))*10*h*(1-h),z-18+cos(a)*3,.105,.61,.1,ice,1.805)
+  }
+ }else if(k===5){
+  for(let j=0;j<32+44*geomDetail;j++){
+   const a=j*2.4+t*.9;
+   fish(8*sin(a),4.6+1.4*sin(2.2*a+j),-24+6*cos(a)+j*.071,a,0x95cada,.39)
+  }
+  at(-9+phase*23,5.8,-22,.1,-half,0,()=>rayFish(t),1.23)
+ }else if(k===2||k===8){
+  const sand=k===8&&sec.index!==2&&sec.index!==6;
+  const mist=sec.index===6?1.25:sand?1.27:1.3;
+  // World-anchored banks close in from both sides. Keep a clear
+  // central channel for the directional warnings on the next gate.
+  const base=floor((D-26)/21)*21;
+  for(let i=0;i<6;i++)for(let a of signs){
+   const s=base+i*21,z=D-s;
+   occlusion=1-v*.84*step(7,-11,z)*step(-76,-51,z);
+   draw(cloudCell,a*(14.2+sin(s*.446)),height(s)-trackY+.71,z,
+       24,11+2*cos(s),32,mod(s*837043,0xffffff),mist)
+  }
+ }else{
+  for(const a of signs)for(let i=0;i<24;i++){
+   const u=mod(t*.76+i*.145,1);
+   const c=k===7?0x739cd0:i%2?0xf4642a:0x78f2da;
+   draw(gem,a*(5.2+u*(i%6)*.64),6.7+8*u*(1-u),-14-mod(i*3.14,40),.09,.89,.102,c,3.94)
+  }
+ }
+ occlusion=old
+}
+// An optional line within the clear corridor. Rounded ends return to
+// grade, so declining a grind never creates a new collision.
+function rideFeature(f,dt){
+ const q=f.skill,u=(D-q.s)/speedAt(q.s),x=abs(runner.x-q.l*LANE);
+ const grind=f.move==='GRIND';
+ const height=grind?.17*step(.29,.108,abs(u))*step(.98,.23,x):0;
+ line.grind=height*(1-runner.jump);
+ if(f.move!=='LAUNCH'&&abs(u)<.28&&x<.88&&runner.low>.49&&!runner.jump&&!runner.inv&&!f.bonus){
+  f.contact+=dt;
+  if(f.contact>.185){link(f.move,4);f.bonus=true}
+ }
+ if(grind&&line.grind>.1&&runner.low>.5&&Math.random()<dt*39)
+  puff(runner.x,.23,D,0xffbf5d,1,.74)
+}
+function featureModel(f){
+ const q=f.skill,z=D-q.s,v=speedAt(q.s);
+ if(z>min(.32*v,40)+6||z< -105)return;
+ const x=q.l*LANE,old=occlusion;occlusion=step(73,105,-z);
+ const p=(dx,dy,d)=>[x+dx,height(q.s+d)-trackY+dy,z-d];
+ if(f.move==='GRIND'){
+  const length=min(.29*v,40);
+  for(const a of signs){
+   const points=[p(.124*a,.014,-length),p(.124*a,.124,-length*.48),p(.124*a,.129,length*.48),p(.124*a,.014,length)];
+   for(let i=0;i<3;i++)rod(points[i],points[i+1],.089,0x66bece,1,8,6.52)
+  }
+ }else{
+  const low=f.move!=='LAUNCH';
+  for(let j=-1;j<=1;j++)for(const a of signs){
+   const y=low?.71:.2;
+   girder(p(a*.52,y,1.54*j),p(0,y+(low?-.31:.29),1.54*j),.083,.06,0xe7b064,3.93)
+  }
+ }
+ occlusion=old
+}

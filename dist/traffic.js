@@ -18,6 +18,7 @@ function scheduleActor(h,sec,prev,next,index){
  const {id,type,s,l}=h;
  const variant=mod(index*7+floor(s*.619)+l,8);
  h.variant=variant;
+ if(sec.wild&&(id===8||id===6||!type&&(sec.index===2||sec.index===4)))return;
  if(!type&&(id===0||id===3||id===6||id===7))h.color=liveries[variant];
  if(id===0||id===7){
   if(id===7||index%4!==2)scheduleApproach(h,sec,next);
@@ -67,6 +68,7 @@ function closingSpeed(h,s){
  return h.drive.speed*(1-fraction*fraction)
 }
 function signalFor(h){
+ if(h.chapter!==undefined&&(h.id===8||h.id===6||!h.type&&h.chapter!==3&&h.id===3))return;
  if(!h.type){
   if((h.id===0||h.id===7)&&h.drive)return 'horn';
   if(h.id===8)return 'shout';
@@ -92,7 +94,7 @@ function crowdReaction(h){
 // Use the same lateral footprint as hit detection, even during a lane
 // change. A vehicle's meeting point can be much closer than its cab.
 function occupiesLane(h){
- return abs(runner.x-h.l*LANE)<=(h.id===0&&!h.type?1.39:1.17)
+ return abs(runner.x-h.l*LANE)<=hitWidth(h)
 }
 const hornRange=18,shoutRange=12;
 function trafficTick(){
