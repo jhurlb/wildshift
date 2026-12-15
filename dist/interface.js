@@ -194,7 +194,7 @@ function drawHud(W,H){
     }
     text3('DOUBLE UP OR X / TRICK',0,-64,12,12,seaGlassUI);
     text3('DOWN ON THE CUE / PERFECT LANDING',0,-86,12,10,cream);
-    text3('3 CLOSE CALLS OR TRICKS / X2 FLOW',0,-106,12,10,cream)
+    text3('SHIFT OR TAP FULL METER TO BOOST',0,-106,12,10,0xffca75)
    }else{
     fitText(distance()+' M',0,70,15,47,340,0xffd234,.1);
     if(dead){
@@ -204,8 +204,9 @@ function drawHud(W,H){
      text3(practice?'PRACTICE':record?'NEW BEST!':'BEST   '+best+' M',0,-42,16,15,turq,.09);text3(failureTip,0,-68,13,11,0xc5dadb)
     }else{
      text3('LEFT / RIGHT   SWITCH LANES',0,16,13,12);
-     text3('UP TWICE   TRICK      DOWN   DUCK',0,-6,14,11);
-     shieldButton(-49,s)
+     text3('UP TWICE TO TRICK / DOWN TO DUCK',0,-4,14,10.5);
+     text3('SHIFT OR TAP FULL METER TO BOOST',0,-22,14,9.6,0xffca75);
+     shieldButton(-55,s)
     }
    }
   },s);

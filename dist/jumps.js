@@ -62,9 +62,9 @@ function airCoins(k,p,l,before){
   const y=airCoinY(k,c);
   if(abs(y-(1.04+1.97*p.jump+l.kickY))>1.13)continue;
   c.collected=true;
-  score+=l.flow?2:1;
+  takeCoin();
   combo=elapsed-lastCoin<.58?combo+1:0;
-  lastCoin=elapsed;l.trialScore++;
+  lastCoin=elapsed;
   audio.fx('coin',combo,k.l);
   puff(p.x,y,c.s,yellow,4,.67);
   if(k.coins.every(q=>q.collected))link('BIG AIR',4)
@@ -80,7 +80,7 @@ function tickKickers(p,pose,before,dt){
   l.flight=null
  }
  if(!l.flight&&ramps)for(const k of ramps){
-  const manual=p.airTime>0&&p.airTime<dt+.002&&elapsed>k.at-.14;
+  const manual=p.airTime>0&&p.airTime<dt+.002&&timeAt(D)>k.at-.14;
   if(D<k.from-1.2&&!manual||before>=k.s)continue;
   const x=abs(p.x-k.l*LANE),contact=step(1.323,.78,x);
   if(!contact)break;

@@ -123,7 +123,7 @@ function runHud(w,h){
   round((n-span)*.5,h,13,n,4,1,1.8,expedition?seaGlassUI:signal)
  },k);
  if(elapsed<.56||mode==='fall')return;
- flowMeter(layout);
+ flowMeter(layout);boostMeter(layout);
  if(noteTime>0){
   const scale=step(0,.16,noteTime)*step(1.7,1.51,noteTime);
   const width=min(2*(edge-162),max(122,25+textWidth(note)*13));
@@ -200,7 +200,7 @@ function lineHud({k,edge,lower,bottom,compact},t){
   badge('GATES   '+f.won+' / '+f.event.length,edge-76,lower,152,30,0xffb16d,11.5,k)
  }
  if(!cue&&!usedControls&&elapsed>.6&&elapsed<4.4){
-  cue=navigator.maxTouchPoints>0?'SWIPE TO MOVE':'USE ARROW KEYS';tone=white
+  cue=globalThis.navigator?.maxTouchPoints>0?'SWIPE TO MOVE':'USE ARROW KEYS';tone=white
  }
  if(cue){
   const width=min(264,max(142,31+textWidth(cue)*12.8));

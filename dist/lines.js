@@ -31,7 +31,7 @@ journal.coat=mod(journal.coat,unlocked());
 const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','MISTY 360','QUAD WHIP','AIR REVERSE'];
 let line;
 function resetLine(){
- line={chain:0,peak:0,until:0,flow:0,boost:0,roll:null,stamp:0,perfect:0,wins:0,
+ line={charge:0,surge:0,thrust:0,stream:[],chain:0,peak:0,until:0,flow:0,boost:0,roll:null,stamp:0,perfect:0,wins:0,
   basic:0,lastBasic:-10,slidePaid:false,
   label:'',flash:0,last:-10,cut:-20,drift:0,lean:0,transfer:-1,accent:0,pass:0,
   catchAir:0,forks:new Map(),trialScore:0,wind:0,traction:0,grind:0,lift:0}
@@ -61,7 +61,7 @@ function link(name,points=2,plain=false){
  l.chain++;l.peak=max(l.chain,l.peak);l.until=elapsed+4.8;l.last=elapsed;
  if(l.chain>=3)l.flow=active?min(9,l.flow+1.65):7;
  const award=points*(active?2:1);
- score+=award;
+ score+=award;chargeBoost(plain?2:clamp(points,3,7));
  l.trialScore+=2;
  l.accent=1;
  callout((!active&&l.flow?'FLOW X2':name)+'  +'+award);

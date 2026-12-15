@@ -20,6 +20,7 @@ Press **Play** for Coast Run, a tour of ten rides. For the second tour, open **T
 | Change lanes | Left / Right or A / D | Swipe sideways |
 | Jump or climb | Up, W or Space | Swipe up |
 | Duck, slide or dive | Down or S | Swipe down |
+| Speed boost | Shift | Tap the full Boost meter |
 | Start a trick | X or tap Up twice | Swipe up twice |
 | Perfect landing | Down at the cue | Swipe down at the cue |
 | Pause or resume | P or Escape | Pause or Resume |
@@ -37,6 +38,7 @@ Follow the coin trails through three curving lanes. At each ride change, a trail
 - **Race Kite.** At the start of each ride, collect coins and perform moves to catch the teal ghost. A coin counts once toward the target. A successful move counts twice. Kite follows the open lanes and can pass through you. Win the race for 12 bonus coins.
 - **Take the side route.** Watch for a lane name and a pair of teal chevrons. Move into that lane, wait for **UP NOW** and jump through. Jump again at the brass compass farther along the route. Staying low at the first gate keeps you on the main course. Both paths rejoin before the event.
 - **Build Flow.** Jump low obstacles, slide under high ones, or cut close to an obstacle and clear its tail. Link three moves with less than 4.8 seconds between them for seven seconds of double coins and style awards. More moves extend Flow, up to nine seconds. A shield save breaks the chain.
+- **Save a boost.** Coins and moves fill the meter under the sound controls. Press **Shift** or tap the gold button for three seconds of extra speed, up to 25% faster. Coins along the route are worth one more while boosted, including during Flow. Pick a clear stretch. A collision cuts the boost, and it offers no protection.
 - **Take a ramp.** Line up with the chevrons on a snow jump, dune or timber ramp. The lip launches you automatically. Collect all three coins for Big Air. Hold Down to roll over it or follow the main coin trail to bypass it.
 - **Stick the landing.** Start a trick early in a jump with a second Up or a lane change. You can still steer. Tap Down when **DOWN NOW** appears to earn six coins for a perfect landing. Diving early cancels the trick. On the ground, tap Down just before steering to drift or carve. At marked features, follow the cue to grind, skim, tuck or launch.
 - **Escape the event.** Follow all three orange gates for a 15-coin bonus on each ride. Copper Strand keeps the gates in clear view. Watch for a crossing express, an avalanche or a blackout. Wind affects balance and slick surfaces slow the start of a lane change.

@@ -136,6 +136,7 @@ function choose(id){
   muted=!muted;audio.volume();saveValue('mute',muted?'1':'0');
   if(!muted)audio.fx('coin')
  }
+ else if(id==='boost')action('boost');
  else if(id==='log')mode='log';
  else if(id==='rides'){
   rideCursor=practice?.slot??0;
@@ -161,6 +162,7 @@ function action(a){
  let p=runner;
  if(mode!=='play')return;
  usedControls=true;
+ if(a==='boost'){fireBoost();return}
  if(lineInput(a))return;
  if(a==='left'||a==='right'){
   let l=clamp(p.target+(a==='left'?-1:1),-1,1);
@@ -211,7 +213,7 @@ function movingEffects(dt,pose){
  }
 }
 function finish(){
- if(!practice)saveRecord();
+ cutBoost();if(!practice)saveRecord();
  mode='fall';runner.fall=0;record=!practice&&distance()>best;
  if(record){best=distance();saveValue(bestKey(),best)}
  audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
@@ -227,7 +229,7 @@ function detect(){
    if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('SHIELD ON')}
    pickupBurst(o,true);audio.fx("ring")
   }else{
-   score+=line.flow?2:1;line.trialScore++;combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
+   takeCoin();combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
    if(o.line&&++o.line.count===17){
     score+=10;notifyGame('+10 COINS');audio.fx('finishLine',combo,o.l)
    }else audio.fx('coin',combo,o.l);
@@ -242,7 +244,7 @@ function detect(){
   if(h.hit||D-nose>back||nose-D>front||!occupiesLane(h))continue;
   if(h.type===1&&p.jump>.44||h.type===2&&p.low>.48)continue;
   if(p.shield||p.inv>0){
-   h.hit=true;loseLine();
+   h.hit=true;loseLine();cutBoost();
    if(p.inv<=0){p.shield=false;p.inv=1.65;audio.fx('pop');notifyGame('SHIELD SAVE')}
    puff(h.l*LANE,1.28,D,turq,21,1.55)
   }else{
@@ -261,11 +263,12 @@ function tick(dt){
   return
  }
  if(mode!=='play')return;
- elapsed+=dt;time+=dt;
+ const real=dt;dt=boostStep(real);
+ elapsed+=real;time+=dt;
  let p=runner,last=section(D);
  const before=D;
  speed=startSpeed+acceleration*elapsed;
- D+=dt*(speed-acceleration*dt*.5);
+ D+=dt*(speed-acceleration*real*.5);
  extend();let pose=posture(D);
  if(before<last.finish-speedAt(last.finish)*1.24&&D>=last.finish-speedAt(last.finish)*1.24)audio.fx('approach',last.id);
  if(pose.skate>.97&&pose.hop<.03&&p.jump<.02&&floor(D/5)!==floor((D-speed*dt)/5))audio.fx("seam");
@@ -273,7 +276,7 @@ function tick(dt){
  
  const oldV=p.lineV;
  steer(p,pose,dt);
- p.crouch=max(0,p.crouch-dt);p.inv=max(0,p.inv-dt);p.buffer=max(0,p.buffer-dt);
+ p.crouch=max(0,p.crouch-dt);p.inv=max(0,p.inv-real);p.buffer=max(0,p.buffer-dt);
  if(p.airTime){
   p.airTime+=dt*(p.crouch?2.48:1);
   if(p.crouch&&p.airTime<.45)p.airTime=.88-p.airTime;
@@ -289,11 +292,11 @@ function tick(dt){
  p.duckPhase=clamp(p.duckPhase+dt*(p.crouch>0?7.85:-5.1));
  p.low=ease(p.duckPhase);
  poseTick(p,pose,dt);rideTick(p,pose,dt,oldV);clothStep(p,pose,dt);
- noteTime-=dt;
+ noteTime-=real;
  if(pose.id!==last.id||pose.index!==last.index){
   audio.fx('land');notifyGame((pose.wild||routes[pose.id]).name);puff(p.x,.39,D,pose.id===3?0x76efff:cream,24,1.36)
  }
- lineTick(dt,pose,last);trafficTick();detect();movingEffects(dt,pose);
+ lineTick(real,pose,last);trafficTick();detect();movingEffects(dt,pose);traceBoost(pose);
  const r=p.ride;
  cam.x=damp(cam.x,p.x*(.763+.034*pose.jet+.046*pose.kart+.091*pose.fly),8.3+2*pose.kart-1.25*pose.snow,dt);
  const roll=pose.snow*(.051*p.edge-.065*p.bearing)+p.roll*.013;
@@ -327,7 +330,8 @@ function camera(pose){
   cam.y+=load*(.118+runner.ride.heave*.426-.144*runner.low);
   cam.pitch-=.033*load;cam.fov+=.053*load
  }
- rampCamera()
+ rampCamera();
+ cam.fov+=.132*line.thrust;cam.z+=.296*line.thrust;cam.pitch-=.012*line.thrust
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic=[[],[],[]];
@@ -369,7 +373,7 @@ function frame(dt){
  }
  if(!expedition)crossings();
  if(pose.surf||pose.bore> -35&&pose.shore<14)boreSpray(pose);
- drawKickers();stageScene();avatar(runner,pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
+ drawKickers();stageScene();avatar(runner,pose);boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
  const oTrack=courseAt(D);
  for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
   occlusion=step(96,137,o.s-D);
@@ -419,7 +423,7 @@ canvas.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>swipe=null);window.addEventListener('pointercancel',()=>swipe=null);
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
- const cmd={KeyX:'trick',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
+ const cmd={ShiftLeft:'boost',ShiftRight:'boost',KeyX:'trick',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
  if(!cmd&&!['Enter','Escape','KeyM','KeyP','KeyF'].includes(e.code))return;
  if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code))return;
  e.preventDefault();if(e.repeat)return;
@@ -451,7 +455,7 @@ canvas.addEventListener('webglcontextrestored',()=>location.reload());
 let prevTime=0;
 function animate(now){
  qualityControl(now-prevTime);let dt=min(.079,(now-prevTime)/1000);prevTime=now;
- if(dt>0){let n=Math.ceil(dt*max(120,speed/.61));for(let j=0;j<n;j++)tick(dt/n)}
+ if(dt>0){let n=Math.ceil(dt*max(120,speed/.61)*(line.surge?1+boostGain:1));for(let j=0;j<n;j++)tick(dt/n)}
  frame(dt);audio.update();requestAnimationFrame(animate)
 }
 prepareAmbience();ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);

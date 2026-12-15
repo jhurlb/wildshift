@@ -136,8 +136,8 @@ run(`{
  for(const w of widths)for(const h of heights){
   if(w/h>3.5||w/h<.34)continue;
   W=w;H=h;mode='play';
-  showFPS=true;l.flow=8;frameCheck();
-  showFPS=false;l.flow=0;l.chain=2;frameCheck();
+  showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
+  showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
   for(const name of ['pause','over','log','shields','help','rides']){
    mode=name;frameCheck()
   }
@@ -310,6 +310,35 @@ console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play,
  assert.deepEqual([storage['wildshift.best'],storage['wildshift.frontier']],records)
  console.log('All 22 practice entries, retries, race wins and compasses leave tour records intact.')
 }
+// Run with real input commands at two time-step rates. Flow and pauses
+// keep their wall-clock durations and the baseline speed never resets.
+{
+ const distances=[];
+ for(const rate of [90,240]){
+  run("play();hazards=[];tokens=[];elapsed=1;time=1;D=positionAt(1);speed=speedAt(D)")
+  key('ShiftLeft');expect('line.surge',0)
+  run('for(let n=0;n<boostCost;n++)takeCoin()');frame()
+  expect('line.charge',run('boostCost'))
+  if(rate===90)key('ShiftRight')
+  else click('Activate three second speed boost')
+  expect('line.charge',0)
+  const begin=run("({s:D,t:elapsed,score})")
+  run("line.flow=7;takeCoin();chargeBoost(100);action('boost')")
+  expect('score',begin.score+3);expect('line.charge',0)
+  run('pause();tick(.4);unpause()');expect('line.surge',3)
+  run('for(let n=0;n<'+3*rate+';n++)tick(1/'+rate+')')
+  expect('line.surge',0);expect('line.stream.length',0)
+  assert(run("Math.abs(speed-(startSpeed+acceleration*elapsed))<1e-8&&Math.abs(line.flow-4)<1e-6"))
+  const delta=run('D-positionAt(elapsed)')
+  assert(delta>12&&delta<14)
+  distances.push(delta)
+ }
+ assert(Math.abs(distances[1]-distances[0])<.003)
+ run("play();line.charge=boostCost;action('boost');hazards=[{s:D,l:0,type:0,id:0}];detect()")
+ expect("mode","fall");expect("line.surge",0)
+ run("play()");expect("line.charge",0)
+ console.log('Boost timing, extra distance, pause, collision, charge, touch button and Shift passed.')
+}
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
 assert.equal(rendered.length,10)
 assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)
@@ -454,7 +483,9 @@ run(`{
    for(const k of plan.kickers||[]){
     if(k.l===k.row.l||hazards.some(h=>h.s===k.row.s&&h.l===k.l))throw Error('Obstructed kicker');
     rides.add((wild?'f':'c')+(wild?section(start).index:plan.id));
-    for(const bypass of [true,false]){
+    for(const boost of [false,true])for(const bypass of [true,false]){
+     for(const c of k.coins)c.collected=false;
+     if(boost){line.charge=boostCost;action('boost')}
      D=k.from-1;speed=speedAt(D);time=elapsed=timeAt(D);
      const x=k.l*LANE;
      Object.assign(runner,{x,lineX:x,target:k.l,from:x,age:1,shift:1,low:0,crouch:0,inv:0,airTime:0,jump:0});
@@ -466,7 +497,7 @@ run(`{
       crest=max(crest,runner.jump);
      }
      if(bypass?crest>0:crest<.99||!k.coins.every(c=>c.collected))throw Error('Kicker launch or bypass');
-     line.flight=null;line.kickY=0;
+     line.flight=null;line.kickY=0;cutBoost();
     }
     launched++
    }
@@ -1118,12 +1149,13 @@ run(`{
  must(expedition&&mode==='home'&&posture(D).index===0,'Tour selection');
  play();advance(13);pause();const t=elapsed;advance(75);
  must(elapsed===t,'Clock ran on pause');unpause();
- for(const alt of [true,false]){
-  expedition=alt;ready();play();
+ for(const boosted of [false,true])for(const alt of [true,false]){
+  expedition=alt;ready();play();let uses=0;
   const keys=new Set(),end=courseAt(0).finish;
   let last=null,elapsedFrames=0;
   while(D<end){
    const sec=section(D),f=line.forks.get(sec.start);
+   if(boosted&&line.charge===boostCost){action('boost');uses++}
    must(f&&f.event.length===3&&f.mid.s>f.from&&f.mid.s<f.to,'Missing or unreachable gates');
    if(sec.start!==last){keys.add(f.item);last=sec.start}
    const next=f.rows.find(a=>a.s>D+1.35);
@@ -1147,6 +1179,7 @@ run(`{
    must(elapsedFrames<60000,'Tour did not finish')
   }
   must(line.wins>0,'No winnable Kite trial');
+  if(boosted)must(uses>10,'Not enough boosts to test the course');
   must(keys.size===(alt?frontierOrder.length:order.length)&&line.stamp===keys.size,'Incorrect stage or compass count')
  }
  must(stampCount()===22&&unlocked()===finishes.length,'Gear progression incomplete');
@@ -1169,7 +1202,7 @@ run(`{
  }
  expedition=false;journal.coat=0;ready()
 }`)
-console.log('Verified Flow, close passes, cancel, landing, transfers, all 22 side routes and compasses without shields, unlocks and Frontier handoffs.')
+console.log('Verified Flow, close passes, cancel, landing, transfers, all 22 side routes and compasses with and without boosts, no shields, unlocks and Frontier handoffs.')
 
 // Inspect the environmental mix independently of the in-lane warnings.
 // The audio mock exposes the most recent target for each parameter.
