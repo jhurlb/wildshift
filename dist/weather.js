@@ -87,7 +87,7 @@ const weatherBand=(()=>{
    floorY[j]=mix(y0,y1,(s-tile)*.1)
   }
   for(let o of items){
-   if(!o.casters||o===shieldGlass||o===seaGlass)continue;
+   if(o.openSurface||!o.casters||o===shieldGlass||o===seaGlass)continue;
    const a=o.u,p=o.weatherBox;
    for(let k=0;k<o.casters;k+=o.stride){
     const g=a[k+15];

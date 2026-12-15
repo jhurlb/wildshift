@@ -781,6 +781,22 @@ void main(){
    emission+=(sunlight*sh+.19*hemi)*micro*glitter*.54;
    emission+=hemi*vec3(.023,.046,.084)*(berm+.28);
    gloss=.117+.06*blueDye;
+ }else if(abs(g-2.636)<.0005){
+   // Old glacier ice. Bent layers of entrained air cross the finer
+   // pressure cracks. Keep both fields attached to the buried wall.
+   vec3 v=p*vec3(.026,.039,.032);
+   float fold=textureLod(vapour,v,1.32+2.61*(1.-micro)).r-.5;
+   float grit=textureLod(vapour,v*4.71+vec3(.61,.4,.23),1.28+2.67*(1.-micro)).r-.5;
+   float strata=.121*p.y-.044*p.x+.037*p.z+.911*fold+.122*grit;
+   float band=sin(6.28318*strata)*(1.-smoothstep(.06,.42,fwidth(strata)));
+   float seam=abs(fold+.37*grit-.039);
+   float vein=1.-smoothstep(.001,.008+fwidth(seam),seam);
+   float frost=smoothstep(-.13,.219,fold+.33*grit+.053*band+.27*n.y);
+   vec3 blue=mix(vec3(.09,.293,.396),vec3(.53,.834,.873),frost);
+   c=mix(blue,c,.43)+.13*grit+.037*band+vein*micro*.126;
+   float through=smoothstep(-.28,.95,-ndl)*(.42+.58*day)+.27*sq(1.-ndv);
+   emission+=vec3(.058,.219,.289)*(.367+through)*(.84+.3*frost);
+   gloss=.39+.13*frost;
  }else if(g>2.62&&g<2.66&&abs(g-2.628)>.0005&&abs(g-2.644)>.0005){
    float fissure=abs(field.r+.31*field.b);
    float ice=1.-smoothstep(.0,.009+fwidth(fissure),fissure);

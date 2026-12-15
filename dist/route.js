@@ -276,25 +276,14 @@ function surf(s,sec){
  if(id>=5)return newSurface(s,sec);
  if(id===0)railway(s,sec);
  if(id===1){
-  if(end<32){
-   let summit=sec.finish;
-   for(let a of signs)stone(a*8,-1.76,1,6,3.21,13,0xd1efff);
-   for(let j=0;j<5;j++){
-    let s0=s-5+j*2,y=height(s0)-.019*(summit-s0)**2;
-    let s1=s0+2,z=height(s1)-.019*(summit-s1)**2;
-    let m=M;M=identity;
-    at(0,.5*(y+z)-trackY,D-s0-1,Math.atan((z-y)*.5),0,0,()=>{
-     box(0,-4,0,18,8,Math.hypot(2,z-y)+.05,0xcfe8ff,2.61)
-    });M=m
-   }
-  }
-  skyMarkers(s,sec)
+  if(end>10)skyMarkers(s,sec)
  }
  if(id===2){
+  if(end<60)return snowTongue(s,sec);
   box(0,-1.5,0,16,3,10,0xcfe8ff,2.6);
   // Lane dye is embedded in the snow material so cuts can pass over it.
   for(let a of signs){
-   const clearing=yetiClearing(sec,s,a);
+   const clearing=u<14||yetiClearing(sec,s,a);
    for(let j=0;j<3;j++){
     const x=6+rnd(),h=.98+rnd();
     if(!clearing)stone(a*x,-.29,3.3-j*3.3,4,h,5,0xf3fcff)
@@ -312,7 +301,7 @@ function surf(s,sec){
   for(let a of signs)box(a*41.52,-.559,0,41.1,1,10,0x079cc8,2.105);
   for(let a of signs){
    for(let z of [-3,0,3])draw(gem,a*LANE*.5,.027+waveY(a*LANE*.5,s-z,time),z,.068,.033,1.56,ice);
-   at(a*5.2,waveY(a*5.2,s,time),0,.058*cos(s+time*3),0,.072*sin(time*2+s),()=>{
+   if(u>(a>0?30:20))at(a*5.2,waveY(a*5.2,s,time),0,.058*cos(s+time*3),0,.072*sin(time*2+s),()=>{
     buoy()
    })
   }
@@ -328,6 +317,7 @@ function backdrop(s,sec,near){
  if(id===0){
   promenade(s,sec,near)
  }else if(id===1){
+  if(end<141)return glacierBanks(s,sec);
   if(bridgeApproach(u)<.1)mountainCrossing(s,sec);
   for(let a of signs){
    let x=a*(27+rnd()*22);
@@ -338,6 +328,8 @@ function backdrop(s,sec,near){
    }
   }
  }else if(id===2||id===3){
+  if(id===2&&u<40)return glacierBanks(s,sec);
+  if(id===2&&end<75||id===3&&u<60)return glacierLake(s,sec);
   alpineBackdrop(s,sec)
  }else if(id===4){
   promenadePier(s,sec);
@@ -442,18 +434,12 @@ function distanceScenery(){
    }
    if(id===1){
     airScape(s,u,end);
-    if(u%260===70&&end>85)airship(-15,7,0);
-    if(u%160===50&&end>70)balloon(u===210?21:14,1,0,1.48)
+    if(u%260===70&&end>165)airship(-15,7,0);
+    if(u%160===50&&end>165)balloon(u===210?21:14,1,0,1.48)
    }
    if(id===3&&u===850)beacon(-12.7,0);
    if(id===3&&u%480===190)airship(17,14,0);
-   if(id===1&&end<60){
-    stone(0,-25,0,46,24,38,0x6698bb);
-    for(let a of signs){
-     stone(a*13,-17,0,19,25,25,0x6580a0);
-     stone(a*13,-5,0,17,7,23,0xdef4ff)
-    }
-   }
+   if(id===1&&end===50)glacierApproach(end);
 
   })
  }
@@ -598,7 +584,7 @@ function hazard(o,s=obstacleS(o)){
 function atmosphere(pose){
  if(skyState.submerged>.01)oceanLife(skyState.submerged);
  let {summit,lake}=courseAt(D);
- for(let s=summit+62;s<lake-36;s+=96)if(!expedition&&s>D-25&&s<D+146){
+ for(let s=summit+62;s<lake-76;s+=96)if(!expedition&&s>D-25&&s<D+146){
   occlusion=step(98,146,s-D);gondola(s);occlusion=0
  }
  weatherBand.shower();

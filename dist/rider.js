@@ -477,14 +477,17 @@ function pickupGear(p,o,m,worldSpace){
   const pitch=.18*leap+.1*m.tuck-.212*(1-catchUp);
   gear.binding=step(-15,-6,b)*step(-9,-13,c);
   show(step(-17,-12,b)*step(13,8,z),()=>{
-   at(0,y,z,pitch*(1-release),0,0,()=>snowDeck(m))
+   const [lift,angle]=release&&!o.studio?glideToShelf(course.lake,p.x,z):[0,0];
+   at(0,y+release*lift,z,mix(pitch,angle,release),0,0,()=>snowDeck(m))
   })
  }
  if(c> -52&&dive<9){
   const approach=transferGap(5-c,7.5,course.lake);
   const lag=transferGap(dive+3.4,4.2,course.dive);
   const z=lag-approach,steer=step(15,0,approach)*step(12,0,lag);
-  const x=p.x*step(22,2,approach);
+  // The pickup waits in the selected channel. Only the board's small
+  // lateral carve needs to settle out as the rider reaches the saddle.
+  const x=mix(p.lineX??p.x,p.x,step(22,2,approach));
   const water=(approach||dive> -6)?height(course.lake)-height(D):0;
   const y=water+r.heave+jump*step(2,8.7,c)*step(.1,-3.45,dive);
   const fade=step(83,62,approach)*step(13,8,lag);
