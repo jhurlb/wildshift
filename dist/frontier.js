@@ -131,20 +131,7 @@ function wildTrack(s,sec){
    at(0,(a+b)/2,0,atan2(b-a,10),0,0,()=>box(0,0,0,15,4,Math.hypot(b-a,10)+.2,ground,6.06))
   }
  }
- for(const a of signs){
-  for(const j of [-1,0,1]){
-   const x=a*1.425,z=j*3.333,y=w.water?.047+waveY(x,s-z,time):.015;
-   if(flight||w.water)draw(gem,x,y,z,.093,.061,1.95,0xc1dfed,1.86);
-   else if(i!==9)box(x,y,z,.072,.014,1.84,i===5?oxide:i===10?0x528a91:linen,1.86)
-  }
-  if(!w.water&&!flight){
-   box(a*4.51,.011,0,.119,.021,10,i===10?cream:orange,1.86);
-   if(u%20===15&&i>1&&i<11&&!(i===10&&end<117)){
-    cyl(a*4.95,.69,0,.075,1.54,graphite,1,6);
-    box(a*4.94,1.33,0,.152,.44,.115,a===1?orange:cream,3.93)
-   }
-  }
- }
+ frontierGuides(s,sec);
  if(u===5&&sec.start)for(let a of signs){
   const x=flight||i===8?6.58:5.35;
   if(flight)box(a*x,-1.54,0,.68,3.2,.74,graphite,6.29);
@@ -212,7 +199,7 @@ const frontierSurface=`
      float aa=clamp(fwidth(edge)*.61,.006,.12);
      float crust=(1.-smoothstep(.012,.03+aa,edge))*.04/(.04+aa);
      float crack=1.-smoothstep(.001,.006+aa,edge);
-     float pool=smoothstep(.45,.61,shore+.051*field.b+.164*warp.x);
+     float pool=smoothstep(.437,.582,shore+.051*field.b+.164*warp.x);
      vec3 salt=c*(.94+.19*shore+.392*field.r+.134*field.b);
      salt+=micro*(.247*crust-.24*crack);
      c=mix(salt,vec3(.41,.56,.61),.77*pool);
@@ -240,6 +227,14 @@ const frontierSurface=`
      vec4 seen=reflectionAt(.003*field.rb+warp*.004);
      image=mix(image,seen.rgb,capture.z*seen.a);
    }
+   // Shallow grooves in the salt crust and overlapping skate cuts.
+   float track=abs(mod(p.x+.068*sin(p.z*.36)+1.425,2.85)-1.425);
+   float scar=pan?abs(track-.87):abs(track-.218-.14*sin(.601*p.z));
+   float cut=(1.-smoothstep(pan?.036:.011,(pan?.069:.023)+.68*fwidth(scar),scar))*micro;
+   float compacted=1.-smoothstep(.74,1.337,track);
+   float race=1.-smoothstep(3.971,4.671,abs(p.x));
+   c*=1.-race*((pan?.21:-.136)*cut+.053*compacted);
+   sheen*=1.-race*(.331*cut+.121*compacted);
    float fresnel=sheen*(.17+.71*sq(1.-ndv));
    emission+=image*fresnel;
    c*=1.-.81*fresnel;
@@ -256,6 +251,14 @@ const frontierSurface=`
    c=mix(c,edge,.924*bank);
    c*=1.+micro*(.821*field.a+.35*field.r+.105*field.g-.19*rut)+humus*.39;
    c+=micro*.097*smoothstep(.157,.423,field.r+.406*field.b);
+   float trail=1.-smoothstep(3.818,4.82,abs(p.x));
+   float rill=abs(lane-1.341)+.149*humus+.108*field.r;
+   float gravel=1.-smoothstep(.056,.329,rill);
+   float border=1.-smoothstep(.027,.116,rill);
+   float grain=sin(22.*p.z+abs(p.x+2.*humus)*9.);
+   float tread=(1.-smoothstep(.07,.16,fwidth(p.z)))*smoothstep(-.17,.68,grain);
+   c+=trail*micro*(gravel*.094+border*.053)*(1.+2.2*field.a+.38*humus);
+   c*=1.-trail*(.154*(1.-smoothstep(.31,.991,lane))+.103*rut*tread);
    if(basalt){
      float gap=abs(humus*.84+.137*field.r+.093*field.a);
      float seam=(1.-smoothstep(.002,.032,gap))*bank;
@@ -268,7 +271,7 @@ const frontierSurface=`
    float bed=p.y+.512*erosion+.033*p.z+.12*field.r;
    float band=sin(2.87*bed)+.41*cos(13.462*bed);
    float vein=1.-smoothstep(.08,.23+fwidth(bed),abs(sin(.71*bed)));
-   c*=.961+.131*band+.447*field.a+.093*field.b;
+   c*=.846+.097*band+.452*field.a+.118*field.b+.232*erosion;
    c+=vec3(.21,.147,.089)*vein;
    c+=vec3(.091,.073,.053)*smoothstep(.356,.78,n.y);
    emission+=c*(.087+.12*(1.-day));
