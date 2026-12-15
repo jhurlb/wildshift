@@ -112,6 +112,7 @@ function tram(o,detail){
    for(const b of signs){
     box(b*.883,2.058,z,.096,1.379,.114,0xffebba,4.31);
     round(b*.759,.934,z+.054*a,.342,.189,.102,.039,steel,4.12);
+    if(a>0)lampMist(b*.759,.94,z+.135);
     round(b*.759,.94,z+.112*a,.281,.117,.039,.018,a>0?linen:red,3.93)
    }
    box(0,.617,z+.05*a,2.173,.154,.086,steel,4.12);

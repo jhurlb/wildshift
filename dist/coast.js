@@ -334,6 +334,7 @@ function train({flash=0,travel=0,stripe=vermilion}={}){
   cyl(a*.71,1.894,.21,.055,.051,alloy,1,8,6.51);
   at(.617*a,1.193,.307,0,.388*a,0,()=>{
    round(0,0,0,.53,.227,.109,.097,graphite);
+   lampMist(0,0,.123);
    for(let b of signs)at(.111*b,0,.05,half,0,0,()=>{
     cyl(0,0,0,.189,.036,alloy,1,18,6.51);
     cyl(0,.038,0,.138+.048*flash,.055,flash>.1?0xffffff:0xffe4be,1,18,3.94)

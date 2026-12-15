@@ -143,6 +143,7 @@ function traffic(c,bus,travel=0,flash=0){
    const lampZ=bus?z:z-.051;
    round(.736*a,.779,lampZ,.408,.192,.139,.054,graphite,4.12);
    round(.736*a,.793,lampZ+.069,.337+.045*flash,.088+.035*flash,.046,.021,flash>.15?0xffffff:linen,3.92);
+   lampMist(a*.736,.793,lampZ+.097);
    box(a*.789,.726,lampZ+.071,.181,.026,.032,0xff7520,3.93);
    round(a*.786,.774,-z+.01,.253,.107,.074,.028,red,1.89);
    if(bus){
