@@ -182,7 +182,7 @@ function bayBoom(x,s){
 function skimGull(h,s,river){
  const x=h.l*LANE,z=D-s,t=time+h.s,glide=step(-25,-2,z);
  const w=river?boreLevel(x,z):waveY(x,s,time)*.43;
- const y=w+(river?1.731:1.912)+(.109-.095*glide)*sin(4.37*t);
+ const y=w+(river?1.666:1.912)+(.109-.095*glide)*sin(4.37*t);
  const color=fade(0xfff6df,birdColors[h.variant%4]||cream,.32);
  at(0,y,0,-.053,-.119*cos(t*1.51),(.148-.1*glide)*sin(t*1.72),()=>gull(t,color,glide),.98);
 }

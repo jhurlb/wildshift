@@ -42,6 +42,7 @@ function branchHeight(s,sec){
 function checkpoint(s,l,y,kind){
  const z=D-s;
  if(z>2.2||z< -109)return;
+ if(!expedition&&section(s).id===9)y+=boreLevel(l*LANE,z);
  const before=occlusion;
  occlusion=1-(1-step(74,109,-z))*step(1.04,-.21,z);
  at(l*LANE,height(s)-trackY+y,z,tilt(s),0,0,()=>{

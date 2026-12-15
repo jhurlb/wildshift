@@ -4,14 +4,14 @@
 // The same three values go to the surface, its shadow and the riders.
 function boreEvent(){return line.forks.get(courseAt(D).bore)?.fx||0}
 const boreState={shape:[0,1,2.6]};
+const boreSide=u=>1-2*step(.128,.296,u)+2*step(.476,.677,u)-2*step(.792,.971,u);
 function boreShape(t=time){
  const {bore,beach}=courseAt(D),event=line.forks.get(bore)?.fx||0;
  const b=boreState;
  if(b.t===t&&b.s===D&&b.event===event&&b.start===bore)return b.shape;
  b.t=t;b.s=D;b.event=event;b.start=bore;
  const u=(D-bore)/(beach-bore);
- const side=1-2*step(.128,.296,u)+2*step(.476,.677,u)-2*step(.792,.971,u);
- b.shape[0]=side;
+ b.shape[0]=boreSide(u);
  b.shape[1]=.966+.078*sin(.629*t+.364*sin(.416*t))+.106*event;
  b.shape[2]=2.81+.352*sin(.763*t+.318*sin(.431*t));
  return b.shape
@@ -73,9 +73,11 @@ function boreSurface(s,sec){
  draw(sec.end<10?inletWater:riverSkin[n],0,-.5,0,1,1,1,0x147f80,2.20);
  if(sec.end<80)inletSand(sec.end);
  if(sec.u<25||sec.end<22)return;
- // Survey floats on the outside of the rip, each tethered below the swell.
- if(sec.u%40===25)for(const a of signs){
-  const x=4.84*a,z=D-s,h=boreLevel(x,z);
+ // Moor each survey float on the sheltered bank. Choose that bank at
+ // the anchor station, so a passing wave never moves a buoy across lanes.
+ if(sec.u%80===25){
+  const a=boreSide(sec.u/sec.len)>0?-1:1;
+  const x=5.316*a,z=D-s,h=boreLevel(x,z);
   at(x,h,0,.107*sin(s+time*2.43),0,.151*cos(2.4*time+a),()=>{
    cyl(0,.164,0,.366,.467,0xe04e16,.79,12,4.34);
    cyl(0,.333,0,.318,.09,linen,.95,12,4.28);
@@ -397,25 +399,28 @@ function looseTimber(h,t,k){
  })
 }
 function boreActor(h,s){
- const x=h.l*LANE,z=D-s,t=time*4.48+h.s,k=step(59,20,-z),w=boreLevel(x,z);
+ const x=h.l*LANE,z=D-s,t=time*4.48+h.s,k=step(59,20,-z);
  if(h.activity==='gull')return skimGull(h,s,true);
  if(h.activity==='lineup'||h.activity==='paddler')return riverSwimmer(h,s,k);
  if(h.activity==='planks'||h.activity==='log')return riverDebris(h,x,z,t,k);
  const tilt=step(-28,-8,z)-step(-8,3,z);
- const curved=h.drive?.speed>0;
+ // Each swimmer arcs toward the middle of its lane. The yaw is the
+ // tangent of the path, including when the rider overtakes from behind.
+ const turn=Math.tanh((h.s-s)*.75),bend=h.variant%2?-1:1;
+ const drift=.572*bend*turn,w=boreLevel(x+drift,z);
+ const yaw=(h.drive?.speed>0?0:PI)+Math.atan(.429*bend*(1-turn*turn));
  // The pod crests in advance of the board, then noses back into the
  // river. At the crossing the dorsal fin is below an early legal jump.
  const rise=step(-86,-21,z)*step(1,-13,z);
- const up=.031+.36*rise+(.018+.053*rise)*sin(t);
- const yaw=(h.variant%2?-1:1)*(curved?.926:2.179);
+ const up=-.009+.4*rise+(.018+.053*rise)*sin(t);
  const color=[0x75bfd1,0xe29672,0x94adbc,0xe69e8d][h.variant%4];
- at(0,w+up,0,.086*sin(t),yaw,.042*sin(.65*t),()=>{
+ at(drift,w+up,0,.086*sin(t),yaw,.042*sin(.65*t),()=>{
   at(0,0,0,-.115+.432*tilt,0,0,()=>riverDolphin(t,k,color),1.08)
  });
  for(let i=0;i<24;i++){
   const q=mod(time*2.1+i*.293,1),a=(i%2)*2-1,m=sin(.39*i);
   const r=(.026+.033*rise)*sin(PI*q)*step(78,31,-z);
-  if(r>.001)draw(gem,a*(.479+.56*q),w+.045+4*q*(1-q)*(.203+.38*rise),m*.546,r,r*2.16,r,0xc0f7ff,1.87)
+  if(r>.001)draw(gem,drift+a*(.479+.56*q),w+.045+4*q*(1-q)*(.203+.38*rise),m*.546,r,r*2.16,r,0xc0f7ff,1.87)
  }
 }
 

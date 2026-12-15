@@ -322,14 +322,15 @@ const trawlRing=surface(12,4,(j,t)=>{
  return [r*cos(t),-.081*sin(a),r*sin(t)]
 });
 function skiffPose(a,z){
- // Average the water under the chine and the two ends of the keel.
- // The boat clears the big crest and rocks in the smaller shore break.
- const x=10.437;
- const aft=boreLevel(a*x,z-2.361),fore=boreLevel(a*x,z+2.361);
- const left=boreLevel(a*(x-.807),z),right=boreLevel(a*(x+.807),z);
- const center=boreLevel(a*x,z);
- const bob=.24*(left+right)+.16*(aft+fore)+.2*center;
- return {x,bob,pitch:Math.atan((aft-fore)/4.722),roll:clamp((right-left)*.561,-.312,.312)}
+ // A moored trawler carries its weight over a longer reach than a board.
+ // Sample across two neighbouring swells to keep the spar from flicking
+ // sideways when the lip sweeps under the nearer chine.
+ const x=10.794;
+ const sample=(u,v)=>boreLevel(a*(x+u),z+v);
+ const fore=sample(0,5.793),aft=sample(0,-5.793);
+ const left=sample(-.642,0),right=sample(.642,0);
+ const bob=.278*(aft+fore)+.222*(left+right)+.036;
+ return {x,bob,pitch:Math.atan((aft-fore)/13.47),roll:.175*Math.atan((right-left)*.95)}
 }
 function boreSkiff(i,a,edge){
  const {x,bob,pitch,roll}=skiffPose(a,M[11]);
