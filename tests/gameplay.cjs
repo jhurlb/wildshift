@@ -1575,3 +1575,57 @@ if(process.argv.includes('--profile')){
   console.log([tier,run('(section(D).wild||routes[section(D).id]).ride'),...Object.values(stats).map(n=>Math.round(n/100))].join(' | '))
  }
 }
+
+// Keep rain local to a front and to the uncovered part of the course.
+run(`{
+ const saved=[expedition,quality,detail,geomDetail,draw,weatherBand.shower];
+ try{
+  for(const tour of [false,true]){
+   expedition=tour;ready();play();
+   for(let lap=0,start=0;lap<3;lap++){
+    const route=courseAt(start),e=route.edges;
+    for(let i=0;i<e.length-1;i++){
+     let clear=false,wet=false;
+     for(let j=0;j<33;j++){
+      D=mix(e[i],e[i+1],(j+.42)/33);elapsed=time=timeAt(D);weather(D);
+      const sec=section(D),f=skyState.front;
+      if(![f.rain,f.snowfall,f.glow,f.wet,...skyState.storm].every(Number.isFinite))
+       throw Error('Invalid weather at '+D);
+      if((tour?[5,6].includes(sec.index):[5,8].includes(sec.id))&&(f.rain||f.snowfall||f.wet))
+       throw Error('Weather leaked into a dry or underwater stretch at '+D);
+      if(f.rain>.18)wet=true;
+      if(f.rain<.01)clear=true
+     }
+     if((tour?i===11:i===3)&&(!wet||!clear))throw Error('No wet/dry contrast at '+e[i])
+    }
+    start=route.finish
+   }
+  }
+  expedition=false;ready();play();
+  D=courseAt(0).lake+585;elapsed=time=timeAt(D);speed=speedAt(D);extend();
+  hazards=[];tokens=[];
+  const f=line.forks.get(section(D).start);
+  let count=0,showers=false;
+  weatherBand.shower=()=>{showers=true;saved[5]();showers=false};
+  draw=(o,x,y,z,w,h,d,c,g,...etc)=>{
+   if(showers&&g===-.82){
+    const [px,py,pz]=pointInFrame(M,[x,y,z]);
+    const water=height(D-pz)-trackY+waveY(px,D-pz,time);
+    if(abs(py-water)>.037)throw Error('Splash detached from water');
+    count++
+   }
+   saved[4](o,x,y,z,w,h,d,c,g,...etc)
+  };
+  for(const tier of [0,3]){
+   quality=tier;geomDetail=detail=tier?1:.12;
+   f.choice=0;count=0;frame(1/60);
+   if(skyState.shelter>.05||!count)throw Error('No exposed water contacts');
+   f.choice=1;count=0;frame(1/60);
+   if(skyState.shelter<.96||count)throw Error('Rain passed through grotto')
+  }
+ }finally{
+  [expedition,quality,detail,geomDetail,draw,weatherBand.shower]=saved;
+  ready()
+ }
+}`)
+console.log('Verified weather over three laps of both routes and rain contacts on exposed and covered water at both detail extremes.')

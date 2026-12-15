@@ -57,15 +57,12 @@ function height(d){if(expedition)return wildHeight(d);const c=courseAt(d);return
 function tilt(d){return Math.atan((height(d+1)-height(d-1))*.5)}
 const skyState={};
 function weather(d){
- const {id,end,u,next,track}=section(d),a=routes[id],b=routes[next],t=step(98,0,end);
+ const sec=section(d),{id,end,u,next,track}=sec,a=routes[id],b=routes[next],t=step(98,0,end);
  const {cliff,summit,lake,dive,bore,circuit}=track;
  const submerged=step(dive-3,dive+23,d)*step(bore+2,bore-26,d);
  const phase=.62+elapsed*TAU/(expedition?151:184);
  const elev=sin(phase),day=step(-.27,.29,elev),gold=1-step(.025,.46,abs(elev-.035));
- const s=d,snowfall=step(summit-128,summit+36,s)*step(lake+16,lake-80,s);
- const squall=sin(elapsed*.258-2.43)*.72+cos(elapsed*.108-2.15)*.44;
- const rain=step(.26,1.05,squall)*step(7,13,elapsed)*(1-snowfall)*(1-submerged);
- const wet=max(rain,snowfall*(.15+.51*step(-.6,.97,squall)));
+ const s=d,front=weatherBand.sample(d,sec),{rain,snowfall,wet}=front;
  let blue=fade(a.sky,b.sky,t),pale=fade(a.fog,b.fog,t);
  pal.sky=fade(fade(0x06102b,blue,day),0x876b81,gold*.56);
  pal.haze=fade(fade(0x32476c,pale,day),0xf5b37d,gold*.79);
@@ -94,6 +91,7 @@ function weather(d){
  Object.assign(skyState,{submerged,region,airData,sun,side,up,day,gold,wet,rain,snowfall,lamps,hemi,ground})
  skyState.blackout=0;
  if(expedition)wildWeather(d);
+ weatherBand.light(skyState,front,d);
  const state=line?.forks.get(section(d).start),fx=state?.fx||0;
  if(fx>0){
   const k=section(d).wild?.incident??id;
@@ -126,17 +124,6 @@ function heavens(){
    const x=144*sin(az)*cos(elev),y=144*sin(elev),z=-144*cos(az)*cos(elev);
    let size=(.09+rnd()*.5)*(.81+.18*sin(i+time*2.1));
    draw(gem,x,y,z,size,size,size,fade(pal.sky,0xe6fbff,(1-day/.62)*(.46+.5*rnd())*br),-1.45)
-  }
- }
- if(rain>.016){
-  seed=119219;
-  const count=floor((180+detail*540)*rain);
-  for(let i=0;i<count;i++){
-   let z=mod(D+rnd()*32,32)-29,x=mod(24*rnd()+time*2.15,24)-12,y=mod(16*rnd()-time*20,16);
-   let w=.006+rnd()*.015,streak=.14+rnd()*.28;
-   const sec=section(D-z),bay=sec.u%240;
-   if(sec.id===0&&y<9&&(stageAt(D-z)||abs(bay-85)<3||abs(bay-43.4)<1.86&&x<3.18))continue;
-   draw(gem,x,y+height(D-z)-trackY,z,w,streak,w,fade(pal.haze,0xb6dff0,.44),-1.21)
   }
  }
 }
@@ -614,15 +601,7 @@ function atmosphere(pose){
  for(let s=summit+62;s<lake-36;s+=96)if(!expedition&&s>D-25&&s<D+146){
   occlusion=step(98,146,s-D);gondola(s);occlusion=0
  }
- let snow=step(summit-120,summit+38,pose.s)*step(lake+10,lake-72,pose.s);
- if(snow>0){
-  seed=9271;
-  for(let i=0;i<96+geomDetail*210;i++){
-   let z=mod(D+rnd()*46,46)-37,x=rnd()*28-14+sin(time+z*.06),y=mod(rnd()*15-time*(.82+rnd()*.86),15);
-   let r=(.018+rnd()*.055)*snow*clamp(96+geomDetail*210-i);
-   draw(gem,x,y+height(D-z)-trackY,z,r,r,r,0xffffff,-.22)
-  }
- }
+ weatherBand.shower();
  if(!expedition)alpineAir(pose);
 }
 function beacon(x,level){

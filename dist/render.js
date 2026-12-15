@@ -169,7 +169,7 @@ in vec3 coursePoint,courseNormal,courseLook;
 flat in float masked;
 out vec4 res;
 uniform vec3 sky,haze,eye,sunlight,flow,riderContact,solar,climate,hemi,groundLight,locals;
-uniform vec3 region,airData,frontBeam,backBeam;
+uniform vec3 region,airData,frontBeam,backBeam,storm;
 uniform highp int pass;
 uniform float shadowStep,immersed,fieldTime;
 uniform vec3 backspin;
@@ -213,6 +213,21 @@ vec3 atmosphere(vec3 dir){
  return c;
 }
 ${submergedShader}
+// High stratus slowly thickens ahead of a shower. The sight line and
+// density belong to the sky, independent of the lane or camera yaw.
+vec3 overcast(vec3 air,vec3 ray){
+ float cover=storm.x*smoothstep(-.032,.21,ray.y);
+ if(cover<.003)return air;
+ vec3 column=ray*(.324/(max(0.,ray.y)+.174))+vec3(.00104*flow.y,.47,.12);
+ float shelf=textureLod(vapour,column,2.71).r;
+ float billow=textureLod(vapour,column*1.86,2.04).r;
+ float depth=smoothstep(.14,.91,.74*shelf+.26*billow);
+ vec3 base=mix(.96*sky,.83*haze,.19+.72*depth);
+ base+=sunlight*(.051+.083*climate.x)*(.46+depth);
+ float sheet=max(0.,dot(ray,vec3(sign(storm.y)*.42,.327,-.846)));
+ base+=vec3(.215,.274,.327)*abs(storm.y)*pow(sheet,6.)*(.316+.684*depth);
+ return mix(air,base,cover*(.75+.245*depth));
+}
 vec3 aerial(vec3 c,vec3 dir,float d){
  float day=climate.x;
  float sun=max(0.,dot(dir,solar));
@@ -247,10 +262,12 @@ vec3 aerial(vec3 c,vec3 dir,float d){
  if(region.y>.01||airData.y>.01){
   // Thin spindrift and salt spray hug the terrain. The wind sweeps these
   // eddies sideways instead of pinning them to the camera.
-  float layer=region.y*.31+airData.y*.39;
+  float layer=region.y*.229+airData.y*.39;
   float path=min(62.,d*.78);
   vec3 p=vec3(airOrigin.x,eye.y,airOrigin.y)+dir*path;
-  float alt=p.y-max(0.,-p.z)*(-region.y*.178);
+  // Noise lives in geographic space. Only the local depth of this
+  // sample contributes to the ground plane relative to the rider.
+  float alt=p.y+(p.z-airOrigin.y+eye.z)*storm.z;
   float breeze=.6;
   if(climate.z>.35)breeze=noise(vec3(p.x-flow.y*1.14,alt*4.,p.z)*.055);
   mist+=layer*(.37+breeze)*smoothstep(4.,55.,d)*(1.-smoothstep(.1,10.,abs(alt-.7)));
@@ -305,10 +322,10 @@ void main(){
   float filaments=.69+.19*sin(154.*q+flow.y*.56)+.12*sin(316.*q+h*3.1-flow.y*.42);
   float veil=smoothstep(0.,.09,h)*pow(1.-h,2.5)*(1.-smoothstep(.69,.95,abs(q)));
   vec3 glow=mix(vec3(.025,.74,.51),vec3(.43,.17,.86),smoothstep(.06,.56,h));
-  res=vec4(aerial(base+glow*filaments*veil*(1.-smoothstep(.08,.65,climate.x))*(1.-climate.y*.71),dir,dist),1.);return;
+  res=vec4(aerial(overcast(base+glow*filaments*veil*(1.-smoothstep(.08,.65,climate.x))*(1.-climate.y*.71),dir),dir,dist),1.);return;
  }
- if(g< -1.5){res=vec4(aerial(upperSky(dir),dir,dist),1.);return;}
- if(g< -1.38){res=vec4(aerial(c,dir,dist),1.);return;}
+ if(g< -1.5){res=vec4(aerial(overcast(upperSky(dir),dir),dir,dist),1.);return;}
+ if(g< -1.38){res=vec4(aerial(overcast(c,dir),dir,dist),1.);return;}
  if(g>1.23&&g<1.45){res=cloudVolume(dir,dist,opacity,c);return;}
  vec3 n=normalize(normal);
  if(g>8.01&&g<8.16){
@@ -1270,10 +1287,15 @@ function mesh(data,parent=null,profile=false){
  // Only meshes that have a coarser parent carry the extra attributes.
  const stride=profile?19:parent?18:17;
  let obj={stride,casters:0,vertexCount:vertices.length/6,v:gl.createVertexArray(),n:data.length/6,b:gl.createBuffer(),i:0,u:new Float32Array(16*stride)};
- let x=0,y=0,z=0;
+ let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
  for(let coords of [vertices,coarse])if(coords)for(let j=0;j<coords.length;j+=6){
-  x=max(x,abs(coords[j]));y=max(y,abs(coords[j+1]));z=max(z,abs(coords[j+2]))
+  x0=min(x0,coords[j]);x1=max(x1,coords[j]);
+  y0=min(y0,coords[j+1]);y1=max(y1,coords[j+1]);
+  z0=min(z0,coords[j+2]);z1=max(z1,coords[j+2])
  }
+ // A canopy may overhang only one side of its model's origin.
+ obj.weatherBox=[(x1+x0)*.5,(y1+y0)*.5,(z1+z0)*.5,(x1-x0)*.5,(y1-y0)*.5,(z1-z0)*.5];
+ const x=max(-x0,x1),y=max(-y0,y1),z=max(-z0,z1);
  obj.extentX=x;obj.extentY=y;obj.extentZ=z;
  gl.bindVertexArray(obj.v);
  obj.vertices=gl.createBuffer();gl.bindBuffer(BA,obj.vertices);gl.bufferData(BA,vertices,gl.STATIC_DRAW);
@@ -1610,6 +1632,7 @@ function flush(ui=false){
   uniform('region',skyState.region);uniform('airData',skyState.airData);
   if(pass===0)bindAtmosphere(view.basis);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
+  uniform('storm',skyState.storm||[0,0,0]);
   uniform('flow',[D%64000,time,trackY%8192]);uniform('riderContact',[runner.x,1-clamp(runner.jump+posture(D).hop+posture(D).air),runner.shield||mode==='shields'?1:.3*step(0,.36,runner.inv)]);uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
   for(let o of active){
    if(o===seaGlass||o===shieldGlass)continue;

@@ -83,9 +83,6 @@ function wildWeather(s){
  const w=skyState;
  const glacier=step(track.summit-312,track.summit-31,s);
  const thaw=step(track.lake+169,track.lake-33,s);
- w.snowfall=max(w.snowfall,glacier*thaw*.64);
- w.rain=clamp(w.rain*.41+local(index,11)*.92+.36*local(index,2))*(1-w.snowfall);
- w.wet=max(w.rain,w.snowfall*.48,local(index,10)*.84);
  w.region[0]=local(index,7)*(1-.71*glacier);
  w.region[1]=glacier*thaw*(1-.47*local(index,10));
  if(index===7)w.airData[0]=mod(height(s)-track.heights[7]+51.7,103.4)-51.7;

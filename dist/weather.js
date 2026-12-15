@@ -1,0 +1,232 @@
+'use strict';
+// Each shower has a position on the route. Its edge advances gradually
+// across the track, so a clearing can be visible before we reach it.
+const weatherBand=(()=>{
+ // Rain at the core, centre, half width (fractions of this stretch),
+ // prevailing crosswind in m/s and strength of a distant thunder roll.
+ const coast=[
+  [.43,.727,.205,-2.27,0], [0,.5,.31,2.4,0],
+  [0,.595,.316,-2.73,0], [.96,.463,.384,3.21,.91],
+  [0,.64,.212,-1.62,0], [0,.5,.3,0,0],
+  [.67,.648,.327,-3.3,.47], [.81,.371,.333,2.84,.69],
+  [0,.5,.31,1.69,0], [.58,.318,.232,-2.348,0]
+ ];
+ const interior=[
+  [.39,.715,.233,2.13,0], [0,.49,.29,-1.91,0],
+  [.89,.563,.392,-2.94,.73], [.52,.364,.32,1.96,0],
+  [.67,.624,.355,-3.17,.55], [0,.47,.29,3.36,0],
+  [0,.61,.34,-3.59,0], [0,.39,.32,2.7,0],
+  [.41,.583,.326,-1.88,0], [0,.564,.294,3.81,0],
+  [0,.342,.361,-2.4,0], [.99,.407,.392,-3.38,.94]
+ ];
+ const band=(s,front)=>step(front.width,.347*front.width,abs(s-front.centre));
+ function sample(s,sec){
+  const {start,len,round,track,finish,wild}=sec,id=wild?sec.index:sec.id;
+  const [peak,mid,span,drift,storm]=(wild?interior:coast)[id];
+  const phase=round*2.748+id*1.72+(wild?3.7:0);
+  const variation=round?sin(phase):0;
+  const target=start+len*(mid+.083*variation);
+  const width=len*span*(1-.114*variation);
+  const centre=target+29*Math.tanh((elapsed-timeAt(target))*.053);
+  const edge=step(0,73,s-start)*step(0,84,finish-s);
+  const strength=peak*(1-.37*max(0,variation));
+  const front={start,finish,centre,width,strength};
+  const core=band(s,front);
+  const cold=step(track.summit-(wild?284:139),track.summit+28,s)*
+    step(track.lake+(wild?257:42),track.lake-(wild?71:152),s);
+  const snowLine=wild&&id===10?.16:1;
+  const snow=cold*(.137+core*.747*snowLine);
+  const sleet=wild&&id===8?step(251,88,s-start)*step(0,103,s-start):0;
+  front.snowfall=snow;
+  front.sleet=sleet;
+  front.rain=clamp(core*strength*edge*(1-cold)+sleet*.265);
+  // A film of moisture outlasts the shower itself. It affects surface
+  // sheen and the tyres' spray, never steering or traction.
+  const damp=strength*edge*step(-width,-.34*width,s-centre)*step(1.38*width,.17*width,s-centre);
+  front.wet=max(front.rain,.64*damp,snow*.52,wild&&id===10?.26*edge:0);
+  front.cover=clamp(.78*front.rain+.33*damp+.58*snow);
+  front.gust=(.66+.234*sin(time*.837+phase)+.103*cos(time*2.24+phase))*(.62+.38*core);
+  front.wind=drift*(.63+.88*front.gust);
+  // A broad glow on the underside of heavy clouds, followed by the
+  // delayed low rumble. No screen flash or abrupt change of exposure.
+  const eta=(s-centre+.312*width)/speedAt(centre);
+  front.glow=storm*front.rain*step(-1.08,0,eta)*step(1.89,.09,eta);
+  front.echo=eta-(1.873+.417*cos(phase));
+  front.thunder=storm*strength;front.side=.568*cos(phase*.53);
+  return front
+ }
+ function light(w,front,s){
+  const {cover,glow}=front;
+  const gradient=(height(s+6)-height(s-6))/12;
+  w.storm=[cover,glow*(1-w.day)*(front.side<0?-1:1),gradient];
+  w.front=front;
+  if(!cover||w.submerged>.01)return;
+  const dark=1-w.day;
+  const veil=cover*(.52+.27*dark);
+  pal.sky=fade(pal.sky,fade(0x09152c,0x8297a6,w.day),veil);
+  pal.haze=fade(pal.haze,fade(0x33415b,0xa5b5c1,w.day),.51*veil);
+  pal.light=fade(pal.light,0xd5e7ff,glow*dark*.111);
+  const scatter=glow*dark*.042;
+  for(let j=0;j<3;j++)w.hemi[j]=w.hemi[j]*(1-.128*cover)+scatter
+ }
+
+ // Rasterize the roofs of near, solid meshes onto a half-metre grid.
+ // This covers moving vehicles, side routes, overpasses and canopies
+ // without a second GPU pass or a duplicate map of the level.
+ const cols=53,rows=89,roof=new Float32Array(cols*rows),floorY=new Float32Array(rows);
+ let first=0;
+ function shelters(){
+  first=floor(D*2)*.5-6;
+  roof.fill(-500);
+  // Use the same two endpoints as each ten-metre road or water tile.
+  // This keeps a contact on its face even at a change in gradient.
+  let tile=floor(first/10)*10,y0=height(tile)-trackY,y1=height(tile+10)-trackY;
+  for(let j=0;j<rows;j++){
+   const s=first+j*.5;
+   if(s>=tile+10){tile+=10;y0=y1;y1=height(tile+10)-trackY}
+   floorY[j]=mix(y0,y1,(s-tile)*.1)
+  }
+  for(let o of items){
+   if(!o.casters||o===shieldGlass||o===seaGlass)continue;
+   const a=o.u,p=o.weatherBox;
+   for(let k=0;k<o.casters;k+=o.stride){
+    const g=a[k+15];
+    if(g<0||g>2&&g<2.43||g>=8)continue;
+    const x=a[k+3]+p[0]*a[k]+p[1]*a[k+1]+p[2]*a[k+2];
+    const w=p[3]*abs(a[k])+p[4]*abs(a[k+1])+p[5]*abs(a[k+2]);
+    if(w<.206||abs(x)>13.5+w)continue;
+    const z=D-first-a[k+11]-p[0]*a[k+8]-p[1]*a[k+9]-p[2]*a[k+10];
+    const d=p[3]*abs(a[k+8])+p[4]*abs(a[k+9])+p[5]*abs(a[k+10]);
+    if(d<.196||z+d<-.37||z-d>44.37||d*w<.192)continue;
+    const top=a[k+7]+p[0]*a[k+4]+p[1]*a[k+5]+p[2]*a[k+6]+
+      p[3]*abs(a[k+4])+p[4]*abs(a[k+5])+p[5]*abs(a[k+6]);
+    const h=top-floorY[clamp(Math.round(2*z),0,rows-1)];
+    if(h<1.18||h>33.5)continue;
+    const x0=max(0,floor(2*(x-w)+26)),x1=min(cols-1,Math.ceil(2*(x+w)+26));
+    const z0=max(0,floor(2*(z-d))),z1=min(rows-1,Math.ceil(2*(z+d)));
+    for(let j=z0*cols;j<=z1*cols;j+=cols)
+     for(let i=j+x0;i<=j+x1;i++)if(top>roof[i])roof[i]=top
+   }
+  }
+  let blocked=0;
+  for(let j=-5;j<=5;j++)for(let i=-2;i<=2;i++){
+   const t=Math.round((D-first)*2)+j;
+   if(roof[t*cols+26+Math.round(runner.x*2)+i]>floorY[t]+2.13)blocked++
+  }
+  return blocked/55
+ }
+
+ // Equal-area, stable samples. The camera's station only selects the
+ // copy in view. The fall phase, crosswind and impact stay in world space.
+ const particles=(()=>{
+  let n=411029;
+  const rand=()=>((n=Math.imul(n,1664525)+1013904223|0)>>>0)/4294967296;
+  return Array.from({length:789},()=>({
+   station:rand()*42,x:rand()*24-12,phase:rand(),rate:rand(),size:rand(),gate:rand()
+  }))
+ })();
+ const drop=(()=>{
+  const data=[];
+  for(let i=0;i<4;i++){
+   const p=j=>[.5*sin(j*half),-.044,.5*cos(j*half)];
+   tri(data,p(i),p(i+1),[0,.5,0]);tri(data,p(i+1),p(i),[0,-.5,0])
+  }
+  return mesh(data)
+ })();
+ const ring=lathe([[0,.418],[.5,.457],[.06,.5],[-.5,.46],[0,.418]],11);
+ const crown=(()=>{
+  const data=[];
+  for(let j=0;j<5;j++){
+   const a=j*TAU/5,u=sin(a),v=cos(a),h=.49+.44*sin(j*2.54);
+   const m=[.296*u,0,.296*v],n=[.58*u,h,.58*v];
+   const left=[.474*u+.076*v,h*.56,.474*v-.076*u],right=[.474*u-.076*v,h*.56,.474*v+.076*u];
+   const back=[.381*u,h*.49,.381*v];
+   tri(data,m,left,right);tri(data,left,n,right);tri(data,m,back,left);
+   tri(data,left,back,n);tri(data,n,back,right);tri(data,right,back,m)
+  }
+  return mesh(data)
+ })();
+ const plane=[1,0,0,0,0,1,0,0,0,0,1,0],skew=[1,0,0,0,0,1,0,0,0,0,1,0];
+ function shower(){
+  const w=skyState,f=w.front;
+  if(!f)return;
+  const snow=f.snowfall;
+  if(w.submerged>.005||!expedition&&section(D).id===5||max(snow,f.rain)<.007){
+   w.shelter=0;return
+  }
+  const sec=section(D),water=sec.wild?sec.wild.water:sec.id===3||sec.id===9;
+  const bore=water&&!expedition&&sec.id===9;
+  const flight=sec.id===1,impact=water||!flight&&(!expedition?sec.id!==2:sec.index<9||sec.index===11);
+  const roadway=!expedition&&sec.id===0;
+  const old=M,prior=occlusion,level=layer;
+  w.shelter=shelters();layer=2;
+  const count=264+geomDetail*525;
+  const tint=fade(pal.haze,0xd1e5f0,.23+.24*w.day);
+  const frost=fade(0x8ea7c2,0xfaffff,.21+.74*w.day);
+  // Keep snow drifting over the same mountain across ride boundaries.
+  const drift=expedition?1.69:-1.28;
+  const wet=w.rain,centreBand=band(D,f);
+  const levelAt=bore?boreLevel:(x,z)=>waveY(x,D-z,time);
+  for(let i=0;i<count;i++){
+   const p=particles[i],s=first+mod(p.station-first,42),z=D-s;
+   const depth=(s-first)*2,row=Math.round(depth),lo=floor(depth);
+   const density=max(0,wet+(band(s,f)-centreBand)*f.strength);
+   const frozen=p.gate<snow;
+   const amount=frozen?snow:density;
+   if(amount<p.gate)continue;
+   const power=step(p.gate,p.gate+.083,amount)*step(36,24,-z)*step(-5,-2,-z)*clamp(count-i);
+   if(!power)continue;
+   const rate=frozen?.068+.116*p.rate:1.032+.423*p.rate;
+   const t=mod(time*rate+p.phase,1);
+   const x=frozen?mod(12+p.x+time*drift+.291*sin(time*.89+p.station*.432),24)-12:p.x-(1-t)*f.wind;
+   if(abs(x)>12.7)continue;
+   const lid=roof[row*cols+26+Math.round(2*x)];
+   const h=mix(floorY[lo],floorY[lo+1],depth-lo);
+   const base=h+(roadway?.139:.027);
+   const air=flight?18:0;
+   const y=base+(1-t)*(13.86+air)-air*.718;
+   const near=step(.88,3.7,sqrt((x-cam.x)**2+(z-cam.z)**2));
+   if(frozen){
+    const r=(.019+.046*p.size)*power;
+    if(y>lid+r&&near){
+     occlusion=1-(1-prior)*(.39+.39*p.rate)*near;
+     draw(gem,x,y,z,r,r*(.67+.51*p.rate),r*.83,frost,-.73)
+    }
+   }else{
+    const width=(.013+.013*p.size)*(1+.62*step(3,21,-z));
+    const length=(.154+.173*p.rate)*(1-.59*f.sleet);
+    // Away from contact a falling drop is independent of wave height.
+    const surface=water&&y<h+(bore?4.4:.36)?h+levelAt(x,z):base;
+    if(y>lid+length*.5&&y>surface+length*.5&&near){
+     occlusion=1-(1-prior)*power*(.36+.18*p.size)*near;
+     // Short exposure along the actual relative velocity. The drop
+     // centre is still at a fixed station as we fly past it.
+     skew[1]=-f.wind/(13.86*rate);
+     skew[9]=-min(2.42,speed*.647/(13.86*rate));
+     skew[3]=x;skew[7]=y;skew[11]=z;M=skew;
+     draw(drop,0,0,0,width,length,width,tint,-1.21);M=old
+    }
+    if(!impact||t>.248||s-D>22||abs(p.x)>4.77)continue;
+    const col=26+Math.round(p.x*2);
+    if(roof[row*cols+col]>h+.232)continue;
+    const impactY=water?h+levelAt(p.x,z)+.018:base;
+    const q=t/.248;
+    const radius=(water?.093:.054)+q*(water?.344:.157);
+    const color=fade(tint,0xf0faff,.27);
+    occlusion=1-(1-prior)*power*(1-q)*.55;
+    // Match the grade and the local tangent of the swell. Impact
+    // stays at the previous streak's endpoint, even in a crosswind.
+    plane[3]=p.x;plane[7]=impactY;plane[11]=z;
+    plane[4]=water?(levelAt(p.x+.125,z)-levelAt(p.x-.125,z))*4:0;
+    plane[6]=2*(floorY[lo]-floorY[lo+1]);
+    if(water)plane[6]+=4*(levelAt(p.x,z+.125)-levelAt(p.x,z-.125));
+    M=plane;
+    if(water||geomDetail>.55)draw(ring,0,0,0,radius,.016,radius,color,-.82);
+    if(q<.55)draw(crown,0,0,0,.12+.108*q,.159*sin(q*PI/.55),.12+.108*q,color,-.87);
+    M=old
+   }
+  }
+  M=old;occlusion=prior;layer=level
+ }
+ return {sample,light,shower}
+})();

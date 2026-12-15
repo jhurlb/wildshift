@@ -5,6 +5,7 @@ const fieldRate=16000;
 const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,fracture:4.09,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
+ thunder:6.41,sleet:3.73,
  motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53};
 function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
@@ -13,7 +14,7 @@ function fieldSample(name,rate,seconds){
  const n=Math.round(seconds*rate),call=name==='whale'||name==='roar'||name==='fracture';
  const overlap=call?0:Math.round(rate*.128);
  const raw=new Float32Array(n+overlap);
- let seed=73117+n;
+ let seed=73117+n,far=0,close=0;
  function rand(){seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648}
  // Subtract neighbouring filter bands to separate wash, spray and hiss.
  let bass=0,low=0,mid=0,high=0,phase=0;
@@ -25,6 +26,18 @@ function fieldSample(name,rate,seconds){
   const rumble=low-bass,foam=mid-low,hiss=high-mid;
   let y;
   switch(name){
+   case 'thunder':{
+    // Two distant, uneven low bands and staggered reflections from
+    // the valley. The harder edge dies out long before the pressure.
+    far+=.0087*(bass-far);close+=.044*(low-close);
+    const crack=step(.091,.157,t)*step(.82,.22,t)+.44*step(1.31,1.46,t)*step(2.07,1.57,t);
+    const roll=.78+.14*cos(3.79*t+1.26*sin(2.39*t))+.13*sin(17*t+.77*sin(5.8*t));
+    y=(bass-far)*1.96*roll+(close-bass)*(.68*roll+.53*crack)+crack*(.19*rumble+.032*foam);
+    y+=.281*(raw[i-2951]||0)+.217*(raw[i-5797]||0)+.167*(raw[i-9278]||0);
+    break
+   }
+   case 'sleet':
+    y=(.41*rumble+.14*foam+.062*hiss)*(.76+.19*cos(8.57*t)+.137*sin(t*18));break;
    case 'rain':
     y=(.61*foam+.28*hiss+.78*rumble+.3*bass)*(.9+.07*sin(t*4.13)+.06*sin(t*8.12));break;
    case 'surf':{
@@ -183,12 +196,12 @@ function fieldSample(name,rate,seconds){
  // The aerated surface is made of short-lived droplets, not the much
  // longer ringing bubbles that travel beneath it. Scatter tiny impacts
  // in groups so each cut has a different texture.
- if(name==='breakers'||name==='railSpray'){
-  const spray=name==='railSpray';
-  for(let j=0;j<seconds*(spray?186:91);j++){
+ if(name==='breakers'||name==='railSpray'||name==='sleet'){
+  const spray=name==='railSpray',ice=name==='sleet';
+  for(let j=0;j<seconds*(ice?137:spray?186:91);j++){
    const start=floor((rand()+1)*.5*raw.length);
-   const life=(spray?.005:.009)*(1+.69*rand());
-   const amp=(spray?.317:.214)*(.58+.58*rand());
+   const life=(ice?.0026:spray?.005:.009)*(1+.69*rand());
+   const amp=(ice?.219:spray?.317:.214)*(.58+.58*rand());
    let low=0;
    for(let k=0;k<life*rate*4&&start+k<raw.length;k++){
     const x=rand(),u=k/(life*rate);
@@ -629,9 +642,21 @@ function createAmbience(ctx,output){
   const sec=section(D),{id,index:i,wild}=sec,r=runner.ride;
   const sub=skyState.submerged||0;
   const rain=step(.016,.98,skyState.rain||0)**.54*(1-sub);
-  const sideRoute=stageAt(D),roof=sideRoute&&[0,5,6].includes(wild?.branch??id);
-  // Two uncorrelated stretches of rain, more muted under cover.
-  for(const a of signs)add('rain'+a,'rain',.049*rain*(roof?.54:1),a*.73,1+.023*a,roof?1440:6120,1.3+.97*a);
+  const sideRoute=stageAt(D),shelter=skyState.shelter||0,f=skyState.front;
+  // Wind pushes the edge of the shower across the two banks. The
+  // direct hiss softens under bridges and the roof takes the impacts.
+  for(const a of signs)add('rain'+a,'rain',.049*rain*(1-.63*shelter)*(1+a*.029*(f?.wind||0)),
+    a*.73,1+.023*a+.019*(f?.gust||0),mix(6120,1270,shelter),1.3+.97*a);
+  if(f&&!sub){
+   const rattle=.026*rain*shelter+.026*f.sleet+.013*f.snowfall*f.gust;
+   add('patter','sleet',rattle,.12*f.wind,1.03-.31*shelter,4860-2840*shelter,1.71);
+   if(f.thunder&&f.echo>0&&f.echo<5.71){
+    const q=f.echo,rate=.95+.084*f.side;
+    const roll=step(0,.27,q)*step(5.71,1.14,q)*(.813+.17*cos(3.17*q));
+    add('thunder','thunder',.127*roll*f.thunder*(1-.28*shelter),
+     f.side*cos(.437*q),rate,1020-480*shelter,q*rate)
+   }
+  }
   const fade=step(0,1.16,min(sec.u,sec.end)/speed);
   const coast=wild?[.017,.045,.028,.034,.058,0,0,0,0,0,.013,0][i]:
                    [.024,.013,.015,.05,.046,0,0,0,.057,0][id];
