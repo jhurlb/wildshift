@@ -112,7 +112,7 @@ function poseTick(p,pose,dt){
 }
 function rigPose(p,pose){
  const {fly,snow,jet,skate,hop,air,a,end,swim,kart,inline,atv}=pose;
- const board=snow+skate+(pose.surf||0),run=pose.run*p.age,duck=p.low,leap=p.jump;
+ const board=snow+skate+(pose.surf||0),run=pose.run*p.age,duck=p.low*(1-.83*(pose.gather||0)),leap=p.jump;
  const r=p.ride,drive=jet+atv+kart,angle=ridingLine(r,pose),stroke=sin(r.stroke);
  const phase=p.stride/TAU,stepBeat=sin(p.stride),swing=cos(p.stride);
  const feet=[strideSample(phase+.5),strideSample(phase)];
@@ -150,6 +150,12 @@ function rigPose(p,pose){
  const m={r,swim,edge,bearing,pressure,edgeLift,inline,slide,shock,vault,soaring,feet,turn,carve,phase,jump,duck,walking,leap,board,run,lean,hips,roll,yaw,shoulder,pelvis,base,
          crash,tuck,jumpPhase,compressed,skim,stepBeat,swing,gear:{},stride:phase}
  coastPose(m,p,pose);
+ if(pose.gather){
+  m.base+=pose.launch;
+  if(pose.overJet)m.hips+=.189*pose.overJet*pose.gather;
+  m.lean-=pose.gather*(.17+.094*(pose.overKart||0));
+  m.shoulder+=.062*pose.gather;
+ }
  if(p===runner&&line.catchAir&&!pose.studio){
   m.shoulder-=.25*line.catchAir*(1-drive);
   m.lean-=line.catchAir*.213*(1-drive);
@@ -222,7 +228,7 @@ function solveLeg(m,o,a,track,p){
  const {board,duck,walking,leap,hips,tuck,turn,gear,base,jumpPhase}=m;
  const stride=m.feet[a>0?1:0],takeoff=1-clamp(board+o.jet+o.fly+o.swim+o.kart+o.atv+o.inline);
  const lead=a===p.lead,loading=clamp(.83*o.hop);
- const transfer=step(.27,.94,o.hop)*step(10,4,min(abs(o.shore),abs(o.e)));
+ const transfer=o.gather?0:step(.27,.94,o.hop)*step(10,4,min(abs(o.shore),abs(o.e)));
  const A=[a*.106,0,0];
  if(o.neutral){
   const B=[a*.106,-.491,0],C=[a*.106,-1.004,0];
@@ -297,30 +303,63 @@ function solveLeg(m,o,a,track,p){
   z+=transfer*(lead?-.258:.246);
   angle-=transfer*(lead?.16:.76)
  }
+ if(o.gather){
+  // The boots clear the spoiler and then straddle the steering column.
+  const rail=o.overKart||0,bar=o.overQuad||o.overJet||0;
+  const tuck=o.gather,split=.127*a;
+  x=mix(x,a*(.251+.173*rail+.212*bar),tuck);
+  z=mix(z,-.077+split*(1-.76*bar)-.258*rail+.213*bar,tuck);
+  y=mix(y,base+shoeHeight+o.reach+.071*a*(1-.67*bar),tuck);
+  angle=mix(angle,-.326+.196*rail+.194*bar,tuck)
+ }
  let C=mount(track,x,y,z);
+ // While straddling a banked saddle the heel must clear the actual
+ // fairing. Track-space offsets alone would cut through the inside panel.
+ function clearSeat(frame,w,amount){
+  if(amount<=0)return;
+  const center=mount(frame,0,0,0),edge=mount(frame,a,0,0);
+  const out=edge.map((u,j)=>u-center[j]);
+  const inside=max(0,w-dot3(out,C.map((u,j)=>u-center[j])));
+  for(let j=0;j<3;j++)C[j]+=out[j]*amount*inside
+ }
  let binding=0,seated=0,quad=0;
  if(gear.deck){
-  binding=gear.surfboard?gear.contact:o.wild?gear.lock:o.snow>0?step(-15,-6,o.b)*step(1,-8,o.c):step(-4,6,o.e)*step(-6,-11,o.f);
+  binding=gear.surfboard?gear.contact:o.wild?gear.lock:gear.binding;
   const boot=gear.surfboard?mount(gear.deck,...surfFoot(a)):
     mount(gear.deck,0,o.snow>0?.174:.163,-a*(o.wild?.257:.295));
   C=mixPoint(C,boot,binding);angle=mix(angle,0,binding)
  }
  if(gear.jet){
   seated=jetContact(o);
-  C=mixPoint(C,mount(gear.jet,a*.399,.509,.058),seated);angle*=1-seated
+  C=mixPoint(C,mount(gear.jet,a*.399,.509,.058),seated);angle*=1-seated;
+  if(o.overJet)clearSeat(gear.jet,.473,step(.005,.129,1-seated)*step(-.77,-2.74,o.dive)*step(1,4,o.c))
  }
  C=mixPoint(C,[a*(.264+turn*.029+.047*m.effort),-.044+.038*sin(time*3.1+a)+.088*a*m.drive,.976-.023*m.effort],o.fly*(1-binding));
  angle=mix(angle,-2.79,o.fly*(1-binding));
+ if(!o.wild&&!o.studio&&o.a> -4&&o.a<23){
+  // Sweep both heels behind the hips before the wing opens. The knee
+  // hinge stays forward until the feet are clear of the torso.
+  const u=step(-3.5,17,o.a),blend=step(-4,.5,o.a)*step(23,17,o.a);
+  const t=.162+1.356*u,split=(lead?-.086:.129)*(1-u);
+  C=mixPoint(C,[a*(.148+.113*u),-.788*cos(t)-.044+split*.426,.976*sin(t)+split],blend);
+  angle=mix(angle,-.313-2.477*u,blend)
+ }
  if(gear.quad){
-  quad=o.atv*step(.96,.28,transfer);
+  quad=quadContact(o);
   C=mixPoint(C,mount(gear.quad,a*.434,.401,-.013),quad);
-  angle=mix(angle,0,quad)
+  angle=mix(angle,0,quad);
+  if(o.overQuad)clearSeat(gear.quad,.456,o.overQuad*step(0,.16,1-quad))
  }
  if(gear.kart){
   const weight=kartContact(o);
-  const arc=o.kart*(1-weight);
+  const arc=o.kart*(1-weight)*(1-(o.gather||0))*step(-1,-3.4,o.street);
   C=mixPoint(C,mount(track,a*.461,base+.192,-.324),arc);
   C=mixPoint(C,mount(gear.kart,a*.335,.448,-.728),weight);
+  if(o.overKart&&weight>0&&weight<1){
+   const arc=4*weight*(1-weight);
+   C=mixPoint(C,mount(gear.kart,a*.469,base+.236-m.jump*weight,-.594),arc*.72)
+  }
+  if(o.overKart)clearSeat(gear.kart,.456,step(.008,.183,1-weight)*step(-1,1,o.f)*step(-3,-5,o.street));
   angle=mix(angle,pedalPitch,weight)
  }
  if(o.swim>0){
@@ -346,7 +385,16 @@ function solveLeg(m,o,a,track,p){
  const hinge=[side[1]*v[2]-side[2]*v[1],side[2]*v[0]-side[0]*v[2],side[0]*v[1]-side[1]*v[0]];
  const spread=o.wild?.cycle?(o.index===6?.23:.044):.087+.16*board+.65*o.jet+.534*o.atv+.251*o.kart;
  const legPlane=mixPoint([a*spread,.23,-1],[a*.026,-1,-.05],o.fly+o.swim);
- const pole=mixPoint(legPlane,hinge,o.run);
+ let pole=mixPoint(legPlane,hinge,o.run);
+ if(gear.kart&&!o.wild){
+  // The kneecaps point up and out on either side of the wheel. Express
+  // that direction in seat space, including when the chassis tilts.
+  const origin=mount(gear.kart,0,0,0),toward=mount(gear.kart,1,0,0);
+  const axis=toward.map((v,i)=>v-origin[i]);
+  const bend=unit3(cross3(axis,v));
+  const guide=clamp(o.kart+(1-o.kart)*(o.overKart||0)*(o.gather||0))*step(-1,-4,o.street);
+  pole=mixPoint(pole,bend.map((v,i)=>v+a*.878*axis[i]),guide)
+ }
  if(m.slide&&!o.wild&&!o.studio){
   // Ease the front leg into extension before the heel takes the load.
   const d=sqrt(dot3(v,v));
@@ -357,13 +405,6 @@ function solveLeg(m,o,a,track,p){
  }
  let B=bendJoint(A,C,pole,.491,.513);
  const shoe=soleFrame(m,o,a,B,C,angle,binding,seated,quad);
- if(m.sprint&&m.effort>.00001){
-  // Rotate around the ankle, preserving sole pitch and the shin axis.
-  const toe=.057*turn+a*.03-m.sprint*(.36*m.drive+.115*m.push);
-  const frame=jointFrame(track,0,0,0,angle,toe,0);
-  shoe.sole=frameAxes(axisOf(frame,0),axisOf(frame,1),axisOf(frame,2),axisOf(shoe.sole,3));
-  shoe.cuff=cuffFrame(shoe.sole,pointInFrame(M,B))
- }
  return {A,B,C,angle,binding,shoe}
 }
 function solveArm(m,o,a,p){
@@ -409,7 +450,7 @@ function solveArm(m,o,a,p){
    .431+.276*inside+.134*a+.142*sin(time*2.3+a*1.8)-.38*duck,
    -.198+.21*a-.32*balance];
   const rail=mount(gear.deck,(balance>0?.29:-.29),.11,-a*.457);
-  const grab=step(.24,.82,duck)*(.56+.44*abs(balance))*step(.02,-.62,inside-.117);
+  const grab=step(.24,.82,duck)*step(.51,.17,o.hop)*(.56+.44*abs(balance))*step(.02,-.62,inside-.117);
   hand=mixPoint(hand,mixPoint(reach,rail,grab),o.surf)
  }
  if(o.snow){
@@ -423,6 +464,18 @@ function solveArm(m,o,a,p){
  }
  hand=mixPoint(hand,[a*1.045-.098*m.drive,.541+.045*sin(time*2.88+a)-.16*duck-.11*a*m.drive,
                      -.013+.119*a*m.drive],o.fly);
+ if(!o.wild&&!o.studio){
+  // Lead with the hands during a dive. On a vault keep both forearms
+  // clear until the boots have passed the wheel or handlebar.
+  const dive=step(-6,-4.74,o.dive)*step(.82,.19,o.swim)*step(-13,-17,o.bore);
+  if(dive)hand=mixPoint(hand,[a*.591,.832,-.563],dive);
+  const approach=step(-3,2,o.c)*step(9,6,o.c);
+  if(approach)hand=mixPoint(hand,[a*.596,.478,-.53],approach);
+  const vault=step(-8,-4,o.shore)*step(7,3,o.shore);
+  if(vault)hand=mixPoint(hand,[a*.795,.549,-.347],vault);
+  const sit=step(-9,-4,o.f)*step(8,5,o.f)+step(-11,-7,o.street)*step(4,0,o.street);
+  if(sit)hand=mixPoint(hand,[a*.51,.95,-.475],sit)
+ }
  gear.control=null;
  function grasp(frame,x,y,z,index,t,axis=frame){
   if(t<=0)return;
@@ -433,11 +486,11 @@ function solveArm(m,o,a,p){
   const bar=jointFrame(gear.jet,0,1.13,-.46,0,-.219*m.r.steer,0);
   grasp(bar,a*.389,0,0,0,jetContact(o))
  }
- if(gear.quad)grasp(gear.quad,a*.394,1.156,-.479+a*m.r.steer*.079,0,o.atv*step(1.05,.34,o.hop));
- if(gear.kart)grasp(gear.wheel,a*.247,0,0,1,kartContact(o));
- if(gear.scooter)grasp(gear.scooter,a*.419,0,0,1,step(.046,.433,o.swim));
+ if(gear.quad)grasp(gear.quad,a*.394,1.156,-.479+a*m.r.steer*.079,0,step(3.26,8,o.shore)*step(-5,-9,o.e));
+ if(gear.kart)grasp(gear.wheel,a*.247,0,0,1,step(.61,6,o.f)*step(-6.314-.916*p.jump,-9,o.street));
+ if(gear.scooter)grasp(gear.scooter,a*.419,0,0,1,step(.066,.561,o.swim));
  if(o.inline>0)hand=mixPoint(hand,[a*(.425+.213*abs(turn)+.16*m.effort),.211+.24*duck+.209*a*m.drive,
-                                     -.136-.541*a*sin(m.r.stroke)*(1-.44*m.effort)-.177*a*m.drive],o.inline);
+                                     -.136-.541*a*sin(m.r.stroke)*(1-.44*m.effort)-.177*a*m.drive],o.inline*(1-.876*(o.gather||0)));
  if(gear.bars)grasp(gear.bars.frame,...gear.bars.points[a>0?1:0],0,gear.lock);
  if(board+o.inline>.01){
   // Keep fingers clear of the board and road in a tight tuck.
@@ -447,6 +500,11 @@ function solveArm(m,o,a,p){
   for(let j=0;j<3;j++)hand[j]+=lift*dot3(axisOf(ground,1),axisOf(M,j))
  }
  let elbow=mixPoint([a*(.36+.65*o.kart+.31*o.atv+.24*o.jet),-.66,1.09-.51*o.kart],[a*.27,-cos(upper),-sin(upper)],walking);
+ if(gear.kart&&!o.wild){
+  const brace=o.kart*step(-1,-4,o.street);
+  elbow[1]+=1.49*brace;
+  elbow[0]+=a*.176*brace
+ }
  if(o.wild?.cycle&&gear.bars&&gear.lock){
   // The elbows tuck alongside the ribs. The bend pole belongs to the
   // handlebar frame so a low torso cannot flip the elbows up over the back.

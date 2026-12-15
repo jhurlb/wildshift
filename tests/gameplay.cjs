@@ -949,6 +949,18 @@ run(`{
 run(`{
  play();
  runner.age=1; speed=30;
+ const checkArm=solveArm,gearFrames=new Set();
+ solveArm=(m,o,a,p)=>{
+  const arm=checkArm(m,o,a,p);
+  for(const key of ['deck','jet','kart','quad','scooter']){
+   const frame=m.gear[key];
+   if(!frame)continue;
+   gearFrames.add(key);
+   for(let i=0;i<3;i++)if(abs(Math.hypot(...axisOf(frame,i))-1)>.0005)
+    throw Error('Resized equipment during handoff '+key+' at '+D)
+  }
+  return arm
+ };
  for(let edge of courseAt(0).edges.slice(1)){
   for(let offset=-45;offset<=45;offset+=.75){
    D=edge+offset;
@@ -967,6 +979,8 @@ run(`{
    if(M!==identity)throw Error('Unbalanced transform stack at '+D)
   }
  }
+ solveArm=checkArm;
+ if(gearFrames.size!==5)throw Error('Missing equipment '+[...gearFrames]);
 }`)
 
 // The moving train at the end of a lap is entirely above the camera.

@@ -170,7 +170,7 @@ function streetDeck(lo,hi){
  return mesh(out)
 }
 const skateboard=[streetDeck(0,.012),streetDeck(.012,.027),streetDeck(.027,.032)];
-function skateDeck(r,gear){
+function skateDeck(r,gear,travel=D){
  const old=M;
  const t=line.roll;
  if(t&&r===runner.ride&&t.section.id===4){
@@ -187,7 +187,7 @@ function skateDeck(r,gear){
     rod([x,0,0],[x+.004*f,0,0],.123,0x9f4117,1,24,4.11);
     rod([x+.005*f,0,0],[x+.011*f,0,0],.081,linen,1,18,4.12);
     rod([x+.012*f,0,0],[x+.023*f,0,0],.046,alloy,1,7,4.21);
-    at(x+.005*f,0,0,-D/.081,0,0,()=>box(0,.052,0,.007,.016,.037,cream));
+    at(x+.005*f,0,0,-travel/.081,0,0,()=>box(0,.052,0,.007,.016,.037,cream));
     rod([.162*f,0,0],[f*.057,.059,.007],.035,alloy,1,9,4.21)
    }
   });
@@ -251,7 +251,7 @@ function jet(steer){
   }
  })
 }
-function head(t,helmet=0){
+function head(t,helmet=0,deploy=false){
  draw(form.skull,0,0,0,1,1,1,0xad6849,3.575);
  // Tapered brows and a narrow lid line follow the turn of the temples.
  for(const a of signs){
@@ -280,7 +280,13 @@ function head(t,helmet=0){
  }
  // Curls sweep away from the forehead and taper above the nape.
  draw(crown,0,.064,.03,.295,.303,.318,0x201918);
- if(helmet>.001)at(0,.04,0,0,0,0,roadHelmet,helmet);
+ if(helmet>.001){
+  const closed=deploy?helmet:1;
+  const old=occlusion;
+  occlusion=1-(1-old)*closed;
+  at(0,.04+.125*(1-closed),.036*(1-closed),.243*(1-closed),0,0,roadHelmet,deploy?1:helmet);
+  occlusion=old
+ }
  if(helmet>.988)return;
  const count=155;
  for(let j=0;j<count;j++){
@@ -413,8 +419,128 @@ function avatar(p,pose){
  if(!pose.studio&&p===runner&&shieldIndex()===4&&(mode==='shields'||p.shield||p.inv>0))suitLight=32;
  renderRider(p,pose);suitLight=0;M=saved
 }
+// Keep the riding line, camera and switch clock unchanged. During a
+// dismount, support belongs to just one vehicle at a time. The gap
+// between supports is a vault, never a fraction of a running stride.
+function transferPose(o){
+ if(o.wild||o.studio||o.neutral)return o;
+ const {c,dive,shore,e,f,street}=o;
+ if(c> -15&&c<9){
+  const release=step(-13,-7,c),seat=step(-4,8,c);
+  return {...o,snow:1-release,jet:seat,run:0,
+   gather:release*(1-step(3,9,c)),launch:0,reach:.416,overJet:step(0,4,c)}
+ }
+ if(dive> -6&&dive<3){
+  const launch=step(-6,-3.06,dive)*step(3,-.58,dive);
+  return {...o,gather:launch,launch:.584*launch,reach:.272,overJet:1}
+ }
+ if(shore> -8&&shore<8){
+  return {...o,gather:step(-7,-2,shore)*step(8,4,shore),launch:0,reach:.388,overQuad:step(-2,2,shore)}
+ }
+ if(e> -9&&e<8){
+  return {...o,run:0,gather:step(-9,-5,e)*step(8,3,e),launch:0,reach:.376,overQuad:step(-1,-4,e)}
+ }
+ if(f> -11&&f<6){
+  const rise=step(-11,-5,f)*step(4,-.92,f);
+  return {...o,run:0,gather:step(-11,-6,f)*step(6,1,f),launch:.309*rise,reach:.374,overKart:step(-7,-2,f)}
+ }
+ if(street> -9&&street<6){
+  const rise=step(-9,-4,street)*step(5,0,street);
+  return {...o,gather:step(-9,-4,street)*step(6,1,street),launch:.226*rise,reach:.361,overKart:step(4,-1,street)}
+ }
+ return o
+}
+// A waiting vehicle accelerates from rest to match the rider. A released
+// one uses the same displacement in reverse, so neither slides backwards
+// in world space. Times are in the normalized units used by posture().
+function transferGap(t,duration,s){
+ if(t<=0)return 0;
+ const scale=1.5*max(1,speedAt(s)/32);
+ return scale*(t<duration?t*t/(2*duration):t-duration*.5)
+}
+function pickupGear(p,o,m,worldSpace){
+ const {b,c,dive,bore,shore,e,f,street,hop}=o;
+ const {jump,leap,duck,gear,r}=m;
+ const track=M,course=courseAt(D);
+ // All physical mounts keep their actual scale, even while distant.
+ // Hide only far equipment and the last metre behind the camera.
+ const show=(fade,fn)=>{
+  if(fade<=0)return;
+  const old=occlusion;
+  occlusion=1-(1-old)*fade;fn();occlusion=old
+ };
+ if(b> -17&&c<3){
+  const catchUp=step(-17,-8,b),release=step(-13,-8,c);
+  const lag=transferGap(c+12,8,course.lake);
+  const z=lag+.64*(1-catchUp);
+  const y=mix(hop+jump+.91*o.air-.316*(1-catchUp),0,release);
+  const pitch=.18*leap+.1*m.tuck-.212*(1-catchUp);
+  gear.binding=step(-15,-6,b)*step(-9,-13,c);
+  show(step(-17,-12,b)*step(13,8,z),()=>{
+   at(0,y,z,pitch*(1-release),0,0,()=>snowDeck(m))
+  })
+ }
+ if(c> -52&&dive<9){
+  const approach=transferGap(5-c,7.5,course.lake);
+  const lag=transferGap(dive+3.4,4.2,course.dive);
+  const z=lag-approach,steer=step(15,0,approach)*step(12,0,lag);
+  const x=p.x*step(22,2,approach);
+  const water=(approach||dive> -6)?height(course.lake)-height(D):0;
+  const y=water+r.heave+jump*step(2,8.7,c)*step(.1,-3.45,dive);
+  const fade=step(83,62,approach)*step(13,8,lag);
+  M=worldSpace;
+  show(fade,()=>at(x,y,z,bowAngle(p)*steer,r.yaw*steer,0,()=>{
+   at(0,0,0,0,0,jetBank(r)*steer,()=>{gear.jet=M;jet(r.steer*steer)})
+  }));
+  M=track
+ }
+ if(bore> -34&&shore<14)surfEquipment(m,p,o);
+ if(e> -28&&f<0){
+  const approach=transferGap(5-e,7,course.pier);
+  const lag=transferGap(f+10,8,course.circuit);
+  const z=lag-approach;
+  const bind=gear.binding=step(4,8,e)*step(-8,-11,f);
+  const steer=step(19,0,approach)*step(10,0,lag);
+  const x=-p.x*step(2,23,approach);
+  show(step(69,49,approach)*step(13,8,lag),()=>{
+   at(x,jump*bind,z,bind*leap*(.198+.208*cos(m.jumpPhase*PI)),(r.yaw+.155*duck)*steer,0,()=>skateDeck(r,gear,D-z))
+  })
+ }
+ // The quad waits in the shallows. It matches our speed as we land,
+ // then rolls out of view behind us at the drawbridge. Keep the wheel
+ // radius and the ground plane fixed throughout both handoffs.
+ const {beach,pier}=course;
+ if(D>beach-113&&D<pier+25){
+  const dt=(D-beach)/speedAt(beach),leave=(D-pier)/speedAt(pier);
+  const parking=dt<-.255?-dt:dt<.255?(.255-dt)**2/1.02:0;
+  const lag=leave<-.25?0:leave<.25?(leave+.25)**2:leave;
+  const z=speedAt(pier)*lag-speedAt(beach)*parking;
+  const x=-p.x*(1-step(-.86,-.12,dt));
+  const weight=step(.088,.314,dt)*step(-.226,-.47,leave);
+  // The parking area is level, independently of the last wave.
+  const riderSpace=M;
+  M=worldSpace;
+  if(z<13)at(p.x+x,height(D-z)-height(D)+jump*weight,z,.197*leap*cos(m.jumpPhase*PI)*weight,r.yaw*weight,0,()=>{
+   fourWheeler(r.steer*weight,m.shock*weight,D-z,r.bank*weight,o.atv>.001?gear:null)
+  });
+  M=riderSpace
+ }
+ if(f> -32&&street<12){
+  const approach=transferGap(1.15-f,6.5,course.circuit);
+  const lag=transferGap(street+4.2,6.8,course.city);
+  const z=lag-approach,steer=step(18,0,approach)*step(10,0,lag);
+  const x=-p.x*step(2,23,approach);
+  const bind=kartContact(o);
+  show(step(78,59,approach)*step(13,8,lag),()=>{
+   at(x,jump*bind,z,.136*leap*cos(m.jumpPhase*PI)*bind,r.yaw*steer,0,()=>{
+    gear.kart=M;goKart(orange,r.steer*steer,gear,D-z)
+   })
+  })
+ }
+}
 function renderRider(p,pose){
- let {s,fly,snow,jet:boatRide,skate,hop,air,id,a,b,c,e,f}=pose;
+ pose=transferPose(pose);
+ const {fly,jet:boatRide}=pose;
  const m=rigPose(p,pose);
  const dye=p.echo?0x40e8da:journal.coat&&!pose.studio?finishes[journal.coat][1]:0;
  const {board,turn,duck,leap,jump,hips,lean,base,crash,walking,gear}=m;
@@ -427,55 +553,7 @@ function renderRider(p,pose){
  at(p.x,0,0,tilt(D),0,0,()=>{
   const track=M;gear.track=track;gear.echo=p.echo;
   if(pose.wild)wildGear(p,pose,m);
-  else {
-  if(b>-15&&c<3){
-   let t=step(-15,-5,b)*step(3,-4,c);
-   at(0,hop+jump+.91*air-.11*(1-t)-step(-9,3,c)*1.75,step(-9,3,c)*2.95,-.4*(1-t)+.18*leap+.1*m.tuck,0,0,()=>snowDeck(m),t)
-  }
-  if(c>-17&&pose.dive<7){
-   const slideIn=max(0,-c-1),exit=max(0,pose.dive+4);
-   const z=-1.53*slideIn*slideIn/(slideIn+2)+.127*exit*exit;
-   const t=step(-17,-13,c)*step(7,4,pose.dive);
-   at(0,jump+r.heave+height(D-z)-height(D)-.004*slideIn,z,bowAngle(p),r.yaw,0,()=>{
-    at(0,0,0,0,0,jetBank(r),()=>{gear.jet=M;jet(r.steer)})
-   },t)
-  }
-  if(pose.bore> -34&&pose.shore<14)surfEquipment(m,p,pose);
-  if(e>-6&&f<0){
-   const t=step(-6,2,e)*step(0,-5,f),release=step(-11,0,f);
-   at(0,hop*.92+jump-.34*(1-t)-.39*release,2.62*release,.198*leap+.208*leap*cos(m.jumpPhase*PI),r.yaw+.155*duck,0,()=>skateDeck(r,gear),t)
-  }
-  // The quad waits in the shallows. It matches our speed as we land,
-  // then rolls out of view behind us at the drawbridge. Keep the wheel
-  // radius and the ground plane fixed throughout both handoffs.
-  const {beach,pier}=courseAt(D);
-  if(D>beach-113&&D<pier+25){
-   const dt=(D-beach)/speedAt(beach),leave=(D-pier)/speedAt(pier);
-   const parking=dt<-.255?-dt:dt<.255?(.255-dt)**2/1.02:0;
-   const lag=leave<-.25?0:leave<.25?(leave+.25)**2:leave;
-   const z=speedAt(pier)*lag-speedAt(beach)*parking;
-   const x=-p.x*(1-step(-.86,-.12,dt));
-   const weight=step(.088,.314,dt)*step(-.226,-.47,leave);
-   // The parking area is level, independently of the diver's ascent.
-   const riderSpace=M;
-   M=worldSpace;
-   if(z<13)at(p.x+x,height(D-z)-height(D)+jump*weight,z,.197*leap*cos(m.jumpPhase*PI)*weight,r.yaw*weight,0,()=>{
-    fourWheeler(r.steer*weight,m.shock*weight,D-z,r.bank*weight,pose.atv>.001?gear:null)
-   });
-   M=riderSpace
-  }
-  if(f>-19&&pose.street<13){
-   const approach=max(0,-f-1.5),depart=max(0,pose.street+4);
-   const z=1.55*(depart*depart/(depart+4)-approach*approach/(approach+4));
-   const fade=step(-19,-15,f)*step(13,9,pose.street);
-   const opacity=occlusion;
-   occlusion=1-(1-opacity)*fade;
-   at(0,jump*pose.kart,z,.136*leap*cos(m.jumpPhase*PI),r.yaw,0,()=>{
-    gear.kart=M;goKart(orange,r.steer,gear,D-z)
-   });
-   occlusion=opacity
-  }
-  }
+  else pickupGear(p,pose,m,worldSpace);
   // Rotate the bike and its rider about the same steering axis. Applying
   // yaw inside the lean used to move the shoulder through the inside grip.
   const cycleYaw=m.cycleYaw||0,cycleJump=m.cyclePitch?jump:0;
@@ -516,7 +594,7 @@ function renderRider(p,pose){
    }
    at(0,0,0,lean*(1-fly*.054)-.19*kick-brace,m.shoulder,-p.chest*.108-.117*r.bank*(pose.atv+pose.kart+boatRide)+.058*m.swing*walking,()=>{
     if(pose.swim>.045){
-     const deployed=step(.383,.82,pose.swim);
+     const deployed=step(.267,.681,pose.swim);
      at(0,1.207,-.273,0,0,0,()=>{
       gear.scooter=M;
       if(deployed>.001){
@@ -525,7 +603,7 @@ function renderRider(p,pose){
        seaScooter(r,!pose.studio&&p===runner);
        occlusion=opacity
       }
-     },.68+.32*deployed)
+     })
     }
     draw(form.suit,0,0,0,1.061,1,1.115,dye||0xb97620,3.62);
     shellDetails();
@@ -579,7 +657,7 @@ function renderRider(p,pose){
     at(0,.021*m.stepBeat*walking-.11*m.compressed,0,.035*m.stepBeat*walking,.045*p.chest,.044*p.bank,pack,.802);
     if(!pose.suitOnly)at(0,.874,-.042,-lean*.57+.37*(fly+pose.swim)-.117*m.tuck-.273*m.slide-brace+(m.neckLift||0),
        -.58*board+.106*sin(time*1.3)*(1-p.age)+.36*(1-p.age)+.18*m.swing*walking-.23*m.cut-.22*p.chest,
-       .094*turn+.034*m.swing*walking,()=>{head(time,step(.28,.92,max(pose.atv,pose.kart)));if(pose.swim>.05)diveMask(pose.swim)},.792)
+       .094*turn+.034*m.swing*walking,()=>{head(time,step(.28,.92,max(pose.atv,pose.kart)),!pose.wild);if(pose.swim>.05)diveMask(pose.swim)},.792)
    })
   })
   M=track;

@@ -34,13 +34,21 @@ function cuffFrame(sole,knee){
 }
 function soleFrame(m,o,a,B,C,angle,binding,seated,quad){
  const g=m.gear,air=o.swim+o.fly*(1-binding);
- const yaw=.057*m.turn+a*.03;
+ const yaw=.057*m.turn+a*.03-m.sprint*(.36*m.drive+.115*m.push);
  const stance=jointFrame(g.track,0,0,0,angle,yaw,0);
  // Blend the bases before orthogonalizing. Both free-flight and track
  // bases already share the same toe pitch, even during a half turn.
  let X=axisOf(stance,0),Y=axisOf(stance,1);
  function align(frame,t){
-  X=mixPoint(X,unit3(axisOf(frame,0)),t);
+  const side=unit3(axisOf(frame,0));
+  let weight=t;
+  if(binding>0&&binding<1&&!o.wild){
+   // Swing each toe at uniform angular speed through the quarter turn.
+   const arc=Math.acos(clamp(dot3(X,side),-.9999,.9999));
+   const a=sin(t*arc),b=sin((1-t)*arc);
+   weight=a/(a+b)
+  }
+  X=mixPoint(X,side,weight);
   Y=mixPoint(Y,unit3(axisOf(frame,1)),t)
  }
  if(air>0)align(jointFrame(M,0,0,0,angle,-a*.076,0),air);
@@ -87,8 +95,17 @@ function footwear(m,a,shoe){
    rod([0,y+.017,z+.012],[.051,y+.01,z],.012,stripe,1,6)
   }
  });
- if(m.inline>.002)at(0,-.099,0,0,0,0,m.ice?iceBlade:inlineWheels,m.inline);
- if(m.swim>.385)swimFin(a,step(.381,.91,m.swim));
+ if(m.ice>.002)at(0,-.099,0,0,0,0,iceBlade,m.inline);
+ else if(m.inline>.027){
+  // A fixed wheelbase slides down out of the boot. Wheel radius and
+  // axle spacing stay constant even on the first frame of contact.
+  const deploy=m.inline*step(.027,.64,m.inline);
+  const old=occlusion;
+  occlusion=1-(1-old)*step(0,.317,deploy);
+  at(0,.055-.154*deploy,0,0,0,0,inlineWheels);
+  occlusion=old
+ }
+ if(m.swim>.482)swimFin(a,step(.482,.91,m.swim));
  M=shoe.cuff;
  draw(form.collar,0,0,0,1,1,1,leather,4.62);
  cyl(0,.135,0,.187,.024,0x27272a,1,20,3.66);
@@ -105,7 +122,10 @@ function footwear(m,a,shoe){
 // starts at the previous tip. Distal sections lag the ankle on reversal.
 function swimFin(a,t){
  const phase=kickPhase(a);
- const length=.101;
+ // The pocket seats against the toe while nested blade sections slide out.
+ const length=.101*(.24+.76*t);
+ const old=occlusion;
+ occlusion=1-(1-old)*step(0,.436,t);
  at(0,-.048,-.159,0,0,0,()=>{
   round(0,.013,-.007,.21,.135,.215,.055,0x193e45,3.27);
   round(0,.032,.026,.214,.135,.052,.025,0x358e8a,3.24);
@@ -123,7 +143,8 @@ function swimFin(a,t){
    for(const side of signs)rod([side*w,y,z],[side*width,nextY,nextZ],.022,j===4?0xf29b26:0x35acaa,1,7,3.26);
    y=nextY;z=nextZ;w=width
   }
- },t)
+ });
+ occlusion=old
 }
 function kickPhase(a){return 6*time+a*half}
 // The contact point is the middle of the grip. Curl the fingers around
@@ -151,5 +172,6 @@ function closedGrip(Q,E,a,m){
  M=old
 }
 
-function kartContact(o){return step(-2.9,4.8,o.f)*step(-.6,-6.6,o.street)}
-function jetContact(o){return step(1,9,o.c)*step(-3.1,-6.1,o.dive)}
+function kartContact(o){return step(.3,5.9,o.f)*step(-5.3,-9,o.street)}
+function jetContact(o){return step(2,8.7,o.c)*step(-3.8,-6,o.dive)}
+function quadContact(o){return step(2.5,8,o.shore)*step(-5,-9,o.e)}

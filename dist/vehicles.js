@@ -154,12 +154,15 @@ function seaScooter(rider,wash=true){
  for(let a of signs)ball(.098*a,.614,.091,.138,.122,.126,ice,3.93)
 }
 function diveMask(t){
- at(0,-.028,-.109,0,0,0,()=>{
+ const old=occlusion,slide=1-step(.05,.78,t);
+ occlusion=1-(1-old)*step(.05,.46,t);
+ at(0,-.028+.143*slide,-.109+.038*slide,.49*slide,0,0,()=>{
   round(0,0,-.009,.332,.158,.159,.062,ink);
   round(0,0,-.086,.294,.109,.031,.036,0x13d4db,3.86);
   ball(0,-.105,-.068,.123,.123,.109,navy);
   rod([.016,-.129,-.064],[.177,-.229,.171],.039,ink)
- },t)
+ });
+ occlusion=old
 }
 // Pressed lower body and swept cabin. Inset sills leave clearance for
 // both tire shoulders. The nose stays at the obstacle's meeting point.
