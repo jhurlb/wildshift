@@ -393,16 +393,16 @@ function posture(d){
  // changeover smooth as the speed goes up. Geometry stays in metres.
  const phase=(edge,scale=1.5)=>(s-edge)/(scale*max(1,speedAt(edge)/32));
  const a=phase(track.cliff,1.48),b=phase(track.summit,1.52),c=phase(track.lake),
-       dive=phase(track.dive),shore=phase(track.beach),e=phase(track.pier),f=phase(track.circuit),
+       dive=phase(track.dive),bore=phase(track.bore),shore=phase(track.beach),e=phase(track.pier),f=phase(track.circuit),
        street=phase(track.city),end=phase(track.finish);
  const fly=step(-1,23,a)*step(0,-28,b),snow=step(-20,-1,b)*step(7,-5,c),
  jet=step(-15,2,c)*step(7,-6,dive),skate=step(-7,8,e)*step(0,-10,f),
- swim=step(-6,7,dive)*step(4,-9,shore),atv=step(-5,5,shore)*step(0,-8,e),kart=step(-9,5,f)*step(5,-8,street),
+ swim=step(-6,7,dive)*step(3,-10,bore),surf=step(-10,3,bore)*step(5,-5,shore),atv=step(-5,5,shore)*step(0,-8,e),kart=step(-9,5,f)*step(5,-8,street),
  inline=step(-8,5,street)*step(0,-8,end),air=step(-2,7,a)*step(0,-23,b)+swim;
  const jumpAt=(x,start,end)=>x>start&&x<end?sin(PI*(x-start)/(end-start)):0;
- const hop=jumpAt(a,-5,24)*1.05+jumpAt(b,-21,1)*.52+jumpAt(c,-13,9)*1.45+jumpAt(shore,-8,8)*1.197+jumpAt(e,-9,8)*1.237+jumpAt(f,-11,6)*.72+jumpAt(street,-9,6)*.78+jumpAt(end,-9,0)*.55;
- const run=clamp(1-fly-snow-skate-jet-swim-kart-inline-atv);
- return {id,s,fly,snow,jet,skate,swim,atv,kart,inline,run,hop,air,a,b,c,dive,shore,e,f,street,end}
+ const hop=jumpAt(a,-5,24)*1.05+jumpAt(b,-21,1)*.52+jumpAt(c,-13,9)*1.45+jumpAt(bore,-9,7)*.871+jumpAt(shore,-8,8)*1.375+jumpAt(e,-9,8)*1.237+jumpAt(f,-11,6)*.72+jumpAt(street,-9,6)*.78+jumpAt(end,-9,0)*.55;
+ const run=clamp(1-fly-snow-skate-jet-swim-kart-inline-atv-surf);
+ return {id,s,fly,snow,jet,skate,swim,surf,atv,kart,inline,run,hop,air,a,b,c,dive,bore,shore,e,f,street,end}
 }
 function avatar(p,pose){
  const saved=M;
@@ -440,6 +440,7 @@ function renderRider(p,pose){
     at(0,0,0,0,0,jetBank(r),()=>{gear.jet=M;jet(r.steer)})
    },t)
   }
+  if(pose.bore> -34&&pose.shore<14)surfEquipment(m,p,pose);
   if(e>-6&&f<0){
    const t=step(-6,2,e)*step(0,-5,f),release=step(-11,0,f);
    at(0,hop*.92+jump-.34*(1-t)-.39*release,2.62*release,.198*leap+.208*leap*cos(m.jumpPhase*PI),r.yaw+.155*duck,0,()=>skateDeck(r,gear),t)

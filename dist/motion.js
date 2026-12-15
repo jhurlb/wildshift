@@ -112,7 +112,7 @@ function poseTick(p,pose,dt){
 }
 function rigPose(p,pose){
  const {fly,snow,jet,skate,hop,air,a,end,swim,kart,inline,atv}=pose;
- const board=snow+skate,run=pose.run*p.age,duck=p.low,leap=p.jump;
+ const board=snow+skate+(pose.surf||0),run=pose.run*p.age,duck=p.low,leap=p.jump;
  const r=p.ride,drive=jet+atv+kart,angle=ridingLine(r,pose),stroke=sin(r.stroke);
  const phase=p.stride/TAU,stepBeat=sin(p.stride),swing=cos(p.stride);
  const feet=[strideSample(phase+.5),strideSample(phase)];
@@ -154,6 +154,7 @@ function rigPose(p,pose){
   m.lean-=line.catchAir*.213*(1-drive);
   m.hips-=.081*line.catchAir*(1-drive)
  }
+ if(pose.surf)surfRider(m,p,pose);
  if(pose.wild){
   m.ice=pose.inline;
   m.hips-=(pose.wild.cycle?.007:.067)*pose.atv;
@@ -220,8 +221,9 @@ function solveLeg(m,o,a,track,p){
  let C=mount(track,x,y,z);
  let binding=0,seated=0,quad=0;
  if(gear.deck){
-  binding=o.wild?gear.lock:o.snow>0?step(-15,-6,o.b)*step(1,-8,o.c):step(-4,6,o.e)*step(-6,-11,o.f);
-  let boot=mount(gear.deck,0,o.snow>0?.174:.163,-a*(o.wild?.257:.295));
+  binding=gear.surfboard?gear.contact:o.wild?gear.lock:o.snow>0?step(-15,-6,o.b)*step(1,-8,o.c):step(-4,6,o.e)*step(-6,-11,o.f);
+  const boot=gear.surfboard?mount(gear.deck,...surfFoot(a)):
+    mount(gear.deck,0,o.snow>0?.174:.163,-a*(o.wild?.257:.295));
   C=mixPoint(C,boot,binding);angle=mix(angle,0,binding)
  }
  if(gear.jet){
@@ -293,6 +295,15 @@ function solveArm(m,o,a,p){
  }
  hand[0]+=a*(abs(turn)*.115+.072*m.compressed);
  hand[1]+=turn*a*.115;
+ if(o.surf&&gear.surfboard){
+  const balance=m.r.bank,inside=a*balance;
+  const reach=[a*(.819+.132*abs(balance)-.13*duck),
+   .431+.276*inside+.134*a+.142*sin(time*2.3+a*1.8)-.38*duck,
+   -.198+.21*a-.32*balance];
+  const rail=mount(gear.deck,(balance>0?.29:-.29),.11,-a*.457);
+  const grab=step(.24,.82,duck)*(.56+.44*abs(balance))*step(.02,-.62,inside-.117);
+  hand=mixPoint(hand,mixPoint(reach,rail,grab),o.surf)
+ }
  if(o.snow){
   const inside=max(0,a*m.edge);
   hand[1]-=inside*.514+.076*m.pressure;

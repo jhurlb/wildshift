@@ -179,13 +179,13 @@ frame();click("Pause");frame();let d=run('D');advance(1);expect('D',d);expect("m
 advance(5);frame();expect("mode","over");assert(Number(storage["wildshift.best"])>50);click("TRY AGAIN");frame();expect('score',0);expect("mode","play");event.blur();frame();expect("mode","pause");click("Main menu");frame();expect("mode","home")
 key("Space");advance(1);expect("mode","play");key("Escape");frame();expect("mode","pause");key("Escape");expect("mode","play")
 run('runner.shield=true');advance(4);expect('runner.shield',false);expect("mode","play");frame()
-for(let i of [1102,2367,3410,4801,6100,7610,9228,11111]){run('D='+i+';extend()');frame()}
+for(let i of run('courseAt(0).edges.slice(1,-1).map(s=>s+175)')){run('D='+i+';extend()');frame()}
 for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("mode","play")}
 console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play, pause/resume, jump and low clearance, shield, collision, retry and best storage passed.',samples,'audio sources started.')
 
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
-assert.equal(rendered.length,9)
-assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,9)
+assert.equal(rendered.length,10)
+assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)
 for(let buf of rendered){
  assert(buf.every(Number.isFinite))
  let peak=buf.reduce((p,x)=>Math.max(p,Math.abs(x)),0)
@@ -201,7 +201,7 @@ run(`{
  }
 }`)
 expect('score',32)
-console.log('Checked all nine pickup sounds and the 17-of-22 transition bonus.')
+console.log('Checked all ten pickup sounds and the 17-of-22 transition bonus.')
 
 // Check both sides of the old deletion boundary by watching the full cantilever
 // in course coordinates, independently of the shadow and colour passes.
@@ -381,13 +381,13 @@ console.log('Five shield previews, save and cancel, single-hit protection, and r
 // Check the optics on both shores. The channel is continuous even at
 // changes in slope. A passive school never inherits the hazard light.
 run(`{
- ready();play();const {dive,beach}=courseAt(D);
+ ready();play();const {dive,bore}=courseAt(D);
  const datum=height(dive-5);
  for(let i=0;i<=100;i++){
-  const s=mix(dive-5,beach,i/100);
+  const s=mix(dive-5,bore,i/100);
   if(height(s)>datum+.0001||abs(tilt(s))>.244)throw Error('Reef grade '+s)
  }
- if(abs(height(beach)-datum)>.001||datum-height((beach+dive)*.5)<11)throw Error('Reef basin');
+ if(abs(height(bore)-datum)>.001||datum-height((bore+dive)*.5)<11)throw Error('Reef basin');
  D=dive+250;speed=speedAt(D);elapsed=time=timeAt(D);trackY=height(D);extend();weather(D);
  const original=draw;
  let marked=0,other=0;
@@ -478,12 +478,12 @@ run(`{
  if(events.length)throw Error('Warning from passed or inactive obstacle');
  audio.fx=report
 }`)
-assert.equal(ambient.length,13)
+assert.equal(ambient.length,15)
 for(const a of ambient){
  const peak=a.reduce((s,x)=>Math.max(s,Math.abs(x)),0)
  assert(peak>.15&&peak<.5&&a.every(Number.isFinite))
 }
-console.log('Verified lane and proximity gates, silent sidewalks, vehicle hitboxes and all thirteen pass buffers.')
+console.log('Verified lane and proximity gates, silent sidewalks, vehicle hitboxes and all fifteen pass buffers.')
 
 // Exercise the actual first express warning, then dodge right and let
 // the cab pass. The voice must follow the original train after the dodge.
@@ -512,7 +512,7 @@ console.log('Verified approach and retreat pitch, stereo pass, distance attenuat
 // while loaded preserves momentum and resolves exactly on the new lane.
 run(`{
  const p=runner,timings=new Set(),stepMany=n=>{for(let i=0;i<n;i++)tick(1/120)};
- for(const d of [1230,3310,4650,6190,7780,9540,11420]){
+ for(const d of courseAt(0).edges.slice(1,-1).filter(s=>section(s).id!==2).map(s=>s+182)){
   play();D=d;elapsed=time=timeAt(D);speed=speedAt(D);extend();hazards=[];tokens=[];
   const id=section(D).id,r=p.ride;
   action('right');timings.add(p.pace);stepMany(13);
@@ -539,7 +539,7 @@ run(`{
    if(abs(p.x)>LANE+.00001)throw Error('Escaped lane '+id)
   }
  }
- if(timings.size!==7)throw Error('Shared handling');
+ if(timings.size!==8)throw Error('Shared handling');
  play();
  if(p.ride.yaw||p.ride.bank||p.ride.load||p.ride.impact||tracks.length)throw Error('Stale steering')
 }`)
@@ -552,7 +552,7 @@ run(`{
  audio.fx=(kind,h)=>{events.push(kind);report(kind,h)};
  for(const s of courseAt(0).edges.slice(0,-1)){
   const sec=section(s),id=sec.id;
-  if(![0,1,3,5,6,8].includes(id))continue;
+  if(![0,1,3,5,6,8,9].includes(id))continue;
   play();hazards=[];tokens=[];generate(sec);
   const actors=hazards.slice(),solid=actors.filter(h=>!h.type);
   if([0,3].includes(id)&&(!solid.some(h=>h.drive)||!solid.some(h=>!h.drive&&!h.coach)))throw Error('No parked or moving fleet');
@@ -585,10 +585,10 @@ run(`{
   }
  }
  audio.fx=report;
- if(heard.size!==7)throw Error('Missing sound '+[...heard])
+ if(heard.size!==9)throw Error('Missing sound '+[...heard])
 }`)
-assert.equal(new Set(ambient.slice(6).map(a=>Buffer.from(a.buffer).toString('base64'))).size,7)
-console.log('Verified mixed traffic, beach activities, both swimming directions, slower karts and seven new proximity sounds.')
+assert.equal(new Set(ambient.slice(6).map(a=>Buffer.from(a.buffer).toString('base64'))).size,9)
+console.log('Verified mixed traffic, beach activities, both swimming directions, slower karts and nine proximity sounds.')
 
 // Check same-lane separation while the actors are moving. Include the
 // start grid and the section just past the player's chase camera.
@@ -685,7 +685,7 @@ run(`{
    close(cross3(axisOf(frame,0),axisOf(frame,1)),axisOf(frame,2),'Shoe skew');
   }
   let mountFrame=null;
-  if(result.binding===1)mountFrame=jointFrame(g.deck,0,o.snow?.174:.163,-a*.295,0,bindingYaw(a,o.snow));
+  if(result.binding===1)mountFrame=g.surfboard?jointFrame(g.deck,...surfFoot(a),0,surfFootYaw(a)):jointFrame(g.deck,0,o.snow?.174:.163,-a*.295,0,bindingYaw(a,o.snow));
   if(o.jet===1)mountFrame=jointFrame(g.jet,a*.399,.509,.058);
   if(o.kart===1)mountFrame=jointFrame(g.kart,a*.335,.448,-.728,pedalPitch);
   if(o.atv===1)mountFrame=jointFrame(g.quad,a*.434,.401,-.013);
@@ -723,7 +723,7 @@ run(`{
   }
   return result
  };
- for(const s of [145,1222,2100,3212,7994,4912,9213,11400,6120]){
+ for(const s of courseAt(0).edges.slice(0,-1).map(s=>s+145)){
   for(const move of ['turn','down','up']){
    play();D=s;elapsed=time=timeAt(D);speed=speedAt(D);extend();hazards=[];tokens=[];
    for(let j=0;j<145;j++){
@@ -737,12 +737,12 @@ run(`{
    }
   }
  }
- if(contacts!==1470||hands!==1176||fins!==294||rails!==2940)throw Error('Incomplete rider sampling');
+ if(contacts!==1764||hands!==1176||fins!==294||rails!==2940)throw Error('Incomplete rider sampling');
  solveLeg=leg;solveArm=arm;swimFin=fin;rod=rail
 }`)
-console.log('Checked 1,470 foot contacts, 1,176 grips and 294 articulated fin poses across turns, jumps and tucks.')
+console.log('Checked 1,764 foot contacts, 1,176 grips and 294 articulated fin poses across turns, jumps and tucks.')
 
-// The slope under the swimmer must never tip or move the waiting ATV.
+// The wave under the surfboard must never tip or move the waiting ATV.
 run(`{
  play();runner.age=1;
  const vehicle=fourWheeler,{beach,pier}=courseAt(0);
@@ -841,7 +841,7 @@ console.log("Checked the complete handoff scenes at both detail extremes and fiv
 const stats=run(`(()=>{
  play();muted=true;
  let peak=0,split=0,first20=null,splits=[];
- for(let j=0;j<120*1520&&section(D).round<5;j++){
+ for(let j=0;j<120*1700&&section(D).round<5;j++){
   let h=hazards.find(o=>o.s>60&&o.s>=D+1.35);
   if(h&&h.s-D<speed*.66&&runner.shift===1){
    let open=lanes.filter(l=>!hazards.some(a=>a.s===h.s&&a.l===l));
@@ -870,15 +870,16 @@ const stats=run(`(()=>{
  return {first20,splits,peak}
 })()`)
 const baseline=[15.558,17.858,16.633,15.667,12.175,12.683,13.9,13.675,13.375,10.7,11.383,12.708,12.717,12.608,10.183,10.9,12.275,12.35,12.308,9.975,10.717,12.1,12.2,12.192,9.892]
-assert.equal(stats.splits.length,45)
+const itinerary=run('order')
+assert.equal(stats.splits.length,5*itinerary.length)
 stats.splits.forEach((seconds,i)=>{
- const ride=[0,1,2,3,5,8,4,6,7][i%9]
- const minimum=ride<5?2*baseline[Math.floor(i/9)*5+ride]:29
+ const ride=itinerary[i%itinerary.length]
+ const minimum=ride<5?2*baseline[Math.floor(i/itinerary.length)*5+ride]:29
  assert(seconds>minimum,'Short section '+i)
 })
 assert(stats.first20>0&&stats.first20<9)
-console.log('Passed all 45 ride segments, mesh transforms, cloth constraints and quality adaptation.')
-console.log('First lap in seconds',stats.splits.slice(0,9).map(s=>s.toFixed(2)),'Time to 20 m/s',stats.first20.toFixed(2))
+console.log('Passed all 50 ride segments, mesh transforms, cloth constraints and quality adaptation.')
+console.log('First lap in seconds',stats.splits.slice(0,itinerary.length).map(s=>s.toFixed(2)),'Time to 20 m/s',stats.first20.toFixed(2))
 
 // Scene capture follows the local water plane and the adaptive detail
 // setting. Crossings fade it out before switching to another plane.
@@ -1001,9 +1002,9 @@ run(`{
    must(elapsedFrames<60000,'Tour did not finish')
   }
   must(line.wins>0,'No winnable Kite trial');
-  must(keys.size===(alt?12:9)&&line.stamp===keys.size,'Incorrect stage or compass count')
+  must(keys.size===(alt?frontierOrder.length:order.length)&&line.stamp===keys.size,'Incorrect stage or compass count')
  }
- must(stampCount()===21&&unlocked()===finishes.length,'Gear progression incomplete');
+ must(stampCount()===22&&unlocked()===finishes.length,'Gear progression incomplete');
  choose('log');choose('dye6');choose('frontier');choose('close');play();
  must(journal.coat===6&&line.stamp===0,'Progress lost on retry');
  for(let i=0;i<12;i++){
@@ -1023,7 +1024,7 @@ run(`{
  }
  expedition=false;journal.coat=0;ready()
 }`)
-console.log('Verified Flow, close passes, cancel, landing, transfers, all 21 side routes and compasses without shields, unlocks and Frontier handoffs.')
+console.log('Verified Flow, close passes, cancel, landing, transfers, all 22 side routes and compasses without shields, unlocks and Frontier handoffs.')
 
 // Inspect the environmental mix independently of the in-lane warnings.
 // The audio mock exposes the most recent target for each parameter.
@@ -1139,7 +1140,7 @@ console.log('Verified Flow, close passes, cancel, landing, transfers, all 21 sid
  assert.equal(playing('fin').length,3)
  assert.equal(new Set(playing('fin').map(q=>q.playbackRate.value)).size,3)
  assert(!playing('whale').length)
- run(`D=11000;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+ run(`D=courseAt(0).city+300;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
   hazards=Array.from({length:16},(_,i)=>({s:D+i,l:i%2?1:-1,id:7,type:0,bus:i%2===0,
    drive:{room:9,at:timeAt(D+i),speed:12}}));audio.update()`)
  const engines=playing('road')
@@ -1169,7 +1170,7 @@ if(process.argv.includes('--profile')){
  console.log('Mean per frame, including shadows, effects and HUD')
  console.log('Tier | Ride | Draws | Instances | Triangles')
  const newRides=run('frontierCourse(0).edges.slice(0,-1).map(s=>s+124)')
- for(const tier of [3,0])for(const wild of [false,true])for(const start of wild?newRides:[42,1120,2180,3330,4950,5890,7640,9250,10970]){
+ for(const tier of [3,0])for(const wild of [false,true])for(const start of wild?newRides:run('courses[0].edges.slice(0,-1).map(s=>s?s+124:42)')){
   stats={calls:0,instances:0,triangles:0}
   run(`{
    expedition=${wild};ready();play();runner.age=1;usedControls=true;showFPS=false;

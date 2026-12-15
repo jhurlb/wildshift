@@ -182,7 +182,7 @@ function sandAt(x,z){
  return (1-max(u,v))*a[j][1]+min(u,v)*b[j+1][1]+(u>v?b[j][1]:a[j+1][1])*abs(u-v)
 }
 function reefFloor(s,sec){
- const bed=t=>height(t)-1.37*(1-step(0,45,min(t-sec.start,sec.finish-t)))*step(0,12,sec.finish-t);
+ const bed=t=>height(t)-1.37*(1-step(0,45,min(t-sec.start,sec.finish-t)));
  const y0=bed(s-5),y1=bed(s+5),parent=M;
  M=identity;
  at(0,(y0+y1)*.5-trackY,D-s,atan2(y1-y0,10),0,0,()=>{
@@ -266,7 +266,7 @@ function coralStand(x,y,z,h,key,theme,tier){
 // Time to pass is constant across laps. This also locates the blue-water
 // windows in the ridge where the two humpbacks come into view.
 function whaleStation(track,side){
- const mark=side>0?track.dive:(track.dive+track.beach)*.5;
+ const mark=side>0?track.dive:(track.dive+track.bore)*.5;
  return mark+(side>0?1.9:2.3)*speedAt(mark)
 }
 function reef(s,sec,wreck=false){
@@ -550,7 +550,7 @@ function bubbleVents(track){
  const old=occlusion,group=layer;
  layer=2;
  const first=track.dive+94;
- for(let s=first+max(0,Math.ceil((D-first-10)/43))*43;s<min(D+54,track.beach-38);s+=43){
+ for(let s=first+max(0,Math.ceil((D-first-10)/43))*43;s<min(D+54,track.bore-38);s+=43){
   if(gardenSpan(section(s)))continue;
   const x=(s-first)%86===0?-4.47:4.47,z=D-s;
   for(let j=0;j<8+10*geomDetail;j++){

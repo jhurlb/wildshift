@@ -1,5 +1,5 @@
 'use strict';
-// A single physical clock runs through all nine modes. Snap boundaries to
+// A single physical clock runs through all Coast rides. Snap boundaries to
 // complete 20 m tiles, extending later runs to keep time in each landscape.
 const routes=[
  {name:"CLIFFSIDE",ride:"RUN",seconds:35,sky:0x749cd2,fog:0xb0c9e2},
@@ -10,9 +10,10 @@ const routes=[
  {name:"TIDAL GARDENS",ride:"SEA SCOOTER",seconds:32,sky:0x057cc5,fog:0x9ce9ed},
  {name:"PORT CIRCUIT",ride:"GO KART",seconds:30,sky:0x597799,fog:0xebd7be},
  {name:"HIGH STREET",ride:"INLINE",seconds:32,sky:0x426189,fog:0xd4d5d3},
- {name:"COPPER STRAND",ride:"ATV",seconds:34,sky:0x487fae,fog:0xf4e1c3}
+ {name:"COPPER STRAND",ride:"ATV",seconds:34,sky:0x487fae,fog:0xf4e1c3},
+ {name:"TIDAL BORE",ride:"SURF",seconds:38,sky:0x507ba3,fog:0xffdfb9}
 ];
-const order=[0,1,2,3,5,8,4,6,7],startD=34,startSpeed=18.6,acceleration=.16;
+const order=[0,1,2,3,5,9,8,4,6,7],startD=34,startSpeed=18.6,acceleration=.16;
 const LANE=2.85,lanes=[-1,0,1],signs=[-1,1],mod=(x,n)=>((x%n)+n)%n;
 const positionAt=t=>startD+t*(startSpeed+acceleration*t*.5);
 const speedAt=d=>sqrt(startSpeed**2+2*acceleration*(d-startD));
@@ -25,9 +26,9 @@ function makeCourse(){
   t+=routes[id].seconds;
   edges.push(Math.round(positionAt(t)/20)*20)
  }
- const [,cliff,summit,lake,dive,beach,pier,circuit,city,finish]=edges;
+ const [,cliff,summit,lake,dive,bore,beach,pier,circuit,city,finish]=edges;
  const datum=last?last.datum+drop(base,last):0;
- courses.push({cliff,summit,lake,dive,beach,pier,circuit,city,finish,base,edges,until:t,round:courses.length,datum})
+ courses.push({cliff,summit,lake,dive,bore,beach,pier,circuit,city,finish,base,edges,until:t,round:courses.length,datum})
 }
 function courseAt(d){
  if(expedition)return frontierCourse(d);
@@ -44,12 +45,12 @@ function section(d){
  return {id:order[i],next:order[(i+1)%order.length],u:d-start,end:finish-d,len:finish-start,start,finish,round:track.round,track}
 }
 function curveInt(s,l){return s<=0?0:s>=l?s-l*.5:s*s*s/(l*l)*(1-s/(2*l))}
-function drop(d,{cliff,summit,lake,dive,beach}){
+function drop(d,{cliff,summit,lake,dive,bore}){
  // A long descent through the reef's central channel. Both joins have
  // zero slope, and the optical waterline stays at the harbour datum.
- const u=(d-dive)/(beach-dive);
+ const u=(d-dive)/(bore-dive);
  const channel=step(.166,.418,u)*step(.89,.628,u);
- const diveDepth=(8+3.24*channel)*step(dive-5,dive+51,d)*step(beach,beach-52,d);
+ const diveDepth=(8+3.24*channel)*step(dive-5,dive+51,d)*step(bore,bore-52,d);
  return -.47*curveInt(d-cliff,52)+.292*curveInt(d-summit+35,70)+.178*curveInt(d-lake+70,70)-diveDepth
 }
 function height(d){if(expedition)return wildHeight(d);const c=courseAt(d);return c.datum+drop(d,c)+(line?.forks.size?branchHeight(d,section(d)):0)}
@@ -57,9 +58,9 @@ function tilt(d){return Math.atan((height(d+1)-height(d-1))*.5)}
 const skyState={};
 function weather(d){
  const {id,end,u,next,track}=section(d),a=routes[id],b=routes[next],t=step(98,0,end);
- const {cliff,summit,lake,dive,beach,circuit}=track;
- const submerged=step(dive-3,dive+23,d)*step(beach+2,beach-26,d);
- const phase=.62+elapsed*TAU/151;
+ const {cliff,summit,lake,dive,bore,circuit}=track;
+ const submerged=step(dive-3,dive+23,d)*step(bore+2,bore-26,d);
+ const phase=.62+elapsed*TAU/(expedition?151:184);
  const elev=sin(phase),day=step(-.27,.29,elev),gold=1-step(.025,.46,abs(elev-.035));
  const s=d,snowfall=step(summit-128,summit+36,s)*step(lake+16,lake-80,s);
  const squall=sin(elapsed*.258-2.43)*.72+cos(elapsed*.108-2.15)*.44;
@@ -281,6 +282,7 @@ function pennants(s,h,w,colorful=true){
 const flag=prism([[0,-.5],[.5,.5],[-.5,.5]]);
 function surf(s,sec){
  const {id,u,end}=sec;
+ if(id===9)return boreSurface(s,sec);
  if(id===8)return strandSurface(s,sec);
  if(id>=5)return newSurface(s,sec);
  if(id===0)railway(s,sec);
@@ -345,6 +347,7 @@ function surf(s,sec){
  }
 }
 function backdrop(s,sec,near){
+ if(sec.id===9)return estuaryBank(s,sec,near);
  if(sec.id===8)return strand(s,sec,near);
  if(sec.id>=5)return newScenery(s,sec,near);
  let {id,u,end}=sec;
@@ -493,6 +496,7 @@ function distanceScenery(){
   let sec=section(s),{id,u,end}=sec;
   occlusion=step(158,234,s-D);
   at(0,height(s)-(id===0?branchHeight(s,sec):0)-trackY,D-s,0,0,0,()=>{
+   if(id===9)return estuaryVista(s,sec);
    mountains(s,sec);
    if(s<D-30&&id!==1)return;
    if(id===0||id===4){
@@ -622,6 +626,11 @@ function hazard(o,s=obstacleS(o)){
  const phase=time+o.s,plumage=birdColors[o.variant%4];
  at(x,height(s)-trackY,offset,tilt(s),0,0,()=>{
   if(o.chapter!==undefined)return wildHazard(o,s);
+  if(id===9){
+   animalPass=16;
+   boreActor(o,s);
+   animalPass=0;return
+  }
   if(id===8)return strandObstacle(o,s);
   if(id>=5)return newHazard(o,s);
   if(id===0){if(type===0){

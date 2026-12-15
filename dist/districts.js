@@ -10,7 +10,7 @@ function turtle(r,t=time,shell=0x926636){
 function rayFish(t=time,c=0x2763a0){eagleRay(t,c)}
 function jelly(t,c){jellyBell(t,c)}
 function oceanLife(k){
- const track=courseAt(D),{dive,beach}=track;
+ const track=courseAt(D),{dive,bore}=track;
  seed=823388;
  for(let i=0;i<62+103*detail;i++){
   const x=rnd()*19-9.5,z=mod(D+53*rnd(),53)-47;
@@ -18,7 +18,7 @@ function oceanLife(k){
   const r=k*(.012+rnd()*.036);
   draw(gem,x+.32*sin(y+i),y,z,r,r*1.263,r,0x95b5bd,1.86)
  }
- for(let s=dive+48;s<beach-48;s+=62){
+ for(let s=dive+48;s<bore-48;s+=62){
   if(s<D-10||s>D+80||!reefSchoolClear(s))continue;
   gardenShoal(s,track)
  }

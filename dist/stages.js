@@ -6,7 +6,7 @@ const linesByRide=[
  ['CEDAR BOWL','AVALANCHE'],['BLUE GROTTO','WHALE CROSSING'],
  ['THE ARCADE','LIGHT SHOW'],['LOST HULL','BAIT BALL'],
  ['PIT ROAD','NIGHT GRID'],['SKY WALK','BLACKOUT'],
- ['GREEN CUT',null]
+ ['GREEN CUT',null],['OYSTER CUT','CROSS SWELL']
 ];
 function stagePlan(sec,rows){
  const {start,id,len}=sec;
@@ -16,11 +16,12 @@ function stagePlan(sec,rows){
  const to=Math.floor((start+len*.69)/10)*10;
  const pulse=rows.filter(r=>r.s>start+.716*len&&r.s<start+.895*len);
  const event=[0,.5,1].map(x=>pulse[Math.round((pulse.length-1)*x)]).filter((a,i,b)=>a&&b.indexOf(a)===i);
- const item=sec.wild?9+sec.index:id;
+ // Keep all original compass bits stable when inserting the surf stage.
+ const item=sec.wild?9+sec.index:id===9?21:id;
  const title=sec.wild?.path||linesByRide[id][0];
  const incident=sec.wild?.event||linesByRide[id][1];
  const skill=rows[floor(rows.length*.434)];
- const move=sec.wild?.water||id===3?'LAUNCH':id===1||id===5?'SKIM':
+ const move=sec.wild?.water||id===3||id===9?'LAUNCH':id===1||id===5?'SKIM':
    sec.wild?.cycle||id===2||id===4||id===7||!id?'GRIND':'TUCK';
  const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
@@ -34,7 +35,7 @@ function stageAt(s){
 function branchHeight(s,sec){
  const f=line?.forks.get(sec.start);
  if(f?.choice!==1||s<=f.from||s>=f.to)return 0;
- const diff=sec.wild?sec.wild.rise:[-5,9,-5,0,4,-3,2.1,9,-1.8][sec.id];
+ const diff=sec.wild?sec.wild.rise:[-5,9,-5,0,4,-3,2.1,9,-1.8,0][sec.id];
  const r=min(74,(f.to-f.from)*.38);
  return diff*step(f.from,f.from+r,s)*step(f.to,f.to-r,s)
 }
@@ -165,6 +166,7 @@ function stageScene(){
 // piste or channel surface on both sides of the join.
 function sideRoute(s,sec){
  const {id,u}=sec,alt=sec.wild?.branch??id;
+ if(alt===9)return estuaryBank(s,sec,step(104,62,s-D));
  if(alt===5)return lostHull(s,sec);
  if(!sec.wild&&alt===6)return pitRoad(s,sec);
  if(!sec.wild&&alt===7)return skyWalk(s,sec);
@@ -233,6 +235,7 @@ function sideRoute(s,sec){
 const sqJS=x=>x*x;
 function incidentScene(sec,f){
  const k=sec.wild?.incident??sec.id;
+ if(k===9)return; // The event drives the actual wave and the spray.
  const t=(D-f.event[0].s)/speed;
  const phase=(D-f.event[0].s)/(f.event.at(-1).s-f.event[0].s||1);
  const pivot=f.event[1]||f.event[0],z=D-pivot.s,sea=height(pivot.s)-trackY;

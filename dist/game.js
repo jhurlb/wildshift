@@ -20,6 +20,7 @@ function transitionLine(edge,lane,side){
 }
 function obstacleDepth(h){
  if(h.chapter!==undefined&&h.id!==7&&h.id!==3&&h.id!==1)return h.type?.65:1.12;
+ if(h.id===9)return h.type===2?.75:h.type?1.25:1.74;
  if(h.id===8)return h.type? .77 : 1.08;
  if(h.id===1&&h.type===2)return 1.67;
  if(h.id===5)return h.type===2?1.64:1;
@@ -160,6 +161,20 @@ function puff(x,y,s,c,count=8,k=1){
   particles.push({x,y,s,vx:sin(a)*r,vy:(Math.random()*4.8-1)*k,vz:cos(a)*r-3,life:.24+Math.random()*.27,sz:(.06+Math.random()*.095)*k,c})
  }
 }
+// Pickups shatter around the rider along the rim. Starting every spark
+// at the centre formed an opaque mass between the camera and the board.
+function pickupBurst(o,ring){
+ const x=o.l*LANE,s=o.s,h=o.y+(section(s).id===9?boreLevel(x,D-s):0);
+ const n=ring?22:5,offset=2.41*combo+s;
+ for(let j=0;j<n;j++){
+  const a=offset+j*TAU/n,dx=cos(a),dy=sin(a),v=.68+.32*sin(j*13.117+s);
+  const r=ring?.908:.193;
+  particles.push({x:x+r*dx,y:h+r*dy,s:s-.142*v,
+   vx:dx*(ring?5.28:1.59)*v,vy:dy*(ring?4.19:1.56)+.79,
+   vz:-speed*(.35+.25*v),life:(ring?.282:.174)+.078*v,
+   sz:(ring?.053:.042)*(.61+.49*v),spark:true,c:ring?(j%3?0x52ecd9:0xd3fffc):j%3?0xffbc27:0xffea74})
+ }
+}
 function movingEffects(dt,pose){
  let p=runner;
  particles=particles.filter(b=>{
@@ -189,18 +204,18 @@ function detect(){
   o.collected=true;
   if(o.ring){
    if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('SHIELD ON')}
-   puff(o.l*LANE,o.y,o.s,turq,22,1.6);audio.fx("ring")
+   pickupBurst(o,true);audio.fx("ring")
   }else{
    score+=line.flow?2:1;line.trialScore++;combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
    if(o.line&&++o.line.count===17){
     score+=10;notifyGame('+10 COINS');audio.fx('finishLine',combo,o.l)
    }else audio.fx('coin',combo,o.l);
-   puff(o.l*LANE,o.y,o.s,0xffeb43,5,.83)
+   pickupBurst(o,false)
   }
  }
  for(let h of hazards){
   let back=obstacleDepth(h);
-  let front=h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
+  let front=h.id===9?(h.type?.9:1.58):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
   const nose=obstacleS(h);
   closePass(h,nose,front,back);
   if(h.hit||D-nose>back||nose-D>front||!occupiesLane(h))continue;
@@ -285,6 +300,12 @@ function camera(pose){
  cam.y-=follow*(.179*fly+.335*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
  cam.pitch-=follow*(-.005*fly-.002*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
  cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067);
+ if(pose.surf){
+  const load=pose.surf*(.58+.42*follow);
+  cam.z-=load*.52;
+  cam.y+=load*(.118+runner.ride.heave*.426-.144*runner.low);
+  cam.pitch-=.033*load;cam.fov+=.053*load
+ }
  rampCamera()
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
@@ -294,8 +315,8 @@ function frame(dt){
  let pose=posture(D);trackY=height(D);weather(D);camera(pose);
  // Switch perspective at the chase camera, a few metres behind the dive.
  if(!expedition&&pose.swim>0){
-  const {dive,beach}=courseAt(D);
-  if(D>dive-8&&D<beach+8){
+  const {dive,bore}=courseAt(D);
+  if(D>dive-8&&D<bore+8){
    const eyeDepth=height(dive-5)-trackY-cam.y;
    skyState.submerged=step(-1.16,1.09,eyeDepth)
   }
@@ -326,13 +347,16 @@ function frame(dt){
   if(hide<1){occlusion=max(hide,step(96,137,-passed));hazard(h,nose);occlusion=0}
  }
  if(!expedition)crossings();
+ if(pose.surf||pose.bore> -35&&pose.shore<14)boreSpray(pose);
  drawKickers();stageScene();avatar(runner,pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
+ const oTrack=courseAt(D);
  for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
   occlusion=step(96,137,o.s-D);
   // A rival may cross a future reward line before we catch it.
   for(const s of rewardTraffic[o.l+1])occlusion=max(occlusion,step(2.36,1.38,abs(s-o.s)));
   if(occlusion>=1)continue;
   let x=o.l*LANE,z=D-o.s,y=height(o.s)-trackY+o.y+.068*sin(o.s*.29+time*2.3);
+  if(!expedition&&o.s>oTrack.bore&&o.s<oTrack.beach)y+=boreLevel(x,z);
   if(o.line&&o.line.count<17)transferMarker(x,y-.54,z);
   if(o.ring)boostRing(x,y,z,1.04,time*.85);
   else{

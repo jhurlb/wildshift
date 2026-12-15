@@ -41,7 +41,7 @@ function reflectScene(view){
  const {id,u,end,wild,index}=section(D);
  const flat=wild&&(index===5||index===10);
  if(wild&&!wild.water&&id!==7&&!flat)return 0;
- const bay=id===3,coast=id===8||id===4||id===0,road=(id===7||id===6)&&skyState.rain>.08;
+ const bay=id===3||id===9,coast=id===8||id===4||id===0,road=(id===7||id===6)&&skyState.rain>.08;
  if(!bay&&!coast&&!road&&!flat)return 0;
  const weight=step(.39,.7,geomDetail)*step(0,18,min(u,end))*(road&&!flat?step(.08,.34,skyState.rain):1);
  if(weight<.002)return 0;

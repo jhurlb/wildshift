@@ -28,6 +28,7 @@ out vec3 world,normal,sm,local,modelRay,airLine;
 uniform vec3 solar,lightSide,lightUp,gridOffset;
 out vec4 color;
 out float localY;
+${boreVertex}
 // STUDIO_COORDINATES
 vec3 sunView(vec3 p){
  p.z+=13.;
@@ -64,7 +65,16 @@ void main(){
  if(col.a>1.46&&col.a<1.8)localY=floor(r0.w*2.)+.37*floor(r2.w-flow.x+.5);
  if(col.a>2.15&&col.a<2.24&&pos.y>0.){
   float x=samplePoint.x,z=samplePoint.z-flow.x,t=flow.y;
-  if(col.a>2.17&&col.a<2.19){
+  if(col.a>2.195&&col.a<2.205){
+   vec2 P=samplePoint.xz;
+   vec3 wave=breakingWater(P);
+   float dx=breakingWater(P+vec2(.057,0.)).x-wave.x;
+   float dz=breakingWater(P+vec2(0.,.057)).x-wave.x;
+   normal=normalize(vec3(-dx,.057,-dz));
+   local.yz=wave.yz;
+   float ripple=.049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33);
+   world+=upright*(wave.x+mix(1.,.31,smoothstep(0.,6.,boreBounds.x-P.y))*ripple);
+  }else if(col.a>2.17&&col.a<2.19){
    world+=upright*(.05*sin(.59*z+1.44*t+1.58*(x-11.88))+.013*cos(z*1.9-t));
   }else world+=upright*(.049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33));
  }
@@ -1071,6 +1081,15 @@ void main(){
  if(g< -1.1)fog*=.48;
  if(g<-.1)fog*=.76;
  V=V/(1.+max(V-.89,vec3(0.))*.69);
+ if(animal&&immersed<.97){
+  // Open sky above the gorge and reflected green light off the water.
+  // The broad rim keeps a dolphin or a wing legible against dark reeds.
+  float edge=pow(1.-abs(dot(n,dir)),2.13);
+  float rise=.55+.45*n.y;
+  V+=c*(.13+.24*rise+.116*(1.-day));
+  V+=edge*vec3(.231,.287,.316)*(.68+.32*rise);
+  V+=vec3(.09,.22,.196)*(1.-rise)*.78;
+ }
  if(aura){
   float f=1.-clamp(dot(n,-dir),0.,1.);
   float shimmer=pow(.5+.5*cos(7.*world.y-3.44*fieldTime+world.z*2.61),4.);
@@ -1336,7 +1355,7 @@ function visibleInstances(o,batch,v,cast){
   // and the maximum displacement of the animated water surface.
   const t=stride===19&&a[i+17]<0?max(1,abs(a[i+18])):1;
   const w=(X*abs(a[i])+Z*abs(a[i+2]))*t+Y*abs(a[i+1]);
-  const h=(X*abs(a[i+4])+Z*abs(a[i+6]))*t+Y*abs(a[i+5])+(g>2.15&&g<2.24?.1:0);
+  const h=(X*abs(a[i+4])+Z*abs(a[i+6]))*t+Y*abs(a[i+5])+(g>2.195&&g<2.205?4:g>2.15&&g<2.24?.1:0);
   const l=(X*abs(a[i+8])+Z*abs(a[i+10]))*t+Y*abs(a[i+9]);
   let visible=g< -1.38;
   if(!visible){

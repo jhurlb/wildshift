@@ -19,10 +19,10 @@ function journalPage(){
    round(0,0,0,362,58,2,4,active?0x1b554f:0x303b41);
    box(-179,0,3,4,56,1,active?seaGlassUI:0x647479);
    text3(label,-159,10,6,17,white,.07,-1);
-   text3(id==='coast'?'9 RIDES / START ON FOOT':'12 RIDES / START ON BMX',-159,-12,6,9,active?seaGlassUI:0xc8d2cf,0,-1);
-   const n=id==='coast'?9:12;
+   text3(id==='coast'?'10 RIDES / START ON FOOT':'12 RIDES / START ON BMX',-159,-12,6,9,active?seaGlassUI:0xc8d2cf,0,-1);
+   const n=id==='coast'?order.length:frontier.length;
    for(let j=0;j<n;j++){
-    const k=id==='coast'?order[j]:frontierOrder[j]+9;
+    const k=id==='coast'?(order[j]===9?21:order[j]):frontierOrder[j]+9;
     box(48+j*10,0,5,6,18,1,(journal.stamps>>k)&1?0xffba55:0x152328)
    }
   },q)
@@ -30,7 +30,7 @@ function journalPage(){
  at(0,0,56,0,0,0,()=>{
   plate(0,0,0,420,574);
   text3('FIELD LOG',-181,243,12,29,white,.09,-1);
-  text3(count+' / 21',179,249,12,17,0xffbd5b,0,1);
+  text3(count+' / 22',179,249,12,17,0xffbd5b,0,1);
   text3('COMPASSES',179,227,12,9,cream,0,1);
   entry('coast','COAST RUN',170,!expedition);
   entry('frontier','FRONTIER',101,expedition);

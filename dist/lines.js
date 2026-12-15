@@ -28,7 +28,7 @@ const finishes=[
 const stampCount=()=>journal.stamps.toString(2).split('1').length-1;
 const unlocked=()=>finishes.filter(f=>f[2]<=stampCount()).length;
 journal.coat=mod(journal.coat,unlocked());
-const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','MISTY 360','QUAD WHIP'];
+const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','MISTY 360','QUAD WHIP','AIR REVERSE'];
 let line;
 function resetLine(){
  line={chain:0,peak:0,until:0,flow:0,boost:0,roll:null,stamp:0,perfect:0,wins:0,
@@ -185,7 +185,7 @@ function lineTick(dt,o,last){
  }
  if(l.transfer<D)l.pass=0;
  // The grip change is bounded and tapers to zero at the lane centre.
- const slick=o.skate+o.kart+o.inline+o.atv+.7*o.snow;
+ const slick=o.skate+o.kart+o.inline+o.atv+.7*o.snow+.89*(o.surf||0);
  const storm=l.forks.get(s.start)?.fx||0;
  l.traction=damp(l.traction,slick*max(skyState.wet||0,.81*storm),3,dt);
  l.wind=damp(l.wind,(o.fly+o.swim+storm*.41)*(sin(D*.059)+.42*sin(D*.11)),2.9,dt);
@@ -196,7 +196,7 @@ function lineTick(dt,o,last){
  else if(p.shift===1||p.low<.14){
   if(!l.slidePaid&&l.drift>1.51&&elapsed-l.cut>.42){
    l.slidePaid=true;
-   link(o.kart?'POWER SLIDE':o.snow?'DEEP CARVE':'DRIFT',3);l.cut=elapsed
+   link(o.surf?'RAIL CUT':o.kart?'POWER SLIDE':o.snow?'DEEP CARVE':'DRIFT',3);l.cut=elapsed
   }
   l.drift=0
  }

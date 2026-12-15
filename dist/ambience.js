@@ -5,7 +5,7 @@ const fieldRate=16000;
 const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
- motor:2.22,floe:4.95};
+ motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53};
 function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
  const mix=(a,b,t)=>a+(b-a)*t;
@@ -30,6 +30,33 @@ function fieldSample(name,rate,seconds){
    case 'surf':{
     const swell=.5-.5*cos(2.16*t+.48*sin(1.82*t));
     y=rumble*(1.23+swell)+foam*(.18+.66*swell*swell)+.19*hiss*swell;break
+   }
+   case 'breakers':{
+    // Two unequal sets. Low pressure precedes the lip, white noise
+    // peaks as it folds, and a softer band drains back down the face.
+    const u=t<3.19?t/3.19:(t-3.19)/(seconds-3.19);
+    const front=step(.014,.19,u)*step(.69,.203,u);
+    const lip=step(.171,.227,u)*step(.51,.228,u);
+    const recede=step(.21,.42,u)*step(.988,.627,u);
+    const foamLine=.83+.119*sin(17*t+.33*sin(11*t))+.079*sin(29*t);
+    y=(1.26+1.36*front)*bass+(.68+.93*front+.46*recede)*rumble+
+      foamLine*((.169+.713*lip+.37*recede)*foam+(.031+.31*lip+.22*recede)*hiss);
+    y+=.287*(raw[i-764]||0)+.138*(raw[i-1187]||0);break
+   }
+   case 'railSpray':{
+    // A loaded fin sends uneven jets past the hard edge of the board.
+    const flutter=.82+.13*sin(49*t+sin(6.83*t))+.068*sin(181*t);
+    y=.713*rumble+flutter*(.66*foam+.31*hiss)+.46*bass;break
+   }
+   case 'colony':{
+    // Distant shorebirds stay over the banks. Their softer falling
+    // phrases leave the sharper, approaching gull easy to distinguish.
+    const b=t<2.74?t:t<4.58?t-2.74:t-4.58;
+    const rise=step(.12,.226,b),song=rise*step(.96,.28,b);
+    const f=(t<2.74?1.25:t<4.58?.81:1)*(694+223*rise-324*step(.19,.89,b));
+    phase+=TAU*(f+31*sin(t*51)+62*low)/rate;
+    y=.19*rumble+.081*foam+song*(.54*sin(phase)+.21*sin(2.03*phase)+.48*low);
+    y+=.296*(raw[i-3623]||0);break
    }
    case 'leaves':
     y=rumble+(.33*foam+.18*hiss)*(.76+.37*sin(t*3.84)+.19*cos(t*8.17)+.1*sin(t*16.3));break;
@@ -138,6 +165,23 @@ function fieldSample(name,rate,seconds){
    for(let j=0;j<life*rate*4&&start+j<raw.length;j++){
     const u=j/rate/life;
     raw[start+j]+=step(0,.13,u)*amp*exp(-u)*(.92*rand()+(shell?.46:.18)*sin(TAU*hz*j/rate))
+   }
+  }
+ }
+ // The aerated surface is made of short-lived droplets, not the much
+ // longer ringing bubbles that travel beneath it. Scatter tiny impacts
+ // in groups so each cut has a different texture.
+ if(name==='breakers'||name==='railSpray'){
+  const spray=name==='railSpray';
+  for(let j=0;j<seconds*(spray?186:91);j++){
+   const start=floor((rand()+1)*.5*raw.length);
+   const life=(spray?.005:.009)*(1+.69*rand());
+   const amp=(spray?.317:.214)*(.58+.58*rand());
+   let low=0;
+   for(let k=0;k<life*rate*4&&start+k<raw.length;k++){
+    const x=rand(),u=k/(life*rate);
+    low+=.317*(x-low);
+    raw[start+k]+=amp*step(0,.097,u)*exp(-u)*(x-.68*low)
    }
   }
  }
@@ -311,6 +355,11 @@ function createAmbience(ctx,output){
    const stroke=cos((time+h.s)*[3,3.2,3.1][h.type]);
    amp=[.071,.089,.102][h.type]*(.61+.39*stroke*stroke);
    rate=[1.48,1.01,.67][h.type]*(1+.052*stroke)
+  }else if(h.id===9){
+   const cue=h.activity;
+   if(cue==='canoe'){name='hull';amp=.093;rate=1.17}
+   else if(cue==='porpoise'){name='water';amp=.114;rate=1.39}
+   else return
   }else if(h.id===0&&!h.type){name='rail';amp=.111}
   else if((h.id===7&&!h.type)||h.race){name='road';amp=h.bus?.096:.085;rate=h.race?2.13:h.bus?.71:1.18}
   else if(h.id===3&&!h.type){name='launch';amp=.099}
@@ -344,7 +393,13 @@ function createAmbience(ctx,output){
    // carry on below the surface instead of cutting it at the handoff.
    whale('dive',dive+1.74,.57,.131,.86);
    add('splash','water',.113*step(-.73,.05,dive)*step(1.4,.32,dive),.56,.88,3600-2220*skyState.submerged);
+   const rise=track.bore??track.beach;
+   const crest=(D-rise)/speedAt(rise);
    const shore=(D-track.beach)/speedAt(track.beach);
+   if(track.bore){
+    const launch=step(-1.21,-.19,crest)*step(1.01,.186,crest);
+    add('surface','breakers',.112*launch,.47,1.12,4700-3560*skyState.submerged,.71)
+   }
    add('break','water',.105*step(-1.18,-.36,shore)*step(.75,.04,shore),-.49,1.14,4500-2860*skyState.submerged);
    const falls=abs((D-track.lake)/speedAt(track.lake));
    add('cascade','surf',.085*step(1.41,.13,falls),-.21,1.53);
@@ -352,14 +407,14 @@ function createAmbience(ctx,output){
     // The bubble vents and the fish schools on the two sides of the
     // arches drift past at different intervals.
     const first=track.dive+94,vent=first+43*Math.round((D-first)/43);
-    if(vent>=first&&vent<track.beach-38&&(typeof gardenSpan!=='function'||!gardenSpan(section(vent)))){
+    if(vent>=first&&vent<rise-38&&(typeof gardenSpan!=='function'||!gardenSpan(section(vent)))){
      const side=(vent-first)%86===0?-1:1;
      add('vent','water',.057*step(20,2,abs(D-vent)),side*.86,.79+.05*side,1770,mod(vent*.045,fieldLengths.water))
     }
-    const middle=(track.dive+track.beach)*.5;
+    const middle=(track.dive+rise)*.5;
     whale('deep',(D-middle)/speedAt(middle),-.67,.126,.81);
     const school=track.dive+48+62*Math.round((D-track.dive-48)/62);
-    if(school>=track.dive+48&&school<track.beach-48&&(typeof reefSchoolClear!=='function'||reefSchoolClear(school))){
+    if(school>=track.dive+48&&school<rise-48&&(typeof reefSchoolClear!=='function'||reefSchoolClear(school))){
      const x=((school-track.dive)%124===48?2:-2)+2.55*sin(time*.7+school);
      add('shoal','fin',.064*step(24,1,abs(D-school)),clamp((x-runner.x)*.17,-.84,.84),1.71,2300,mod(school*.37,fieldLengths.fin))
     }
@@ -419,12 +474,12 @@ function createAmbience(ctx,output){
  // A bed of water pressure, a modulated screw and separate left and
  // right colonies deliberately run at incommensurate speeds. In Lost
  // Hull, creaking timber replaces some of the reef's high frequencies.
- function underwater(sub,side){
+ function underwater(sub,side,surge){
   const r=runner.ride,bank=abs(r.bank),turn=clamp(.71*bank+.8*abs(r.trim)+r.load*.38);
   const power=clamp((speed-27)/58),wreck=side?step(0,.49,min(D-side.from,side.to-D)/speed):0;
   add('deepWater','reef',sub*(.053+.011*sin(1.21*time)),-.32,.79+.044*turn,1390);
   add('screw','impeller',sub*(.064+.039*turn+.017*runner.low),.27*r.bank,
-    .92+.32*power+.17*turn+.078*runner.low+line.boost*.10,1260+940*turn+245*power);
+    .92+.32*power+.17*turn+.078*runner.low+line.boost*.10+.21*surge,1260+940*turn+245*power);
   for(const a of signs){
    const near=.54+.46*sin(.053*D*a+1.2*sin(.018*D)+a*66);
    add('coral'+a,'coral',sub*(.019+.019*near+.002*runner.x*a)*(1-.69*wreck),
@@ -432,15 +487,45 @@ function createAmbience(ctx,output){
   }
   if(wreck)add('wreck','hull',.069*wreck,.61*sin(.046*D),.76+.018*turn,1130)
  }
+ // The steep face and its trailing wash are decorrelated. On a hard
+ // cut, pressure follows the engaged edge and spray fans out behind it.
+ function estuary(sec,ride,surge,sub){
+  const p=runner,r=p.ride,u=sec.u/sec.len,n=sec.start;
+  const f=line.forks.get(n),pulse=f?.fx||0;
+  const face=clamp(.64*(r.bite||0)+.46*abs(r.bank)+.189*p.low+.19*r.load);
+  const turn=clamp(1.13*r.bank+.21*p.lineV/15,-1,1);
+  const drift=.48*sin(time*1.45+.69*sin(time*.91));
+  const swell=ride*(1-sub),contact=swell*step(.18,0,p.jump);
+  const foam=clamp(.23+.67*p.low+.41*pulse);
+  const power=clamp((speed-38)/79)+surge*.36;
+  add('front','breakers',swell*(.083+.031*pulse+.013*p.low),drift,.948+.083*power,4990-1840*foam);
+  add('ebb','surf',swell*(.059+.019*foam),-.34-.5*drift,1.067+.014*pulse,2640,2.17);
+  add('edge','railSpray',contact*(.016+.103*face+.029*r.impact),turn*.76,
+      .94+.187*face+.141*power,3540+1160*face-961*p.low);
+  add('spray','surf',contact*(.033+.059*face+.043*foam+.028*r.impact),-.79*turn,
+      1.61+.23*face+.19*power,3290+790*face,1.32);
+  const birds=step(.18,.096,u)+step(.867,.918,u)*step(.986,.944,u);
+  add('colony','colony',birds*.041*ride,u>.5?-.73:.69,u>.5?.98:1.08,2440,1.847);
+  const grove=step(.16,.203,u)*step(.359,.312,u);
+  add('roots','canopy',grove*.037,-.6,.941,3480);
+  const wharf=step(.314,.423,u)*step(.792,.709,u);
+  add('fleet','hull',wharf*(stageAt(D)?.054:.033),.62*sin(.034*D),.83,1770);
+  if(typeof boreBridge!=='function')return;
+  const d=boreBridge(sec)-D,lift=boreLift(d),chain=4*lift*(1-lift);
+  add('hoist','road',.079*chain,-.417,.72+.28*lift,1120);
+  add('drive','cycle',.049*chain,.56,.78+lift*.48,2310);
+  const echo=step(36,4,abs(d));
+  add('underpass','breakers',.062*echo,.67,1.017,1460,3.79)
+ }
  // The handling families are shared across tours. The motors are not:
  // for example, neither the pedal bikes nor a kayak should idle at a light.
  const coastEngine={3:1.08,6:1.64,8:.89},frontierEngine={2:.74,6:1.18,9:1.37};
- function surroundings(sec,fade){
+ function surroundings(sec,fade,surge){
   const {id,wild,index:i,u}=sec,r=runner.ride;
   const motor=wild?frontierEngine[i]:coastEngine[id];
   const load=r.load,bank=r.bank,drive=clamp((speed-18)/69),contact=r.grip*fade;
   if(motor){
-   const rev=motor*(.87+.32*drive+.18*(1-r.grip)-.136*load+.082*line.boost+.039*r.impact+.019*sin(7.1*time));
+   const rev=motor*(.87+.32*drive+.18*(1-r.grip)-.136*load+.082*line.boost+.124*surge+.039*r.impact+.019*sin(7.1*time));
    const engage=sec.start?step(0,.34,min(u,sec.end)/speed):1;
    add('engine','motor',(.09+.027*load+.008*drive)*engage,.11*bank,rev,810+370*rev+460*load)
   }
@@ -448,7 +533,7 @@ function createAmbience(ctx,output){
    const fan=i===2,rapids=i===4,planing=!wild||fan;
    const chop=clamp(.53*load+.74*r.impact+.19*abs(bank));
    add('wake','water',contact*(planing?.048:rapids?.069:.029)*(1+chop),-.44*bank,
-     (planing?1.22:.96)+.25*chop,1590+1940*chop,1.57);
+     (planing?1.22:.96)+.25*chop+.17*surge,1590+1940*chop,1.57);
    if(fan)add('fan','prop',.041*fade,.11,1.48+.21*drive+.13*load,1600);
    if(rapids)add('lock','surf',.06*fade*(.35+.65*step(20,0,abs(mod(u+5,40)-20))),.59,1.83,3020);
    if(i===3)add('jetty','hull',.019*fade,-.61,.94,1450)
@@ -475,7 +560,7 @@ function createAmbience(ctx,output){
    add('packIce','floe',fade*(i===10?.039:.021),-.54,.69+.06*drive,1010)
   }
  }
- function update(now,warning){
+ function update(now,warning,surge=0){
   const sec=section(D),{id,index:i,wild}=sec,r=runner.ride;
   const sub=skyState.submerged||0;
   const rain=step(.016,.98,skyState.rain||0)**.54*(1-sub);
@@ -484,14 +569,15 @@ function createAmbience(ctx,output){
   for(const a of signs)add('rain'+a,'rain',.049*rain*(roof?.54:1),a*.73,1+.023*a,roof?1440:6120,1.3+.97*a);
   const fade=step(0,1.16,min(sec.u,sec.end)/speed);
   const coast=wild?[.017,.045,.028,.034,.058,0,0,0,0,0,.013,0][i]:
-                   [.024,.013,.015,.05,.046,0,0,0,.057][id];
+                   [.024,.013,.015,.05,.046,0,0,0,.057,0][id];
   const shore=coast*(1-sub)*fade*(.87+.13*sin(.88*time));
   add('coast','surf',shore,.47,.88,3700);
   add('undertow','surf',shore*.67,-.53,.71,2060,3.73);
   const city=wild?i===0||i===11:id===7||id===6;
   if(city)add('traffic','road',.017*fade*(1-.64*(skyState.blackout||0)),.2*sin(time*.47),.79+.06*sin(time*.86),470);
-  if(sub>0)underwater(sub,sideRoute);
-  if(sub<1)surroundings(sec,fade*(1-sub));
+  if(sub>0)underwater(sub,sideRoute,surge);
+  if(id===9&&!wild)estuary(sec,fade,surge,sub);
+  else if(sub<1)surroundings(sec,fade*(1-sub),surge);
   if(wild?[2,8,9].includes(i):id===2||id===8){
    add('trees','leaves',.04*fade*(.81+.18*cos(1.18*time)),.54*sin(time*.86),.84,3560)
   }

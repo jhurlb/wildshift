@@ -15,7 +15,7 @@ function newCloth(){
 function clothStep(p,o,dt){
  const rig=p.cloth,flight=o.fly,board=o.snow+o.skate;
  const air=clamp(speed/29+.26*(line?.boost||0)),load=air*air*(1-.28*p.low),now=time;
- const soak=max((skyState.rain||0)*.9,o.swim,o.jet*.73,o.snow*.17);
+ const soak=max((skyState.rain||0)*.9,o.swim,o.jet*.73,o.snow*.17,(o.surf||0)*.86);
  rig.wet=damp(rig.wet,soak,soak>rig.wet?1.86:.128,dt);
  const lift=p.jump*1.9+o.hop,rate=(lift-rig.lastLift)/dt;
  const impulse=clamp((rig.liftRate-rate)*.24,-1,1);
@@ -80,10 +80,10 @@ const seaSurface=[waterTile(7),waterTile(15),waterTile(25)];
 // Only the free surface is translucent. Draw it after all opaque geometry.
 const seaGlass=waterTile(15,true);
 function waterline(){
- const {dive,beach}=courseAt(D);
- if(D<dive-144||D>beach+30)return;
+ const {dive,bore}=courseAt(D);
+ if(D<dive-144||D>bore+30)return;
  const y=height(dive-5)-trackY;
- for(let s=max(dive+5,floor((D-11)/10)*10+5);s<min(beach,D+138);s+=10){
+ for(let s=max(dive+5,floor((D-11)/10)*10+5);s<min(bore,D+138);s+=10){
   draw(seaGlass,0,y-.62,D-s,126,1.24,10,0x137689,2.23)
  }
 }
@@ -91,17 +91,18 @@ let tracks=[],vortices=[];
 // Four samples of the real hull trail supply the water's foam mask.
 // Interpolate by distance instead of age so it follows a turn at any speed.
 function bindWash(){
- const {dive,beach}=courseAt(D);
- uniform('reefEnds',[dive-D,beach-D,expedition||D<dive-144||D>beach+30?0:height(dive-5)-trackY]);
+ const {dive,bore,beach}=courseAt(D);
+ if(!expedition&&D>bore-183&&D<beach+29)uniform('boreBounds',[D-bore,beach-D,boreEvent()]);
+ uniform('reefEnds',[dive-D,bore-D,expedition||D<dive-144||D>bore+30?0:height(dive-5)-trackY]);
  if(skyState.submerged>0&&typeof animalContact!=='undefined')uniform('animalContact[0]',animalContact);
  const last=tracks.at(-1);
- if(!last||last.k!==3||D-last.s>7){
+ if(!last||last.k!==3&&last.k!==9||D-last.s>7){
   uniform('stern',[0,0,9]);return
  }
  let j=tracks.length-1,z=1;
  for(const name of ['stern','trailA','trailB','trailC']){
-  while(j>0&&tracks[j-1].k===3&&D-tracks[j-1].s<z)j--;
-  const a=tracks[j],b=j>0&&tracks[j-1].k===3?tracks[j-1]:a;
+  while(j>0&&tracks[j-1].k===last.k&&D-tracks[j-1].s<z)j--;
+  const a=tracks[j],b=j>0&&tracks[j-1].k===last.k?tracks[j-1]:a;
   const t=clamp((z-D+a.s)/max(.001,a.s-b.s));
   uniform(name,[mix(a.x,b.x,t),mix(a.slide,b.slide,t),D-last.s]);
   z+=2
@@ -120,7 +121,7 @@ function nozzleTrace(){
  }
 }
 function scooterWash(){
- const {dive,beach}=courseAt(D);
+ const {dive,bore}=courseAt(D);
  const level=height(dive-5),oldLayer=layer,fade=occlusion;
  layer=2;
  for(const a of signs){
@@ -161,7 +162,7 @@ function scooterWash(){
  }
  // At the surface entrained air rises past the lens in a pair of plumes.
  const plunge=step(dive+5,dive+19,D)*step(dive+60,dive+27,D);
- const rise=step(beach-39,beach-18,D)*step(beach+5,beach-11,D);
+ const rise=step(bore-39,bore-18,D)*step(bore+5,bore-11,D);
  const strength=max(plunge,rise);
  if(strength>.001){
   for(let i=0;i<34+92*geomDetail;i++){
@@ -190,10 +191,10 @@ const shieldGlass=globe(25,true);
 function shieldShape(p,o){
  const prone=clamp(o.air+o.fly),seat=clamp(o.kart+o.atv);
  const lift=o.hop+(1.97-.33*(o.fly+o.swim))*p.jump;
- const y=1.10+.25*o.jet+.18*o.atv-.21*seat+.43*prone-.37*p.low*(1-prone)-.11*o.snow;
+ const y=1.10+.25*o.jet+(o.surf||0)*(p.ride.heave+.04)+.18*o.atv-.21*seat+.43*prone-.37*p.low*(1-prone)-.11*o.snow;
  const w=1.015+.42*prone+.27*seat+.17*(o.snow+o.skate);
  const h=1.184-.395*prone-.164*seat-.32*p.low*(1-prone);
- const d=1.016+.51*prone+.64*o.jet+.573*seat+.225*(o.snow+o.skate)+.18*p.low;
+ const d=1.016+.51*prone+.64*o.jet+.573*seat+.225*(o.snow+o.skate)+.342*(o.surf||0)+.18*p.low;
  // Follow the hull through the chop and keep the crown below the sightline.
  // The Frontier airboat shares the jet rig but has a taller seating position.
  const ski=o.wild?0:o.jet;
@@ -278,6 +279,7 @@ function groove(u,v,w){
 function trailTick(o,dt){
  const p=runner,r=p.ride;
  if(p.jump>=.03||o.hop>=.11)return;
+ if(o.surf>.91){boreTrace(p,dt);return}
  if(o.snow>.93&&o.id===2){snowTrace(p,dt);return}
  if(o.wild?.cycle)return;
  if(o.index===9){snowTrace(p,dt);return}

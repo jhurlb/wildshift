@@ -167,7 +167,8 @@ function crossings(){
    case 1:iceVault();break;
    case 2:cascades(t);break;
    case 3:diveScene(t);break;
-   case 5:shoreLaunch(t);break;
+   case 5:boreMouth(t);break;
+   case 9:shoreLaunch(t);break;
    case 8:hingeBridge(t);break;
    case 4:startGrid(t);break;
    case 6:metroCut(t,false);break;

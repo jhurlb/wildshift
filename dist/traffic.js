@@ -40,6 +40,11 @@ function scheduleActor(h,sec,prev,next,index){
   const cruise=[.48,2.32,5.16][type]*(.86+.05*variant);
   v=index%2?cruise:-cruise
  }
+ if(id===9){
+  h.activity=type===0?'canoe':type===2?'gull':index%3===1?'log':'porpoise';
+  v=type===2?8.4+variant*.48:!type?(index%3===2?0:2.96+variant*.28):
+   h.activity==='log'?0:((index%2?1:-1)*(5.21+variant*.367))
+ }
  if(id===8&&!type){
   h.activity=['walk','dog','run','rest','cooler','surf'][index%6];
   h.relax=h.activity==='rest';
@@ -47,7 +52,7 @@ function scheduleActor(h,sec,prev,next,index){
   v=(h.activity==='run'?3.62:1.31+.049*variant)*(mod(index,4)<2?1:-1)
  }
  if(!v)return;
- const room=id===5||id===8?.42*(v>0?next-s:s-prev):next-s-max(3.6,.23*speedAt(next))-obstacleDepth(h);
+ const room=id===5||id===8||id===9?.42*(v>0?next-s:s-prev):next-s-max(3.6,.23*speedAt(next))-obstacleDepth(h);
  h.drive={room:max(1,room),at:timeAt(s),speed:v}
 }
 function obstacleS(h,d=D){
@@ -68,6 +73,7 @@ function closingSpeed(h,s){
  return h.drive.speed*(1-fraction*fraction)
 }
 function signalFor(h){
+ if(h.id===9)return h.activity==='log'?undefined:h.activity;
  if(h.chapter!==undefined&&(h.id===8||h.id===6||!h.type&&h.chapter!==3&&h.id===3))return;
  if(!h.type){
   if((h.id===0||h.id===7)&&h.drive)return 'horn';

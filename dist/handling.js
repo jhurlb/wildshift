@@ -5,12 +5,12 @@ function roadBend(s){
  return turnScale()*(.004695*sin(s*.022)+.00590*sin(s*.041))
 }
 function newRide(){
- return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0}
+ return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0,bite:0,rail:0,fin:0}
 }
 function redirect(p,o,l){
  const span=abs(l-p.lineX/LANE),delta=l*LANE-p.lineX;
  p.impulse=Math.sign(l-p.target);p.target=l;p.from=p.lineX;p.shift=0;
- const extra=.102*o.jet+.089*o.atv+.034*o.kart+.08*o.skate+.067*o.inline+.083*o.fly+.111*o.swim;
+ const extra=.102*o.jet+.089*o.atv+.034*o.kart+.08*o.skate+.067*o.inline+.083*o.fly+.111*o.swim+.119*(o.surf||0);
  p.pace=mix(max(.19,.142*span+.073),.214+.134*span,o.snow)+extra*(.81+.19*span);
  // Keep the tangent on a redirect and limit the distance needed to
  // brake. A second swipe through centre can carry the original speed.
@@ -56,6 +56,7 @@ function rideTick(p,o,dt,oldV){
  r.heave=damp(last,heave,23,dt);
  r.pitch=damp(r.pitch,pitch,18,dt);
  r.roll=damp(r.roll,roll,19,dt);
+ if(o.surf)surfTick(p,o,dt);
  r.impact=damp(r.impact,clamp((r.heave-last)*1.17/dt+4.54*p.land)*grip,22,dt);
  // Each axle meets a ripple at its own travel distance.
  let compression=0;

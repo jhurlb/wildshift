@@ -8,7 +8,7 @@ For local play, open [dist/index.html](dist/index.html) directly. Run `python3 b
 
 Your best distances, Field Log, jacket and audio preference carry over from Skybreak when the browser can access the same local storage. If your browser stores progress separately for each local file, use your original bookmark on this installation.
 
-Press **Play** for Coast Run, the original nine rides. For the second tour, open **Tours + Gear → Frontier → Done → Play**. You start on a BMX in the container yard. Both tours loop until you crash, share jacket unlocks and track best distances separately.
+Press **Play** for Coast Run, a tour of ten rides. For the second tour, open **Tours + Gear → Frontier → Done → Play**. You start on a BMX in the container yard. Both tours loop until you crash, share jacket unlocks and track best distances separately.
 
 ## How to play
 
@@ -51,18 +51,21 @@ The Field Log under **Tours + Gear** shows one slot per ride, in travel order. A
 | Frostline | Snowboard | Snowmen, a roaring yeti, cable cars and waterfalls |
 | Glass Bay | Jet ski | Moving and anchored launches, whitecaps and a breaching whale |
 | Tidal Gardens | Sea scooter | Coral, turtles, jellyfish and rays moving in both directions |
+| Tidal Bore | Surfboard | A moving river wave, breaching dolphins, skiffs and diving gulls |
 | Copper Strand | ATV | Walkers, dogs on leads, joggers, sunbathers, coolers and shade gates |
 | Sunset Pier | Skateboard | Palms, timber planks and the starting lights |
 | Port Circuit | Go-kart | A slower racing pack and a final slalom before the covered exit |
 | High Street | Inline skates | Oncoming cars and buses, cross traffic and crowds |
 
-The first lap takes about 4 minutes 59 seconds. Speed starts at 18.6 m/s and increases by 0.16 m/s every second of play. There is no speed cap or reset between rides. Each lap adds distance to maintain ride time and arranges a new pattern of obstacles. The HUD tracks distance, coins, protection and progress through the current ride.
+The first lap takes about 5 minutes 37 seconds. Speed starts at 18.6 m/s and increases by 0.16 m/s every second of play. There is no speed cap or reset between rides. Each lap adds distance to maintain ride time and arranges a new pattern of obstacles. The HUD tracks distance, coins, protection and progress through the current ride.
 
-The beach begins about 2 minutes 56 seconds into the first lap. Steer around beachgoers and occupied loungers. Jump the coolers or duck under the teal shade gates. The ATV leaves twin ruts in the sand, and its wheels follow the course as the rider jumps off at the pier.
+The beach begins about 3 minutes 34 seconds into the first lap. Steer around beachgoers and occupied loungers. Jump the coolers or duck under the teal shade gates. The ATV leaves twin ruts in the sand, and its wheels follow the course as the rider jumps off at the pier.
 
 Some trains are parked, including the one on the starting platform. Oncoming trains, cars and buses can sound a warning when you are in their lane and their front is within 18 meters. Beachgoers in your lane can shout within 12 meters. People on the sidewalk stay quiet. Change lanes early to avoid the warning and clear the entire vehicle. The coin line shows a safe route.
 
 **Tidal Gardens** starts with the jet ski dive. Dodge the pink jellyfish, climb over amber turtles and tuck below indigo rays. Silver schools and the two whales are harmless. The seafloor slopes into a deeper channel with overgrown arches. The teal gate leads to Lost Hull.
+
+**Tidal Bore** starts when you break the surface at the river mouth. Lean into the wave with Down and a lane change for a rail cut. Jump driftwood and porpoises, duck gulls and steer clear of fishing boats. Ride the Oyster Cut through the working estuary, then watch for cross swell at the orange gates.
 
 The louder plane, gull, foghorn and underwater cues trigger in your lane within 18 meters. A rival kart gets a sharper engine accent within 10 meters. You can hear quieter engines, train wheels and swimming strokes in neighboring lanes. Pitch, direction and volume follow the pass after you dodge.
 

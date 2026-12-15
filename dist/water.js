@@ -1,9 +1,38 @@
 'use strict';
 // Surface gradients share the three gravity waves sampled by waveY() for
 // boat motion. Only the short, wind-driven capillaries are shader detail.
+// The undular front travels with the rider. A broad shoulder peels from
+// one bank to the other. Small wind waves stay in the river's coordinates.
+// boreLevel() samples this same surface for the board, boats and spray.
+const boreVertex=`
+uniform vec3 boreBounds;
+vec3 breakingWater(vec2 p){
+ float x=p.x,z=p.y,t=flow.y;
+ float bank=abs(x),a=sign(x),event=boreBounds.z;
+ float entry=smoothstep(0.,24.,boreBounds.x-z);
+ float exit=1.-smoothstep(-39.,0.,-boreBounds.y-z);
+ float band=entry*exit;
+ float sweep=sin(t*1.31)+.36*sin(t*2.16+.71);
+ float open=smoothstep(3.69,6.6,bank)*(1.-smoothstep(7.3,11.5,bank));
+ float turn=.49+.45*sin(t*.89+.36*sin(t*.57));
+ float set=mix(.53+.41*a*sweep,.97,event);
+ float wall=open*clamp(set,.12,1.08);
+ float offset=1.67+.28*sin(.72*x+t*1.54)+.246*cos(t*1.02)+.39*a*turn*smoothstep(0.,3.,bank);
+ float dz=z-offset+open*(1.45+2.91*wall);
+ float stepUp=z+1.19;
+ float front=.5+.5*stepUp*inversesqrt(8.6+stepUp*stepUp);
+ float crest=1./(1.+dz*dz*mix(.313,.057,wall));
+ float side=1.-smoothstep(9.,18.,bank);
+ float current=.094*sin(1.74+t*2.61+.306*z-.53*x)+.057*cos(.74*t+.42*z+.91*x);
+ float bulge=(-.32+.61*front+(.56+2.64*wall+.16*event)*crest+current)*side;
+ float roll=sin(.391*z-.26*x+2.4*t);
+ float ripple=(.13+.14*event)*roll*smoothstep(3.,13.,-z)*(1.-smoothstep(16.,62.,-z));
+ return vec3(band*(bulge+ripple),band*crest*(.71+.92*wall),band*(.14+.78*front+.36*wall));
+}
+`;
 const waterShader=`
 uniform highp sampler2D mirrorMap;
-uniform vec3 capture,stern,trailA,trailB,trailC;
+uniform vec3 capture,stern,trailA,trailB,trailC,boreBounds;
 float wash(vec2 p,vec2 detail,float bubbles){
  float z=world.z;
  if(z<.32||z>7.||z<stern.z-.39)return 0.;
@@ -40,6 +69,7 @@ vec2 chop(vec2 position,float t,float d,float rough){
 }
 vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float fog,float opacity){
  float t=flow.y,x=p.x,z=p.z;
+ bool bore=g>2.195&&g<2.205;
  bool coast=g<2.095;
  bool beach=g>2.101&&g<2.104||g>2.17&&g<2.19;
  float wet=climate.y,day=climate.x;
@@ -54,6 +84,10 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float capillary=textureLod(vapour,vec3(fast*.61,flow.y*.053)+vec3(.131,.14,.0)*t,1.71+3.77*smoothstep(7.,31.,d)).r-.5;
  slope+=vec2(.54,1.)*capillary*close*.39;
  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+ if(bore){
+  vec3 face=normalize(normal);
+  N=normalize(face+vec3(-slope.x,.0,-slope.y)*mix(.93,.338,close));
+ }
  vec3 r=reflect(dir,N);
  if(g>2.21&&immersed>.999){
   float crest=.44*sin(phase.x)+.377*sin(phase.y)+.19*cos(phase.z);
@@ -65,6 +99,10 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float inlet=beach?x-11.49:13.4-abs(x);
  float shallow=coast?0.:1.-smoothstep(.18,beach?8.2:10.9,inlet+fine.y*5.);
  vec3 deep=mix(vec3(.006,.317,.381),vec3(.039,.656,.569),shallow);
+ if(bore){
+  float mist=smoothstep(.21,1.35,local.y);
+  deep=mix(vec3(.014,.238,.265),vec3(.048,.57,.493),.22+.42*mist+.22*shallow);
+ }
  if(coast)deep=vec3(.038,.187,.251);
  float ridge=.44*sin(phase.x)+.377*sin(phase.y)+.19*cos(phase.z);
  vec3 scatter=deep*(.75*lit+.28*hemi)*(.96+.15*ridge+.21*fine.x);
@@ -116,6 +154,29 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   float wake=wash(p.xz,fine,froth);
   water=mix(water,vec3(.78,.96,.994)*(.49+.494*hemi+.29*capillary),wake);
  }
+ if(bore){
+  // Shear the foam along the river, tearing its perimeter into filaments.
+  vec2 uv=p.xz+fine*.49;
+  float churn=textureLod(vapour,vec3(uv*vec2(1.38,.93),t*.65),.61+3.*(1.-close)).r;
+  float lace=textureLod(vapour,vec3(uv*vec2(4.39,2.56),t*1.38),1.12+3.*(1.-close)).r;
+  float spume=local.y*.47+local.z*.36+(churn-.5)*1.12+(lace-.5)*.59;
+  float foam=smoothstep(.435,.874,spume);
+  float veil=clamp(.72*local.y+.13*local.z,0.,1.);
+  water=mix(water,vec3(.028,.703,.586)*(.29*hemi+.76*lit),veil*.54);
+  vec3 surf=(.68*hemi+.47*lit)*vec3(.85,.978,1.05)*(.85+.26*lace);
+  float streak=abs(abs(x+.12*fine.x+.064*sin(z*.71+t))-1.425);
+  float currentTrail=(1.-smoothstep(.057,.126+.001*d,streak))*
+    smoothstep(.424,.605,.46*churn+.54*froth+.193*sin(x*3.14+z*1.44+t));
+  float wake=wash(p.xz,fine,froth);
+  foam=max(foam*close+currentTrail*.77,1.15*wake);
+  water=mix(water,surf,clamp(foam,0.,.961));
+  // Turbid shallows over a submerged sand bar at the outlet.
+  float land=boreBounds.y+world.z+1.97*fine.x+.65*sin(x*1.62+t*1.21);
+  float ramp=1.-smoothstep(.0,9.,land);
+  float band=1.-smoothstep(.046,1.37,abs(land-1.71+1.26*churn));
+  water=mix(water,vec3(.696,.556,.324)*lit,ramp*.77);
+  water=mix(water,surf,clamp(.14*ramp+band*(.37+.71*lace),0.,1.));
+ }
  water+=lamp*vec3(.56,.26,.078)*max(0.,ridge+.14);
  float alpha=opacity;
  if(g>2.21){
@@ -126,15 +187,16 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   float entry=-world.z-reefEnds.x,shore=reefEnds.y+world.z;
   float reveal=smoothstep(.13,17.,entry);
   float depth=shore-.72+.52*sin(x*1.43+t)+.91*fine.y+.27*ridge;
-  float swash=(1.-smoothstep(.29,2.34,depth))*(1.-below);
+  float mouth=1.-smoothstep(2.,44.,shore);
+  float swash=(1.-smoothstep(.29,2.34,depth))*(1.-below)*(1.-mouth);
   float scum=smoothstep(.246,.74,froth+.24*ridge+.26*sin(4.7*depth));
-  water=mix(water,vec3(.16,.731,.641)*hemi,.53*(1.-smoothstep(1.,11.,shore)));
+  water=mix(water,mix(vec3(.014,.238,.265),vec3(.048,.57,.493),.22+.22*shallow)*(.75*lit+.28*hemi),.23*mouth);
   water=mix(water,hemi+sunlight*.114,swash*(.219+.764*scum));
   float cover=mix(1.,.42+.52*f,reveal);
   // Across the horizon the water reflects the sky almost completely.
   // Fade before high-frequency crests overlap in screen space.
   cover=mix(cover,1.,smoothstep(22.,47.,d));
-  cover=max(cover,swash*scum)*smoothstep(.0,1.21,depth)*smoothstep(.0,.46,shore);
+  cover=mix(max(cover,swash*scum),1.,mouth);
   alpha*=mix(cover,.994,below)*mix(smoothstep(.26,2.55,d),smoothstep(.06,.704,d),below)*(1.-smoothstep(65.,123.,d));
   water=mix(mix(water,haze,max(fog,smoothstep(38.,101.,d))),up,below);
  }

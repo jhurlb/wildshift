@@ -45,7 +45,7 @@ function soleFrame(m,o,a,B,C,angle,binding,seated,quad){
  }
  if(air>0)align(jointFrame(M,0,0,0,angle,-a*.076,0),air);
  if(o.inline>0)align(jointFrame(g.track,0,0,0,angle,m.r.yaw-a*.145*(1-m.duck),-.195*m.turn),o.inline);
- if(binding>0)align(jointFrame(g.deck,0,0,0,0,bindingYaw(a,o.snow),0),binding);
+ if(binding>0)align(jointFrame(g.deck,0,0,0,0,g.surfboard?surfFootYaw(a):bindingYaw(a,o.snow),0),binding);
  if(g.pegs)align(g.pegs.frame,g.lock);
  if(seated>0)align(g.jet,seated);
  if(quad>0)align(g.quad,quad);
