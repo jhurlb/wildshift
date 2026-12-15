@@ -1,6 +1,6 @@
 'use strict';
 let mode='home',score=0,record=false,muted=false,best=0,speed=0,elapsed=0,combo=0,lastCoin=-10,note='',noteTime=0;
-try{best=+localStorage.getItem('skybreak.best')||0;muted=localStorage.getItem('skybreak.mute')==='1'}catch{}
+try{best=+(localStorage.getItem('wildshift.best')??localStorage.getItem('skybreak.best'))||0;muted=(localStorage.getItem('wildshift.mute')??localStorage.getItem('skybreak.mute'))==='1'}catch{}
 let hazards=[],tokens=[],particles=[],through=0,usedControls=false,failureTip='';
 const distance=()=>max(0,floor(D-startD));
 function put(s,l,type,id,color){hazards.push({s,l,type,id,color,hit:false})}
@@ -111,7 +111,7 @@ function unpause(){if(mode==='pause'){mode='play';audio.setLive(true)}}
 function choose(id){
  audio.open();
  if(id==='audio'){
-  muted=!muted;audio.volume();try{localStorage.setItem('skybreak.mute',muted?'1':'0')}catch{}
+  muted=!muted;audio.volume();try{localStorage.setItem('wildshift.mute',muted?'1':'0')}catch{}
   if(!muted)audio.fx('coin')
  }
  else if(id==='play'||id==='retry')play();
@@ -160,7 +160,7 @@ function movingEffects(dt,pose){
 }
 function finish(){
  mode='fall';runner.fall=0;record=distance()>best;
- if(record){best=distance();try{localStorage.setItem("skybreak.best",String(best))}catch{}}
+ if(record){best=distance();try{localStorage.setItem("wildshift.best",String(best))}catch{}}
  audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
 }
 function detect(){

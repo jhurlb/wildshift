@@ -15,11 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,16 +25,22 @@ jobs:
           mkdir _site
           # The game opens at the site root; the studio, concept sheets,
           # screenshots and audio previews keep their README paths.
-          cp Skybreak.html _site/index.html
-          cp Skybreak.html Ride-Studio.html README.md *.png *.wav _site/
+          cp Wildshift.html _site/index.html
+          cp Wildshift.html Ride-Studio.html README.md *.png *.wav _site/
           cp -r concepts dist _site/
-          touch _site/.nojekyll
 
       - uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
