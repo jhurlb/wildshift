@@ -144,7 +144,8 @@ vec3 submerge(vec3 c,vec3 base,vec3 dir,float d,vec3 p,vec3 n,float g,bool anima
  wet=(wet-.24)*1.065+.24;
  wet=wet/(1.+max(wet-.871,vec3(0.))*.628);
  if(g>5.2&&g<5.22)wet*=sandShadow();
- if(g>=6.8&&g<7.)wet=mix(wet,c,.69);
+ // Keep the lit hoop and centre mark as readable as the gold anchors.
+ if((g>=6.8&&g<7.)||abs(g+.45)<.001)wet=mix(wet,c,.69);
  return wet;
 }
 // The underside of the moving skin. The reflected reef dominates at a

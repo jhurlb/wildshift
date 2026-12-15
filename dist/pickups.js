@@ -20,6 +20,9 @@ function coin(x,y,z,r,angle,ui=false){
 // Both rings have sixteen luminous segments and four gold anchors.
 // Run each segment very slightly through its joint to close the mitre.
 function pickupHoop(color,width){
+ // At long range a single segment is narrower than a pixel. Thicken
+ // the stroke inside the gold anchor radius to keep the hoop connected.
+ width*=1+.67*step(25,83,-M[11]);
  const point=i=>[sin(i*PI/8),cos(i*PI/8),0];
  for(let j=0;j<16;j++){
   const a=point(j),b=point(j+1);
@@ -31,7 +34,7 @@ function pickupHoop(color,width){
 function auraRing(x,y,z,r,rot=0){
  at(x,y,z,0,.1*sin(time),rot,()=>{
   pickupHoop(0x03f7ca,.117);
-  draw(bolt,0,0,0,.76,.77,.19,0x00ffbc,-.36)
+  draw(bolt,0,0,0,.76,.77,.19,0x00ffbc,-.45)
  },r)
 }
 // Only the outer hoop turns. The pair of forward marks stays legible
@@ -44,7 +47,7 @@ function boostPickup(x,y,z,r,rot=0){
   for(const a of signs){
    const dx=a*.29+slide;
    draw(arrowhead,dx,0,0,.041,.05,.196,0xb2601b,6.82);
-   for(const b of signs)draw(arrowhead,dx+.002,0,b*.105,.035,.044,.048,a>0?cream:fire,-.36)
+   for(const b of signs)draw(arrowhead,dx+.002,0,b*.105,.035,.044,.048,a>0?cream:fire,-.45)
   }
  },r)
 }
