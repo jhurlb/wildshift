@@ -14,11 +14,13 @@ function redirect(p,o,l){
  p.pace=mix(max(.19,.142*span+.073),.214+.134*span,o.snow)+extra*(.81+.19*span);
  // Keep the tangent on a redirect and limit the distance needed to
  // brake. A second swipe through centre can carry the original speed.
+ if(line)p.pace*=1+.07*line.traction+.036*line.wind*p.impulse;
+ if(o.wild)p.pace*=1+[.02,.06,.03,.115,.17,.078,.019,-.03,-.012,.056,.115,.038][o.index];
  const limit=delta*p.lineV>0?min(18,2.3*abs(delta)/p.pace):min(14,6.6*max(0,LANE-abs(p.lineX))/p.pace);
  p.startV=(1-o.run)*clamp(p.lineV,-limit,limit)
 }
 function rideTick(p,o,dt,oldV){
- const r=p.ride,wet=o.jet,quad=o.atv,wheels=o.skate+o.inline+o.kart;
+ const r=p.ride,wet=o.wild?.water?1:o.jet,quad=o.atv,wheels=o.skate+o.inline+o.kart;
  const grip=step(.16,.014,p.jump+o.hop);
  r.grip=grip;
  const speedOnSlope=speed/cos(tilt(D)),heading=-atan2(p.lineV,speedOnSlope);
@@ -30,12 +32,12 @@ function rideTick(p,o,dt,oldV){
  const climb=(altitude-r.altitude)/dt;
  r.altitude=altitude;
  r.trim=damp(r.trim,clamp(atan2(climb,speedOnSlope)*1.44,-.321,.321),13-5*o.swim,dt);
- const turn=clamp(.57*p.roll+.23*p.cut+.53*load+.25*arc,-1,1);
+ const turn=clamp(.14*line.wind+.57*p.roll+.23*p.cut+.53*load+.25*arc,-1,1);
  // The front wheels unwind before the body settles. Free flight rolls
  // into the arc and holds the bank longer than the short wheelbase kart.
  r.steer=damp(r.steer,load*(.24+.76*grip),29+10*o.kart,dt);
  r.bank=damp(r.bank,turn*(air+(1-air)*(.36+.64*grip)),16+9*o.kart-4*o.swim,dt);
- r.yaw=damp(r.yaw,heading-(.146*wet+.116*quad+.077*o.kart+.039*air)*r.bank,23+19*o.kart+6*wheels-6*o.swim,dt);
+ r.yaw=damp(r.yaw,heading-.34*line.lean-(.146*wet+.116*quad+.077*o.kart+.039*air)*r.bank,23+19*o.kart+6*wheels-6*o.swim,dt);
  r.load=damp(r.load,grip*clamp(.61*abs(load)+.55*abs(p.roll)+.22*p.low+3.51*max(0,p.land)),19,dt);
  r.camber=damp(r.camber,arc,7,dt);
  r.stroke=mod(r.stroke+dt*(4.79+min(2.27,speed*.026))*(1-.59*p.low)*(1-.74*p.jump),TAU);

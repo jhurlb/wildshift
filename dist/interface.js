@@ -31,28 +31,19 @@ function glyph(c){
  }
  return icons[c]
 }
-function text3(str,x,y,z,h,col=white,italic=0,align=0,tint=0){
+function text3(str,x,y,z,h,col=white,italic=0,align=0,tint=0,tracking=.032){
  str=String(str);let w=0;
- for(let s of str)w+=(glyphs[s][0]/714+.032)*h;
+ for(let s of str)w+=(glyphs[s][0]/714+tracking)*h;
  x-=(align===0?w/2:align===1?w:0);
  let old=M;
  if(italic){M=old.slice();for(let i=0;i<12;i+=4)M[i+1]+=italic*old[i];x-=italic*y}
  for(let s of str){
   if(s!==' ')draw(glyph(s),x,y,z,h,h,max(.14,h*.07),col,tint);
-  x+=(glyphs[s][0]/714+.032)*h
+  x+=(glyphs[s][0]/714+tracking)*h
  }
  M=old;return w
 }
-// A compact transit sign, positioned outside the rider silhouette.
 const signal=0xe6602b;
-function masthead(x,y,k){
- at(x,y,43,0,0,0,()=>{
-  round(0,-2,0,330,64,3,3,hudInk);
-  box(0,30,3,330,1.2,1,0xa9b3af);
-  for(let i=0;i<3;i++)at(-139+i*10,0,6,0,0,-.3,()=>box(0,0,0,6,30,3,signal));
-  text3('SKYBREAK',20,0,8,31,white,.056)
- },k)
-}
 function plate(x,y,z,w,h,r=4){
  r=min(5,r);
  round(x,y-1,z,w,h,3,r,0x101618);
@@ -75,36 +66,43 @@ function disc(id,x,y,r){
   else for(let a of signs)at(0,0,10,0,0,a*.785,()=>round(0,0,0,26,5.5,2,2,white))
  },q*r/26)
 }
+const ticket=prism([[-115,-.5],[102,-.5],[115,.5],[-102,.5]]);
+const arrowhead=prism([[-8,11],[-1,11],[9,0],[-1,-11],[-8,-11],[2,0]],[[0,1,5],[1,2,5],[2,3,5],[3,4,5]]);
 function playButton(id,title,x,y,s){
  const q=mode==='play'?1:hit(id,title,x,y,230*s,62*s);
+ const label=expedition?hudInk:white,play=id==='play';
  at(x,y,125,0,0,0,()=>{
-  round(0,-3,0,230,62,3,4,0x251e1b);
-  round(0,0,3,230,61,3,4,signal,.119);
-  box(0,29,6,224,1.2,1,0xfea26e);
-  text3(title,0,0,8,19,white,.047);
-  for(let a of signs)girder([82,9*a,7],[91,0,7],3.5,3.5,white,0)
+  draw(ticket,0,-3,0,1,62,4,0x101a21);
+  draw(ticket,0,0,4,1,62,3,expedition?seaGlassUI:signal,.12);
+  box(6,30,6,215,1.4,1,expedition?0xc9ffed:0xffae77);
+  text3(title,play?-9:-7,0,8,play?25:19,label,.16);
+  draw(arrowhead,play?69:83,0,8,1,1,2,label);
+  if(play)draw(arrowhead,82,0,8,1,1,2,label)
  },s*q)
+}
+function hudScale(w,h){
+ return clamp(min(w/855,h/645),w>h?clamp(h/489,.54,.76):.76,1.32)
 }
 function hud(dt){
  seen.clear();
- let k=uiScale=clamp(min(W/855,H/645),W>H?clamp(H/489,.54,.76):.76,1.32),margin=max(9,24*k),r=26*k;
+ let k=uiScale=hudScale(W,H),margin=max(9,24*k),r=26*k;
  let x=-W*.5+margin,y=H*.5-margin-r,mobile=W<620*k;
  function topButtons(first){
   disc('audio',-x-r,y,r);disc(first,-x-r-64*k,y,r)
  }
  let menu=mode==='home',enter=mode==='play'&&elapsed<.56;
+ let fpsY=-H*.5+margin+15*k;
  if(menu||enter){
-  let slide=menu?0:step(0,.55,elapsed);
-  const compact=W/H<1.16,signSize=min(W/(compact?430:1020),H/583,1.48);
-  const sh=step(0,.4,menu?0:elapsed);
-  if(compact){
-   masthead(0,H*(.308+.38*slide),signSize);
-   playButton('play','PLAY',0,-H*(.42+.226*sh),min(W/351,H/662,1.37))
-  }else{
-   const sx=x-(340*signSize+margin)*sh;
-   masthead(sx+165*signSize,-H*.5+margin+112*signSize,signSize);
-   playButton('play','PLAY',sx+115*signSize,-H*.5+margin+35*signSize,signSize)
-  }
+  const start=menu?0:elapsed;
+  masthead(titleLayout(W,H,margin,k),step(0,.5,start));
+  const stacked=W/H<.84||W<440;
+  const size=stacked?min(W/360,H/682,1.37):min(max(W/940,min(.84,W/690)),H/495,1.48);
+  const slide=step(0,.4,start);
+  const left=stacked?0:x+115*size-(250*size+margin)*slide;
+  const bottom=-(H*.5-margin-35*size)-(stacked?(155*size+margin)*slide:0);
+  fpsY=max(fpsY,bottom+(stacked?107:31)*size+24*k);
+  playButton('play','PLAY',left,bottom,size);
+  tourButton(-left,bottom+(stacked?76*size:0),size)
  }
  if(menu){
   at(x+72*k,y,6,0,0,0,()=>{
@@ -114,7 +112,6 @@ function hud(dt){
    text3(best+' M',-47,-8,10,best>99999?14:17,white,0,-1)
   },k);
   topButtons('help');
-  
  }else if(mode==='play'||mode==='fall'){
   at(x+76*k,y,10,0,0,0,()=>{
    plate(0,0,0,152,55);
@@ -124,11 +121,12 @@ function hud(dt){
    if(runner.shield)draw(bolt,54,-8,13,17,20,2,turq)
   },k);
   topButtons('pause');
-  let t=section(D),rte=routes[t.id];
+  let t=section(D),rte=t.wild||routes[t.id];
+  lineHud(k,x,y,mobile,t);
   let w=min(W*.38,214*k,W-366*k);if(mobile)w=min(W*.42,214*k);
   at(0,(mobile?y-62*k:y)+(1-step(.37,.95,elapsed))*154*k,8,0,0,0,()=>{
    plate(0,0,0,w,36*k,15*k);
-   text3(rte.ride,0,4*k,12,12*k,white,.08);
+   text3(rte.ride,0,4*k,12,min(12*k,(w-16*k)/rte.ride.length),white,.08);
    round(0,-9*k,11,w-28*k,4*k,1,1.8*k,midInk);
    let n=(w-28*k)*max(.025,t.u/t.len);
    round(-w*.5+14*k+n*.5,-9*k,13,n,4*k,1,1.8*k,signal)
@@ -148,28 +146,32 @@ function hud(dt){
     round(0,0,0,w,41,3,4,hudInk);text3(note,0,1,6,14,white,.04)
    },a*k)
   }
- }else{
+ }else if(mode==='log')journalPage();
+ else{
   let help=mode==='help',dead=mode==='over',s=min(W/434,H/480,1.33);
   at(0,0,60,0,0,0,()=>{
    plate(0,0,0,386,416,33);
-   text3(help?'HOW TO PLAY':dead?'RUN OVER':'PAUSED',0,152,10,30,white,.124);
+   at(0,181,15,0,0,0,wordmark,.245);
+   text3(help?'HOW TO PLAY':dead?'RUN OVER':'PAUSED',0,141,10,30,white,.124);
    if(help){
     text3('SWIPE OR USE ARROW KEYS',0,98,10,13,turq);
     for(let [i,key,cmd] of [[0,'LEFT / RIGHT','SWITCH LANES'],[1,'UP','JUMP / CLIMB'],[2,'DOWN','DUCK / DIVE']]){
      round(-83,57-i*43,10,141,30,2,9,midInk);
      text3(key,-83,57-i*43,13,12);text3(cmd,1,57-i*43,12,13,white,0,-1)
     }
-    draw(bolt,-132,-82,15,23,24,2,turq);
-    text3('RINGS BLOCK ONE HIT',20,-82,12,14,0xb3d2d1)
+    text3('DOUBLE UP OR X / TRICK',0,-64,12,12,seaGlassUI);
+    text3('DOWN ON THE CUE / PERFECT LANDING',0,-86,12,10,cream);
+    text3('3 CLOSE CALLS OR TRICKS / X2 FLOW',0,-106,12,10,cream)
    }else{
     text3(distance()+' M',0,70,15,distance()>9999?37:48,0xffd234,.1);
     if(dead){
+     text3('CHAIN '+line.peak+'  /  PERFECT '+line.perfect+'  /  WINS '+line.wins,0,29,14,10,cream);
      coin(-66,-2,22,14,.23,true);text3(score+' COINS',16,-2,18,16,cream);
      text3(record?'NEW BEST!':'BEST   '+best+' M',0,-42,16,15,turq,.09);text3(failureTip,0,-68,13,11,0xc5dadb)
     }else{
      text3('SWIPE OR USE ARROW KEYS',0,1,12,14,turq);
      text3('LEFT / RIGHT   SWITCH LANES',0,-34,13,12);
-     text3('UP   JUMP       DOWN   DUCK',0,-61,14,12)
+     text3('UP TWICE   TRICK      DOWN   DUCK',0,-61,14,11)
     }
    }
   },s);
@@ -180,7 +182,7 @@ function hud(dt){
  }
  for(let [id,b] of hot)if(!seen.has(id)){b.remove();hot.delete(id)}
  if(showFPS){
-  at(-W*.5+margin+50*k,-H*.5+margin+15*k,245,0,0,0,()=>{
+  at(-W*.5+margin+50*k,fpsY,245,0,0,0,()=>{
    round(0,0,0,100,30,3,10,hudInk);
    text3(displayFPS+' FPS',0,0,5,13,displayFPS>=59?turq:cream,.04)
   },k)

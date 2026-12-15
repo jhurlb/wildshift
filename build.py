@@ -22,7 +22,7 @@ page = scripts.sub(inline, template)
 license_text = (dist / 'OFL.txt').read_text(encoding='utf8')
 page = page.replace('</head>', '<!--\n' + license_text + '-->\n</head>')
 assert '<script src=' not in page and page.count('<script>') == page.count('</script>') == len(names)
-(root / 'Skybreak.html').write_text(page, encoding='utf8')
+(root / 'Wildshift.html').write_text(page, encoding='utf8')
 # Build the separate orthographic model inspector from the same game scripts.
 studio = root / 'studio'
 inspector = (studio / 'template.html').read_text(encoding='utf8')
@@ -71,25 +71,25 @@ for path in world:
 index = (studio / 'index.html').read_text(encoding='utf8').replace('<!--cards-->', '\n'.join(cards))
 review = root / 'concepts' / 'World.html'
 review.write_text(index, encoding='utf8')
-files = [root / 'Ride-Studio.html', studio / 'index.html', review, studio / 'viewer.js', studio / 'catalog.js', studio / 'template.html', studio / 'coordinates.glsl', root / 'README.md', root / 'build.py', root / 'Preview.png', root / 'Copper-Strand.png',
-         root / 'Skybreak.html', root / 'Frostline.png', root / 'High-Street.png', root / 'Shield.png', root / 'Train-pass.wav', root / 'Course-passes.wav',
+files = [root / 'Ride-Studio.html', studio / 'index.html', review, studio / 'viewer.js', studio / 'catalog.js', studio / 'template.html', studio / 'coordinates.glsl', root / 'README.md', root / 'build.py', root / 'Preview.png', root / 'Frontier-Preview.png', root / 'Copper-Strand.png',
+         root / 'Wildshift.html', root / 'Frostline.png', root / 'Frontier.png', root / 'High-Street.png', root / 'Shield.png', root / 'Train-pass.wav', root / 'Course-passes.wav', root / 'Soundscapes.wav', root / 'Yeti.wav',
          root / 'concepts' / 'Comparison.html', root / 'concepts' / 'Materials.html', *sorted((root / 'concepts').rglob('*.png')),
          root / 'tests' / 'gameplay.cjs', root / 'tests' / 'studio.cjs', dist / 'index.html', dist / 'OFL.txt',
          *(dist / name for name in names)]
-with ZipFile(root / 'Skybreak-source.zip', 'w', ZIP_DEFLATED) as archive:
+with ZipFile(root / 'Wildshift-source.zip', 'w', ZIP_DEFLATED) as archive:
     for path in files:
-        archive.write(path, Path('Skybreak') / path.relative_to(root),
+        archive.write(path, Path('Wildshift') / path.relative_to(root),
                       compress_type=ZIP_STORED if path.suffix == '.png' else ZIP_DEFLATED)
 # Keep the high-resolution review sheets separate from the playable game.
 views = sorted((root / 'concepts' / 'views').glob('*.png'))
 if views or world:
-    with ZipFile(root / 'Skybreak-views.zip', 'w', ZIP_DEFLATED) as archive:
+    with ZipFile(root / 'Wildshift-views.zip', 'w', ZIP_DEFLATED) as archive:
         for path in views:
             archive.write(path, path.name, compress_type=ZIP_STORED)
         for path in world:
             archive.write(path, path.relative_to(root), compress_type=ZIP_STORED)
         archive.write(review, review.relative_to(root))
-        for name in ('Ride-Studio.html', 'Skybreak.html', 'Course-passes.wav'):
+        for name in ('Ride-Studio.html', 'Wildshift.html', 'Course-passes.wav', 'Soundscapes.wav', 'Yeti.wav'):
             archive.write(root / name, name)
         art = sorted((root / 'concepts').glob('*.png'))
         art.extend(sorted((root / 'concepts' / 'materials').glob('*.png')))
@@ -97,5 +97,5 @@ if views or world:
             archive.write(path, path.relative_to(root), compress_type=ZIP_STORED)
         for name in ('Comparison.html', 'Materials.html'):
             archive.write(root / 'concepts' / name, 'concepts/' + name)
-print(f'Built Skybreak.html with {len(names)} scripts, Ride-Studio.html, '
-      f'Skybreak-source.zip and {len(views)} rider and gear sheets and {len(world)} world sheets.')
+print(f'Built Wildshift.html with {len(names)} scripts, Ride-Studio.html, '
+      f'Wildshift-source.zip and {len(views)} rider and gear sheets and {len(world)} world sheets.')

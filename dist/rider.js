@@ -18,7 +18,7 @@ function fabric(A,B,C,c){
  M=m;draw(panelCell,0,0,0,1,1,1,c,3.64);M=mat
 }
 function flightSuit(gear,a,P,E,Q,fly){
- if(fly>.72)wingTip(a,Q);
+ if(fly>.72&&!gear.echo)wingTip(a,Q);
  const ribs=runner.cloth.sides[a===1?1:0].ribs;
  let leg=gear[a],ankle=mount(gear.hip,...leg.C),knee=mount(gear.hip,...leg.B);
  const span=step(.11,.98,fly);
@@ -171,6 +171,13 @@ function streetDeck(lo,hi){
 }
 const skateboard=[streetDeck(0,.012),streetDeck(.012,.027),streetDeck(.027,.032)];
 function skateDeck(r,gear){
+ const old=M;
+ const t=line.roll;
+ if(t&&r===runner.ride&&t.section.id===4){
+  const u=trickPhase(t);
+  M=transform(0,.139-.23*sin(PI*u),0,0,0,t.direction*u*TAU);
+  M=transform(0,-.139,0)
+ }
  for(const a of signs){
   at(0,.084,a*.41,0,a*r.steer*.204,0,()=>{
    rod([-.225,0,0],[.225,0,0],.036,alloy,1,12,4.22);
@@ -188,7 +195,7 @@ function skateDeck(r,gear){
   cyl(0,.143,a*.41,.096,.029,0x994821,1,12,4.11)
  }
  at(0,.167,0,0,0,-r.bank*.194,()=>{
-  gear.deck=M;
+  gear.deck=jointFrame(old,0,.167,0,0,0,-r.bank*.194);
   draw(skateboard[0],0,0,0,1,1,1,0x90542b,4.53);
   draw(skateboard[1],0,0,0,1,1,1,0x9c6132,4.65);
   draw(skateboard[2],0,0,0,1,1,1,graphite,4.42);
@@ -196,7 +203,7 @@ function skateDeck(r,gear){
    round(0,.029,a*.41,.172,.026,.185,.012,0x474f51,4.22);
    for(const b of signs)for(const j of signs)cyl(.066*b,.075,.41*a+.06*j,.021,.008,alloy,1,8,4.22)
   }
- })
+ });M=old
 }
 const skiHull=loft([[-1.513,.01,.02,-.124],[-1.318,.303,.105,-.088],[-.917,.497,.246],[-.35,.597,.33],[.4,.584,.307],[.98,.524,.228],[1.23,.406,.19],[1.31,.375,.164],[1.319,.01,.012]],32,0,.72);
 const skiFairing=loft([[-1.408,.004,.003,-.351],[-1.195,.261,.137,-.423],[-.926,.382,.193,-.497],[-.637,.386,.269,-.553],[-.466,.273,.226,-.539],[-.16,.247,.176,-.467],[.739,.252,.204,-.399],[1.167,.413,.167,-.327],[1.328,.34,.098,-.301],[1.341,0,0,-.298]],28,0,.74);
@@ -380,6 +387,7 @@ function boostRing(x,y,z,r,rot=0){
 }
 let runner={x:0,target:0,roll:0,jump:0,low:0,age:0,stride:0,shield:false,inv:0};
 function posture(d){
+ if(expedition)return wildPose(d);
  const {id,track}=section(d),s=d;
  // Normalized time on either side of each boundary keeps the physical
  // changeover smooth as the speed goes up. Geometry stays in metres.
@@ -397,8 +405,17 @@ function posture(d){
  return {id,s,fly,snow,jet,skate,swim,atv,kart,inline,run,hop,air,a,b,c,dive,shore,e,f,street,end}
 }
 function avatar(p,pose){
+ const saved=M;
+ if(!pose.studio&&p===runner){
+  M=transform(0,line.grind+line.lift*p.jump+.196*line.catchAir,0);
+  trickFrame(p,pose)
+ }
+ renderRider(p,pose);M=saved
+}
+function renderRider(p,pose){
  let {s,fly,snow,jet:boatRide,skate,hop,air,id,a,b,c,e,f}=pose;
  const m=rigPose(p,pose);
+ const dye=p.echo?0x40e8da:journal.coat&&!pose.studio?finishes[journal.coat][1]:0;
  const {board,turn,duck,leap,jump,hips,lean,base,crash,walking,gear}=m;
  // Keep the hips over the seat when the rider braces against the bars.
  // A free tumble is only possible off the controls.
@@ -407,7 +424,9 @@ function avatar(p,pose){
  const free=(1-seated)*(1-.47*board-.57*m.slide-.42*pose.inline);
  const kick=impact*free,fall=crash*free,r=p.ride,worldSpace=M;
  at(p.x,0,0,tilt(D),0,0,()=>{
-  const track=M;gear.track=track;
+  const track=M;gear.track=track;gear.echo=p.echo;
+  if(pose.wild)wildGear(p,pose,m);
+  else {
   if(b>-15&&c<3){
    let t=step(-15,-5,b)*step(3,-4,c);
    at(0,hop+jump+.91*air-.11*(1-t)-step(-9,3,c)*1.75,step(-9,3,c)*2.95,-.4*(1-t)+.18*leap+.1*m.tuck,0,0,()=>snowDeck(m),t)
@@ -454,6 +473,7 @@ function avatar(p,pose){
    });
    occlusion=opacity
   }
+  }
   at(m.pelvis+.19*kick,base+hips+.23*kick-.43*fall,.065*m.slide+.44*fall+.136*boatRide+.114*pose.inline*duck+.052*pose.kart,
      lean*fly*.05+r.trim*(fly+pose.swim)+fall*.78,m.yaw+.41*kick,m.roll+fall*.89+.34*brace,()=>{
    gear.hip=M;
@@ -498,29 +518,29 @@ function avatar(p,pose){
       }
      },.68+.32*deployed)
     }
-    draw(form.suit,0,0,0,1.061,1,1.115,0xb97620,3.62);
+    draw(form.suit,0,0,0,1.061,1,1.115,dye||0xb97620,3.62);
     shellDetails();
     at(0,.015,.002,.058*p.cloth.flutter,0,.053*p.bank,()=>{
-     draw(form.hem,0,.002,.009,1.007,1.22,1.042,0xb2721a,3.63)
+     draw(form.hem,0,.002,.009,1.007,1.22,1.042,dye||0xb2721a,3.63)
     });
-    draw(form.pad,0,.054,0,.493,.113,.342,0x996221,3.63);
+    draw(form.pad,0,.054,0,.493,.113,.342,dye||0x996221,3.63);
     draw(form.pad,0,.031,0,.485,.046,.357,0x342e27,3.68);
     if(pose.suitOnly)cyl(0,.701,.012,.224,.046,navy,.99,24,3.69);
     else cyl(0,.716,-.009,.189,.257,skin,.93,19);
-    draw(form.hood,0,.602,.046,1.112,.762,1.054,0xa1600d,3.61);
+    draw(form.hood,0,.602,.046,1.112,.762,1.054,dye||0xa1600d,3.61);
     const flutter=p.cloth.flutter;
     at(0,.639,.033,-.079*flutter,0,-.035*p.bank,()=>{
-     draw(form.hood,0,0,0,1.069,.776+.13*flutter,1.073+.14*flutter,0xd98e23,3.6)
+     draw(form.hood,0,0,0,1.069,.776+.13*flutter,1.073+.14*flutter,dye||0xd98e23,3.6)
     });
     for(let a of signs){
      rod([a*.178,.658,-.11],[a*.195,.638,.095],.072,ink);
      rod([a*.195,.638,.095],[a*.167,.488,.233],.083,navy);
      rod([a*.171,.44,.213],[a*.222,.193,.089],.041,ink);
      rod([a*.202,.645,.123],[a*.173,.517,.228],.014,0x829fa4);
-     draw(crown,a*.238,.552,0,.234,.234,.257,saffron,3.62);
+     draw(crown,a*.238,.552,0,.234,.234,.257,dye||saffron,3.62);
      let {P,E,Q}=solveArm(m,pose,a,p);
-     if(fly>.11)flightSuit(gear,a,P,E,Q,fly);
-     beam(P,E,.227,saffron,form.jacket,.233,3.64);
+     if(!pose.wild&&fly>.11)flightSuit(gear,a,P,E,Q,fly);
+     beam(P,E,.227,dye||saffron,form.jacket,.233,3.64);
      if(geomDetail>.36){
       // Gather the shell fabric around the elbow.
       for(let j=0;j<3;j++){
@@ -536,7 +556,7 @@ function avatar(p,pose){
      draw(crown,...E,.174,.175,.185,0xc18220,3.65);
      const cuff=t=>Q.map((v,i)=>mix(v,E[i],t));
      const bare=pose.run*.79;
-     beam(E,cuff(.58*bare),.192,coat,form.forearm,.185,3.65);
+     beam(E,cuff(.58*bare),.192,dye||coat,form.forearm,.185,3.65);
      if(bare>.001){
       beam(cuff(.599*bare),Q,.143,skin,form.arm,.141,3.575);
       rod(cuff(.548*bare),cuff(.736*bare),.162,0xb47019,1.1,14,3.66)

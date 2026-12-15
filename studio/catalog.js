@@ -113,7 +113,7 @@ collection('Terrain and plants',[
  ['Coastal shrub',()=>bush(0,0,0,2.45)],
  ['Forest fir',()=>pine(0,0,0,6,false)],
  ['Snow fir',()=>pine(0,0,0,6,true)],
- ['Piste tree',prop(2,0)],
+ ['Piste tree',()=>{pine(0,-.2,0,4.12);stone(.24,.12,0,2.33,.72,1.83,0xd9f1ff)}],
  ['Snow boulder',prop(2,1)],
  ['Granite',()=>boulder(0,0,0,6,3.8,4.8,0x697980)],
  ['Headland',()=>draw(headlands[0],0,-8,0,86,38,37,0x747f86,2.465)],
@@ -190,4 +190,29 @@ function guestStudy(street){
 collection('People and beach',[
  ['Bather T-pose',()=>guestStudy(false)],
  ['Pedestrian T-pose',()=>guestStudy(true)]
+]);
+// Inspect Frontier rigs with the same hand, pedal and foot constraints used in play.
+const frontierLabels=['BMX','Road bike','Airboat','Kayak','Raft','Land yacht','Motocross','Hang glider','Downhill MTB','Snowmobile','Ice skates','Longboard'];
+function wildStudy(index,gear,phase){
+ const prev=[expedition,D,trackY];
+ expedition=true;
+ try{
+  D=frontierCourse(0).edges[index]+162;
+  trackY=height(D);
+  time=TAU*(phase+.22)/7.7;
+  const o=wildPose(D),p={...runner,x:0,ride:newRide(),age:1,cloth:newCloth()};
+  o.studio=true;p.ride.stroke=TAU*(phase+.22);
+  const m=rigPose(p,o);
+  if(!gear)avatar(p,o);
+  else if(index===10)studioEquipment(7,m,o);
+  else wildGear(p,o,m)
+ }finally{[expedition,D,trackY]=prev}
+}
+for(let gear of [false,true]){
+ collection(gear?'Frontier gear':'Frontier riders',frontierLabels.map((label,index)=>
+  [label+(gear?' gear':' rider'),phase=>wildStudy(index,gear,phase),0,1]))
+}
+collection('Frostline',[
+ ['Snowman',()=>snowman(0)],
+ ['Yeti',f=>yetiModel(mod(2.81*f+.98,2.81)-1.12),PI,2.81]
 ]);

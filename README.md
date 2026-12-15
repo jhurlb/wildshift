@@ -1,6 +1,14 @@
-# Skybreak
+# WILDSHIFT
 
-Open **Skybreak.html** in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
+**One run. Every ride.**
+
+[![Wildshift at the starting line on Coast Run](Preview.png)](Wildshift.html)
+
+Open [**Wildshift.html**](Wildshift.html) in a WebGL 2 browser with graphics acceleration enabled. It works offline. Reload the page if a previous version is open.
+
+Your best distances, Field Log, jacket and audio preference carry over from Skybreak when the browser can access the same local storage. If your browser stores progress separately for each local file, use your original bookmark on this installation.
+
+Press **Play** for Coast Run, the original nine rides. For the second tour, open **Tours + Gear → Frontier → Done → Play**. You start on a BMX in the container yard. Both tours loop until you crash, share jacket unlocks and track best distances separately.
 
 ## How to play
 
@@ -10,6 +18,8 @@ Open **Skybreak.html** in a WebGL 2 browser with graphics acceleration enabled. 
 | Change lanes | Left / Right or A / D | Swipe sideways |
 | Jump or climb | Up, W or Space | Swipe up |
 | Duck, slide or dive | Down or S | Swipe down |
+| Start a trick | X or tap Up twice | Swipe up twice |
+| Perfect landing | Down at the cue | Swipe down at the cue |
 | Pause or resume | P or Escape | Pause or Resume |
 | Toggle audio | M | Speaker |
 | Toggle measured frame rate | F | — |
@@ -18,13 +28,24 @@ You can steer in midair and swipe down to cut a jump short. A turquoise lightnin
 
 Follow the coin trails through three curving lanes. At each ride change, a trail marked by turquoise diamonds follows the rider's arc. Collect at least 17 of those 22 coins for a 10-coin bonus. The rider changes equipment automatically, so you can focus on steering.
 
-## Route
+## Scoring and routes
+
+- **Race Kite.** At the start of each ride, collect coins and perform moves to catch the teal ghost. A coin counts once toward the target. A successful move counts twice. Kite follows the open lanes and can pass through you. Win the race for 12 bonus coins.
+- **Take the side route.** Watch for a lane name and a pair of teal chevrons. Move into that lane, wait for **UP NOW** and jump through. Jump again at the brass compass farther along the route. Staying low at the first gate keeps you on the main course. Both paths rejoin before the event.
+- **Build Flow.** Jump low obstacles, slide under high ones, or cut close to an obstacle and clear its tail. Link three moves with less than 4.8 seconds between them for seven seconds of double coins and style awards. More moves extend Flow, up to nine seconds. A shield save breaks the chain.
+- **Stick the landing.** Start a trick early in a jump with a second Up or a lane change. You can still steer. Tap Down when **DOWN NOW** appears to earn six coins for a perfect landing. Diving early cancels the trick. On the ground, tap Down just before steering to drift or carve. At marked features, follow the cue to grind, skim, tuck or launch.
+- **Escape the event.** Follow all three orange gates for a 15-coin bonus on each ride. Copper Strand keeps the gates in clear view. Watch for a crossing express, an avalanche or a blackout. Wind affects balance and slick surfaces slow the start of a lane change.
+- **Time the transfer.** Tap Up or Down at the launch cue to earn another 10 coins. You still change equipment if you miss. The music drops back before each launch and adds a countermelody as Flow builds.
+
+The Field Log under **Tours + Gear** shows one slot per ride, in travel order. A new compass fills its slot permanently when browser storage is available. Collect 1, 3, 6, 10, 15 and 21 distinct compasses to unlock six jacket colors. Select a swatch to wear it. Repeat finds still earn a bonus.
+
+## Coast Run
 
 | Place | Ride | What to look for |
 | --- | --- | --- |
 | Cliffside | Running | Oncoming express trains, viaducts and the cliff launch |
 | Cloud Sea | Wingsuit | Oncoming gulls and prop planes, balloons and the ice arch |
-| Frostline | Snowboard | Banked turns through powder, cable cars and waterfalls |
+| Frostline | Snowboard | Snowmen, a roaring yeti, cable cars and waterfalls |
 | Glass Bay | Jet ski | Moving and anchored launches, whitecaps and a breaching whale |
 | Tidal Gardens | Sea scooter | Coral, turtles, jellyfish and rays moving in both directions |
 | Copper Strand | ATV | Walkers, dogs on leads, joggers, sunbathers, coolers and shade gates |
@@ -38,7 +59,26 @@ The beach begins about 2 minutes 56 seconds into the first lap. Steer around bea
 
 Some trains are parked, including the one on the starting platform. Oncoming trains, cars and buses can sound a warning when you are in their lane and their front is within 18 meters. Beachgoers in your lane can shout within 12 meters. People on the sidewalk stay quiet. Change lanes early to avoid the warning and clear the entire vehicle. The coin line shows a safe route.
 
-Plane engines, gull calls, low foghorns and underwater sounds start only in your lane within 18 meters. A rival engine becomes audible within 10 meters. Pitch, direction and volume follow the pass after you dodge. [Hear the seven passes](Course-passes.wav) in sequence from plane and gull to boat, ray, turtle, jellyfish and kart. This stereo preview uses isolated game samples with a simulation of the live panning, pitch, filtering and distance controls. The whole preview shares one normalization level.
+The louder plane, gull, foghorn and underwater cues trigger in your lane within 18 meters. A rival kart gets a sharper engine accent within 10 meters. You can hear quieter engines, train wheels and swimming strokes in neighboring lanes. Pitch, direction and volume follow the pass after you dodge. [Hear the seven passes](Course-passes.wav) in sequence from plane and gull to boat, ray, turtle, jellyfish and kart. This stereo preview uses isolated game samples with a simulation of the live panning, pitch, filtering and distance controls. The whole preview shares one normalization level.
+
+## Frontier
+
+[See the Frontier title screen](Frontier-Preview.png) or [preview the container yard](Frontier.png). The first lap lasts about 6 minutes 39 seconds. The ride links open six views of the rider in the studio. The **Frontier gear** collection isolates the equipment.
+
+| Place | Ride | Side route | Event |
+| --- | --- | --- | --- |
+| Breakbulk | [BMX](Ride-Studio.html#BMX-rider) | Bonded Shed | Yard Lights |
+| Azure Coast | [Road bike](Ride-Studio.html#Road-bike-rider) | High Road | Air Show |
+| Root Sound | [Airboat](Ride-Studio.html#Airboat-rider) | Canopy | Squall |
+| Old Estuary | [Kayak](Ride-Studio.html#Kayak-rider) | Arches | Whale Song |
+| Spillway | [Raft](Ride-Studio.html#Raft-rider) | Outlet | Whitewater |
+| Salt Mirror | [Land yacht](Ride-Studio.html#Land-yacht-rider) | Wind Gates | Dust Front |
+| Cinder Cone | [Motocross](Ride-Studio.html#Motocross-rider) | Lava Tube | Ash Fall |
+| Red Narrows | [Hang glider](Ride-Studio.html#Hang-glider-rider) | Slot Canyon | Airlift |
+| Fir Line | [Downhill MTB](Ride-Studio.html#Downhill-MTB-rider) | Old Growth | Rockfall |
+| North Pass | [Snowmobile](Ride-Studio.html#Snowmobile-rider) | Blue Ice | Whiteout |
+| Still Fjord | [Ice skates](Ride-Studio.html#Ice-skates-rider) | Ice Palace | Polar Lights |
+| Rain Steps | [Longboard](Ride-Studio.html#Longboard-rider) | Upper Deck | Power Cut |
 
 ## Ride handling
 
@@ -51,6 +91,8 @@ Every ride uses the same three lanes. A second input can redirect a turn before 
 - The kart’s front wheels and steering wheel turn together. The loaded rear tire leaves a darker trace. Rival karts travel in your direction and run at about 52–60% of your speed after leaving the grid. The pack clears before the final barrier section.
 
 On Frostline, a lateral input starts a carve. You can redirect it before reaching the next lane. The board follows the rider’s speed and path, rolls onto its edge, and leaves a groove and a fan of snow. Steering in the air still works. Landings compress the knees before the rider regains balance.
+
+Change lanes to dodge [snowmen](Ride-Studio.html#Snowman). Jump low boulders and duck beneath the striped gates. Once per descent, a [yeti](Ride-Studio.html#Yeti) rises on a randomly chosen snowbank, turns toward you and roars. You can keep your line in any lane. [See it on the slope](Frostline.png) or [hear the roar from the left](Yeti.wav). The stereo preview isolates the environmental sounds and raises them by 16 dB for listening.
 
 ## Inspect the character and equipment
 
@@ -76,7 +118,7 @@ The boot collar follows the shin while the sole aligns with the binding, deck, f
 
 ## Inspect the world
 
-The [world index](concepts/World.html) lists **118 six-view sheets** from the game. Search by name or filter the collections. The picture opens the full-resolution PNG. **Inspect** loads the same asset in [Ride Studio](Ride-Studio.html), where you can switch views, zoom, pan and save a new render. **Motion** changes the pose on animated entries. The two additional T-poses use the clothing and limbs of the people on the street and beach.
+The [world index](concepts/World.html) lists **144 six-view sheets**, including the 12 Frontier riders and their 12 equipment sets from the game. Search by name or filter the collections. The picture opens the full-resolution PNG. **Inspect** loads the same asset in [Ride Studio](Ride-Studio.html), where you can switch views, zoom, pan and save a new render. **Motion** changes the pose on animated entries. The two additional T-poses use the clothing and limbs of the people on the street and beach.
 
 The collection includes traffic, animals, beach activities, buildings, plants, terrain, road surfaces, handoff scenes, rewards and effects. Each sheet uses one representative paint scheme. Shared components stay together where their fit matters. In the close-ups you can inspect individual parts such as the [gondola cabin](Ride-Studio.html#Lift-cabin), [crossing light](Ride-Studio.html#Crossing-light) or [dog](Ride-Studio.html#Dog). Long strips of continuous ground and water are cropped to the local section. The sheets omit transient particle variations, individual bolts and the game interface.
 
@@ -84,7 +126,9 @@ Review the [train](Ride-Studio.html#Express-train) and [operator](Ride-Studio.ht
 
 ## Art, motion and sound
 
-[Compare the concept art with all nine rides](concepts/Comparison.html). The review pairs the chosen upper-right rail reference and eight new concept views with first-lap game captures. It includes a visual assessment for each biome. The game page does not load the review, reference images or audio previews.
+[Compare the concept art with the nine Coast Run rides](concepts/Comparison.html). The review pairs the chosen upper-right rail reference and eight new concept views with first-lap game captures. It includes a visual assessment for each biome. The game page does not load the review, reference images or audio previews.
+
+The Wildshift wordmark uses beveled 3D letters. Coast Run opens with orange railway ties beside the tagline. Switch to Frontier to see turquoise BMX tread marks. Both title screens use the same camera as the start of the run.
 
 The coastal architecture pairs ivory cast concrete with oxidized orange panels and polished steel. The WebGL 2 renderer builds characters, vehicles, scenery, weather, effects and visible controls from geometry. Empty HTML buttons supply accessible input targets. The game loads no images. The separate screenshots show the [opening](Preview.png), [shield](Shield.png), [snowboard](Frostline.png), [beach](Copper-Strand.png) and [city](High-Street.png).
 
@@ -97,6 +141,12 @@ In the [wingsuit pass](concepts/Materials.html#flight), the valleys and cloud ba
 On the [opening coastline](concepts/Materials.html#shoreline), five fractured profiles form the [limestone stacks](Ride-Studio.html#Limestone-stacks). Each block has a strip of foam fitted to the rock at sea level. The strip changes detail with the rock so the two stay together on approach.
 
 The jet ski and the waves share a displacement function. Foam follows the hull’s recent path, including the outside of turns. At the two highest detail settings, a 512 × 512 reflected view supplies moving silhouettes on the bay, coast and rain-soaked roads. At lower settings, sky reflections and wave highlights remain. The dive blends toward transparent water. From below, refracted light moves across the sand, swimmers and coral. The bottom slopes back up to the shoreline.
+
+[Listen to 35 seconds of environmental sounds](Soundscapes.wav). The preview moves from two passing trains to rain, street traffic, boats, a whale diving through the surface, reef life and kayak strokes. It uses the game’s synthesized samples and a simulation of the stereo mix. The preview isolates these layers and raises them together by 16 dB so you can hear the details.
+
+In the game, train wheels roll over paired joints and engine pitch follows the passing vehicle. The stereo rain builds with the visible shower and softens under cover. Flipper movements stir the water, and the second phrase of the whale call carries through the dive. The volume of each paddle stroke follows the blade as it dips on the left or right. You can also hear breaking waves, a waterfall, leaves, bicycle hubs and edges cutting across snow or ice.
+
+The environmental mix follows up to eight sources at a time. It leaves extra room for nearby warnings. Pause and mute fade out those sources, and resuming partway through a whale call picks up the phrase in progress.
 
 Web Audio synthesizes the score and effects. The train’s air horn combines five bells, an air rush and short reflections from the viaduct. Cars and buses have distinct horns. Three crowd calls use synthesized vowel sounds. Once a warning begins, its pitch, loudness and stereo position follow the source through the pass. The Doppler shift depends on both the rider’s motion and the vehicle’s speed. [Hear a train pass on the left](Train-pass.wav) in an isolated stereo preview of a rightward dodge. The preview uses the game’s horn and motion data with the volume normalized for listening. The snowboard’s edge pressure controls the tone and volume of sliding snow. Each ride has its own pickup sound, with a short attack, a ringing overtone and a lighter second strike. The pitch follows the current chord, the stereo position follows the lane, and long streaks add echo accents.
 
@@ -114,10 +164,14 @@ The renderer shares indexed vertices only where position, normal and parent geom
 
 Press **F** during a run to check the frame rate. The game targets 60 FPS and adjusts resolution, geometry, weather density and shadow quality across four tiers. Performance depends on the GPU, browser, display and power settings.
 
-Open **dist/index.html** to run the modular source directly. Use `python3 build.py` to regenerate the game, studio, world index, source archive and `Skybreak-views.zip`. The build packages existing renders. After changing models, use **Save PNG** in the studio with all six views selected. Remove the trailing `-views` from the PNG name and replace its counterpart in `concepts/views/` or `concepts/world/<collection>/`. For new world entries, add the game builder and facing direction to `studio/catalog.js` and put the sheet in the folder named for its collection. Run `node tests/gameplay.cjs` to exercise the packaged game with simulated input, storage, graphics and audio APIs. Tests cover the controls, five laps without shield assistance, timing, rider transforms, knee alignment, slides, beach collisions, strap constraints, bonus scoring, pickup waveforms, 4K allocation, cloud density and placement, shoreline geometry, reflection settings, mesh correspondence and graphics adaptation. The suite also checks ride timing and reversals, rear-wheel and hull contact, airborne trails, moving and parked traffic, beach activities, racing pace, both swimming directions, all seven new proximity cues, the six opening galleries, snowboard edge changes and landings, shield particles, vehicle motion, lane and distance checks, Doppler pitch, stereo direction and crowd responses.
+Open **dist/index.html** to run the modular source directly. Use `python3 build.py` to regenerate the game, studio, world index, source archive and `Wildshift-views.zip`. The build packages existing renders. After changing models, use **Save PNG** in the studio with all six views selected. Remove the trailing `-views` from the PNG name and replace its counterpart in `concepts/views/` or `concepts/world/<collection>/`. For new world entries, add the game builder and facing direction to `studio/catalog.js` and put the sheet in the folder named for its collection. Run `node tests/gameplay.cjs` to exercise the packaged game with simulated input, storage, graphics and audio APIs. Tests cover the controls, five laps without shield assistance, timing, rider transforms, knee alignment, slides, beach collisions, strap constraints, bonus scoring, pickup waveforms, 4K allocation, cloud density and placement, shoreline geometry, reflection settings, mesh correspondence and graphics adaptation. The suite also checks ride timing and reversals, rear-wheel and hull contact, airborne trails, moving and parked traffic, beach activities, racing pace, both swimming directions, all seven new proximity cues, the six opening galleries, snowboard edge changes and landings, shield particles, vehicle motion, lane and distance checks, Doppler pitch, stereo direction and crowd responses.
 
-The contact checks sample 1,470 planted soles, 1,176 hand positions and 294 fin poses. The suite also checks the overhead train at the return to the rails. Run `node tests/studio.cjs` to test the viewer controls, all world entries, motion sampling, selection state, direct links and export dimensions in a simulated browser.
+A second automated rider completes both tours without shields, takes all 21 side routes, reaches every compass and passes all three event gates on every ride. The tests also exercise Kite, Flow, close calls, canceled tricks, perfect landings, transfers and unlocks.
 
-Run `node tests/gameplay.cjs --profile` for average draw calls, instances and triangles across 100 frames of each sampled ride at both quality extremes. These are command counts. Measure actual FPS with **F** on the target hardware.
+The Frostline tests check snowman collisions, randomized sightings, lane clearance and the timing and direction of the roar. The audio tests check loop seams, passing trains, rainfall, launches, marine life, whale calls across a pause, the number of simultaneous sources, warning priority and mute.
+
+The Coast Run contact checks sample 1,470 planted soles, 1,176 hand positions and 294 fin poses. The suite also checks the overhead train at the return to the rails. Run `node tests/studio.cjs` to test the viewer controls, all world entries, motion sampling, selection state, direct links and export dimensions in a simulated browser.
+
+Run `node tests/gameplay.cjs --profile` for average draw calls, instances and triangles across 100 frames of each of the 21 rides at both quality extremes. These are command counts. Measure actual FPS with **F** on the target hardware.
 
 The HUD lettering uses geometry derived from Noto Sans Black under the SIL Open Font License. See dist/OFL.txt.

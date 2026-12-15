@@ -14,7 +14,7 @@ function newCloth(){
 }
 function clothStep(p,o,dt){
  const rig=p.cloth,flight=o.fly,board=o.snow+o.skate;
- const air=clamp(speed/29),load=air*air*(1-.28*p.low),now=time;
+ const air=clamp(speed/29+.26*(line?.boost||0)),load=air*air*(1-.28*p.low),now=time;
  const soak=max((skyState.rain||0)*.9,o.swim,o.jet*.73,o.snow*.17);
  rig.wet=damp(rig.wet,soak,soak>rig.wet?1.86:.128,dt);
  const lift=p.jump*1.9+o.hop,rate=(lift-rig.lastLift)/dt;
@@ -121,25 +121,29 @@ function wingTip(a,Q){
 const shieldGlass=globe(25,true);
 function shieldShape(p,o){
  const prone=clamp(o.air+o.fly),seat=clamp(o.kart+o.atv);
- const y=1.10+.25*o.jet+.18*o.atv-.21*seat+.43*prone+o.hop+
-   (1.97-.33*(o.fly+o.swim))*p.jump-.37*p.low*(1-prone)-.11*o.snow;
+ const lift=o.hop+(1.97-.33*(o.fly+o.swim))*p.jump;
+ const y=1.10+.25*o.jet+.18*o.atv-.21*seat+.43*prone-.37*p.low*(1-prone)-.11*o.snow;
  const w=1.015+.42*prone+.27*seat+.17*(o.snow+o.skate);
  const h=1.184-.395*prone-.164*seat-.32*p.low*(1-prone);
  const d=1.016+.51*prone+.64*o.jet+.573*seat+.225*(o.snow+o.skate)+.18*p.low;
- return {y,w,h,d}
+ // Follow the hull through the chop and keep the crown below the sightline.
+ // The Frontier airboat shares the jet rig but has a taller seating position.
+ const ski=o.wild?0:o.jet;
+ const radius=.88-.135*p.low;
+ return {y:mix(y,radius+p.ride.heave,ski)+lift,w,h:mix(h,radius,ski),d,ski}
 }
 function fieldEffect(p,o){
- const {y,w,h,d}=shieldShape(p,o);
+ const {y,w,h,d,ski}=shieldShape(p,o);
  const full=p.shield,life=full?1:step(0,.47,p.inv);
  const pulse=full?1-step(0,.49,elapsed-p.charged):step(1.29,1.65,p.inv);
- const r=1+.14*pulse+.018*sin(time*5.2);
+ const r=1+mix(.14,.032,ski)*pulse+.018*sin(time*5.2);
  const power=(full?1:.39+.11*cos(p.inv*18))*life;
  const color=(Math.round(power*255)<<16)+(Math.round(pulse*255)<<8)+(full?255:0);
- draw(shieldGlass,0,y,0,2*w*r,2*h*r,2*d*r,color,8.55);
+ draw(shieldGlass,0,y,0,2*w*r,2*h*r,2*d*r,color,8.55+ski);
  for(let a of signs){
   for(let j=0;j<17;j++){
    const t=time*(1.86+.31*cos(j*1.6))*a+j*2.39996;
-   const v=.796*sin(.87*t+j*.34),q=sqrt(1-v*v);
+   const v=(.796-.24*ski)*sin(.87*t+j*.34)-.14*ski,q=sqrt(1-v*v);
    const x=w*q*r*cos(t),z=d*q*r*sin(t);
    const size=(.025+.03*(.5+.5*sin(j*6.7+time*7.7)))*power;
    at(x,y+h*v*r,z,.22*t,-t,.4*t,()=>{
@@ -199,7 +203,9 @@ function trailTick(o,dt){
  const p=runner,r=p.ride;
  if(p.jump>=.03||o.hop>=.11)return;
  if(o.snow>.93&&o.id===2){snowTrace(p,dt);return}
- const jet=o.jet>.93&&o.id===3,atv=o.atv>.94,kart=o.kart>.93;
+ if(o.wild?.cycle)return;
+ if(o.index===9){snowTrace(p,dt);return}
+ const jet=o.wild?.water||o.jet>.93&&o.id===3,atv=o.atv>.94,kart=o.kart>.93&&!jet;
  const skating=o.skate>.93||o.inline>.93;
  if(!(jet||atv||kart||skating))return;
  // Take a course-space print of the stern or rear axle. Keep each print

@@ -46,6 +46,7 @@ function soleFrame(m,o,a,B,C,angle,binding,seated,quad){
  if(air>0)align(jointFrame(M,0,0,0,angle,-a*.076,0),air);
  if(o.inline>0)align(jointFrame(g.track,0,0,0,angle,m.r.yaw-a*.145*(1-m.duck),-.195*m.turn),o.inline);
  if(binding>0)align(jointFrame(g.deck,0,0,0,0,bindingYaw(a,o.snow),0),binding);
+ if(g.pegs)align(g.pegs.frame,g.lock);
  if(seated>0)align(g.jet,seated);
  if(quad>0)align(g.quad,quad);
  if(g.kart)align(jointFrame(g.kart,0,0,0,pedalPitch),kartContact(o));
@@ -86,7 +87,7 @@ function footwear(m,a,shoe){
    rod([0,y+.017,z+.012],[.051,y+.01,z],.012,stripe,1,6)
   }
  });
- if(m.inline>.002)at(0,-.099,0,0,0,0,inlineWheels,m.inline);
+ if(m.inline>.002)at(0,-.099,0,0,0,0,m.ice?iceBlade:inlineWheels,m.inline);
  if(m.swim>.385)swimFin(a,step(.381,.91,m.swim));
  M=shoe.cuff;
  draw(form.collar,0,0,0,1,1,1,leather,4.62);
