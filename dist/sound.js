@@ -411,6 +411,7 @@ const audio=(()=>{
  // Each warning starts once, then follows its source even if the rider
  // dodges or the obstacle leaves the course's active list.
  const passing=new Set();
+ let restorePassing=false;
  function followSource(sound,now,initial=false){
   const {h,src,gain,pan,filter,pitch}=sound;
   const nose=obstacleS(h),dz=nose-D,dx=actorX(h,nose)-runner.x;
@@ -419,9 +420,8 @@ const audio=(()=>{
   // Differentiate the approach curve used by obstacleS. The lane change
   // contributes to receiver velocity along the same line of sight.
   const vehicle=closingSpeed(h,nose);
-  const listener=speed*forward+runner.lineV*side;
   const wave=h.id===5?1480:343;
-  const doppler=clamp((wave+listener)/(wave-vehicle*forward),.78,1.24);
+  const doppler=clamp(passDoppler(wave,forward,side,vehicle),.78,1.24);
   const level=(.84+.19*forward)/sqrt(1+.006*distance*distance);
   const brightness=(h.id===5?.35:1)*(2850+4750*step(-1,.35,forward));
   function target(param,value){
@@ -432,19 +432,35 @@ const audio=(()=>{
   target(gain.gain,level*(sound.kind==='gull'||sound.kind==='raptor'?.65:1));
   target(filter.frequency,brightness);
   if(pan)target(pan.pan,h.id===5?.89*dx/sqrt(dx*dx+2.25+.015*dz*dz):.94*side)
+  return pitch*doppler
  }
- function playStreet(h,voice,kind){
+ function playStreet(h,voice,kind,age=0){
   const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
   const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
   src.buffer=clip(warningLengths[kind]?kind:voice?'call'+mod(floor(h.s/5),3):'horn'+(h.id===0?0:h.bus?2:1));
   filter.type='lowpass';src.connect(filter);filter.connect(gain);
   gain.connect(pan||mixBus);if(pan)pan.connect(mixBus);
-  const pitch=voice ? .92+.156*Math.random() : warningLengths[kind] ? .945+.016*(h.variant??3) : 1;
+  const pitch=voice ? (h.shoutPitch??=.92+.156*Math.random()) : warningLengths[kind] ? .945+.016*(h.variant??3) : 1;
   const sound={h,src,gain,pan,filter,pitch,kind};
-  followSource(sound,ctx.currentTime,true);
-  passing.add(sound);src.onended=()=>passing.delete(sound);src.start()
+  const now=ctx.currentTime,offset=age*followSource(sound,now,true);
+  if(offset>=src.buffer.length/src.buffer.sampleRate)return;
+  if(offset)gain.gain.setValueAtTime(0,now);
+  passing.add(sound);src.onended=()=>passing.delete(sound);src.start(now,offset)
+ }
+ function resumeStreet(){
+  // A save can land between the warning trigger and the vehicle. Resume
+  // only an existing call in our lane. City sirens have their own clock.
+  restorePassing=false;
+  for(const h of hazards){
+   const stamp=h.beep??h.call;
+   if(stamp===undefined||stamp>elapsed||h.hit||h.s<=D||isCityScenario(h))continue;
+   const kind=signalFor(h);
+   if(!kind||obstacleS(h)-D>warningRange(kind)||!occupiesLane(h))continue;
+   if(!Array.from(passing).some(q=>q.h===h))playStreet(h,kind==='shout',kind,elapsed-stamp)
+  }
  }
  function stopStreet(){
+  restorePassing=true;
   const now=ctx.currentTime;
   for(const {src,gain} of passing){
    gain.gain.setTargetAtTime(0,now,.009);src.stop(now+.054)
@@ -726,6 +742,7 @@ const audio=(()=>{
  function update(){
   if(!ctx||!active||muted)return;
   const now=ctx.currentTime,sec=section(D),k=sec.id;
+  if(restorePassing)resumeStreet();
   for(const sound of passing)followSource(sound,now);
   if(when<now-.15)when=now+.016;
   const p=runner,r=p.ride,o=posture(D),sub=skyState.submerged||0;
@@ -823,6 +840,7 @@ const audio=(()=>{
    if(ctx&&active&&!muted)driveSurge(ctx.currentTime);
    return
   }
+  if(ctx&&(type==='gridGreen'||type==='raceFinish'))return ambience.signal(type,n);
   if(!ctx||muted)return;let t=ctx.currentTime;
   // X requests a jump and a trick in one input turn. Wait for both
   // signals before choosing either the ordinary hop or the tail pop.
@@ -832,7 +850,6 @@ const audio=(()=>{
   }
   if(type==='touchdown'&&lane?.section)return tricks.land(lane);
   if(line.roll&&(type==='dive'||type==='shift'||type==='seam'||type==='stride'))return;
-  if(type==='gridGreen'||type==='raceFinish')return ambience.signal(type,n);
   if(type==='reverse'){stopImpact();return runTape(n)}
   if(type==='rejoin')return rejoin();
   if(type==='charged')return playNote(t,'charged',.83);

@@ -172,7 +172,7 @@ function poseTick(p,pose,dt){
  // of the clip. Release the phase on impact so the next stride carries on.
  if(p.airTime>.196&&runnerWeight>.97&&(!p.crouch||pose.wild||pose.id!==0||p.jump>.62))p.stride=.51+(p.lead<0?PI:0);
  if(!p.airTime&&p.age>.7&&runnerWeight>.96&&p.jump<.04&&p.low<.3&&pose.hop<.05&&
-    floor((phase-.49)/PI)!==floor((p.stride-.49)/PI))audio.fx('stride',phase>PI?1:0);
+    floor((phase-.49)/PI)<floor((p.stride-.49)/PI))audio.fx('stride',phase>PI?1:0);
  p.cut=damp(p.cut,p.impulse,54,dt);
  p.impulse=damp(p.impulse,0,9,dt);
  p.bankVelocity+=dt*(157*(p.roll-p.bank)-16.9*p.bankVelocity);

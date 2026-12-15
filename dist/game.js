@@ -314,7 +314,12 @@ function tick(dt){
  D+=dt*(speed-acceleration*real*.5);
  extend();let pose=posture(D);
  if(before<last.finish-speedAt(last.finish)*1.24&&D>=last.finish-speedAt(last.finish)*1.24)audio.fx('approach',last.id);
- if(pose.skate>.97&&pose.hop<.03&&p.jump<.02&&floor(D/5)!==floor((D-speed*dt)/5))audio.fx("seam");
+ // At high speed the continuous wheel sound carries the fine texture.
+ // Accent real deck joints at most once per frame, even on a late boost.
+ if(pose.skate>.97&&pose.hop<.03&&p.jump<.02&&elapsed>=(line.nextSeam||0)&&floor(D/5)!==floor(before/5)){
+  line.nextSeam=max(elapsed-.02,line.nextSeam||0)+.1;
+  audio.fx('seam')
+ }
  p.age=step(0,.42,elapsed);
  
  const oldV=p.lineV;

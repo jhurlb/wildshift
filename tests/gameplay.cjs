@@ -1156,6 +1156,51 @@ run('pause()');assert(trainSound.stopped)
 run('unpause()')
 console.log('Verified approach and retreat pitch, stereo pass, distance attenuation and pause.')
 
+// The physical clock can advance many substeps per rendered frame.
+// Listen for two feet per gait and one deck accent per group of joints.
+run(`{
+ const old=audio.fx;
+ try{
+  for(const i of [0,4,21]){
+   expedition=i===21;ready();play();reel.left=0;
+   let c=courseAt(0);
+   for(let j=0;j<4;j++)c=courseAt(c.finish+1);
+   const slot=expedition?frontierOrder.indexOf(11):order.indexOf(i);
+   D=mix(c.edges[slot],c.edges[slot+1],.49);time=elapsed=timeAt(D);speed=speedAt(D);
+   through=c.edges[slot];extend();tokens=[];hazards=[];runner.age=1;
+   const taps=[];
+   audio.fx=(k,n)=>{if(k===(i?'seam':'stride'))taps.push([elapsed,n])};
+   if(i){line.charge=boostCost;fireBoost()}
+   for(let j=0;j<120;j++){
+    const n=Math.ceil(speed/.61/60*(line.surge?1+boostGain:1));
+    for(let k=0;k<n;k++)tick(1/60/n)
+   }
+   if(i){
+    if(taps.length<14||taps.length>21||taps.some(([t],k)=>k&&t-taps[k-1][0]<.079))
+     throw Error('Unbounded deck accents')
+   }else if(abs(taps.length-4*cadence())>1||taps.some(([,leg],k)=>k&&leg===taps[k-1][1]))
+    throw Error('Unexpected third footfall')
+   if(passDoppler(343,-.99,0,-.7*speed)>=1||passDoppler(343,.99,0,-.7*speed)<=1)
+    throw Error('Late race pitch reversed')
+  }
+ }finally{audio.fx=old;expedition=false;ready()}
+}`)
+{
+ const before=streetSources.length
+ run(`{
+  play();const train=hazards.find(h=>h.drive);hazards=[train];tokens=[];
+  D=train.s-10;time=elapsed=timeAt(D);speed=speedAt(D);
+  trafficTick();D+=1.4;time=elapsed=timeAt(D);
+  pause();unpause();audio.update();audio.update()
+ }`)
+ assert.equal(streetSources.length,before+2)
+ assert(streetSources.at(-1).offset>0)
+ run('pause();runner.x=LANE;unpause();audio.update()')
+ assert.equal(streetSources.length,before+2,'A missed-lane horn resumed')
+ run('pause();ready()')
+}
+console.log('Late board and foot cadence, race Doppler, in-lane warning resume and off-lane silence verified.')
+
 // The run turns toward the new lane and settles into a planted step.
 run(`{
  for(const a of signs){
@@ -2176,6 +2221,19 @@ console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary
   run("unpause();audio.update()");assert(stands()>tail)
   run("D=courseAt(0).city+220;time=elapsed+=4;audio.update()")
   assert(!stands()&&!playing('kart27').length)
+  run(`{
+   const c=courseAt(courseAt(0).finish+1);
+   D=c.circuit-.19*speedAt(c.circuit);time=elapsed=timeAt(D);
+   speed=speedAt(D);weather(D);audio.update()
+  }`)
+  assert(playing('kart27')[0].playbackRate.value<1,'Next grid inherited top gear')
+  run("D=courseAt(D).circuit+.25;speed=speedAt(D);time=elapsed=timeAt(D);audio.update()")
+  assert(playing('kart27')[0].playbackRate.value<1,'One-frame surge before green')
+  run(`muted=true;audio.volume();D+=1;time=elapsed=timeAt(D);
+   audio.fx('gridGreen');muted=false;audio.volume();audio.update()`)
+  assert(playing('kart27')[0].playbackRate.value<1,'Unmuting inherited top gear')
+  run("time=elapsed+=.67;audio.update()")
+  assert(playing('kart27')[0].playbackRate.value>1.09,'Missed green while muted')
   run("finish();ready()")
  }
  console.log('Verified ambient levels, adjacent passes, rain, creature strokes, whale continuity, voice cap, warning priority, pause and mute.')

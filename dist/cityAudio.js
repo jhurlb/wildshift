@@ -112,14 +112,14 @@ function citySample(name,rate,raw){
 function cityPass(h,add){
  if(abs(h.s-D)>63)return 1;
  const s=obstacleS(h),x=actorX(h,s)-runner.x;
- const pace=1+boostGain*line.thrust,v=closingSpeed(h,s)*pace;
+ const v=closingSpeed(h,s);
  const kind=h.street,cab=cityCab(h),moving=!!h.drive;
  const trim=.966+.009*(h.variant??3);
  function source(key,name,z,amp,rate,cut,age=-1){
   const d=sqrt(z*z+x*x+4.81),ahead=z/d,side=x/d;
   const range=age>=0?33:moving?44:32;
   if(d>=range)return;
-  const pitch=rate*trim*clamp((343+speed*pace*ahead+runner.lineV*side)/(343-v*ahead),.77,1.27);
+  const pitch=rate*trim*clamp(passDoppler(343,ahead,side,v),.77,1.27);
   const roll=step(range,.43*range,d)/sqrt(1+d*d*.012);
   const pan=.91*x/sqrt(x*x+2.67+.023*z*z);
   const filter=850+(cut-850)*step(-1,.24,ahead)*step(range,4,d);

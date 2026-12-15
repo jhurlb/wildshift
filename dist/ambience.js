@@ -448,14 +448,14 @@ function prepareAmbience(){
 function createAmbience(ctx,output){
  const bus=ctx.createGain(),buffers=new Map(),live=new Map(),mixList=[];
  bus.gain.value=0;bus.connect(output);
- let focus=1,green=-10,flag=-10,place=9;
+ let focus=1,grid=-10,green=-10,flag=-10,place=9;
  const foreground=q=>q.name==='roar'||q.name==='fracture'||q.name.startsWith('streetWarn');
  function retire(v,now){
   v.gain.gain.setTargetAtTime(0,now,.026);
   v.source.stop(now+.18)
  }
  function stop(reset=false){
-  if(reset)green=flag=-10;
+  if(reset)grid=green=flag=-10;
   const now=ctx.currentTime;
   for(const voice of live.values())retire(voice,now);
   live.clear();focus=1;bus.gain.setTargetAtTime(0,now,.018)
@@ -513,7 +513,7 @@ function createAmbience(ctx,output){
   mixList.length=0
  }
  function signal(type,n){
-  if(type==='gridGreen'){green=elapsed;flag=-10}
+  if(type==='gridGreen'){grid=section(D).track.circuit;green=elapsed;flag=-10}
   else{flag=elapsed;place=n||9}
  }
  function bend(s){return step(.001,.0083,abs(roadBend(s+6)))}
@@ -522,7 +522,7 @@ function createAmbience(ctx,output){
   if(abs(z)>38)return;
   const x=actorX(h,s)-runner.x,d=sqrt(x*x+z*z+4.5),ahead=z/d;
   const pace=max(0,-closingSpeed(h,s));
-  const shift=clamp((343+speed*ahead+runner.lineV*x/d)/(343+pace*ahead),.78,1.24);
+  const shift=clamp(passDoppler(343,ahead,x/d,-pace),.78,1.24);
   const level=.092*step(38,9,d)/sqrt(1+.005*d*d)*(.78+.22*step(-1,.12,ahead));
   const name='kart'+kartTeams[h.variant].number;
   const turn=bend(s),rev=.62+.64*clamp(pace/39)-.12*turn+.023*sin(11*time+h.variant);
@@ -530,7 +530,10 @@ function createAmbience(ctx,output){
     960+2880*step(38,3,d)*step(-1,.16,ahead),mod(h.s*.071,fieldLengths[name]))
  }
  function raceTrack(sec,surge){
-  const t=(D-sec.track.circuit)/speed,age=green<0||elapsed<green?t:elapsed-green,finish=elapsed-flag;
+  // At the next grid the previous lap's green is still in the past.
+  // Let the new engine idle until its own green, including after a save.
+  const t=(D-sec.track.circuit)/speed,finish=elapsed-flag;
+  const age=t<0||grid!==sec.track.circuit||elapsed<green?t:elapsed-green;
   const launch=step(-.3,.17,age)*step(1.89,.29,age);
   const cheer=step(0,.12,finish)*step(2.61,.47,finish);
   const engage=step(-.52,.09,t)*step(0,.38,(sec.track.city-D)/speed);
@@ -596,7 +599,7 @@ function createAmbience(ctx,output){
   const v=closingSpeed(h,s),wave=wet?1480:343;
   const range=wet?clamp((speed+v)*.92,31,51):47;
   if(d>=range)return;
-  const shift=clamp((wave+speed*ahead+runner.lineV*side)/(wave-v*ahead),.79,1.23);
+  const shift=clamp(passDoppler(wave,ahead,side,v),.79,1.23);
   const approach=wet?1:.68+.32*clamp(abs(v)/9);
   const level=amp*approach*step(range,range*.34,d)/sqrt(1+d*d*(wet?.006:.013));
   const shade=step(-1,.42,ahead)*step(range,4,d);
@@ -942,7 +945,7 @@ function createAmbience(ctx,output){
   focus=1;
   for(const h of hazards)if(sub<1||h.id===5)moving(h);
   landmarks(sec,line.forks.get(sec.start));
-  if(!wild&&(id===6||sec.next===6&&sec.end<56||id===7&&elapsed-flag<2.61))raceTrack(sec,surge);
+  if(!wild&&(id===6||sec.next===6&&sec.end<max(56,.52*speed)||id===7&&elapsed-flag<2.61))raceTrack(sec,surge);
   mixFrame(now,warning)
  }
  return {update,stop,signal,focus:()=>focus}

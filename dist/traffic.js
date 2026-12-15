@@ -92,6 +92,14 @@ function closingSpeed(h,s){
  const fraction=D<h.s?(s-h.s)/h.drive.room:0;
  return h.drive.speed*(1-fraction*fraction)
 }
+// Keep the Doppler shift continuous even when late-lap karts exceed
+// sound speed. Scale both velocities together so a retreat stays a fall
+// in pitch. Include the same boost that advances the track and riders.
+function passDoppler(wave,ahead,side,vehicle){
+ const pace=min(1+boostGain*line.thrust,.9*wave/max(speed,abs(vehicle),1));
+ const listener=speed*ahead+runner.lineV*side;
+ return (wave+pace*listener)/(wave-pace*vehicle*ahead)
+}
 function signalFor(h){
  if(isCityScenario(h))return citySignal(h);
  if(h.activity==='glider')return 'wingsail';
@@ -143,12 +151,15 @@ function occupiesLane(h){
  return abs(runner.x-actorX(h))<=hitWidth(h)
 }
 const hornRange=18,shoutRange=12;
+function warningRange(sound){
+ return sound==='shout'||sound==='surfer'?shoutRange:sound==='rival'?10:hornRange
+}
 function trafficTick(){
  for(const h of hazards){
   if(h.hit||h.s<=D||h.s-D>54||h.beep!==undefined||h.call!==undefined||!occupiesLane(h))continue;
   const sound=signalFor(h);
   if(!sound)continue;
-  const range=sound==='shout'||sound==='surfer'?shoutRange:sound==='rival'?10:hornRange;
+  const range=warningRange(sound);
   const scene=isCityScenario(h);
   if(obstacleS(h)-D+(scene?cityCab(h):0)>range)continue;
   const gap=sound==='shout'?2.24:sound==='surfer'?1.25:scene||sound==='fog'||h.id===0?1.35:sound==='horn'?1.04:.56;
