@@ -329,22 +329,7 @@ function surf(s,sec){
   }
 
  }
- if(id===4){
-  for(let i=0;i<14;i++)box(0,-.29,(i-6.5)*10/14,10.53,.58,.702,pick([0x9b7155,0x996e4d,0xb8855d]),3.03);
-  const rivet=step(33,14,abs(M[11])/(.55+.45*geomDetail));
-  if(rivet)for(let a of signs)for(let i=0;i<14;i++)cyl(a*4.01,.012,(i-6.5)*10/14,.058*rivet,.028,0x622d20,1,7,3.14);
-  box(0,-.88,0,10.56,.66,10,0x673746);
-  for(let a of signs){
-   fence(s,a,true);box(a*4.53,.015,0,.11,.036,10,cream);
-   for(let i=0;i<4;i++)box(a*LANE*.5,.017,i*2.5-3.75,.095,.038,1.44,cream);
-   cyl(a*5.33,2.5,0,.135,5.36,ink);cyl(a*5.33,4.72,0,.61,.89,0xffdc69,.93,16,3.93);
-   cyl(a*5.33,5.27,0,.89,.36,ink,.13);
-  }
-  if(u%40===25){
-   for(let a of signs){box(a*5.33,6.14,0,.123,2.66,.123,ink);ball(a*5.33,7.52,0,.26,.26,.26,yellow)}
-   pennants(s,7.45,5.31)
-  }
- }
+ if(id===4)pierSurface(s,sec)
 }
 function backdrop(s,sec,near){
  if(sec.id===9)return estuaryBank(s,sec,near);
@@ -365,52 +350,14 @@ function backdrop(s,sec,near){
   }
  }else if(id===2||id===3){
   alpineBackdrop(s,sec)
- }else{
-  if(end>60&&u%40===5)sailboat(11,-2.5,0);
-  if(u%20===5)at(-12,0,-4.95,0,half,0,()=>bayArch(8.916,6.889,1.32,5.9,1.085));
-  box(-15.7,.88,0,2.43,15+6*sin(.091*s),10,vermilion,6.2);
-  if(u%40===15)spire(-20,-4,0,8.2,17+9*sin(.12*s))
-  seed=(s+37)*72117;if(u%20===15)palm(-7.67,-2,0,8.33,1);
-  box(-7.4,-.96,0,5,.9,10,0x796d61);
-  if(end<=60&&u%20===15){
-   boulder(8,-3.43,0,6.681,4.27,9,0x826c54);
-   palm(8,-1.756,0,9,-1)
-  }
-  for(let a of signs)cyl(a*4.6,-4,0,.76,7.5,0x604937)
+ }else if(id===4){
+  promenadePier(s,sec);
+  if(u===fairStation)fairground(s,sec)
  }
 }
 function sailboat(x,y,z){
  at(x,y+.12*sin(time+x),z,0,.2,.068*sin(time*1.4+z),()=>{
   sloop()
- })
-}
-function wheelCab(c,k=1){
- round(0,-.482,0,1.941,.663,1.464,.178,c,4.01);
- round(0,.031,0,1.811,.832,1.326,.125,0x28485d,3.84);
- round(0,.524,0,1.939,.218,1.476,.091,linen);
- if(k)for(const a of signs){
-  box(a*.39,.097,0,.059*k,.84,1.364,graphite);
-  box(0,-.348,a*.733,1.48,.094*k,.029,0xffe39f,3.93)
- }
-}
-function wheel(){
- at(25,10.37,0,0,-.5,0,()=>{
-  const k=step(64,30,abs(M[11]));
-  box(0,-12.83,0,16,.96,5.4,0x824453);
-  for(const a of signs)for(const b of signs)beam([a*6,-12.36,b*2],[0,0,b*1.256],.55,0xd0522c);
-  rod([0,0,-1.688],[0,0,1.688],1.832,vermilion,1,18);
-  at(0,0,0,0,0,time*.14,()=>{
-   for(let i=0;i<16;i++){
-    const p=(j,a)=>[11*sin(j*TAU/16),11*cos(j*TAU/16),a],c=i%2?turq:berry;
-    for(let a of signs){
-     beam(p(i,a),p(i+1,a),.197,0xffb338,cube,.204,1.89);
-     beam([0,0,a],p(i,a),.087,cream);
-     ball(...p(i,a),.424,.424,.351,0xffb455,3.93)
-    }
-    rod(p(i,-1.099),p(i,1.099),.153,alloy);
-    at(...p(i,0),0,0,-time*.14,()=>wheelCab(c,k))
-   }
-  })
  })
 }
 const zeppelin=hullMesh([[-7.8,0,0],[-7.14,1.41,1.34],[-5,2.473,2.361],[-1.8,2.864,2.624],
@@ -495,15 +442,13 @@ function distanceScenery(){
   seed=(s+925)*7411;
   let sec=section(s),{id,u,end}=sec;
   occlusion=step(158,234,s-D);
-  at(0,height(s)-(id===0?branchHeight(s,sec):0)-trackY,D-s,0,0,0,()=>{
+  at(0,height(s)-(id===0||id===4?branchHeight(s,sec):0)-trackY,D-s,0,0,0,()=>{
    if(id===9)return estuaryVista(s,sec);
    mountains(s,sec);
    if(s<D-30&&id!==1)return;
    if(id===0||id===4){
     if(id===0){for(const a of signs)box(a*55.68,-3.31,0,98.64,1,20,0x236380,2.08)}
     else box(0,-3.05,0,210,1,20,0x236380,2.08);
-    if(id===4&&u===350)beacon(23,-2.5);
-    if(id===4&&u%460===110&&end>60)wheel()
    }
    if(id===1){
     airScape(s,u,end);
@@ -662,7 +607,7 @@ function hazard(o,s=obstacleS(o)){
 }
 function atmosphere(pose){
  if(skyState.submerged>.01)oceanLife(skyState.submerged);
- let {summit,lake,pier,circuit}=courseAt(D);
+ let {summit,lake}=courseAt(D);
  for(let s=summit+62;s<lake-36;s+=96)if(!expedition&&s>D-25&&s<D+146){
   occlusion=step(98,146,s-D);gondola(s);occlusion=0
  }
@@ -676,17 +621,6 @@ function atmosphere(pose){
   }
  }
  if(!expedition)alpineAir(pose);
- let sunset=step(pier-80,pier+30,pose.s)*step(circuit-7,circuit-98,pose.s);
- if(sunset>0){
-  
-  
-  for(let j=0;j<25;j++){
-   let t=j*2.48,a=mod(t*7+time*1.6,75),x=sin(t)*14+(j%2?22:-22);
-   at(x,8+a*.25,-6-a,0,0,.104*sin(t+time),()=>{
-    cyl(0,0,0,.59,.86,j%2?0xffca35:0xff6042,.89,8,-.2);cyl(0,-.431,0,.37,.15,0xfff481,1,8,-.4)
-   },sunset)
-  }
- }
 }
 function beacon(x,level){
  at(x,level,0,0,0,0,()=>{

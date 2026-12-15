@@ -53,7 +53,7 @@ The Field Log under **Tours + Gear** shows one slot per ride, in travel order. A
 | Tidal Gardens | Sea scooter | Coral, turtles, jellyfish and rays moving in both directions |
 | Tidal Bore | Surfboard | A moving river wave, breaching dolphins, skiffs and diving gulls |
 | Copper Strand | ATV | Walkers, dogs on leads, joggers, sunbathers, coolers and shade gates |
-| Sunset Pier | Skateboard | Palms, timber planks and the starting lights |
+| Sunset Pier | Skateboard | The boarding wheel, waterfront kiosks, the Arcade and a moving light show |
 | Port Circuit | Go-kart | A slower racing pack and a final slalom before the covered exit |
 | High Street | Inline skates | Oncoming cars and buses, cross traffic and crowds |
 

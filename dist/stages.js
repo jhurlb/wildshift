@@ -211,16 +211,7 @@ function sideRoute(s,sec){
    }
    if(k%2===0)for(let i=0;i<4;i++)draw(softPuff,a*(5.9+i),1.1+i*.42,i,1.61,1.25,2.3,snow?0xe7ffff:0x538335,3.49)
   }else if(alt===4){
-   box(x,3.31,0,.26,7.22,.3,oxide,6.29);
-   box(a*2.94,6.69,0,6.11,.2,.34,graphite);
-   for(let j=0;j<8;j++){
-    const p=j*.725;
-    ball(a*p,6.11+.44*sqJS(p/5.88),0,.204,.243,.204,[berry,cream,turq][(k+j)%3],3.94)
-   }
-   if(k%2)at(a*7.84,0,0,0,-a*half,0,()=>{
-    round(0,1.21,0,6.7,2.51,2.7,.09,0x136262,6.13);
-    for(let i=-4;i<=4;i++)box(i*.714,2.5,.31,.707,.44,3.37,i%2?linen:berry,3.65)
-   })
+   pierArcade(s,sec,a)
   }else{
    box(x,.72,0,.21,1.64,10,graphite,6.29);
    box(x,.95,0,.241,.067,10,turq,3.92);
@@ -260,6 +251,8 @@ function incidentScene(sec,f){
    const a=2.4*i,h=mod(t*1.6+i*.217,1);
    draw(gem,10.7+sin(a)*(3+h),sea+max(0,1-abs(phase-.52))*10*h*(1-h),z-18+cos(a)*3,.105,.61,.1,ice,1.805)
   }
+ }else if(k===4&&!sec.wild){
+  lightShow(sec,f)
  }else if(k===5){
   baitBall(f)
  }else if(k===2||k===8){
