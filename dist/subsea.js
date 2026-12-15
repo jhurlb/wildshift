@@ -36,7 +36,7 @@ vec3 ocean(vec3 dir){
 // of travel so rapid riding never causes a full-screen strobe.
 float lightCurtain(vec3 dir,float d){
  vec2 k=solar.xz/max(.38,solar.y);
- vec2 uv=eye.xz+vec2(0.,-flow.x)+(reefEnds.z-eye.y)*k;
+ vec2 uv=airOrigin.xy+(reefEnds.z-eye.y)*k;
  vec2 v=dir.xz-dir.y*k;
  vec3 drift=vec3(.014,.008,.011)*flow.y;
  float sum=0.;

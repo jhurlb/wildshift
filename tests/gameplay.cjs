@@ -1110,6 +1110,50 @@ for(const [i,[a,b]] of banks.entries()){
 }
 console.log('Verified fixed cloud positions, dimensions and seeds across flight, turns and approach on both tiers.')
 
+// Recover the physical camera anchor for both tours. Boosting changes
+// when we arrive at a bend, never its location or its tangent.
+run(`{
+ const old=[D,speed,time,elapsed,trackY,expedition,quality,draw,layer,occlusion,seed,uniform],camera={...cam};
+ try{
+  time=elapsed=119;quality=3;
+  const u={};uniform=(n,v)=>{u[n]=v};
+  for(const tour of [false,true]){
+   expedition=tour;
+   const edges=courseAt(0).edges;
+   for(let j=0;j<edges.length-1;j++)for(let k=0;k<9;k++){
+    D=mix(edges[j],edges[j+1],(k+.37)/9);
+    speed=speedAt(D)*1.3;trackY=height(D);weather(D);
+    Object.assign(cam,{x:sin(k)*2.8,z:5+cos(k)});
+    const r=roadFrame(D),dx=(roadFrame(D+.001).x-roadFrame(D-.001).x)/.002;
+    const basis=viewBounds().basis;
+    bindProjection(basis);bindAtmosphere(basis);
+    const [x,c,s]=u.heading,[ox,oz]=u.airOrigin;
+    const error=Math.max(abs(c*c+s*s-1),abs(dx+s/c),abs(x-r.x),
+     abs(ox-x-c*cam.x-s*cam.z),abs(oz+D-c*cam.z+s*cam.x));
+    if(!(error<1e-7))throw Error('Camera or sky left the course tangent at '+D)
+   }
+  }
+  expedition=false;
+  function shell(s,x,y,z){
+   D=s;speed=speedAt(D);trackY=height(D);Object.assign(cam,{x,y,z});weather(D);
+   const cells=[];
+   draw=(o,x,y,z,w,h,d,key,g)=>{
+    if(g< -1.38||g===1.37)cells.push([...pointInFrame(M,[x,y,z]),w,h,d,key,g])
+   };
+   distanceScenery();return cells
+  }
+  const lake=courseAt(0).lake;
+  const a=shell(lake+535,-2.4,5.1,4.2),b=shell(lake+664,2.4,2.9,7.1);
+  if(!a.some(p=>p.at(-1)===1.37)||!a.some(p=>p.at(-1)===-1.45)||
+     JSON.stringify(a)!==JSON.stringify(b))throw Error('Horizon moved with camera')
+ }finally{
+  [D,speed,time,elapsed,trackY,expedition,quality,draw,layer,occlusion,seed,uniform]=old;
+  Object.assign(cam,camera);weather(D)
+ }
+}`)
+console.log('Checked the sky, light rays and camera tangent through 22 rides and a frozen moonlit turn.')
+
+
 // New mechanics use the same input queue, collision system and clock as
 // the main game. Keep these after the original five-lap regression run.
 run(`{

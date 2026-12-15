@@ -3,7 +3,7 @@
 // transform as the main pass. Clear pixels leave the reflected sky visible.
 const mirrorFragment=`#version 300 es
 precision highp float;
-in vec3 world,normal;
+in vec3 world,normal,airLine;
 in vec4 color;
 uniform vec3 solar,sunlight,hemi,eye,haze;
 uniform float mirrorLevel;
@@ -14,7 +14,7 @@ void main(){
  vec3 c=color.rgb*(.51*hemi+sunlight*(.07+.69*light));
  if(g>3.9&&g<4.||g>1.81&&g<1.98)c=color.rgb*1.64;
  if(g>1.46&&g<1.8||g>3.8&&g<3.9||g>6.3&&g<6.4)c+=.151*hemi;
- float d=length(world-eye);
+ float d=length(airLine);
  res=vec4(mix(c,haze,.39*smoothstep(11.,86.,d)),1.-smoothstep(52.,96.,d));
 }`;
 function createMirror(){
@@ -38,14 +38,14 @@ function createMirror(){
 }
 function reflectScene(view){
  if(!mirror.complete||geomDetail<=.39)return 0;
- const {id,u,end,wild,index}=section(D);
+ const sec=section(D),{id,u,end,wild,index}=sec;
  const flat=wild&&(index===5||index===10);
  if(wild&&!wild.water&&id!==7&&!flat)return 0;
  const bay=id===3||id===9,coast=id===8||id===4||id===0,road=(id===7||id===6)&&skyState.rain>.08;
  if(!bay&&!coast&&!road&&!flat)return 0;
  const weight=step(.39,.7,geomDetail)*step(0,18,min(u,end))*(road&&!flat?step(.08,.34,skyState.rain):1);
  if(weight<.002)return 0;
- const level=id===4?-2.55:id===0?-2.81:id===8?-.094:0;
+ const level=id===4||id===0?(id===4?-2.55:-2.81)-branchHeight(D,sec):id===8?-.094:0;
  const {target,size,shader}=mirror;
  gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,size,size);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -53,7 +53,7 @@ function reflectScene(view){
  uniform('mirrorLevel',level);uniform('pass',3);
  uniform('eye',[cam.x,cam.y,cam.z]);uniform('screen',[2/W,2/H,cam.roll]);
  uniform('view',[cam.pitch,1/view.tan, W/H]);
- uniform('curve',[mod(D*.022,TAU),mod(D*.041,TAU),view.scale]);
+ bindProjection(view.basis);
  uniform('solar',skyState.sun);uniform('hemi',skyState.hemi);
  uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));
  // Restrict the second draw to visible silhouettes. Tiny fittings, foam

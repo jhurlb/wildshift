@@ -93,8 +93,7 @@ vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
  if(color.a<1.35)steps+=5.*quality*(1.-smoothstep(38.,94.,dist));
  float stride=travel/steps;
  float mip=.44+1.12*(1.-quality)+.74*smoothstep(38.,165.,dist);
- float jitter=color.a<1.35?.5:hash(vec3(floor(gl_FragCoord.xy),.66));
- vec3 p=start+v*stride*(.463+.074*jitter);
+ vec3 p=start+v*stride*.5;
  float facing=clamp(dot(ray,solar),0.,1.);
  float gold=airData.z;
  vec3 shade=hemi*vec3(.403,.507,.662)+.142*haze;

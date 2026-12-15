@@ -129,7 +129,7 @@ function wildTrack(s,sec){
   }
  }else if(!flight){
   const span=i===1||i===11?11.6:i===0?96:82;
-  box(0,-1.2,0,span,2.4,10,ground,mat);
+  draw(span>30?broadCourseTile:cube,0,-1.2,0,span,2.4,10,ground,mat);
   // Support the settlement and the two lips of the ravine down to the valley floor.
   if(i===11){
    const y=branchHeight(s,sec);

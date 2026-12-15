@@ -51,10 +51,27 @@ function summitMesh(s,x,y,z,w,h,d,alpine){
  let level=geomLevel(Math.hypot(dist,.92*x),18,48,129);
  drawLOD(r,level,x,y,z,w,h,d,alpine?0x6582a6:0x15786a,alpine===2?2.46:alpine?2.43:2.41)
 }
+// On wide terrain a single quad has both corners beyond the bend.
+// Sample the running surface across the lanes and down the grade so
+// the dirt track, salt crust, lava shoulders and snow stay underfoot.
+const broadCourseTile=(()=>{
+ const o=[],xs=[-.5,-.32,-.19,-.083,0,.083,.19,.32,.5];
+ const pt=(i,j,y)=>[xs[i],y,j*.25-.5];
+ for(let i=1;i<xs.length;i++)for(let j=1;j<=4;j++){
+  const a=pt(i-1,j-1,.5),b=pt(i-1,j,.5),c=pt(i,j,.5),d=pt(i,j-1,.5);
+  const e=pt(i-1,j-1,-.5),f=pt(i-1,j,-.5),g=pt(i,j,-.5),h=pt(i,j-1,-.5);
+  quad(o,a,b,c,d);quad(o,e,h,g,f);
+  if(i===1)quad(o,a,e,f,b);
+  if(i===xs.length-1)quad(o,d,c,g,h);
+  if(j===1)quad(o,a,d,h,e);
+  if(j===4)quad(o,b,f,g,c)
+ }
+ return mesh(o)
+})();
 // A continuous valley far below the flight path. The meandering river is
 // exposed where the displaced ground falls below water level.
-function valleyMesh(cols,rows){
- const o=[],vs=[];
+function valleyMesh(cols,rows,fine=false){
+ const vs=[];
  for(let i=0;i<=rows;i++){
   const z=i/rows,a=z*TAU;
   let center=.13*sin(a)+.065*sin(a*2+.48)+.02*sin(a*5+.5);
@@ -65,43 +82,60 @@ function valleyMesh(cols,rows){
    vs.push([x,y,z-.5])
   }
  }
- for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
-  let k=i*(cols+1)+j;tri(o,vs[k],vs[k+cols+1],vs[k+1]);tri(o,vs[k+cols+1],vs[k+cols+2],vs[k+1])
+ function shell(grid){
+  const data=[],stride=cols+1;
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+   const k=i*stride+j;
+   tri(data,grid[k],grid[k+stride],grid[k+1]);
+   tri(data,grid[k+stride],grid[k+stride+1],grid[k+1])
+  }
+  // Close the underside and exposed edges at the valley floor.
+  const foot=v=>[v[0],-.074,v[2]];
+  const skirt=(a,b)=>quad(data,a,b,foot(b),foot(a));
+  for(let j=0;j<cols;j++){
+   const i=rows*stride+j;
+   skirt(grid[j+1],grid[j]);skirt(grid[i],grid[i+1])
+  }
+  for(let j=0;j<rows;j++){
+   const i=j*stride,k=i+cols;
+   skirt(grid[i],grid[i+stride]);skirt(grid[k+stride],grid[k])
+  }
+  quad(data,foot(grid[0]),foot(grid[cols]),foot(grid.at(-1)),foot(grid.at(-stride)));
+  return data
  }
- // Close the underside and exposed edges at the valley floor.
- const foot=v=>[v[0],-.074,v[2]];
- function skirt(a,b){quad(o,a,b,foot(b),foot(a))}
- for(let j=0;j<cols;j++){
-  const i=rows*(cols+1)+j;
-  skirt(vs[j+1],vs[j]);skirt(vs[i],vs[i+1])
- }
- for(let j=0;j<rows;j++){
-  const i=j*(cols+1),k=i+cols;
-  skirt(vs[i],vs[i+cols+1]);skirt(vs[k+cols+1],vs[k])
- }
- quad(o,foot(vs[0]),foot(vs[cols]),foot(vs.at(-1)),foot(vs.at(-cols-1)));
- return mesh(o)
+ // The coarse grid shares every second sample. Morph only elevation,
+ // using the same diagonal as each lower-resolution triangle.
+ const parent=fine?vs.map(([x,y,z],i)=>{
+  const k=i%(cols+1)%2-(cols+1)*(floor(i/(cols+1))%2);
+  return [x,.5*(vs[i-k][1]+vs[i+k][1]),z]
+ }):null;
+ return mesh(shell(vs),parent&&shell(parent))
 }
-const basin=[valleyMesh(30,26),valleyMesh(76,60)];
+const basin=[valleyMesh(38,30),valleyMesh(76,60,true)];
 function underflight(){
- let {cliff:base,summit}=courseAt(D);
- if(D<base-179||D>summit+18)return;
- for(let s=base+95;s<summit+95;s+=190){
-  if(s-D< -114||s-D>285)continue;
-  // A gentler river gradient than the flight path would intersect the flight
-  // floor over a long course. Follow the drop with each closed water channel.
-  const y=height(s)-trackY-86;
-  at(0,y,D-s,Math.atan(-.47),0,0,()=>{
-   draw(basin[quality>0?1:0],0,0,0,298,68,209.941,0x62927b,2.48);
+ const {cliff,summit}=courseAt(D);
+ if(D<cliff-179||D>summit+18)return;
+ const datum=height(cliff),pitch=Math.atan(-.47);
+ const fade=max(step(cliff-108,cliff-179,D),step(summit-28,summit+18,D));
+ // Adjacent slabs share the same grade at both ends, even under a
+ // raised line or the last metres of the landing flare. Fade the far
+ // end in through the haze before its leading edge enters clear air.
+ for(let s=cliff+95;s<summit+95;s+=190){
+  if(s-D< -114||s-D>306)continue;
+  const y=datum-.47*(s-cliff-26)-trackY-86;
+  occlusion=max(fade,step(224,306,s-D),step(-79,-114,s-D));
+  at(0,y,D-s,pitch,0,0,()=>{
+   drawLOD(basin,step(.129,.38,geomDetail),0,0,0,298,68,209.941,0x62927b,2.48);
    box(0,-.9,0,292,1.8,210,0x64ceea,2.49)
   })
  }
+ occlusion=0
 }
 // Blend the cloud boxes back to front before any spray or shield layers.
 // Their density, lighting and wind are evaluated inside the bounds.
 function cloudBank(x,y,z,r,tower,horizon=false){
  const old=occlusion,depth=layer;
- const seed=x*.732+r*.819;
+ const seed=(x+(horizon?M[3]:0))*.732+r*.819;
  const phase=i=>floor(255*(.5+.496*sin(seed*i)));
  const key=(phase(15)<<16)|(phase(7)<<8)|phase(23);
  occlusion=1-(1-old)*.998;layer=0;

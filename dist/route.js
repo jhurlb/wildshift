@@ -88,7 +88,7 @@ function weather(d){
  const flight=step(cliff-96,cliff+35,s)*step(summit+24,summit-52,s);
  const alpine=step(summit-258,summit+32,s)*step(lake+120,lake-96,s);
  const bay=step(lake-85,lake+64,s)*step(circuit-2,circuit-122,s)*(1-submerged);
- const band=mod(drop(s,track)-drop(cliff+130,track)+51.7,103.4)-51.7;
+ const band=expedition?0:mod(height(s)-track.datum-drop(cliff+130,track)+51.7,103.4)-51.7;
  const seaMist=(.3+.52*rain+.38*gold+.32*(1-day))*bay;
  const region=[flight,alpine,bay],airData=[band,seaMist,gold];
  Object.assign(skyState,{submerged,region,airData,sun,side,up,day,gold,wet,rain,snowfall,lamps,hemi,ground})
@@ -114,14 +114,16 @@ function heavens(){
  const radius=10+gold*6;
  // Keep the disc just above the horizon at twilight.
  const elevation=mix(.037,.079+abs(sun[1]-.172)*.41,day);
- ball(sun[0]*149,elevation*149,sun[2]*149,radius,radius,radius,c,-1.45);
+ const distance=149/Math.hypot(sun[0],elevation,sun[2]);
+ ball(sun[0]*distance,elevation*distance,sun[2]*distance,radius,radius,radius,c,-1.45);
  if(day<.65&&quality>0&&(!expedition||skyState.snowfall>.1)){
-  at(0,-5+min(0,tilt(D)+.21)*72,0,0,.32*sin(time*.058),0,()=>draw(polarLights,0,0,0,1,1,1,0xffffff,-3))
+  at(0,-8,0,0,.052*sin(time*.058),0,()=>draw(polarLights,0,0,0,1,1,1,0xffffff,-3))
  }
  if(day<.62){
   seed=19327;
   for(let i=0;i<328;i++){
-   let x=(rnd()-.5)*308,y=rnd()*72-24,z=-119-rnd()*31;
+   const az=(rnd()-.5)*2.96,elev=.72*rnd()-.13;
+   const x=144*sin(az)*cos(elev),y=144*sin(elev),z=-144*cos(az)*cos(elev);
    let size=(.09+rnd()*.5)*(.81+.18*sin(i+time*2.1));
    draw(gem,x,y,z,size,size,size,fade(pal.sky,0xe6fbff,(1-day/.62)*(.46+.5*rnd())*br),-1.45)
   }
@@ -437,12 +439,13 @@ function world(close){
 function distanceScenery(){
  if(expedition)return frontierDistance();
  layer=0;
+ underflight();
  // Keep the bases of large mountains in view after passing their centres.
  for(let s=max(10,floor((D-70)/20)*20+10);s<D+234;s+=20){
   seed=(s+925)*7411;
   let sec=section(s),{id,u,end}=sec;
   occlusion=step(158,234,s-D);
-  at(0,height(s)-(id===0||id===4?branchHeight(s,sec):0)-trackY,D-s,0,0,0,()=>{
+  at(0,height(s)-branchHeight(s,sec)-trackY,D-s,0,0,0,()=>{
    if(id===9)return estuaryVista(s,sec);
    mountains(s,sec);
    if(s<D-30&&id!==1)return;
@@ -468,7 +471,6 @@ function distanceScenery(){
   })
  }
  occlusion=0;layer=1;
- underflight();
  // The high horizon used at ground level is above the rail camera.
  // Keep it out of the descent. Flight banks live at persistent stations.
  const sec=section(D);
@@ -476,15 +478,16 @@ function distanceScenery(){
    sec.next===0?step(0,103,sec.end):1;
  if(cover>0&&skyState.submerged<.95){
   seed=5738;occlusion=1-cover;
-  for(let j=0;j<16;j++){
-   const x=(j-8)*23,y=12+rnd()*24,tower=j%3===0;
-   const z=tower?-121-rnd()*35:-109-rnd()*39;
-   const r=tower?14+rnd()*11:12+rnd()*13;
-   cloudBank(x,y,z,r,tower,true)
+  // Angle and radius belong to the sky. The camera translates only
+  // relative to the near, fly-through banks at individual stations.
+  for(let j=0;j<18;j++){
+   const az=(j-8.5)*.154,y=9+rnd()*24,tower=j%3===0;
+   const r=tower?14+rnd()*11:12+rnd()*13,d=123+rnd()*31;
+   at(d*sin(az),y,-d*cos(az),0,-az,0,()=>cloudBank(0,0,0,r,tower,true))
   }
   occlusion=0
  }
- heavens();box(cam.x,cam.y,cam.z,444,444,444,0xffffff,-2)
+ heavens();box(0,0,0,444,444,444,0xffffff,-2)
 }
 function barrier(low=true,wood=false){
  for(let a of signs){

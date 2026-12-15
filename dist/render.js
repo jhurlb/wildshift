@@ -30,6 +30,23 @@ out vec4 color;
 out float localY;
 ${boreVertex}
 // STUDIO_COORDINATES
+// The centreline is surveyed in metres at each station. Its amplitude
+// depends on the station's design speed, never on the player or a boost.
+// The same sampler supplies the eye and the visibility bounds in JS.
+uniform vec3 heading; // centreline easting, cosine and sine of the tangent
+uniform vec3 design;  // startSpeed squared, twice acceleration, startD
+vec3 roadFrame(float z){
+ vec2 phase=curve.xy-z*vec2(.022,.041);
+ float s=curve.z-z;
+ float v=sqrt(max(1.,design.x+design.y*(s-design.z)));
+ float a=clamp((s-35.)/75.,0.,1.),b=clamp((v-56.)/74.,0.,1.);
+ float start=.79+.21*a*a*(3.-2.*a),end=1.-.52*b*b*(3.-2.*b);
+ float f=dot(sin(phase),vec2(9.7,3.51));
+ float change=.0168*a*(1.-a)*end-start*(1.56/74.)*design.y*b*(1.-b)/v;
+ float k=start*end;
+ float slope=k*dot(cos(phase),vec2(.2134,.14391))+change*f;
+ return vec3(-k*f,normalize(vec2(1.,slope)));
+}
 vec3 sunView(vec3 p){
  p.z+=13.;
  return (vec3(dot(p,lightSide),dot(p,lightUp),-dot(p,solar)*.24)+gridOffset)/23.;
@@ -78,43 +95,64 @@ void main(){
    world+=upright*(.05*sin(.59*z+1.44*t+1.58*(x-11.88))+.013*cos(z*1.9-t));
   }else world+=upright*(.049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33));
  }
- vec3 sp=sunView(world);
+ if(pass==2){gl_Position=vec4(world.xy*screen.xy,-world.z*.002,1.);return;}
+ // Keep course coordinates for materials and contacts. All passes see
+ // the same physical positions relative to the current floating origin.
+ vec3 point=world;
+ vec3 camera=eye;
+ bool bank=col.a>1.23&&col.a<1.45;
+ bool angular=col.a< -1.38||(bank&&col.a>1.35);
+#ifndef STUDIO
+ camera.xz=mat2(heading.y,-heading.z,heading.z,heading.y)*eye.xz;
+ if(angular){
+  // The sky dome, sun, stars, aurora and far cloud shells have angles,
+  // not locations a lane change or a jump could bring us closer to.
+  camera=vec3(0.);
+ }else if(bank){
+  // Translate the whole cloud from its fixed station as one rigid body.
+  // Only the observer changes the path through the density field.
+  point.x+=roadFrame(r2.w).x-heading.x;
+ }else{
+  float x=abs(world.x);
+  point.x-=heading.x;
+  if(x<64.){
+   vec3 r=roadFrame(world.z);
+   // Follow the curved line in the corridor and leave the far mountain
+   // ranges in geographic space. A smooth shoulder keeps seams closed.
+   point.x+=r.x*(1.-smoothstep(20.,64.,x));
+   float shoulder=1.-smoothstep(10.,32.,x);
+   vec2 lateral=mix(vec2(1.,0.),r.yz,shoulder);
+   point.xz+=world.x*vec2(lateral.x-1.,-lateral.y);
+   normal.xz=mat2(lateral.x,-lateral.y,lateral.y,lateral.x)*normal.xz;
+  }
+ }
+#endif
+ vec3 sp=sunView(point);
  sm=sp*.5+.5;
  if(pass==1){gl_Position=vec4(sp,1.);return;}
- if(pass==2){gl_Position=vec4(world.xy*screen.xy,-world.z*.002,1.);return;}
- // Translate into the tangent frame of a continuous two-frequency road.
- // Use the original course coordinates for material sampling and shadows.
- vec3 p=world-eye;
- if(pass==3)p.y=2.*mirrorLevel-world.y-eye.y;
+ airLine=point-camera;
  modelRay=vec3(0.);
- if(col.a>1.23&&col.a<1.45){
-  // A bank occupies a rigid volume at its course station. Move its
-  // centre with the ridge, then apply the view shear to the entire box.
-  // Undo that shear for the density ray and inverse-transpose the normal.
-  float shear=0.;
-  if(col.a<1.35){
-   vec2 rate=vec2(.022,.041);
-   vec2 anchor=sin(curve.xy-r2.w*rate)-sin(curve.xy);
-   shear=dot(rate*cos(curve.xy),vec2(9.7,3.51))*curve.z;
-   p.x-=dot(anchor,vec2(9.7,3.51))*curve.z+world.z*shear;
-   normal=normalize(vec3(normal.xy,normal.z+shear*normal.x));
-   world.x=p.x+eye.x;
-  }
+ if(bank){
+#ifdef STUDIO
   vec3 path=world-eye;
-  path.x+=path.z*shear;
+#else
+  vec3 path=airLine;
+#endif
   modelRay=vec3(dot(a,path)/dot(a,a),dot(b,path)/dot(b,b),dot(c,path)/dot(c,c));
- }else if(col.a> -1.38){
-  vec2 rate=vec2(.022,.041);
-  vec2 bend=sin(curve.xy-world.z*rate)-sin(curve.xy)+world.z*rate*cos(curve.xy);
-  p.x-=dot(bend,vec2(9.7,3.51))*curve.z;
  }
- airLine=p;
+ vec3 p=airLine;
+#ifndef STUDIO
+ p.xz=mat2(heading.y,heading.z,-heading.z,heading.y)*p.xz;
+#endif
+ if(pass==3)p.y=2.*mirrorLevel-world.y-eye.y;
  float f=cos(view.x),s=sin(view.x);
  float d=-p.z*f-p.y*s;
  vec2 xy=vec2(p.x,p.y*f-p.z*s);
  float k=screen.z;
  xy=mat2(cos(k),sin(k),-sin(k),cos(k))*xy;
  gl_Position=vec4(xy*view.y/vec2(view.z,1.),d*1.0006-.24007,d);
+ // Put the angular clouds beyond all terrain but in front of the stars.
+ if(bank&&angular)gl_Position.z=gl_Position.w*.999903;
  // Stars and aurora must lie behind the entire distant cloud bank.
  if(col.a< -1.38)gl_Position.z=gl_Position.w*(col.a< -2.5?.999947:col.a< -1.5?.99998:.999931);
 }`;
@@ -122,7 +160,7 @@ const fragment=`#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 in vec3 world,normal,sm,local,modelRay,airLine;
-uniform vec3 airOrigin;
+uniform vec3 airOrigin,bulbRay[10];
 in vec4 color;
 in float localY;
 #ifdef STUDIO
@@ -180,13 +218,12 @@ vec3 aerial(vec3 c,vec3 dir,float d){
  if(region.x+region.y+region.z<.001)return c;
  // Single scattering around the actual lights along the pier.
  if(locals.x>.14&&locals.y<14.&&dir.z<-.11){
-  float ahead=mod(eye.z-flow.x+5.,10.);
-  for(int j=0;j<5;j++){
-   float along=(ahead+10.*float(j))/-dir.z;
-   vec2 delta=eye.xy+dir.xy*along;
-   delta.x=abs(delta.x)-5.33;delta.y-=4.72;
-   float r=dot(delta,delta);
-   c+=vec3(1.,.522,.102)*.29*locals.x*smoothstep(-.46,.52,d-along)*exp(-r*.77);
+  for(int j=0;j<10;j++){
+   vec3 point=bulbRay[j];
+   float along=dot(point,dir);
+   vec3 delta=point-dir*along;
+   float glow=smoothstep(0.,2.,along)*(1.-smoothstep(37.,48.,along));
+   c+=vec3(1.,.522,.102)*.29*locals.x*glow*smoothstep(-.46,.52,d-along)*exp(-dot(delta,delta)*.77);
   }
  }
  float mist=0.;
@@ -194,10 +231,9 @@ vec3 aerial(vec3 c,vec3 dir,float d){
   // Follow the same world-space ray through the fog, including on a
   // turn. The atmospheric layer and visible banks share one camera origin.
   vec3 line=normalize(airLine);
-  line.x+=airOrigin.y*line.z;
   float y=eye.y+airData.x;
   float crossing=clamp(-y*line.y/(.00032+line.y*line.y),0.,min(94.,length(airLine)));
-  vec3 w=vec3(airOrigin.x,y,eye.z-flow.x)+line*crossing;
+  vec3 w=vec3(airOrigin.x,y,airOrigin.y)+line*crossing;
   vec3 cell=w*.094;
   float drift=textureLod(vapour,cell*.168,1.79).r;
   float fine=textureLod(vapour,cell*.536,2.11).r;
@@ -212,10 +248,10 @@ vec3 aerial(vec3 c,vec3 dir,float d){
   // eddies sideways instead of pinning them to the camera.
   float layer=region.y*.31+airData.y*.39;
   float path=min(62.,d*.78);
-  vec3 p=eye+dir*path;
+  vec3 p=vec3(airOrigin.x,eye.y,airOrigin.y)+dir*path;
   float alt=p.y-max(0.,-p.z)*(-region.y*.178);
   float breeze=.6;
-  if(climate.z>.35)breeze=noise(vec3(p.x-flow.y*1.14,alt*4.,p.z-flow.x)*.055);
+  if(climate.z>.35)breeze=noise(vec3(p.x-flow.y*1.14,alt*4.,p.z)*.055);
   mist+=layer*(.37+breeze)*smoothstep(4.,55.,d)*(1.-smoothstep(.1,10.,abs(alt-.7)));
  }
  vec3 milk=mix(hemi,sunlight,.37+.18*sun)*(.63+.34*day)+.054*haze;
@@ -244,7 +280,11 @@ void main(){
    c*=1.+g*(f-.45);if(g>.24)c.r+=.26*(1.-f);
    res=vec4(c,1.);return;
  }
+#ifdef STUDIO
  vec3 dir=world-eye;
+#else
+ vec3 dir=airLine;
+#endif
  float dist=length(dir);
  dir/=max(.001,dist);
  if(immersed>.0&&g< -1.38){
@@ -373,7 +413,7 @@ void main(){
    float h=(fibre?.58*field.g+.19*field.r+.23*field.a:
             timber?.17*field.r+.69*field.b+.14*field.a:
             .41*field.r+.11*field.b+.48*field.a)*scale;
-   vec3 dx=dFdx(world),dy=dFdy(world);
+   vec3 dx=dFdx(airLine),dy=dFdy(airLine);
    vec3 x=cross(dy,n),y=cross(n,dx);
    float det=dot(dx,x);
    vec3 grad=(x*dFdx(h)+y*dFdy(h))*sign(det)/max(.0000001,abs(det));
@@ -799,7 +839,7 @@ void main(){
    float far=smoothstep(24.,138.,dist);
    // Combine the mesh normals with the true fracture planes. Retain
    // some smooth shading across eroded edges and the backs of ridges.
-   vec3 facet=cross(dFdx(world),dFdy(world));
+   vec3 facet=cross(dFdx(airLine),dFdy(airLine));
    facet*=inversesqrt(max(1.e-17,dot(facet,facet)));
    if(dot(facet,n)<0.)facet=-facet;
    n=normalize(mix(n,facet,g>2.463?.17:.613));
@@ -1330,18 +1370,56 @@ function turnScale(){
 let cam={x:0,y:3.3,z:6,pitch:.23,fov:1,roll:0},pal={sky:0x008df4,haze:0xfff5cf,light:0xffffff};
 // Snap the shadow projection to the light's texel grid in course space.
 // This keeps shadows on rails and trees steady as the floating origin moves.
-function shadowGrid(axis){
- const texel=46/ss,dist=axis[1]*trackY-axis[2]*(D+13);
+function shadowGrid(axis,x){
+ const texel=46/ss,dist=axis[0]*x+axis[1]*trackY-axis[2]*(D+13);
  return dist-Math.round(dist/texel)*texel
 }
-// Per-frame view constants. Rotate the bounds with the camera, including
-// its banking in a carve. The light gets its own test in unbent space.
+// Horizontal course profile and its unit tangent. This is the CPU
+// counterpart of roadFrame() in the vertex shader.
+function roadFrame(s,out={}){
+ const v=sqrt(max(1,startSpeed**2+2*acceleration*(s-startD)));
+ const a=clamp((s-35)/75),b=clamp((v-56)/74);
+ const start=.79+.21*ease(a),end=1-.52*ease(b),k=start*end;
+ const f=9.7*sin(s*.022)+3.51*sin(s*.041);
+ const change=.0168*a*(1-a)*end-start*(3.12/74)*acceleration*b*(1-b)/v;
+ const slope=k*(.2134*cos(s*.022)+.14391*cos(s*.041))+change*f;
+ out.x=-k*f;out.c=1/sqrt(1+slope*slope);out.s=slope*out.c;
+ return out
+}
+// Lamp halos are integrated along the same world rays as clouds. Sample
+// each bracket at its actual station, including the raised Arcade deck.
+const bulbRays=new Float32Array(30);
+function bindAtmosphere(b){
+ const x=b.x+b.c*cam.x+b.s*cam.z,z=b.c*cam.z-b.s*cam.x;
+ uniform('airOrigin',[x,z-D,skyState.blackout||0]);
+ if(skyState.lamps[0]<=.14||skyState.lamps[1]>=14)return;
+ const first=Math.ceil((D-z-5)/10)*10+5;
+ let i=0;
+ for(let s=first;s<first+50;s+=10){
+  const r=roadFrame(s),y=height(s)-trackY+4.689-cam.y;
+  for(const a of signs){
+   bulbRays[i++]=r.x+r.c*a*4.962-x;
+   bulbRays[i++]=y;
+   bulbRays[i++]=D-s-r.s*a*4.962-z
+  }
+ }
+ uniform('bulbRay[0]',bulbRays)
+}
+function bindProjection(v){
+ uniform('heading',[v.x,v.c,v.s]);
+ uniform('curve',[mod(D*.022,TAU),mod(D*.041,TAU),D]);
+ uniform('design',[startSpeed**2,2*acceleration,startD])
+}
+// Compute each half-metre cell once for conservative visibility tests.
+// The shader always uses the exact station, including fractional motion.
+const bendCache=Array.from({length:2048},()=>({stamp:0}));
+let viewStamp=0;
 function viewBounds(){
- const f=cos(cam.pitch),s=sin(cam.pitch),c=cos(cam.roll),r=sin(cam.roll);
- const tan=Math.tan(cam.fov*.5),scale=turnScale();
- return {f,s,c,r,tan,horizontal:tan*W/H,scale,
-  phase:D*.022,phase2:D*.041,base:9.7*sin(D*.022)+3.51*sin(D*.041),
-  slope:.2134*cos(D*.022)+.14391*cos(D*.041)}
+ const f=cos(cam.pitch),t=sin(cam.pitch),c=cos(cam.roll),r=sin(cam.roll);
+ const tan=Math.tan(cam.fov*.5),basis=roadFrame(D);
+ const flat=turnScale()===0;
+ if(flat){basis.x=0;basis.c=1;basis.s=0}
+ return {f,t,c,r,tan,horizontal:tan*W/H,basis,flat,stamp:++viewStamp}
 }
 function visibleInstances(o,batch,v,cast){
  const a=batch.u,stride=o.stride;
@@ -1357,22 +1435,40 @@ function visibleInstances(o,batch,v,cast){
   const w=(X*abs(a[i])+Z*abs(a[i+2]))*t+Y*abs(a[i+1]);
   const h=(X*abs(a[i+4])+Z*abs(a[i+6]))*t+Y*abs(a[i+5])+(g>2.195&&g<2.205?4:g>2.15&&g<2.24?.1:0);
   const l=(X*abs(a[i+8])+Z*abs(a[i+10]))*t+Y*abs(a[i+9]);
-  let visible=g< -1.38;
-  if(!visible){
-   const dz=cam.z-z,dy=y-cam.y;
-   const far=dz*v.f-dy*v.s+l*v.f+h*abs(v.s)+.025;
-   if(far>.11){
-    const yy=dy*v.f+dz*v.s,hy=h*v.f+l*abs(v.s);
-    const shift=v.base-z*v.slope-9.7*sin(v.phase-z*.022)-3.51*sin(v.phase2-z*.041);
-    // The maximum derivative of the two sine bends is below 0.716.
-    const scale=o===cloudCell&&g>1.35?0:v.scale;
-    const xx=x-cam.x+scale*shift,hx=w+.716*l*scale+.01;
-    visible=abs(v.c*xx-v.r*yy)<=v.horizontal*far+v.c*hx+abs(v.r)*hy&&
-            abs(v.r*xx+v.c*yy)<=v.tan*far+abs(v.r)*hx+v.c*hy
+  const bank=o===cloudCell;
+  const sky=g< -1.38||bank&&g>1.35;
+  let px=x,pz=z,wx=w,wz=l;
+  if(!sky&&!v.flat){
+   px-=v.basis.x;
+   if(bank||abs(x)<64+w){
+    const index=Math.round(z*2),p=bendCache[index&2047];
+    if(p.stamp!==v.stamp||p.index!==index){
+     roadFrame(D-index*.5,p);p.stamp=v.stamp;p.index=index
+    }
+    if(bank){
+     px+=p.x;wx+=.12
+    }else{
+     const ax=abs(x),offset=x*(1-step(10,32,ax));
+     px+=p.x*(1-step(20,64,ax))+offset*(p.c-1);
+     pz-=offset*p.s;
+     // Bound the first derivatives across the curved mesh as well
+     // as the half-cell rounding used only for this visibility test.
+     wx=(ax+w<10?w:1.57*w)+.54*l+.18;
+     wz=(ax+w<10?.4:.57)*w+1.23*l+.08
+    }
    }
   }
-  if(i<shadowLimit&&abs(x*side[0]+(z+13)*side[2])<=23.06+w*abs(side[0])+l*abs(side[2])&&
-   abs(x*up[0]+y*up[1]+(z+13)*up[2])<=23.06+w*abs(up[0])+h*abs(up[1])+l*abs(up[2])){
+  const B=v.basis;
+  const xx=B.c*px-B.s*pz-(sky?0:cam.x),dy=y-(sky?0:cam.y);
+  const dz=(sky?0:cam.z)-B.s*px-B.c*pz;
+  const hx=B.c*wx+abs(B.s)*wz+.01,hz=B.c*wz+abs(B.s)*wx;
+  const far=dz*v.f-dy*v.t+hz*v.f+h*abs(v.t)+.025;
+  const yy=dy*v.f+dz*v.t,hy=h*v.f+hz*abs(v.t);
+  const visible=g< -1.5||far>.11&&
+    abs(v.c*xx-v.r*yy)<=v.horizontal*far+v.c*hx+abs(v.r)*hy&&
+    abs(v.r*xx+v.c*yy)<=v.tan*far+abs(v.r)*hx+v.c*hy;
+  if(i<shadowLimit&&abs(px*side[0]+(pz+13)*side[2])<=23.06+wx*abs(side[0])+wz*abs(side[2])&&
+   abs(px*up[0]+y*up[1]+(pz+13)*up[2])<=23.06+wx*abs(up[0])+h*abs(up[1])+wz*abs(up[2])){
    // The two passes can share a single upload while the shadow casters
    // form a prefix of the visible instances. Split only on divergence.
    if(!visible||size!==shadows||o.separate){
@@ -1413,15 +1509,15 @@ function flush(ui=false){
   if(pass===0)uniform('fieldTime',mode==='shields'?shieldTime:time);
   uniform('mirrorMap',3);uniform('capture',[1/canvas.width,1/canvas.height,strength]);
   uniform('vapour',2);uniform('surfaceMap',1);uniform('hasMaterial',materialTexture?1:0);
-  uniform('curve',[mod(D*.022,TAU),mod(D*.041,TAU),turnScale()]);
+  if(view)bindProjection(view.basis);
   uniform('immersed',skyState.submerged);
   if(!ui){uniform('frontBeam',beams[0]);uniform('backBeam',beams[1])}
   uniform('pass',pass);uniform('eye',[cam.x,cam.y,cam.z]);uniform('screen',[2/W,2/H,cam.roll]);uniform('view',[cam.pitch,1/Math.tan(cam.fov/2),W/H]);
-  if(pass!==2)uniform('gridOffset',[shadowGrid(skyState.side),shadowGrid(skyState.up),0]);
+  if(pass!==2)uniform('gridOffset',[shadowGrid(skyState.side,view.basis.x),shadowGrid(skyState.up,view.basis.x),0]);
   uniform('solar',skyState.sun);uniform('lightSide',skyState.side);uniform('lightUp',skyState.up);
   uniform('hemi',skyState.hemi);uniform('groundLight',skyState.ground);uniform('locals',skyState.lamps);
   uniform('region',skyState.region);uniform('airData',skyState.airData);
-  if(pass===0)uniform('airOrigin',[cam.x+view.scale*(cam.z*view.slope-view.base),view.scale*view.slope,skyState.blackout||0]);
+  if(pass===0)bindAtmosphere(view.basis);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
   uniform('flow',[D%64000,time,trackY%8192]);uniform('riderContact',[runner.x,1-clamp(runner.jump+posture(D).hop+posture(D).air),runner.shield||mode==='shields'?1:.3*step(0,.36,runner.inv)]);uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
   for(let o of active){
@@ -1447,7 +1543,7 @@ function flush(ui=false){
       // complete transforms far to near without sorting other effects.
       const order=[],u=batch.u,stride=o.stride;
       for(let i=0;i<batch.i;i+=stride)order.push(i);
-      order.sort((a,b)=>u[a+11]-u[b+11]);
+      order.sort((a,b)=>(u[b+15]>1.35)-(u[a+15]>1.35)||u[a+11]-u[b+11]);
       if(!o.sorted||o.sorted.length<u.length)o.sorted=new Float32Array(u.length);
       for(let i=0;i<order.length;i++)o.sorted.set(u.subarray(order[i],order[i]+stride),i*stride);
       batch.u=o.sorted;o.sorted=u;
