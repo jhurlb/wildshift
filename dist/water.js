@@ -3,7 +3,7 @@
 // boat motion. Only the short, wind-driven capillaries are shader detail.
 const waterShader=`
 uniform highp sampler2D mirrorMap;
-uniform vec3 capture,stern,trailA,trailB,trailC,reefEnds;
+uniform vec3 capture,stern,trailA,trailB,trailC;
 float wash(vec2 p,vec2 detail,float bubbles){
  float z=world.z;
  if(z<.32||z>7.||z<stern.z-.39)return 0.;
@@ -55,6 +55,11 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  slope+=vec2(.54,1.)*capillary*close*.39;
  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 r=reflect(dir,N);
+ if(g>2.21&&immersed>.999){
+  float crest=.44*sin(phase.x)+.377*sin(phase.y)+.19*cos(phase.z);
+  float alpha=opacity*.994*smoothstep(.06,.704,d)*(1.-smoothstep(65.,123.,d));
+  return vec4(underSurface(dir,p,d,N,crest,fine),alpha);
+ }
  float ndv=clamp(abs(dot(dir,N)),.001,1.);
  float f=.034+.91*pow(1.-ndv,4.45);
  float inlet=beach?x-11.49:13.4-abs(x);
@@ -115,12 +120,7 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float alpha=opacity;
  if(g>2.21){
   float below=smoothstep(-.56,.56,world.y-eye.y);
-  float window=smoothstep(.571,.767,dot(dir,N));
-  vec3 up=mix(vec3(.015,.17,.23),vec3(.19,.668,.712),.3+.7*dir.y+.39*ridge+.86*fine.y);
-  up=mix(up,vec3(.742,.951,.974),window*(.57+.24*ridge+.36*fine.x));
-  float gleam=smoothstep(.27,.76,abs(N.z)*1.35+froth*.48+.79*capillary+.31*ridge);
-  up+=vec3(.192,.337,.401)*gleam;
-  up=mix(up,ocean(dir),smoothstep(12.,96.,d));
+  vec3 up=underSurface(dir,p,d,N,ridge,fine);
   // One continuous waterline. Blend the solid bay into the clear
   // surface over the actual entry channel, then let it run up the sand.
   float entry=-world.z-reefEnds.x,shore=reefEnds.y+world.z;
@@ -135,7 +135,7 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   // Fade before high-frequency crests overlap in screen space.
   cover=mix(cover,1.,smoothstep(22.,47.,d));
   cover=max(cover,swash*scum)*smoothstep(.0,1.21,depth)*smoothstep(.0,.46,shore);
-  alpha*=mix(cover,.93,below)*smoothstep(.26,2.55,d)*(1.-smoothstep(65.,123.,d));
+  alpha*=mix(cover,.994,below)*mix(smoothstep(.26,2.55,d),smoothstep(.06,.704,d),below)*(1.-smoothstep(65.,123.,d));
   water=mix(mix(water,haze,max(fog,smoothstep(38.,101.,d))),up,below);
  }
  return vec4(water,alpha);

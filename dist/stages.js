@@ -165,30 +165,27 @@ function stageScene(){
 // piste or channel surface on both sides of the join.
 function sideRoute(s,sec){
  const {id,u}=sec,alt=sec.wild?.branch??id;
+ if(alt===5)return lostHull(s,sec);
  const k=floor(u/10),near=abs(s-D)<56;
  for(const a of signs){
   const x=5.88*a;
-  if(alt===0||alt===5||alt===6){
-   const wreck=alt===5,track=alt===6;
-   const body=wreck?0x795847:track?0x424f56:0xd2c9b2;
-   box(a*6.81,2.1,0,1,11,10,body,wreck?6.29:6.06);
+  if(alt===0||alt===6){
+   const track=alt===6;
+   const body=track?0x424f56:0xd2c9b2;
+   box(a*6.81,2.1,0,1,11,10,body,6.06);
    box(x,3.24,0,.31,7.3,.31,graphite,6.29);
    girder([x,4.47,0],[x*.63,6.34,0],.375,.24,body,6.29);
    box(x*.5,6.43,0,6.02,.44,.32,graphite,6.29);
-   if(!wreck||k%3!==2)box(a*3.4,6.92,0,6.8,.53,10,body,6.06);
+   box(a*3.4,6.92,0,6.8,.53,10,body,6.06);
    for(let j=0;j<3;j++){
     box(6.26*a,1.8+.191*j,0,.15,.086,10,j===1?orange:ink,6.29);
     if(near)box(x*.97,2.2+j,.182,.28,.089,.04,alloy,6.52)
    }
    box(a*4.12,6.17,0,.39,.125,6.43,k%3?0xfddc8a:turq,3.94);
-   if(wreck){
-    kelp(a,s);fish(a*5,1.51+sin(s),-.16,s*.41+time,turq,.57)
-   }else{
-    box(x,.04,0,1.58,.79,10,body,6.05);
-    box(a*5.19,.465,0,.17,.051,10,track?berry:yellow,6.19);
-    if(k%2)round(a*6.25,3.39,1,.12,1.54,3.14,.04,track?berry:0x174d53,6.18);
-    if(track&&near)for(let i=0;i<3;i++)cyl(x,.63+i*.41,1.45,.91,.39,ink,1,14,4.12)
-   }
+   box(x,.04,0,1.58,.79,10,body,6.05);
+   box(a*5.19,.465,0,.17,.051,10,track?berry:yellow,6.19);
+   if(k%2)round(a*6.25,3.39,1,.12,1.54,3.14,.04,track?berry:0x174d53,6.18);
+   if(track&&near)for(let i=0;i<3;i++)cyl(x,.63+i*.41,1.45,.91,.39,ink,1,14,4.12)
   }else if(alt===1||alt===3){
    const water=alt===3;
    draw(stacks[mod(k+a,5)].stack[1],a*12,-6,0,9,18+3*sin(k),14,0x656358,2.46);
@@ -266,11 +263,7 @@ function incidentScene(sec,f){
    draw(gem,10.7+sin(a)*(3+h),sea+max(0,1-abs(phase-.52))*10*h*(1-h),z-18+cos(a)*3,.105,.61,.1,ice,1.805)
   }
  }else if(k===5){
-  for(let j=0;j<32+44*geomDetail;j++){
-   const a=j*2.4+t*.9;
-   fish(8*sin(a),4.6+1.4*sin(2.2*a+j),-24+6*cos(a)+j*.071,a,0x95cada,.39)
-  }
-  at(-9+phase*23,5.8,-22,.1,-half,0,()=>rayFish(t),1.23)
+  baitBall(f)
  }else if(k===2||k===8){
   const sand=k===8&&sec.index!==2&&sec.index!==6;
   const mist=sec.index===6?1.25:sand?1.27:1.3;

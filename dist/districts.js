@@ -1,74 +1,4 @@
 'use strict';
-const coralTints=[0xf69668,0xed4e59,0xffb331,0xd86aa8,0x9c66dd];
-function antlers(x,y,z,h,col){
- const near=step(42,17,abs(M[11]+z)/(.48+.52*geomDetail));
- at(x,y,z,0,.36*sin(x+z),0,()=>{
-  rod([0,0,0],[0,.66,0],.131,col,.53,8,5.13);
-  for(let a of signs)for(let j=0;j<3;j++){
-   const bend=sin(31*j+7*x+z*9+a);
-   const dx=a*(.394-.084*j+.063*bend),dy=.153+.213*j+.053*bend,dz=.193*sin(j*9.31+a*x+z);
-   rod([0,dy,0],[dx,dy+.121,dz],.094,col,.69,7,5.13);
-   for(let k of [1,.56]){
-    if(k<1&&!near)continue;
-    const b=[dx*k+a*(.056+.089*bend),dy+.314+.116*sin(21*dx+k*8),dz*k+.083*cos(k*8+x)];
-    rod([dx*k,dy+.121*k,dz*k],b,.076*(k<1?near:1),col,.51,6,5.13);
-    if(near)draw(gem,...b,.058*near,.077*near,.059*near,fade(col,cream,.45),5.13)
-   }
-  }
- },h)
-}
-function kelp(a,s){
- const near=step(61,27,abs(M[11])/(.5+.5*geomDetail));
- for(let i=0;i<5;i++){
-  let x=a*(7.15+i*.33),z=i*1.1-3,prev=[x,0,z];
-  for(let j=1;j<=6;j++){
-   const phase=i+j*.74+time*1.76;
-   const to=[x+.41*sin(phase),j*(.74+.24*cos(i+s)),z+.19*cos(time+j)];
-   const c=i%2?0x2bbe7b:0x058970;
-   rod(prev,to,.128-.016*j,c,.8,5,3.52);
-   const side=j%2?1:-1;
-   if(near)rod(prev,[to[0]+side*(.276+.104*cos(phase)),to[1]-.082,to[2]+.149],.163*near,c,.07,5,3.52);
-   prev=to
-  }
- }
-}
-function reef(s,sec){
- const near=step(55,26,abs(s-D)/(.56+.44*geomDetail));
- for(let a of signs){
-  let scale=step(0,54,min(sec.u,sec.end)),x=a*(10+1.84*sin(.051*s));
-  const wall=1.72+scale*(4.2+3.07*sin(s*.081+a));
-  boulder(x+a*3,-1,0,9,wall*2,13,0x146a75);
-  boulder(x+a*7,1.11,1,13,wall*3.34,14,0x184766);
-  for(let j=0;j<4;j++){
-   let z=3.81-j*2.53,h=.65+rnd()*1.77,f=a*(5.99+rnd()*.65);
-   boulder(f,.032,z,2.89,h,3.61,0x246576);
-   const c=pick(coralTints),r=1.26+rnd()*1.55;
-   if(j%2){
-    antlers(f,h*.34,z,r,c);
-    if(near)at(f+a*.94,h*.39,z+.34,-.066,-a*.52,.11,()=>antlers(0,0,0,r*1.13*near,fade(c,0xff672b,.63)))
-   }
-   else for(let i=0;i<5;i++){
-    let u=i*2.36;
-    drawLOD(puffs,near,f+.52*sin(u),h*.42+i*.146,z+.65*cos(u),r*.87,.29,r*.79,c,5.17);
-    if(near)draw(softPuff,f+.52*sin(u),h*.42+i*.146+.073*near,z+.65*cos(u),r*.778*near,.227*near,r*.72*near,fade(c,berry,.36),5.17)
-   }
-   if(near&&j%2===0)for(let k=0;k<6;k++){
-    let px=f-a*(1.1+.27*sin(k*2.3)),pz=z+.42*cos(k*2.3),len=(.38+.33*sin(k*1.25))*near;
-    cyl(px,.089*near+len*.5,pz,.219*near,len+.216*near,0xa859bd,1.41);
-    cyl(px,len+.214*near,pz,.322*near,.06*near,0xffd077,1,10,1.86);
-    cyl(px,len+.248*near,pz,.196*near,.018*near,0x66305b)
-   }
-  }
-  if(scale>.4)kelp(a,s);
-  if(sec.u%30===5){
-   boulder(a*8.99,-.451,.18,4.232,6.71,12,0x196375);
-   for(let j=0;j<5;j++)antlers(a*(7.71+j*.19),1.029+j*.313,-3.98+j*1.71,1.6+j*.176,coralTints[j])
-  }
-  if(sec.u%40===15&&scale>.66){
-   at(a*(6+.5*sin(time+s)),4+.67*cos(time+s),0,.13,-a*1.05,.157,()=>turtle(1.18))
-  }
- }
-}
 function fish(x,y,z,phase,c,r){
  at(x,y,z,.052*sin(phase),half+.21*sin(phase),.073*cos(phase),()=>{
   reefFish(phase,c)
@@ -80,21 +10,20 @@ function turtle(r,t=time,shell=0x926636){
 function rayFish(t=time,c=0x2763a0){eagleRay(t,c)}
 function jelly(t,c){jellyBell(t,c)}
 function oceanLife(k){
+ const track=courseAt(D),{dive,beach}=track;
  seed=823388;
- for(let i=0;i<65+117*detail;i++){
-  const x=rnd()*22-11,z=mod(D+51*rnd(),51)-46,y=mod(rnd()*14+time*(.76+.79*rnd()),14);
-  let r=k*(.018+rnd()*.058);
-  draw(gem,x+.32*sin(y+i),y,z,r,r*1.144,r,0x9dbed8,1.86)
+ for(let i=0;i<62+103*detail;i++){
+  const x=rnd()*19-9.5,z=mod(D+53*rnd(),53)-47;
+  const y=height(D-z)-trackY+mod(rnd()*7.64+time*(.43+.38*rnd()),7.64);
+  const r=k*(.012+rnd()*.036);
+  draw(gem,x+.32*sin(y+i),y,z,r,r*1.263,r,0x95b5bd,1.86)
  }
- let {dive,beach}=courseAt(D);
  for(let s=dive+48;s<beach-48;s+=62){
-  if(s<D-9||s>D+90)continue;
-  let dir=(s-dive)%124===48?1:-1;
-  for(let i=0;i<14;i++){
-   let phase=time*2.53+i*13.2;
-   fish(dir*(6-i*.624)+2.55*sin(time*.7+s),height(s)-trackY+5.54+.55*sin(phase)+i%3*.44,D-s+2*cos(i*12.42),phase,i%3?0xffba43:ice,.62+.224*sin(i))
-  }
+  if(s<D-10||s>D+80||!reefSchoolClear(s))continue;
+  gardenShoal(s,track)
  }
+ reefWhales(track);
+ bubbleVents(track)
 }
 // Narrow and stepped silhouettes break up the two sides of the boulevard.
 function tower(x,z,w,h,d,c,detailLevel){
@@ -317,24 +246,7 @@ function paddock(s,sec,near){
 }
 function newSurface(s,sec){
  let {id,u}=sec;
- if(id===5){
-  const depth=step(0,45,min(sec.u,sec.end));
-  // Fit each end of the sand bed to its neighbour, including in the shallows.
-  const bed=t=>height(t)-1.37*(1-step(0,45,min(t-sec.start,sec.finish-t)))*step(0,12,sec.finish-t);
-  const y0=bed(s-5),y1=bed(s+5),parent=M;
-  M=identity;
-  at(0,.5*(y0+y1)-trackY,D-s,atan2(y1-y0,10),0,0,()=>{
-   const ramp=sec.end<11;
-   box(0,ramp?-1.247:-1.256,0,28,2.494,Math.hypot(10,y1-y0),
-       ramp?0xe2bd87:0xdab57b,ramp?7.11:3.27)
-  });
-  M=parent;
-  for(let a of signs){
-   for(let j=-1;j<=1;j++)draw(gem,a*LANE*.5,.086,j*3.31,.137,.091,2.31,0x52ffec,1.92);
-   for(let i=0;i<9;i++)draw(pebble,a*(1.85+3.51*rnd()),.034-1.37*(1-depth),9*rnd()-4.5,.3*rnd(),.143,.274,0xa68c77)
-  }
-  return
- }
+ if(id===5)return reefFloor(s,sec);
  const kart=id===6,crossing=!kart&&u%60===25;
  // A continuous quay supports the port buildings and the street grid.
  box(0,-3.45,0,75,6.63,9.996,0x706e66,6.1);
@@ -365,8 +277,10 @@ function newSurface(s,sec){
 }
 function newScenery(s,sec,near){
  if(sec.id===5){
-  const depth=step(0,47,min(sec.u,sec.end));
-  at(0,-1.76*(1-depth),0,0,0,0,()=>reef(s,sec),1,.33+.67*depth,1)
+  if(sec.end<10)return;
+  const drop=1.37*(1-step(0,45,min(sec.u,sec.end)));
+  const depth=height(sec.start-5)-height(s)+drop;
+  at(0,-drop,0,0,0,0,()=>reef(s,sec),1,clamp((depth-.43)/7.51,.05,1),1)
  }
  if(sec.id===6)paddock(s,sec,near);
  if(sec.id===7)boulevard(s,sec,near)
@@ -374,10 +288,15 @@ function newScenery(s,sec,near){
 function newHazard(o,s){
  if(o.id===5){
   const t=time+o.s,i=o.variant%4;
-  const yaw=(o.drive?.speed<0?PI:0)+.085*sin(2.18*t);
-  if(o.type===0)jelly(t,[0xed6fae,0xfd9568,0x9993ef,0x60d1c7][i]);
-  if(o.type===1)at(0,.998+.123*sin(t*2.46),0,.08*cos(2.46*t),yaw,.092*sin(t*2),()=>turtle(.967,t,[0x926636,0x5d7637,0x997335,0x4e5d29][i]));
-  if(o.type===2)at(0,2.381+.125*sin(t*2),0,.068*sin(t*3),yaw,.122*cos(t*1.74),()=>rayFish(t,[0x235068,0x52638f,0x286778,0x57637e][i]))
+  const yaw=(o.drive?.speed<0?PI:0)+.114*sin(2.18*t);
+  // Only collidable wildlife catches the scooter light through the haze.
+  animalPass=16;
+  if(o.type===0)jelly(t,[0xff2773,0xff653c,0xe32778,0xff4d79][i]);
+  if(o.type===1)at(0,.994+.103*sin(t*2.46),0,.078*cos(t*2.46),yaw,.079*sin(2*t),
+   ()=>turtle(1,t,[0xd35c14,0xd57421,0xca5324,0xb96414][i]));
+  if(o.type===2)at(0,2.388+.104*sin(t*2),0,.122*sin(t*3),yaw,.076*cos(t*1.74),
+   ()=>rayFish(t,[0x112564,0x0b2973,0x16408e,0x2a2471][i]));
+  animalPass=0
  }else if(!o.type){
   if(o.id===6)goKart(o.color,clamp(roadBend(s)*32,-.4,.4),false,s,o.variant);
   else traffic(o.color,o.bus,o.s-s,headlamps(o))

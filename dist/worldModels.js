@@ -117,90 +117,138 @@ function wickerBalloon(){
 
 // Wildlife. Use continuous section sweeps through the spine and separate
 // lifting surfaces. Joint roots overlap inside the body throughout the stroke.
-const swimmer=hullMesh([[-.552,0,0,.012],[-.49,.079,.084,.016],[-.263,.15,.247,0],
- [-.053,.145,.261,.007],[.19,.091,.157,.007],[.411,.031,.045,.018],[.459,0,0,.018]],10,1);
-const fanFin=prism([[-.06,0],[.201,-.204],[.154,0],[.201,.204]]);
+const swimmer=hullMesh([[-.552,0,0,.012],[-.49,.064,.071,.016],[-.263,.091,.156,0],
+ [-.053,.084,.164,.007],[.19,.067,.109,.007],[.411,.019,.036,.018],[.459,0,0,.018]],8,1);
+const fanFin=prism([[-.068,0],[.239,-.187],[.125,0],[.239,.187]]);
+const fleck=globe(3,true);
 function reefFish(phase,c){
  hull(swimmer,c,5.42);
- at(0,.018,.411,0,.514*sin(phase*3),0,()=>at(0,0,0,0,-half,0,()=>draw(fanFin,0,0,0,1,1,.055,c,5.42)));
+ at(0,.018,.411,0,-half+.54*sin(phase*3),0,()=>draw(fanFin,0,0,0,1,1,.032,c,5.42));
+ const near=step(23,10,abs(M[11])/(.37+.63*geomDetail));
+ if(!near)return;
  for(const a of signs){
-  ball(.111*a,.062,-.351,.047,.066,.061,ink);
-  at(.116*a,-.023,-.063,.23,-a*.21,0,()=>draw(sphere,a*.039,0,.059,.043,.125,.248,0xde8635,5.42))
+  draw(fleck,.083*a,.047,-.351,.047*near,.055*near,.061*near,0x091921);
+  at(.061*a,-.023,-.063,.23,-a*.21,0,()=>draw(fleck,a*.039,0,.059,.043*near,.124*near,.217,0xc2d7bf,5.42))
  }
- draw(sphere,0,.195,-.011,.053,.183,.49,c,5.42)
+ draw(fleck,0,.146,-.011,.033*near,.133*near,.49,c,5.42)
 }
-const carapace=hullMesh([[-.739,0,0,.137],[-.673,.236,.109,.103],[-.455,.441,.217,.097],
- [-.183,.566,.281,.118],[.114,.598,.298,.121],[.423,.533,.258,.093],[.609,.401,.159,.058],[.687,0,0,.052]],24,2);
-const flipper=loft([[-.191,.057,.106,.036],[.011,.096,.161],[.201,.081,.16,-.041],[.466,.056,.133,-.162],[.748,.028,.069,-.427],[.796,0,0,-.506]],12);
+const carapace=hullMesh([[-.79,0,0,.074],[-.697,.279,.127,.094],[-.483,.511,.263,.109],
+ [-.183,.649,.341,.134],[.114,.671,.351,.129],[.423,.586,.296,.097],[.609,.447,.176,.082],[.719,0,0,.066]],22,2);
+const turtleRim=hullMesh([[-.828,0,0,.068],[-.74,.247,.043,.06],[-.456,.567,.058,.054],
+ [-.17,.681,.071,.049],[.139,.704,.06,.032],[.441,.618,.051,.039],[.608,.466,.037,.051],[.736,0,0,.083]],16);
+const flipper=loft([[-.193,.067,.112,.036],[.011,.129,.181],[.201,.113,.192,-.041],[.466,.087,.162,-.162],[.748,.041,.081,-.427],[.833,0,0,-.557]],12);
 function seaTurtle(t,shell){
+ const stroke=t*3.2;
+ const skin=fade(0x9a912e,shell,.35),creamScales=0xffe29b;
+ hull(turtleRim,creamScales,5.35);
  hull(carapace,shell,5.31);
- draw(crown,0,-.054,0,1.119,.339,1.299,0xdbac6e,5.35);
- rod([0,.063,.423],[0,.104,.789],.258,0x75804e,1.07,12,5.34);
- at(0,.091,.789,.091*sin(t*2.4),0,0,()=>{
-  draw(crown,0,.033,.033,.37,.328,.529,0x687344,5.34);
-  draw(crown,0,-.043,.074,.329,.18,.461,0xd2b780,5.35);
+ draw(crown,0,-.082,0,1.273,.446,1.328,0xf3c467,5.35);
+ rod([0,.063,.423],[0,.117,.801],.298,skin,1.07,12,5.34);
+ at(0,.121,.797,.091*sin(stroke),.103*cos(stroke),0,()=>{
+  draw(crown,0,.033,.033,.463,.393,.636,skin,5.34);
+  draw(crown,0,-.059,.081,.428,.22,.562,creamScales,5.35);
   for(let a of signs){
-   ball(.141*a,.068,.157,.082,.088,.084,0xbb9d66);
-   ball(.157*a,.077,.181,.061,.067,.061,ink);
-   ball(.048*a,.058,.277,.021,.017,.017,ink);
-   rod([a*.126,-.014,.197],[a*.038,-.013,.294],.016,0x56382c)
+   ball(.169*a,.068,.184,.123,.133,.128,0xffcc50);
+   ball(.186*a,.077,.211,.084,.091,.094,0x23150b);
+   draw(fleck,.187*a,.096,.253,.026,.022,.025,linen);
+   draw(fleck,.054*a,.063,.337,.027,.024,.022,ink);
+   rod([a*.13,-.017,.261],[a*.028,-.009,.357],.015,0x602612)
   }
  });
  for(let a of signs){
-  at(.447*a,.005,.392,.093*cos(t*3.2),a*.15,.57*a*sin(t*3.2),()=>{
-   wing(flipper,a,0x7d8953,5.34)
+  at(.489*a,.024,.396,.159*cos(stroke),a*.17,a*(.104+.598*sin(stroke)),()=>{
+   // Pale outer edge and dark shoulder stay attached through the stroke.
+   wing(flipper,a,skin,5.34);
+   at(.005*a,-.022,.016,0,0,0,()=>wing(flipper,a,creamScales,5.35),1,.91,1.132)
   });
-  at(.334*a,-.042,-.421,0,-.521*a,.134*a*cos(t*3.2),()=>{
-   draw(crown,.101*a,0,-.169,.299,.098,.577,0x647447,5.34)
+  at(.377*a,-.055,-.465,0,-.521*a,.178*a*cos(stroke),()=>{
+   draw(crown,.119*a,0,-.176,.364,.118,.617,skin,5.34);
+   draw(sphere,.117*a,-.017,-.201,.319,.113,.613,0xf4bf67,5.35)
   })
  }
- rod([0,0,-.567],[0,-.052,-.837],.122,0x778450,.04,8,5.34)
+ rod([0,0,-.567],[0,-.052,-.857],.138,skin,.052,8,5.34)
 }
-const rayBody=hullMesh([[-.903,0,0,0],[-.576,.114,.059,0],[-.114,.392,.165,0],
- [.291,.491,.189,.023],[.591,.379,.097,.031],[.681,0,0,.036]],20);
-const rayWing=loft([[-.174,.106,.415,-.057],[.048,.123,.482,.012],[.313,.082,.341,.055],
- [.798,.039,.155,.053],[1.106,.024,.089,.019],[1.187,.006,.016,-.056],[1.193,0,0,-.063]],16);
+const rayBody=hullMesh([[-.906,0,0,0],[-.576,.134,.091,0],[-.114,.462,.243,.012],
+ [.291,.489,.229,.023],[.591,.407,.127,.031],[.681,0,0,.036]],20);
+// A travelling bend rolls through each fin from shoulder to tip. Share
+// the rest/extended shapes across both sides and morph the normals too.
+const rayMembrane=(()=>{
+ const wing=[],wingUp=[],band=[],bandUp=[];
+ function ring(i,j,rise){
+  const u=i/12,a=j*TAU/16,mid=sin(PI*u),v=cos(a);
+  const x=.143+1.225*u,span=.51*(1-u**1.47)+.005;
+  const y=.273*mid-.24*u+rise*.694*u*u;
+  const tangent=(.273*PI*cos(PI*u)-.24+rise*1.388*u)/1.225;
+  const z=.071+.083*mid-.252*u*u;
+  const h=.011+.142*(1-u);
+  return [x,y+h*sin(a),z+span*v,-tangent*sin(a),sin(a),v*h/span]
+ }
+ for(let i=0;i<12;i++)for(let j=0;j<16;j++){
+  const edge=j===0||j===15||j===7||j===8||i===11;
+  for(let [r,o] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
+   (edge?band:wing).push(...ring(i+r,j+o,0));
+   (edge?bandUp:wingUp).push(...ring(i+r,j+o,1))
+  }
+ }
+ return [mesh(wing,wingUp),mesh(band,bandUp)]
+})();
 function eagleRay(t,c){
+ const stroke=t*3.1;
  hull(rayBody,c,5.39);
- draw(crown,0,-.089,.089,.839,.233,1.17,0xd8dacf,5.35);
+ draw(crown,0,-.117,.089,.908,.316,1.18,0xe7f8fa,5.35);
  for(let a of signs){
-  at(a*.198,0,.019,0,0,a*(.044+.336*sin(t*3.1)),()=>wing(rayWing,a,c,5.39));
-  rod([a*.218,.045,.478],[a*.233,.029,.779],.147,0x4f6974,.26,12,5.39);
-  ball(.292*a,.134,.376,.134,.081,.181,c,5.39);
-  ball(.316*a,.153,.421,.065,.058,.062,ink);
-  for(let j=0;j<4;j++)rod([a*.144,-.188,.261-j*.112],[a*.279,-.168,.237-j*.105],.022,0x334142,.59,6)
+  at(0,0,0,.076*cos(stroke),0,a*(.168*sin(stroke)-.03),()=>{
+   const fold=.5+.5*sin(stroke-1.27);
+   draw(rayMembrane[0],0,0,0,a,1,1,c,5.39,fold);
+   draw(rayMembrane[1],0,0,0,a,1,1,0xecfcf4,5.35,fold)
+  });
+  rod([a*.222,.045,.478],[a*.257,.022,.846],.202,c,.57,12,5.39);
+  rod([a*.257,.022,.838],[a*.198,.054,.917],.123,0xbbfcfb,.35,10,5.35);
+  ball(.336*a,.149,.379,.175,.144,.217,c,5.39);
+  ball(.364*a,.163,.444,.081,.093,.098,0xf3b537);
+  draw(fleck,.384*a,.174,.461,.069,.068,.077,ink);
+  for(let j=0;j<4;j++)rod([a*.144,-.261,.261-j*.112],[a*.279,-.211,.237-j*.105],.029,0x334142,.59,6)
  }
- let prev=[0,0,-.635];
+ let prev=[0,0,-.624];
  for(let j=1;j<=7;j++){
-  const u=j/7,next=[u*u*.28*sin(t*3-u*1.73),-.107*sin(u*PI),-.635-1.425*u];
-  rod(prev,next,.067-.007*j,navy,.83,7);prev=next
+  const u=j/7,next=[u*u*.254*sin(stroke-u*1.73),-.131*sin(u*PI),-.624-1.418*u];
+  rod(prev,next,.078-.008*j,navy,.83,7);prev=next
  }
 }
-const bell=surface(28,9,(i,a)=>{
- const u=i/9,theta=u*half,r=cos(theta)*(.963+.035*sin(12*a)+.027*cos(7*a));
- return [r*sin(a),.816*sin(theta)+.069*cos(12*a)*(1-u),r*cos(a)]
+const bell=surface(36,11,(i,a)=>{
+ const u=i/11,theta=u*half,r=cos(theta)*(1.058+.037*sin(12*a)+.028*cos(7*a));
+ return [r*sin(a),.874*sin(theta)+.078*cos(12*a)*(1-u),r*cos(a)]
+});
+const oralArm=surface(7,14,(i,a)=>{
+ const u=i/14,r=(.72+.28*cos(5*PI*u))*(1-u*.66);
+ return [.073*sin(u*11)+.137*r*sin(a),-u,.055*cos(16*u)+.127*r*cos(a)]
 });
 function jellyBell(t,c){
- const pulse=sin(t*3),r=1-.074*pulse,h=2.117+.073*pulse;
+ const pulse=sin(t*3),r=1-.086*pulse,h=2.053+.111*pulse;
  at(0,h,0,0,0,0,()=>{
-  draw(bell,0,0,0,r,1+.12*pulse,r,c,5.47);
-  draw(crown,0,.082,0,r*1.839,.477,r*1.839,fade(c,linen,.43),5.46);
+  draw(bell,0,0,0,r,1+.114*pulse,r,c,5.47);
+  draw(crown,0,.071,0,r*2.096,.499,r*2.096,0xffad5a,5.46);
   for(let j=0;j<12;j++){
    const a=j*TAU/12;
-   draw(sphere,.821*r*sin(a),-.011,.821*r*cos(a),.221,.173,.221,c,5.46)
+   draw(sphere,.92*r*sin(a),-.011,.92*r*cos(a),.259,.201,.259,fade(c,0xffecb3,.69),5.46)
   }
  });
- for(let j=0;j<11;j++){
-  const a=j*2.39996,length=1.52+.291*cos(6.51*j)+.208*sin(4.51*j),w=j<4?.141:.044;
-  const rad=j<4?.327:.799;
-  let last=[r*rad*sin(a),h+.078,r*rad*cos(a)];
-  for(let k=1;k<=5;k++){
-   const u=k*.2,offset=a+.27*u*sin(3.12*t-u*5+a);
-   const x=rad*sin(offset)*(1-.157*u)+.089*u*cos(3*t-u*5);
-   const next=[x,h-u*length+.078,rad*cos(offset)+.077*u*sin(t*3-u*6)];
-   rod(last,next,w*(1-.133*k),fade(c,linen,k*.098),.87,6,5.46);last=next
+ for(let j=0;j<5;j++){
+  const a=j*TAU/5,drift=a+sin(t*3+a)*.136;
+  at(.373*r*sin(a),h+.067,.373*r*cos(a),.079*sin(drift),drift,.117*cos(drift),()=>{
+   draw(oralArm,0,0,0,1,1.72+.181*cos(j*9)+.081*pulse,1,fade(c,0xffde96,.464),5.46)
+  })
+ }
+ for(let j=0;j<9;j++){
+  const a=j*2.39996,len=1.483+.274*cos(6.51*j)+.174*sin(4.51*j);
+  let last=[r*.853*sin(a),h+.078,r*.853*cos(a)];
+  for(let k=1;k<=6;k++){
+   const u=k/6,offset=a+.29*u*sin(3*t-u*5+a);
+   const x=.854*sin(offset)*(1-.167*u)+.114*u*cos(3*t-u*5);
+   const next=[x,h-u*len+.078,.839*cos(offset)+.089*u*sin(t*3-u*6)];
+   rod(last,next,.076-.007*k,fade(c,linen,k*.086),.93,5,5.46);last=next
   }
-  draw(gem,...last,.057,.097,.063,0xff9878,1.89)
+  draw(gem,...last,.064,.126,.067,0xff985f,5.46)
  }
 }
 const whaleBack=hullMesh([[-5.164,0,0,0],[-4.873,.95,.849,-.012],[-4.04,1.305,1.143,.035],[-2.451,1.476,1.436,-.038],

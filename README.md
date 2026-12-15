@@ -63,6 +63,8 @@ The beach begins about 2 minutes 56 seconds into the first lap. Steer around bea
 
 Some trains are parked, including the one on the starting platform. Oncoming trains, cars and buses can sound a warning when you are in their lane and their front is within 18 meters. Beachgoers in your lane can shout within 12 meters. People on the sidewalk stay quiet. Change lanes early to avoid the warning and clear the entire vehicle. The coin line shows a safe route.
 
+**Tidal Gardens** starts with the jet ski dive. Dodge the pink jellyfish, climb over amber turtles and tuck below indigo rays. Silver schools and the two whales are harmless. The seafloor slopes into a deeper channel with overgrown arches. The teal gate leads to Lost Hull.
+
 The louder plane, gull, foghorn and underwater cues trigger in your lane within 18 meters. A rival kart gets a sharper engine accent within 10 meters. You can hear quieter engines, train wheels and swimming strokes in neighboring lanes. Pitch, direction and volume follow the pass after you dodge. [Hear the seven passes](Course-passes.wav) in sequence from plane and gull to boat, ray, turtle, jellyfish and kart. This stereo preview uses isolated game samples with a simulation of the live panning, pitch, filtering and distance controls. The whole preview shares one normalization level.
 
 ## Frontier

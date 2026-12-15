@@ -280,21 +280,39 @@ function camera(pose){
  back-=follow*(1.41*fly+.48*pose.swim+.61*pose.jet+.89*pose.atv+.98*pose.kart+.63*pose.skate+.56*pose.inline);
  back+=sight*.83+line.boost*.47+line.catchAir*.74;cam.z=back;
  cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+runner.jump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
- cam.pitch=mix(.054,.196,intro)-t-.181*fly-.036*pose.swim+.027*bonus-.022*runner.jump-.048*pose.snow;
- cam.y-=follow*(.179*fly+.021*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
- cam.pitch-=follow*(-.005*fly-.016*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
+ cam.pitch=mix(.054,.196,intro)-t-.181*fly-.092*pose.swim+.027*bonus-.022*runner.jump-.048*pose.snow;
+ cam.y-=follow*(.179*fly+.335*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
+ cam.pitch-=follow*(-.005*fly-.002*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
  cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067)
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic=[[],[],[]];
+const animalContact=new Float32Array(6*3);
 function frame(dt){
- let pose=posture(D);trackY=height(D);weather(D);camera(pose);aimLights();
+ let pose=posture(D);trackY=height(D);weather(D);camera(pose);
+ // Switch perspective at the chase camera, a few metres behind the dive.
+ if(!expedition&&pose.swim>0){
+  const {dive,beach}=courseAt(D);
+  if(D>dive-8&&D<beach+8){
+   const eyeDepth=height(dive-5)-trackY-cam.y;
+   skyState.submerged=step(-1.16,1.09,eyeDepth)
+  }
+ }
+ aimLights();
  world(true);
  for(const lane of rewardTraffic)lane.length=0;
+ let contact=0;
+ if(skyState.submerged>0)animalContact.fill(-200);
  for(let h of hazards)if(!h.hit&&(h.race||h.s<D+159)){
   let nose=obstacleS(h),passed=D-nose;
   if(passed<=-137||passed>10+obstacleDepth(h))continue;
-  if(h.race||h.drive?.speed<0)rewardTraffic[h.l+1].push(nose);
+  const animal=h.id===5&&!expedition;
+  if(h.race||animal||h.drive?.speed<0)rewardTraffic[h.l+1].push(nose);
+  if(animal&&passed>-51&&passed<2&&contact<animalContact.length){
+   animalContact[contact++]=h.l*LANE;
+   animalContact[contact++]=passed;
+   animalContact[contact++]=h.type
+  }
   // Keep moving through the arch without letting it block the chase camera.
   if(passed>.02&&h.type===2&&h.clearedUnder===undefined)h.clearedUnder=abs(h.l*LANE-runner.x)<1.54;
   let hide=h.clearedUnder?step(.03,1.73,passed):h.id===1&&!h.type?step(.2,3.4,passed):0;

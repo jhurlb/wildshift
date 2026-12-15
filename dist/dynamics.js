@@ -92,7 +92,8 @@ let tracks=[],vortices=[];
 // Interpolate by distance instead of age so it follows a turn at any speed.
 function bindWash(){
  const {dive,beach}=courseAt(D);
- uniform('reefEnds',[dive-D,beach-D,0]);
+ uniform('reefEnds',[dive-D,beach-D,expedition||D<dive-144||D>beach+30?0:height(dive-5)-trackY]);
+ if(skyState.submerged>0&&typeof animalContact!=='undefined')uniform('animalContact[0]',animalContact);
  const last=tracks.at(-1);
  if(!last||last.k!==3||D-last.s>7){
   uniform('stern',[0,0,9]);return
@@ -106,7 +107,74 @@ function bindWash(){
   z+=2
  }
 }
-function resetTrails(){tracks=[];vortices=[]}
+const jets=[[],[]];
+function resetTrails(){tracks=[];vortices=[];for(const trail of jets)trail.length=0}
+// Store the exhaust positions after banking and trim, so bubbles left
+// behind during a lane change never swivel with the shoulders.
+function nozzleTrace(){
+ for(const a of signs){
+  const trail=jets[(a+1)/2];
+  if(trail.at(-1)?.t===time)continue;
+  const pos=i=>M[i+3]+M[i]*a*.628-M[i+1]*.117;
+  trail.push({x:pos(0),y:pos(4)+trackY,s:D-pos(8),t:time})
+ }
+}
+function scooterWash(){
+ const {dive,beach}=courseAt(D);
+ const level=height(dive-5),oldLayer=layer,fade=occlusion;
+ layer=2;
+ for(const a of signs){
+  const trail=jets[(a+1)/2];
+  while(trail.length&&(D-trail[0].s>8||time-trail[0].t>.32))trail.shift();
+  if(!trail.length)continue;
+  // Spread emissions by distance, including at frame rates below 60 Hz.
+  // An index stays with its bubble for the whole life of the plume.
+  let k=trail.length-1;
+  const last=trail[k],n=floor(last.s*10);
+  for(let j=0;j<48;j++){
+   const i=n-j,s=i*.1,d=last.s-s;
+   if(k&&d>0)while(k>0&&trail[k-1].s>s)k--;
+   const p=trail[k],u=trail[k-1]||p;
+   const w=u===p?1:clamp((s-u.s)/max(.01,p.s-u.s));
+   const age=max(time-mix(u.t,p.t,w),d/speed),f=step(.01,.98,d/4.6);
+   const weight=step(4.5,1.2,d)*step(.31,.07,age);
+   if(weight<=0)continue;
+   const x=mix(u.x,p.x,w)+a*.21*f;
+   const y=mix(u.y,p.y,w)+f*.39+age*.55;
+   const wet=step(-.076,.255,level-y);
+   if(wet<=0)continue;
+   for(let h=0;h<1+floor(1.25*geomDetail);h++){
+    const phase=i*2.4+a*1.27+time*6.2+h*3.21;
+    const variation=.5+.5*sin(i*12.77+h*2.58+a);
+    const radius=(.087+.093*variation)*(1.+1.54*f);
+    const r=(.027+.05*variation)*(.96+.24*f)*wet;
+    let z=D-s+.12*cos(i*1.63+h);
+    occlusion=1-.86*wet*weight;
+    draw(gem,x+radius*sin(phase),y-trackY+radius*cos(phase),z,r*1.05,r,r*1.22,0xb9efff,8.38)
+   }
+   if(j%4===0){
+    const r=(.19+.267*f)*wet;
+    occlusion=1-.248*wet*weight;
+    draw(softPuff,x,y-trackY,D-s,r,r*.81,1.61*r,0xa7eaff,8.32)
+   }
+  }
+ }
+ // At the surface entrained air rises past the lens in a pair of plumes.
+ const plunge=step(dive+5,dive+19,D)*step(dive+60,dive+27,D);
+ const rise=step(beach-39,beach-18,D)*step(beach+5,beach-11,D);
+ const strength=max(plunge,rise);
+ if(strength>.001){
+  for(let i=0;i<34+92*geomDetail;i++){
+   const a=i%2?1:-1,z=mod(D+i*.81834,11)-6;
+   const y=level-mod(i*7.367-time*(1.25+.7*sin(i)),5.3);
+   const x=runner.x+a*(.81+2.2*mod(i*.8873,1))+.23*sin(i+time*3.);
+   const r=(.044+.035*sin(i*16.17))*strength;
+   occlusion=1-.88*strength*step(5.,2.,z);
+   draw(gem,x,y-trackY,z,r*1.14,r,r*1.18,0xeaffff,8.38)
+  }
+ }
+ layer=oldLayer;occlusion=fade
+}
 function wingTip(a,Q){
  const pos=i=>M[i]*Q[0]+M[i+1]*Q[1]+M[i+2]*Q[2]+M[i+3];
  const s=D-pos(8);
@@ -260,6 +328,7 @@ function trailTick(o,dt){
  }
 }
 function drawTrails(){
+ if(jets[0].length)scooterWash();
  while(tracks.length&&(D-tracks[0].s>10||time-tracks[0].t>.68))tracks.shift();
  while(vortices.length&&time-vortices[0].t>.29)vortices.shift();
  for(let i=1;i<vortices.length;i++){

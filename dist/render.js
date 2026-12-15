@@ -163,35 +163,7 @@ vec3 atmosphere(vec3 dir){
  c+=sunlight*(.18*pow(sun,7.)+.37*pow(sun,83.)+.42*pow(sun,460.));
  return c;
 }
-vec3 ocean(vec3 dir){
- float high=smoothstep(-.43,.24,dir.y);
- vec3 deep=mix(vec3(.008,.071,.18),vec3(.015,.476,.61),high);
- float sun=pow(max(0.,dot(dir,normalize(vec3(-.22,.42,-.85)))),7.);
- return (deep+vec3(.17,.42,.39)*sun)*(.72+.28*climate.x);
-}
-uniform highp sampler3D vapour;
-vec3 submerge(vec3 c,vec3 dir,float d,vec3 p,vec3 n){
- // Wavering caustics in course coordinates and shafts that fade into blue.
- vec2 uv=p.xz+vec2(.41,.26)*p.y;
- float time=flow.y;
- vec3 a=vec3(uv.x*.136+.032*time,uv.y*.122,.059*time);
- float lod=clamp(log2(.91+d*.074),0.,4.);
- float pool=textureLod(vapour,a,lod).r;
- float drift=textureLod(vapour,a.yzx*1.293+vec3(.08,.07,.021)*time,lod).r;
- vec2 warped=uv+vec2(pool,drift)*.883;
- vec2 bands=sin(warped*2.64+time*.781)+.79*sin(warped.yx*1.81-.52*time);
- float lens=1.-smoothstep(.021,.338,abs(bands.x*bands.y+pool-.493));
- float water=textureLod(vapour,a.zxy*2.473+vec3(.041,0.,-.063)*time,lod).r;
- float focus=1.-smoothstep(.008,.053,abs(water+.24*pool-.629));
- float light=.696+.288*n.y+.268*(lens+.54*focus)*(.77+.326*n.y)+.216*(drift-.54);
- vec3 color=(c*vec3(.775,1.023,1.15)+vec3(.004,.061,.083))*light;
- vec3 blue=ocean(dir);
- float turbidity=1.-exp(-max(0.,d-5.)*.039);
- float q=dir.x+.237*dir.y+time*.017;
- float shaft=textureLod(vapour,vec3(q*1.21,dir.y*.115,time*.023),2.).r;
- float ray=smoothstep(.39,.76,shaft)*(.51+.49*smoothstep(-.23,.21,dir.y));
- return mix(color,blue,turbidity)+vec3(.067,.178,.168)*ray*turbidity;
-}
+${submergedShader}
 vec3 aerial(vec3 c,vec3 dir,float d){
  float day=climate.x;
  float sun=max(0.,dot(dir,solar));
@@ -245,7 +217,8 @@ ${waterShader}
 void main(){
  vec3 c=color.rgb;
  bool aura=color.a>26.;
- float g=aura?color.a-32.:color.a;
+ bool animal=color.a>11.&&!aura;
+ float g=aura?color.a-32.:animal?color.a-16.:color.a;
  float opacity=1.-masked;
  if(pass==2){
    if(g< -3.){
@@ -296,6 +269,17 @@ void main(){
   film=mix(film,highlight,.675*rim+.311*glint);
   res=vec4(film,opacity*min(.94,.118+rim*.63+stripe*.156+.162*glint));return;
  }
+ if(g>8.365&&g<8.41){
+  float face=dot(n,-dir);
+  if(face<0.){res=vec4(0.);return;}
+  float rim=1.-smoothstep(.11,.86,face);
+  vec3 r=reflect(dir,n);
+  float glint=pow(max(0.,dot(r,solar)),8.);
+  float upper=smoothstep(.04,.8,n.y);
+  vec3 shell=mix(vec3(.046,.352,.458),c,.21+.78*upper);
+  shell+=vec3(.88,.94,1.)*(glint+.43*rim*upper);
+  res=vec4(shell,opacity*min(1.,.11+rim*.78+glint+.06*upper));return;
+ }
  if(g>8.25&&g<8.5){
   float rim=dot(n,-dir);
   if(rim<=0.){res=vec4(0.);return;}
@@ -332,10 +316,13 @@ void main(){
 #endif
  float day=climate.x, wet=climate.y, detail=climate.z;
  // Anchor masonry to the course and fabric to the moving rig.
+ if(g>2.21&&g<2.24&&immersed>.999){
+  res=seaShade(p,waterLook,dist,g,vec3(1.),1.,0.,0.,opacity);return;
+ }
  bool machine=g>4.&&g<4.8;
  bool textile=g>3.59&&g<3.8;
  bool organic=g>5.28&&g<5.6;
- bool reefSurface=g>5.1&&g<5.2;
+ bool reefSurface=g>5.1&&g<5.22;
  bool mineral=reefSurface||g>2.4&&g<2.5||g>3.2&&g<3.5||g>6.&&g<6.26;
  bool timber=g>3.&&g<3.1;
  bool glazing=g>3.8&&g<3.9||g>6.3&&g<6.4;
@@ -632,22 +619,39 @@ void main(){
   gloss=.085;
  }
  if(reefSurface){
-   // Compact limestone cups on small branches, radial ridges on the plates.
-   float rim=smoothstep(.26,.49,length(local.xz));
-   vec2 cups=coords*135.+.42*field.rb;
-   float reach=length(fract(cups)-.5);
-   float fade=(1.-smoothstep(.21,.81,fwidth(cups.x)+fwidth(cups.y)))*micro;
-   float ridge=sin(145.*length(local.xz)+field.r*6.);
    float polyp=textureLod(vapour,p*vec3(.83,.47,.89),1.057).r;
-   c*=.73+.34*polyp+micro*(field.a*.44+field.b*.27+field.r*.39);
-   c=mix(c,vec3(.99,.718,.386),.171*smoothstep(.59,.8,polyp));
-   c+=fade*(.198*smoothstep(.09,.31,reach)-.124);
-   if(g>5.15){
-    c*=1.+.116*ridge*(1.-smoothstep(.007,.023,fwidth(length(local.xz))));
-    c=mix(c,vec3(1.,.811,.496),.284*rim*rim);
+   if(g>5.2){
+     // Long, asymmetric oscillation ripples in the bed of the channel.
+     float wash=textureLod(vapour,vec3(.047*p.x,.014*p.z,.48),1.54).r-.5;
+     float sweep=p.x*2.04+p.z*7.04+sin(.79*p.x+.249*p.z)+4.13*wash;
+     float ripples=sin(sweep)-.4*sin(2.*sweep+.719);
+     float ridges=1.-smoothstep(.41,2.3,fwidth(sweep));
+     float shelf=smoothstep(3.7,6.12,abs(p.x)+.45*wash);
+     c=mix(c,vec3(.364,.54,.574),.49+.29*wash);
+     c*=.757+.647*wash+.09*ripples*ridges+.31*field.a+.15*field.b;
+     c*=1.-shelf*.56;
+     c+=vec3(.234,.17,.111)*smoothstep(.65,.89,polyp)*micro;
+     gloss=.049;
+   }else if(g<5.12){
+     float crack=textureLod(vapour,p*vec3(.126,.487,.122),1.17).r;
+     float waterline=smoothstep(.31,.64,.78*crack+.41*polyp);
+     c=mix(c,vec3(.115,.341,.273),.289*waterline);
+     c*=.69+.577*crack+.12*polyp+micro*(field.a*.41+field.b*.25);
+     c*=.74+.26*smoothstep(-.12,.7,local.y);
+     gloss=.09;
+   }else{
+     float radius=length(local.xz);
+     float rim=g<5.15?smoothstep(.55,.97,local.y):smoothstep(.29,.501,radius);
+     vec2 cups=coords*135.+.42*field.rb;
+     float reach=length(fract(cups)-.5);
+     float fade=(1.-smoothstep(.21,.81,fwidth(cups.x)+fwidth(cups.y)))*micro;
+     c*=.79+.35*polyp+micro*(field.a*.44+field.b*.27+field.r*.39);
+     c+=fade*(.198*smoothstep(.09,.31,reach)-.124);
+     if(g>5.15)c*=1.+.116*sin(145.*radius+field.r*6.)*(1.-smoothstep(.007,.023,fwidth(radius)));
+     c=mix(c,vec3(1.,.785,.519),(.146+.23*polyp)*rim*rim);
+     emission+=c*(.085+.213*rim+(g>5.18?.264+.18*(1.-day):0.));
+     gloss=.135;
    }
-   emission+=c*(.079+.16*rim);
-   gloss=.14;
  }
  if(stripe){
    // Worn, bead-filled road paint. Soften the damage past the first crossing.
@@ -1074,8 +1078,7 @@ void main(){
   V=mix(V,halo+.18*V,min(1.,strength)*riderContact.z);
  }
  if(immersed>.001){
-  vec3 wet=submerge(V,dir,dist,p,n);
-  if(g>=6.8&&g<7.)wet=mix(wet,V,.65);
+  vec3 wet=submerge(V,c,dir,dist,p,n,g,animal);
   if(immersed>=.999){res=vec4(wet,opacity);return;}
   V=mix(V,wet,immersed);fog*=1.-immersed;
  }
@@ -1271,7 +1274,7 @@ function at(x,y,z,rx,ry,rz,fn,sx=1,sy=sx,sz=sx){let m=M;M=transform(x,y,z,rx,ry,
 // Draw fading instances over the opaque scene in depth bands. Each mesh
 // reuses its existing VAO and streams only the visible instance records.
 const translucent=[[],[],[]];
-let occlusion=0,layer=1,suitLight=0;
+let occlusion=0,layer=1,animalPass=0,suitLight=0;
 function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
  if(!w||!h||!l||occlusion>=1)return;
  if(occlusion){
@@ -1287,7 +1290,7 @@ function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
   let u=m[j],v=m[j+1],r=m[j+2];
   a[p++]=u*w;a[p++]=v*h;a[p++]=r*l;a[p++]=u*x+v*y+r*z+m[j+3]
  }
- a[p++]=(c>>16)/255;a[p++]=((c>>8)&255)/255;a[p++]=(c&255)/255;a[p++]=g+suitLight;a[p++]=occlusion;
+ a[p++]=(c>>16)/255;a[p++]=((c>>8)&255)/255;a[p++]=(c&255)/255;a[p++]=g+animalPass+suitLight;a[p++]=occlusion;
  if(o.stride===18)a[p++]=collapse;
  if(o.stride===19){a[p++]=px;a[p++]=py}
  o.i=p

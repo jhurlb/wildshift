@@ -290,6 +290,39 @@ run(`{
 }`)
 console.log('Five shield previews, save and cancel, single-hit protection, and return to play passed.')
 
+// Check the optics on both shores. The channel is continuous even at
+// changes in slope. A passive school never inherits the hazard light.
+run(`{
+ ready();play();const {dive,beach}=courseAt(D);
+ const datum=height(dive-5);
+ for(let i=0;i<=100;i++){
+  const s=mix(dive-5,beach,i/100);
+  if(height(s)>datum+.0001||abs(tilt(s))>.244)throw Error('Reef grade '+s)
+ }
+ if(abs(height(beach)-datum)>.001||datum-height((beach+dive)*.5)<11)throw Error('Reef basin');
+ D=dive+250;speed=speedAt(D);elapsed=time=timeAt(D);trackY=height(D);extend();weather(D);
+ const original=draw;
+ let marked=0,other=0;
+ draw=(o,x,y,z,w,h,d,c,g=0)=>{if(animalPass===16)marked++;else other++};
+ try{
+  for(let type=0;type<3;type++){
+   const old=marked;
+   newHazard({id:5,s:D+20,type,variant:type},D+20);
+   if(marked===old||animalPass||other)throw Error('Unlit or leaking obstacle')
+  }
+  const n=marked;reefFish(.6,0x88bbaa);
+  if(!other||marked!==n)throw Error('School and lane material mismatch')
+ }finally{draw=original}
+ for(let j=0;j<3;j++){
+  frame(1/60);tick(1/60)
+ }
+ if(jets.some(v=>v.length!==3||!v.every(q=>Number.isFinite(q.s+q.y+q.x))))throw Error('Scooter wash not attached');
+ if(jets[1][0].x-jets[0][0].x<.98)throw Error('Scooter jet alignment');
+ ready();
+ if(jets.some(v=>v.length))throw Error('Old wake on retry')
+}`)
+console.log('Tidal Gardens waterline, lane animal contrast flags, scooter nozzles and trail reset passed.')
+
 // The meeting point is fixed, but both drawing and collision use the
 // moving nose. The cleared tail must be safe before the old static tail.
 run(`{

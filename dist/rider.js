@@ -514,7 +514,7 @@ function renderRider(p,pose){
       if(deployed>.001){
        const opacity=occlusion;
        occlusion=1-(1-opacity)*deployed;
-       seaScooter(r,!pose.studio);
+       seaScooter(r,!pose.studio&&p===runner);
        occlusion=opacity
       }
      },.68+.32*deployed)

@@ -145,10 +145,7 @@ function seaScooter(rider,wash=true){
   cyl(a*.628,-.033,0,.387,.038,alloy,1,28,4.22);
   at(a*.628,-.064,0,0,a*(time*30+rider.stroke*.31),0,()=>{for(let j=0;j<3;j++)at(0,0,0,0,j*TAU/3,0,()=>box(.089,0,0,.156,.017,.054,0x2b4349,4.23))})
  }
- if(wash)for(let a of signs)for(let j=0;j<28;j++){
-  let age=mod(j*.7143+time*1.76,1),r=.039*(1-age);
-  draw(gem,a*(.628+age*.212)+.095*sin(15*j+age*14)-rider.bank*age*.58,-age*3.16,age*age*.409+cos(8*j+age*14)*.098,r,r*1.27,r,ice,1.9)
- }
+ if(wash)nozzleTrace();
  draw(crown,0,.228,0,.495,.925,.491,0xd74c16,4.03);
  cyl(0,-.116,0,.337,.054,ink,1,24,4.13);
  for(let j=-2;j<=2;j++)box(j*.042,-.148,0,.021,.012,.166,0x61848b,4.22);

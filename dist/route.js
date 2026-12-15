@@ -45,7 +45,11 @@ function section(d){
 }
 function curveInt(s,l){return s<=0?0:s>=l?s-l*.5:s*s*s/(l*l)*(1-s/(2*l))}
 function drop(d,{cliff,summit,lake,dive,beach}){
- let diveDepth=8*step(dive-5,dive+51,d)*step(beach,beach-52,d);
+ // A long descent through the reef's central channel. Both joins have
+ // zero slope, and the optical waterline stays at the harbour datum.
+ const u=(d-dive)/(beach-dive);
+ const channel=step(.166,.418,u)*step(.89,.628,u);
+ const diveDepth=(8+3.24*channel)*step(dive-5,dive+51,d)*step(beach,beach-52,d);
  return -.47*curveInt(d-cliff,52)+.292*curveInt(d-summit+35,70)+.178*curveInt(d-lake+70,70)-diveDepth
 }
 function height(d){if(expedition)return wildHeight(d);const c=courseAt(d);return c.datum+drop(d,c)+(line?.forks.size?branchHeight(d,section(d)):0)}
@@ -74,7 +78,8 @@ function weather(d){
  hemi[2]+=(1-day)*.053*(1-wet);
  const ground=rgb(fade(fade(0x222945,0x98765e,day),pal.haze,snowfall*.43));
  const az=.91*cos(phase)+(1.29+.15*step(0,26,elapsed))*step(0,28,elev*48)*day;
- const alt=.151+.717*abs(elev);
+ const airAlt=.151+.717*abs(elev);
+ const alt=mix(airAlt,Math.acos(.75*cos(airAlt)),submerged);
  const sun=[sin(az)*cos(alt),sin(alt),-cos(az)*cos(alt)];
  const side=[cos(az),0,sin(az)],up=[-sin(az)*sin(alt),cos(alt),cos(az)*sin(alt)];
  let street=(1-day*.91)*step(0,27,u)*step(0,27,end);
