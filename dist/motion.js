@@ -262,6 +262,18 @@ function rigPose(p,pose){
   frontierRidePose(m,p,pose)
  }
  if(m.air)airBody(m,p,pose);
+ if(!pose.wild&&pose.kart){
+  // Settle into the bucket. Keep the hips on its centreline as the
+  // chassis swings out, and let the shoulder turn follow the wheel
+  // without stacking the full standing lean on top of the seated one.
+  const fit=kartContact(pose);
+  m.pelvis=mix(m.pelvis,.061*sin(r.yaw),fit);
+  m.cycleBack=(.061*cos(r.yaw)-.052)*fit;
+  m.hips+=.68*fit*max(0,.474-m.hips);
+  m.spine=(m.spine||0)+fit*(.108*p.chest+.117*r.bank-.31*m.roll);
+  m.shoulder*=1-.19*fit;
+  if(m.lean<-.369)m.lean=mix(m.lean,-.369-.155*Math.tanh((-.369-m.lean)/.155),fit)
+ }
  if(pose.neutral)Object.assign(m,{base:0,hips:shoeHeight+1.004,lean:0,roll:0,yaw:0,pelvis:0,shoulder:0,walking:0,stepBeat:0,turn:0});
  return m
 }
@@ -442,6 +454,8 @@ function solveLeg(m,o,a,track,p){
   x=mix(x,a*(.251+.173*rail+.212*bar),tuck);
   z=mix(z,-.077+split*(1-.76*bar)-.258*rail+.213*bar,tuck);
   y=mix(y,base+shoeHeight+o.reach+.071*a*(1-.67*bar),tuck);
+  // Let both heels drop after clearing the wheel, before rotating the knees forward.
+  if(rail)y-=tuck*rail*(.205+.062*a)*(.7+.3*step(-9,-5,o.street));
   if(o.c>-12&&o.c<3){
    const push=step(-10.4,-4.67,o.c)*step(2.58,-1,o.c);
    y+=push*(.044+.068*a);z+=push*(.029+.095*a)
@@ -539,14 +553,16 @@ function solveLeg(m,o,a,track,p){
  const legPlane=mixPoint([a*spread,.23,-1],[a*.026,-1,-.05],o.fly+o.swim);
  let pole=mixPoint(legPlane,hinge,o.run);
  if(m.bikeAir)pole=pedalPole(m,a,pole);
- if(gear.kart&&!o.wild){
+ if(o.kart&&!o.wild){
   // The kneecaps point up and out on either side of the wheel. Express
   // that direction in seat space, including when the chassis tilts.
-  const origin=mount(gear.kart,0,0,0),toward=mount(gear.kart,1,0,0);
+  // On faster laps the kart can still be beyond the draw distance mid-vault.
+  const frame=gear.kart||gear.track;
+  const origin=mount(frame,0,0,0),toward=mount(frame,1,0,0);
   const axis=toward.map((v,i)=>v-origin[i]);
   const bend=unit3(cross3(axis,v));
   const guide=clamp(o.kart+(1-o.kart)*(o.overKart||0)*(o.gather||0))*step(-1,-4,o.street);
-  pole=mixPoint(pole,bend.map((v,i)=>v+a*.878*axis[i]),guide)
+  pole=mixPoint(pole,bend.map((v,i)=>v+a*1.684*axis[i]),guide)
  }
  if(m.slide&&!o.wild&&!o.studio){
   // Ease the front leg into extension before the heel takes the load.
@@ -701,10 +717,13 @@ function solveArm(m,o,a,p){
   const brace=jetContact(o)*step(.016,.224,m.leap);
   elbow=mixPoint(elbow,[a*1.819,.241,.612],brace)
  }
- if(gear.kart&&!o.wild){
+ if(o.kart&&!o.wild){
+  // Raise the bend plane over the shin as that hand rotates down.
+  // The basis follows the chassis, independent of the shoulders.
   const brace=o.kart*step(-1,-4,o.street);
-  elbow[1]+=1.49*brace;
-  elbow[0]+=a*.176*brace
+  const frame=gear.kart||gear.track,rise=.47*a*m.r.steer-.111;
+  const pole=[0,4,8].map(i=>a*frame[i]+rise*frame[i+1]);
+  elbow=mixPoint(elbow,[0,1,2].map(i=>dot3(axisOf(M,i),pole)),brace)
  }
  if(o.surf)elbow=mixPoint(elbow,[a*1.07,.206,.125],duck*o.surf);
  if(o.wild&&gear.bars&&gear.lock){

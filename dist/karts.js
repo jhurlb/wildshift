@@ -112,10 +112,11 @@ const goKart=(()=>{
   draw(racingBand,0,.227,-1.138,1,1,1,accent,4.03);
   hull(nose,paint,4.02);
   hull(noseStripe,accent,4.03);
-  round(0,.346,.057,.632,.085,.593,.042,graphite,4.12);
+  round(0,.337,.057,.632,.08,.593,.039,graphite,4.12);
   at(0,.575,.294,.119,0,0,()=>round(0,0,0,.685,.532,.13,.054,matte,4.61));
   for(const a of signs){
-   at(.32*a,.474,.096,-.31,0,a*.13,()=>round(0,0,0,.082,.312,.514,.038,dark,4.61));
+   // Hold the hips at the back. Leave the full sweep of both thighs clear.
+   at(.329*a,.527,.241,-.31,0,a*.13,()=>round(0,0,0,.082,.312,.217,.038,dark,4.61));
    at(.619*a,.011,0,0,0,0,()=>{
     hull(pod,paint,4.02);
     hull(fairingStripe,accent,4.03);
