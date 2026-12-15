@@ -29,22 +29,46 @@ const weatherBand=(()=>{
   const width=len*span*(1-.114*variation);
   const centre=target+29*Math.tanh((elapsed-timeAt(target))*.053);
   const edge=step(0,73,s-start)*step(0,84,finish-s);
+  const spanEdge=max(84,.114*len);
+  const join=step(0,spanEdge,s-start)*step(0,spanEdge,finish-s);
   const strength=peak*(1-.37*max(0,variation));
   const front={start,finish,centre,width,strength};
   const core=band(s,front);
   const cold=step(track.summit-(wild?284:139),track.summit+28,s)*
     step(track.lake+(wild?257:42),track.lake-(wild?71:152),s);
   const snowLine=wild&&id===10?.16:1;
-  const snow=cold*(.137+core*.747*snowLine);
-  const sleet=wild&&id===8?step(251,88,s-start)*step(0,103,s-start):0;
+  const flurry=core*join*cold*snowLine;
+  const snow=.137*cold+.747*flurry;
+  // The last ice and the first stand of firs share a thaw. Advance
+  // the deck over the fjord so the sleet never starts under blue sky.
+  const melt=wild?(s-track.lake)/speedAt(track.lake):-4;
+  const thaw=step(-2.83,-.083,melt)*step(4.07,1.32,melt);
+  const sleet=step(0,.747,melt)*step(1.86,.708,melt);
+  // A short drizzle and a downpour both fall from a closed cloud deck.
+  // Let its leading edge arrive a few seconds before the first drops.
+  // Use the course distance, including at high speed, for the trailing edge.
+  const apron=min(.147*len,.67*width);
+  const cap=strength?(.916+.084*strength)*join:0;
+  // Wind-driven cloud over the Root Sound canopy stays through the
+  // squall on later laps even if the core of the shower arrives early.
+  const progress=(s-start)/len;
+  const squall=wild&&id===2?step(.576,.716,progress)*step(.997,.886,progress):0;
+  const wintry=max(.126*cold+.845*step(0,.578,flurry),.938*thaw);
+  const ceiling=d=>max(wintry,.957*squall,cap*step(width+apron,.98*width,abs(d-centre)));
+  front.cover=ceiling(s);
+  front.ahead=ceiling(s+.644*apron);
+  front.behind=ceiling(s-.644*apron);
   front.snowfall=snow;
   front.sleet=sleet;
-  front.rain=clamp(core*strength*edge*(1-cold)+sleet*.265);
-  // A film of moisture outlasts the shower itself. It affects surface
-  // sheen and the tyres' spray, never steering or traction.
+  const falling=step(.781,.916,front.cover);
+  const drops=core*strength*(1-cold);
+  front.rain=clamp(max(drops*join,.516*squall)+sleet*.265)*falling;
+  // Keep the original surface water profile used by steering. Airborne
+  // precipitation can arrive later and leave the ground wet behind it.
   const damp=strength*edge*step(-width,-.34*width,s-centre)*step(1.38*width,.17*width,s-centre);
-  front.wet=max(front.rain,.64*damp,snow*.52,wild&&id===10?.26*edge:0);
-  front.cover=clamp(.78*front.rain+.33*damp+.58*snow);
+  const runoff=wild&&id===8?step(251,88,s-start)*step(0,103,s-start):0;
+  const settled=cold*(.137+core*.747*snowLine);
+  front.wet=max(clamp(drops*edge+runoff*.265),.64*damp,settled*.52,wild&&id===10?.26*edge:0);
   front.gust=(.66+.234*sin(time*.837+phase)+.103*cos(time*2.24+phase))*(.62+.38*core);
   front.wind=drift*(.63+.88*front.gust);
   // A broad glow on the underside of heavy clouds, followed by the
@@ -59,15 +83,31 @@ const weatherBand=(()=>{
   const {cover,glow}=front;
   const gradient=(height(s+6)-height(s-6))/12;
   w.storm=[cover,glow*(1-w.day)*(front.side<0?-1:1),gradient];
+  // Disc visibility is distinct from the broad ambient light. The sun
+  // disappears into cloud first. Street lights keep their day/night clock.
+  w.deck=[front.ahead,front.behind,1-step(.077,.651,cover)];
   w.front=front;
   if(!cover||w.submerged>.01)return;
-  const dark=1-w.day;
-  const veil=cover*(.52+.27*dark);
-  pal.sky=fade(pal.sky,fade(0x09152c,0x8297a6,w.day),veil);
-  pal.haze=fade(pal.haze,fade(0x33415b,0xa5b5c1,w.day),.51*veil);
-  pal.light=fade(pal.light,0xd5e7ff,glow*dark*.111);
-  const scatter=glow*dark*.042;
-  for(let j=0;j<3;j++)w.hemi[j]=w.hemi[j]*(1-.128*cover)+scatter
+  const day=w.day,night=1-day,flash=glow*night;
+  const shade=cover*(.83+.17*cover);
+  const core=step(.288,.967,max(front.rain,.813*front.snowfall));
+  const breeze=fade(0x142038,0x607488,day);
+  const heavy=fade(0x122036,0x405368,day);
+  pal.sky=fade(pal.sky,fade(breeze,heavy,core),shade);
+  const grey=fade(0x374966,fade(0xb5c6cf,0x93a8b7,core),day);
+  pal.haze=fade(pal.haze,fade(grey,0xc09485,.36*w.gold),.92*shade);
+  const direct=fade(0x233047,0x344456,day);
+  pal.light=fade(fade(pal.light,direct,shade),0xd5e7ff,flash*.128);
+  w.airData[2]*=w.deck[2];
+  // Recycle direct light into broad skylight, keeping the rider, faces
+  // and the shaded side of obstacles readable under the cloud base.
+  const fill=rgb(fade(0x526785,0xb4cbd9,day));
+  const floor=rgb(fade(0x29354d,0x7f8080,day));
+  const frost=front.snowfall*.59;
+  for(let j=0;j<3;j++){
+   w.hemi[j]=mix(w.hemi[j],fill[j],shade)+flash*.056;
+   w.ground[j]=mix(w.ground[j],mix(floor[j],fill[j],frost),shade)
+  }
  }
 
  // Rasterize the roofs of near, solid meshes onto a half-metre grid.
@@ -147,6 +187,20 @@ const weatherBand=(()=>{
   return mesh(data)
  })();
  const plane=[1,0,0,0,0,1,0,0,0,0,1,0],skew=[1,0,0,0,0,1,0,0,0,0,1,0];
+ // The rails stand above the slabs, ties and ballast. Locate a drop by
+ // its fixed impact point on the same ten-metre bay as railFittings.
+ function trackSurface(x,s,sec,slope){
+  const station=floor(s*.1)*10+5,u=station-sec.start;
+  const lane=clamp(Math.round(x/LANE),-1,1);
+  const offset=abs(x-lane*LANE),steel=abs(offset-.799);
+  // Project the world-space intersection onto the tilted support.
+  const scale=sqrt(1+slope*slope),pitch=slope/scale;
+  if(steel<.087)return scale*(steel<.0365?.2885:steel<.066?.2745:.1675);
+  if(lane<=0&&offset<.675&&u%120<80&&sec.finish-station>30&&
+      abs(mod(s+.1265*pitch,2)-1)<.992)return scale*.1265;
+  const tie=abs(mod(s+.094*pitch,10/12)-5/12);
+  return scale*(offset<1.205&&tie<.1425?.094:.0355)
+ }
  function shower(){
   const w=skyState,f=w.front;
   if(!f)return;
@@ -165,12 +219,12 @@ const weatherBand=(()=>{
   const frost=fade(0x8ea7c2,0xfaffff,.21+.74*w.day);
   // Keep snow drifting over the same mountain across ride boundaries.
   const drift=expedition?1.69:-1.28;
-  const wet=w.rain,centreBand=band(D,f);
+  const wet=w.rain,centreBand=band(D,f),gradient=f.strength*step(.012,.128,wet);
   const levelAt=bore?boreLevel:(x,z)=>waveY(x,D-z,time);
   for(let i=0;i<count;i++){
    const p=particles[i],s=first+mod(p.station-first,42),z=D-s;
    const depth=(s-first)*2,row=Math.round(depth),lo=floor(depth);
-   const density=max(0,wet+(band(s,f)-centreBand)*f.strength);
+   const density=max(0,wet+(band(s,f)-centreBand)*gradient);
    const frozen=p.gate<snow;
    const amount=frozen?snow:density;
    if(amount<p.gate)continue;
@@ -182,7 +236,8 @@ const weatherBand=(()=>{
    if(abs(x)>12.7)continue;
    const lid=roof[row*cols+26+Math.round(2*x)];
    const h=mix(floorY[lo],floorY[lo+1],depth-lo);
-   const base=h+(roadway?.139:.027);
+   const track=roadway?trackSurface(p.x,s,sec,2*(floorY[lo+1]-floorY[lo])):0;
+   const base=h+(roadway?track:.027);
    const air=flight?18:0;
    const y=base+(1-t)*(13.86+air)-air*.718;
    const near=step(.88,3.7,sqrt((x-cam.x)**2+(z-cam.z)**2));
@@ -209,6 +264,9 @@ const weatherBand=(()=>{
     if(!impact||t>.248||s-D>22||abs(p.x)>4.77)continue;
     const col=26+Math.round(p.x*2);
     if(roof[row*cols+col]>h+.232)continue;
+    // Gravel soaks through. Splash on the crown of the rail or on the
+    // actual precast surface without floating rings between sleepers.
+    if(roadway&&track<.09)continue;
     const impactY=water?h+levelAt(p.x,z)+.018:base;
     const q=t/.248;
     const radius=(water?.093:.054)+q*(water?.344:.157);
@@ -221,7 +279,7 @@ const weatherBand=(()=>{
     plane[6]=2*(floorY[lo]-floorY[lo+1]);
     if(water)plane[6]+=4*(levelAt(p.x,z+.125)-levelAt(p.x,z-.125));
     M=plane;
-    if(water||geomDetail>.55)draw(ring,0,0,0,radius,.016,radius,color,-.82);
+    if(water||!roadway&&geomDetail>.55)draw(ring,0,0,0,radius,.016,radius,color,-.82);
     if(q<.55)draw(crown,0,0,0,.12+.108*q,.159*sin(q*PI/.55),.12+.108*q,color,-.87);
     M=old
    }

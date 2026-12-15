@@ -92,20 +92,23 @@ function weather(d){
  skyState.blackout=0;
  if(expedition)wildWeather(d);
  weatherBand.light(skyState,front,d);
- const state=line?.forks.get(section(d).start),fx=state?.fx||0;
+ const state=line?.forks.get(sec.start),fx=state?.fx||0;
  if(fx>0){
-  const k=section(d).wild?.incident??id;
+  const k=sec.wild?.incident??id;
   if(k===7){
    pal.sky=fade(pal.sky,0x101b35,fx*.92);pal.haze=fade(pal.haze,0x283443,fx*.84);
    skyState.blackout=fx;skyState.day*=1-.89*fx;
    skyState.hemi=hemi.map(h=>h*(1-.57*fx));pal.light=fade(pal.light,0x4f657a,fx*.74)
   }
-  if(k===8||k===2)pal.haze=fade(pal.haze,k===8?0xd39253:0xe2f0ff,.67*fx)
+  // Root Sound sends wind-blown river mist across the channel.
+  // The ochre dust from the inland flats does not reach the mangroves.
+  if(k===8&&sec.index===2)pal.haze=fade(pal.haze,fade(0x344962,0x99b1ba,day),.51*fx);
+  else if(k===8||k===2)pal.haze=fade(pal.haze,k===8?0xd39253:0xe2f0ff,.67*fx)
  }
 }
 function heavens(){
  if(skyState.submerged>.99)return;
- const {sun,day,gold,rain,snowfall}=skyState;
+ const {sun,day,gold,rain}=skyState;
  const br=1-rain*.82;
  const body=fade(0xd8edff,fade(0xffb243,0xfffbe3,day),step(.24,.78,day));
  const c=fade(pal.haze,body,br);
@@ -114,6 +117,8 @@ function heavens(){
  const elevation=mix(.037,.079+abs(sun[1]-.172)*.41,day);
  const distance=149/Math.hypot(sun[0],elevation,sun[2]);
  ball(sun[0]*distance,elevation*distance,sun[2]*distance,radius,radius,radius,c,-1.45);
+ // The last trace of the arc and the stars is already transparent.
+ if(skyState.deck?.[2]===0)return;
  if(day<.65&&quality>0&&(!expedition||skyState.snowfall>.1)){
   at(0,-8,0,0,.052*sin(time*.058),0,()=>draw(polarLights,0,0,0,1,1,1,0xffffff,-3))
  }

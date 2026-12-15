@@ -99,7 +99,10 @@ vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
  vec3 shade=hemi*vec3(.403,.507,.662)+.142*haze;
  vec3 bright=hemi*.525+sunlight*vec3(.615,.599,.57);
  bright+=gold*vec3(.152,.061,.011);
- bright+=sunlight*.37*pow(facing,9.);
+ bright+=sunlight*.37*pow(facing,9.)*cloudDeck.z;
+ // In a shower these banks sit beneath the same dim ceiling as the route.
+ shade=mix(shade,.711*sky+.126*haze,.757*storm.x);
+ bright=mix(bright,.862*hemi+.101*haze,.741*storm.x);
  vec3 toward=normalize(solar*vec3(.76,1.38,1.));
  float trans=1.,lit=0.;
  for(int i=0;i<19;i++){

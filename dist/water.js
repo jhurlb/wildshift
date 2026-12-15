@@ -160,7 +160,7 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  vec3 lightRay=normalize(vec3(solar.x,mix(.037,.079+abs(solar.y-.172)*.41,day),solar.z));
  float glint=max(0.,dot(r,lightRay));
  vec3 sparkle=sunlight*(.26*pow(glint,64.)+1.76*pow(glint,788.));
- water+=sparkle*sh*(1.-wet*.68)*(.53+.47*day);
+ water+=sparkle*sh*cloudDeck.z*(1.-wet*.68)*(.53+.47*day);
  float flicker=smoothstep(.114,.28,capillary+.48*fine.y+.098*ridge);
  water+=sh*hemi*(.59*glimmer+.158)*flicker*(.22+.78*close);
  water+=hemi*vec3(.52,.81,.978)*(.121*fine.y+.65*capillary*.11)*close;

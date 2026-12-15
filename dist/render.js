@@ -182,7 +182,7 @@ in vec3 coursePoint,courseNormal,courseLook;
 flat in float masked;
 out vec4 res;
 uniform vec3 sky,haze,eye,sunlight,flow,riderContact,contactPoint,solar,climate,hemi,groundLight,locals;
-uniform vec3 region,airData,frontBeam,backBeam,storm;
+uniform vec3 region,airData,frontBeam,backBeam,storm,cloudDeck;
 uniform highp int pass;
 uniform float shadowStep,immersed,fieldTime,approachLight;
 uniform vec3 backspin;
@@ -228,24 +228,35 @@ vec3 atmosphere(vec3 dir){
  vec3 c=mix(haze,mix(sky,zenith,smoothstep(0.,1.,up)),1.-exp(-up*5.7));
  c=mix(c,sky,smoothstep(.13,1.,-dir.y)*.58);
  float sun=max(0.,dot(dir,solar));
- c+=sunlight*(.18*pow(sun,7.)+.37*pow(sun,83.)+.42*pow(sun,460.));
+ c+=sunlight*cloudDeck.z*(.18*pow(sun,7.)+.37*pow(sun,83.)+.42*pow(sun,460.));
  return c;
 }
 ${submergedShader}
-// High stratus slowly thickens ahead of a shower. The sight line and
-// density belong to the sky, independent of the lane or camera yaw.
+// The overhead cloud base extends ahead of the rain shaft. Its leading
+// edge advances up the sky as the rider enters. Ray is in world space, so
+// neither the cloud texture nor the wind rotates on bends.
 vec3 overcast(vec3 air,vec3 ray){
- float cover=storm.x*smoothstep(-.032,.21,ray.y);
- if(cover<.003)return air;
- vec3 column=ray*(.324/(max(0.,ray.y)+.174))+vec3(.00104*flow.y,.47,.12);
- float shelf=textureLod(vapour,column,2.71).r;
- float billow=textureLod(vapour,column*1.86,2.04).r;
- float depth=smoothstep(.14,.91,.74*shelf+.26*billow);
- vec3 base=mix(.96*sky,.83*haze,.19+.72*depth);
- base+=sunlight*(.051+.083*climate.x)*(.46+depth);
+ float distant=mix(cloudDeck.y,cloudDeck.x,smoothstep(-.73,.73,-ray.z));
+ float extent=(1.-smoothstep(.012,.473,ray.y))*abs(ray.z);
+ float cover=mix(storm.x,distant,extent);
+ if(cover<.001||ray.y<-.113)return air;
+ float h=max(0.,ray.y);
+ vec3 column=ray*(.306/(h+.171))+vec3(.028,.392,.063)+vec3(-.00284,.00073,.00082)*flow.y;
+ float shelf=textureLod(vapour,column,2.29).r;
+ float billow=textureLod(vapour,column*2.51,1.65).r;
+ float ragged=textureLod(vapour,column*5.03+vec3(.096,.173,0.),.89).r;
+ float depth=smoothstep(.312,.711,.662*shelf+.247*billow+.091*ragged);
+ float overhang=smoothstep(-.049,.153,ray.y+.059*(billow-.5));
+ float sun=max(0.,dot(ray,solar));
+ float seam=smoothstep(.14,.53,depth)*(1.-smoothstep(.46,.78,depth));
+ vec3 light=.759*hemi+.145*haze+.159*sunlight*pow(sun,4.);
+ vec3 base=mix(light,.673*sky,.201+.799*depth);
+ base+=hemi*(.071*seam+.09*(ragged-.5));
  float sheet=max(0.,dot(ray,vec3(sign(storm.y)*.42,.327,-.846)));
  base+=vec3(.215,.274,.327)*abs(storm.y)*pow(sheet,6.)*(.316+.684*depth);
- return mix(air,base,cover*(.75+.245*depth));
+ base=mix(haze,base,overhang);
+ float density=smoothstep(.128,.923,cover+(depth-.5)*.263);
+ return mix(air,base,density*smoothstep(-.113,-.019,ray.y));
 }
 vec3 aerial(vec3 c,vec3 dir,float d){
  float day=climate.x;
@@ -334,17 +345,21 @@ void main(){
   res=vec4(mix(atmosphere(dir),ocean(dir),immersed),opacity);return;
  }
  if(g< -2.5){
-  vec3 base=atmosphere(dir);
+  vec3 base=upperSky(dir);
   float q=atan(local.x,-local.z)/1.28;
   float foot=8.+5.1*sin(4.*q+.57)+6.*cos(7.*q)+4.5*sin(1.86*q);
   float h=clamp((local.y-foot)/34.,0.,1.);
   float filaments=.69+.19*sin(154.*q+flow.y*.56)+.12*sin(316.*q+h*3.1-flow.y*.42);
   float veil=smoothstep(0.,.09,h)*pow(1.-h,2.5)*(1.-smoothstep(.69,.95,abs(q)));
   vec3 glow=mix(vec3(.025,.74,.51),vec3(.43,.17,.86),smoothstep(.06,.56,h));
-  res=vec4(aerial(overcast(base+glow*filaments*veil*(1.-smoothstep(.08,.65,climate.x))*(1.-climate.y*.71),dir),dir,dist),1.);return;
+  res=vec4(aerial(overcast(base+glow*filaments*veil*(1.-smoothstep(.08,.65,climate.x))*cloudDeck.z*(1.-climate.y*.71),dir),dir,dist),1.);return;
  }
  if(g< -1.5){res=vec4(aerial(overcast(upperSky(dir),dir),dir,dist),1.);return;}
- if(g< -1.38){res=vec4(aerial(overcast(c,dir),dir,dist),1.);return;}
+ if(g< -1.38){
+  // Keep the disc, stars and aurora behind exactly the same stratus.
+  vec3 body=cloudDeck.z<1.?mix(upperSky(dir),c,cloudDeck.z):c;
+  res=vec4(aerial(overcast(body,dir),dir,dist),1.);return;
+ }
  if(g>1.23&&g<1.45){res=cloudVolume(dir,dist,opacity,c);return;}
  vec3 n=normalize(normal);
  if(g>8.01&&g<8.16){
@@ -480,6 +495,7 @@ void main(){
    sh=mix(1.,sh,smoothstep(.132,.35,detail)*(1.-smoothstep(.43,.5,max(abs(sm.x-.5),abs(sm.y-.5)))));
  }
  bool inbound=animal&&region.x>0.;
+ sh=mix(sh,1.,.627*storm.x);
  float fog=hazeAmount((inbound||(g>6.8&&g<7.))?approachDepth(dist):dist);
  float ndv=clamp(dot(n,-dir),0.,1.);
  float glint=pow(max(0.,dot(n,normalize(solar-dir))),32.);
@@ -1090,6 +1106,11 @@ void main(){
    }
    c*=value;
    gloss=paint?.32:.078;
+   if(!paint&&wet>.001){
+    float film=wet*smoothstep(.457,.893,n.y)*(.64+.36*smoothstep(-.066,.239,field.r));
+    c*=1.-.475*film;
+    emission+=hemi*film*(.023+.38*sq(1.-ndv));
+   }
   }else if(g<6.6){
    float y=reflection.y;
    vec3 env=mix(vec3(.124,.113,.087),atmosphere(reflection),smoothstep(-.14,.23,y));
@@ -1115,7 +1136,9 @@ void main(){
     if(g>6.56){
      float patina=smoothstep(.13,.32,field.b*.52+field.r);
      c=mix(c,vec3(.35,.211,.097),.36+.27*patina);
-     c+=vec3(.231,.249,.276)*smoothstep(.66,.74,n.y);
+     float crown=smoothstep(.66,.74,n.y);
+     c+=vec3(.231,.249,.276)*crown;
+     emission+=wet*crown*(.121+.496*f)*env;
     }
    }
    if(g>6.3&&g<6.4)c*=g>6.35?.426:.576;
@@ -1125,6 +1148,7 @@ void main(){
    }
    gloss=g>6.3&&g<6.4?.041:.182;
   }else if(g<6.8){
+   c*=1.-.37*wet;
    // Fractured ballast. Use the second closest stone to darken the
    // gap between facets. Mip-filter the tonal variation past the sleepers.
    if(near>.0){
@@ -1169,7 +1193,7 @@ void main(){
  float ao=1.-.102*(1.-smoothstep(.03,.78,world.y))*step(-.5,world.y)*(1.-abs(n.y));
  // Cool open-sky fill and warm raking light. Occluded corners retain
  // some bounce from the ground. Keep the night exposure independent.
- vec3 lit=indirect*ao*(1.-.412*day)+sunlight*(max(0.,ndl)*sh*(.72+.392*day)+.036);
+ vec3 lit=indirect*ao*(1.-.412*day+.264*day*storm.x)+sunlight*(max(0.,ndl)*sh*(.72+.392*day)+.036);
  lit+=vec3(.063,.043,.031)*day*max(0.,-n.y);
  if(g>6.&&g<6.8&&world.y<.33&&world.y>-.17){
   float rail=abs(abs(mod(p.x+1.425,2.85)-1.425)-.799);
@@ -1190,7 +1214,7 @@ void main(){
  lit+=vec3(.16,.164,.19)*(1.-day)*(1.-smoothstep(.42,2.25,length(toRider)));
  if(g>3.59&&g<3.81)lit+=vec3(.178,.131,.079)+vec3(.084,.076,.062)*(1.-sh)+vec3(.095,.106,.16)*(1.-day);
  
- vec3 V=c*lit+emission+gloss*sunlight*(glint*sh+.42*rim);
+ vec3 V=c*lit+emission+gloss*sunlight*(glint*sh*cloudDeck.z+.42*rim);
  if(riderContact.z>0. && dot(toRider,toRider)<5.){
   float glow=1.-smoothstep(.62,2.21,dot(toRider,toRider));
   V+=riderContact.z*vec3(.037,.51,.63)*glow*(.079+.53*sq(1.-ndv));
@@ -1252,6 +1276,9 @@ void main(){
   V=mix(V,wet,immersed);fog*=1.-immersed;
  }
  vec3 fogColor=mix(haze,hemi,.36*smoothstep(0.,.35,dir.y));
+ // Far roofs and cliff tops recede into the same cloud base, without
+ // another volume lookup for every solid pixel.
+ fogColor=mix(fogColor,mix(haze,.527*sky+.319*hemi,smoothstep(-.041,.181,dir.y)),storm.x);
  fogColor+=sunlight*.117*pow(max(0.,dot(solar,dir)),6.);
  vec3 result=aerial(mix(V,fogColor,fog),dir,dist);
  float luma=dot(result,vec3(.2126,.7152,.0722));
@@ -1706,6 +1733,7 @@ function flush(ui=false){
   if(pass===0)bindAtmosphere(view.basis);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
   uniform('storm',skyState.storm||[0,0,0]);
+  uniform('cloudDeck',skyState.deck||[0,0,1]);
   uniform('flow',[D%64000,time,trackY%8192]);
   const fall=runner.fall?tumbleContact:null,pose=posture(D);
   uniform('contactPoint',fall?[fall.x,fall.y,fall.z]:[runner.x,0,0]);

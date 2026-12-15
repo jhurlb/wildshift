@@ -2218,17 +2218,20 @@ run(`{
     const route=courseAt(start),e=route.edges;
     for(let i=0;i<e.length-1;i++){
      let clear=false,wet=false;
-     for(let j=0;j<33;j++){
-      D=mix(e[i],e[i+1],(j+.42)/33);elapsed=time=timeAt(D);weather(D);
+     for(let j=0;j<99;j++){
+      D=mix(e[i],e[i+1],(j+.42)/99);elapsed=time=timeAt(D);weather(D);
       const sec=section(D),f=skyState.front;
-      if(![f.rain,f.snowfall,f.glow,f.wet,...skyState.storm].every(Number.isFinite))
+      if(![f.rain,f.snowfall,f.glow,f.wet,...skyState.storm,...skyState.deck].every(Number.isFinite))
        throw Error('Invalid weather at '+D);
       if((tour?[5,6].includes(sec.index):[5,8].includes(sec.id))&&(f.rain||f.snowfall||f.wet))
        throw Error('Weather leaked into a dry or underwater stretch at '+D);
+      if((f.rain>0||f.snowfall>.63)&&skyState.deck[2]!==0)
+       throw Error('Sun visible through precipitation at '+D);
+      if(!tour&&!i&&!lap&&j===0&&(f.rain||skyState.deck[2]!==1))throw Error('Overcast start');
       if(f.rain>.18)wet=true;
       if(f.rain<.01)clear=true
      }
-     if((tour?i===11:i===3)&&(!wet||!clear))throw Error('No wet/dry contrast at '+e[i])
+     if((tour?i===11:i===3||!i)&&(!wet||!clear))throw Error('No wet/dry contrast at '+e[i])
     }
     start=route.finish
    }
