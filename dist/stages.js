@@ -2,7 +2,7 @@
 // Each stage has an optional line, a challenge and a single stamped
 // brass compass. All lanes, including bonus gates, use obstacle row data.
 const linesByRide=[
- ['LOW STATION','RUSH HOUR'],['THE LENS','AIRLIFT'],
+ ['LOW STATION','RUSH HOUR'],['THE LENS',null],
  ['CEDAR BOWL','AVALANCHE'],['BLUE GROTTO','WHALE CROSSING'],
  ['THE ARCADE','LIGHT SHOW'],['LOST HULL','BAIT BALL'],
  ['PIT ROAD','NIGHT GRID'],['SKY WALK','BLACKOUT'],
@@ -111,7 +111,7 @@ function stageTick(sec,dt){
  const first=f.event[0],last=f.event.at(-1);
  if(!first)return;
  const t=(D-first.s)/speed,end=(last.s-D)/speed;
- // The beach keeps the orange gates and bonus without a weather event.
+ // The beach and wingsuit keep their gates without a storm or airdrop.
  f.fx=f.incident?step(-2.13,-.54,t)*step(-1.01,0,end):0;
  if(!f.started&&t>=-1.86&&end>0){
   f.started=true;
@@ -236,7 +236,7 @@ function incidentScene(sec,f){
  occlusion=1-v;
  if(k===0){
   passingExpress(pivot)
- }else if(k===1){
+ }else if(k===1&&sec.wild){
   at(8*sin(phase*3.5),8.1,clamp(42*(phase-.77),-63,14),.08,PI,-.14,()=>plane(orange),1.84);
   for(let i=0;i<3;i++){
    const d=phase*2-i*.34;

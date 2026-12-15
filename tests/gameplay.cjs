@@ -785,6 +785,14 @@ run(`{
 assert.equal(new Set(ambient.slice(6).map(a=>Buffer.from(a.buffer).toString('base64'))).size,9)
 console.log('Verified mixed traffic, beach activities, both swimming directions, slower karts and nine proximity sounds.')
 
+// The wingsuit gate line must stay clear of cargo and parachutes.
+run(`{
+ ready(1);play();
+ const start=courseAt(0).cliff;D=start;extend();const f=line.forks.get(start);
+ if(!f||f.incident||f.event.length!==3)throw Error('Wingsuit event');
+ D=f.event[0].s;speed=speedAt(D);stageTick(section(D),1/120);
+ if(!f.started||f.fx)throw Error('Wingsuit gates');ready()
+}`)
 // Check same-lane separation while the actors are moving. Include the
 // start grid and the section just past the player's chase camera.
 run(`{
@@ -815,7 +823,7 @@ if(samples<1000)throw Error('Insufficient pairs');
 console.log('Checked the spacing of moving obstacles over five laps.')
 
 // Simulate a sustained slowdown, then enough good frames to recover all tiers.
-run('for(let i=0;i<210;i++)qualityControl(31)')
+run('play();for(let i=0;i<210;i++)qualityControl(31)')
 expect('quality',0)
 run('for(let i=0;i<8300;i++)qualityControl(1000/60)')
 expect('quality',3)
@@ -994,36 +1002,38 @@ run(`{
  if(gearFrames.size!==5)throw Error('Missing equipment '+[...gearFrames]);
 }`)
 
-// The moving train at the end of a lap is entirely above the camera.
-// Supplying a paint colour as headlamp intensity can otherwise generate
-// finite but kilometre-sized headlights and obscure the next course.
+// Measure the actual crossing consist against the 7.827 m rail head.
+// Covered cars enter at a fixed separation and stay above the girders.
 run(`(buffers=>{
- let cars=0;
- const coach=train,emit=draw;
- train=options=>{
-  if(options.stripe!==oxide||!Number.isFinite(options.travel))throw Error("Crossing train lost paint or travel");
+ let cars=0,prior,lowest=Infinity,head=0,tail=0;
+ const coach=expressCar,emit=draw;
+ expressCar=(x,first,last,near)=>{
+  if(!Number.isFinite(x)||abs(x)>=29||prior!==undefined&&abs(prior-x-9.129)>1e-6)
+   throw Error('Express spacing at '+D);
+  prior=x;head+=+first;tail+=+last;
   draw=(o,x,y,z,w,h,d,...args)=>{
    const vertices=buffers.get(o.vertices),v=pointInFrame(M,[x,y,z])[1];
-   if(max(abs(w),abs(h),abs(d))>11)throw Error("Oversized train part at "+D);
+   if(max(abs(w),abs(h),abs(d))>11)throw Error('Oversized express part at '+D);
    for(let i=0;i<vertices.length;i+=6){
     const yWorld=v+M[4]*w*vertices[i]+M[5]*h*vertices[i+1]+M[6]*d*vertices[i+2];
-    if(!(yWorld>=7.98))throw Error("Train cuts into bridge at "+D)
+    if(!(yWorld>=7.826))throw Error('Train cuts into bridge at '+D);
+    lowest=min(lowest,yWorld)
    }
    return emit(o,x,y,z,w,h,d,...args)
   };
-  coach(options);cars++;draw=emit
+  coach(x,first,last,near);cars++;draw=emit
  };
- for(let delta of [-22,-8,0,14,36]){
-  D=courseAt(0).finish+delta;speed=speedAt(D);trackY=height(D);
+ for(let delta of [-85,-57,-22,-8,0,14,36]){
+  prior=undefined;D=courseAt(0).finish+delta;speed=speedAt(D);trackY=height(D);
   crossings();
   for(const shape of items)shape.i=0
  }
- if(cars<10)throw Error("Missing elevated train");
- train=coach
+ if(cars<16||!head||!tail||lowest>7.846)throw Error('Missing or floating elevated train '+cars+' '+lowest);
+ expressCar=coach
 })`)(meshBuffers)
 console.log('Verified elevated train clearance across the return to the tracks.')
 
-// Run the full scene, not just the rig, around each boundary on both tiers.
+// Run the full scene, not just the rig,// Run the full scene, not just the rig, around each boundary on both tiers.
 run(`{
  for(const tier of [0,3]){
   play();quality=tier;geomDetail=detail=tier?1:.12;runner.age=1;
@@ -1244,7 +1254,7 @@ run(`{
    }
    if(D>f.mid.s+3)must(f.stamp,'Missed compass '+f.title);
    if(D>=f.event[0].s&&D<f.event.at(-1).s){
-    if(!alt&&sec.id===8)must(!f.incident&&f.fx===0,'Storm on Copper Strand');
+    if(!alt&&(sec.id===8||sec.id===1))must(!f.incident&&f.fx===0,'Unexpected event on '+f.title);
     else must(f.incident&&f.fx>0,'Missing event on '+f.title);
    }
    if(D>f.event.at(-1).s+3)must(f.won===3,'Unreachable event '+f.incident);

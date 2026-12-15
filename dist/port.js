@@ -563,7 +563,7 @@ function highStreet(s,sec,upper=false){
  for(let a of signs){
   const open=quay&&a>0;
   if(!cross&&!open&&!portal)boulevardBlock(s,a,sec);
-  if(!open&&!cross&&sec.u%60===55)spire(a*26,-.13,0,9.411,47+38*rnd());
+  if(!open&&!cross&&!portal&&sec.u%60===55)spire(a*26,-.13,0,9.411,47+38*rnd());
   if(cross){
    serviceArcade(a,quay);
    at(0,walkTop,0,0,0,0,()=>crossingSignal(a,occupied));
