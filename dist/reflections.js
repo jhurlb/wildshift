@@ -38,11 +38,12 @@ function createMirror(){
 }
 function reflectScene(view){
  if(!mirror.complete||geomDetail<=.39)return 0;
- const {id,u,end,wild}=section(D);
- if(wild&&!wild.water&&id!==7)return 0;
+ const {id,u,end,wild,index}=section(D);
+ const flat=wild&&(index===5||index===10);
+ if(wild&&!wild.water&&id!==7&&!flat)return 0;
  const bay=id===3,coast=id===8||id===4||id===0,road=(id===7||id===6)&&skyState.rain>.08;
- if(!bay&&!coast&&!road)return 0;
- const weight=step(.39,.7,geomDetail)*step(0,18,min(u,end))*(road?step(.08,.34,skyState.rain):1);
+ if(!bay&&!coast&&!road&&!flat)return 0;
+ const weight=step(.39,.7,geomDetail)*step(0,18,min(u,end))*(road&&!flat?step(.08,.34,skyState.rain):1);
  if(weight<.002)return 0;
  const level=id===4?-2.55:id===0?-2.81:id===8?-.094:0;
  const {target,size,shader}=mirror;
@@ -64,6 +65,7 @@ function reflectScene(view){
   let n=0;
   for(let i=0;i<o.i;i+=s){
    const g=u[i+15],x=u[i+3],y=u[i+7],z=u[i+11];
+   if(flat&&(abs(g-2.628)<.0005||abs(g-2.644)<.0005))continue;
    if(g<0||g>1.79&&g<1.81||g>2&&g<2.4||g>6.79||z< -109||z>10)continue;
    const h=abs(u[i+4])*o.extentX+abs(u[i+5])*o.extentY+abs(u[i+6])*o.extentZ;
    const w=abs(u[i])*o.extentX+abs(u[i+1])*o.extentY+abs(u[i+2])*o.extentZ;

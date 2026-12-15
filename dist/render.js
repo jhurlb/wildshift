@@ -707,7 +707,7 @@ void main(){
    emission+=(sunlight*sh+.19*hemi)*micro*glitter*.54;
    emission+=hemi*vec3(.023,.046,.084)*(berm+.28);
    gloss=.117+.06*blueDye;
- }else if(g>2.62&&g<2.66){
+ }else if(g>2.62&&g<2.66&&abs(g-2.628)>.0005&&abs(g-2.644)>.0005){
    float fissure=abs(field.r+.31*field.b);
    float ice=1.-smoothstep(.0,.009+fwidth(fissure),fissure);
    emission+=hemi*(.212*sq(1.-ndv)+.084*ice*micro);
@@ -1027,6 +1027,7 @@ void main(){
    emission+=vec3(1.,.845,.575)*(.21*gleam+.1*max(0.,sin(local.z*66.)));
   }
  }
+ ${frontierSurface}
  // Diffuse sky irradiance, warm lower-hemisphere bounce and direct sunlight.
  float horizon=clamp(.54+.46*n.y,0.,1.);
  vec3 indirect=mix(groundLight,hemi,horizon);

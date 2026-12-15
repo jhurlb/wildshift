@@ -78,7 +78,7 @@ function wildWeather(s){
  pal.haze=fade(pal.haze,fade(wild.fog,after.fog,t),day*.71)
 }
 function frontierWorld(close){
- const first=max(5,floor((D-41)/10)*10+5);
+ const first=max(5,Math.ceil((D-27)/10)*10+5);
  for(let s=first;s<D+166;s+=10){
   if((s-D<61)!==close)continue;
   const sec=section(s);
@@ -86,34 +86,37 @@ function frontierWorld(close){
   seed=(s+97)*41761;
   here(s,()=>{
    wildTrack(s,sec);
-   if(stageAt(s))sideRoute(s,sec);
-   else wildScenery(s,sec,step(79,34,s-D))
+   frontierScene(s,sec,stageAt(s))
   })
  }
  occlusion=0
 }
 function wildTrack(s,sec){
  const {index:i,wild:w,u,end}=sec,flight=i===7;
- const mat=[6.06,3.32,2.16,2.16,2.16,3.27,6.72,0,7.11,2.6,3.87,3.32][i];
+ const mat=[6.06,3.32,2.16,2.16,2.16,2.628,2.674,0,2.671,2.6,2.644,3.32][i];
  const prev=frontier[mod(i-1,12)],adjacent=u<end?prev:sec.after;
  const overlap=step(72,0,min(u,end))*.5;
  const ground=fade(w.ground,adjacent.ground,overlap);
  if(w.water){
-  draw(seaSurface[1],0,-.62,0,42,1.24,10,ground,2.16);
+  draw(quality?inlandWater:seaSurface[0],0,-.62,0,42,1.24,10,ground,2.16);
   for(let a of signs){
    box(a*38,-.564,0,34,1,10,0x266281,2.105);
-   if(u%20===5)at(4.98*a,waveY(a*5,s,time),0,0,0,.12*cos(s+time),buoy,.75)
+   if(u%20===15)at(4.98*a,waveY(a*5,s,time),0,0,0,.12*cos(s+time),buoy,.75)
   }
  }else if(!flight){
-  const span=i===1?15:i===11?19:i===0?32:82;
+  const span=i===1||i===11?11.6:i===0?96:82;
   box(0,-1.2,0,span,2.4,10,ground,mat);
   // Support the settlement and the two lips of the ravine down to the valley floor.
-  if(i===11||i===1)box(i===11?0:-12,-9.25,0,i===11?42:38,18.24,10,0x746b62,3.45);
-  if(i===8&&u<70||i===6&&end<70)box(0,-24,0,81.94,46,10,0x79533c,3.45);
-  if(i===10)for(let j=0;j<5;j++){
-   const x=rnd()*13-6.5;
-   rod([x,.011,-4],[x+.88,.011,-2.93],.018,0xd2f1ec,1,5)
+  if(i===11){
+   const y=branchHeight(s,sec);
+   // Shops and towers stay rooted in the street below the raised deck.
+   box(0,-9.25-y,0,81,18.24,10,0x53545a,3.32);
+   if(y>2.16)for(const a of signs){
+    box(a*3.772,-.5*(y+2.166),0,1.237,y-1.81,2.761,0x736e64,6.07);
+    box(a*3.736,-2.471,0,3.071,.731,3.446,0x534d44,6.09)
+   }
   }
+  if(i===8&&u<70||i===6&&end<70)box(0,-24,0,81.94,46,10,0x79533c,3.45);
  }else{
   if(min(u,end)<60){
    for(const a of signs){
@@ -132,127 +135,23 @@ function wildTrack(s,sec){
   for(const j of [-1,0,1]){
    const x=a*1.425,z=j*3.333,y=w.water?.047+waveY(x,s-z,time):.015;
    if(flight||w.water)draw(gem,x,y,z,.093,.061,1.95,0xc1dfed,1.86);
-   else if(i!==9)box(x,y,z,.072,.014,1.84,i===5?oxide:linen,6.18)
+   else if(i!==9)box(x,y,z,.072,.014,1.84,i===5?oxide:i===10?0x528a91:linen,1.86)
   }
   if(!w.water&&!flight){
-   box(a*4.51,.011,0,.119,.021,10,i===10?cream:orange,6.17);
-   if(u%20===5){
+   box(a*4.51,.011,0,.119,.021,10,i===10?cream:orange,1.86);
+   if(u%20===15&&i>1&&i<11&&!(i===10&&end<117)){
     cyl(a*4.95,.69,0,.075,1.54,graphite,1,6);
     box(a*4.94,1.33,0,.152,.44,.115,a===1?orange:cream,3.93)
    }
   }
  }
  if(u===5&&sec.start)for(let a of signs){
-  if(flight)girder([a*5.35,0,0],[a*10,-2,0],.55,.47,graphite,6.29);
-  box(a*5.35,3.91,0,.39,8.6,.52,ink,6.29);
-  for(let j=0;j<4;j++)box(a*5.35,4.5+j*.74,.275,.26,.53,.073,j%2?turq:cream,3.94);
-  girder([a*5.35,7,0],[a*3.43,8.6,0],.24,.29,turq,6.29)
+  const x=flight||i===8?6.58:5.35;
+  if(flight)box(a*x,-1.54,0,.68,3.2,.74,graphite,6.29);
+  box(a*x,3.91,0,.39,8.6,.52,ink,6.29);
+  for(let j=0;j<4;j++)box(a*x,4.5+j*.74,.275,.26,.53,.073,j%2?turq:cream,3.94);
+  girder([a*x,7,0],[a*(x-1.92),8.6,0],.24,.29,turq,6.29)
  }
-}
-function wildScenery(s,sec,near){
- const {index:i,u}=sec,k=floor(u/10);
- for(const a of signs){
-  const x=a*(7.74+rnd()*3.36);
-  if(i===0){
-   for(let j=0;j<2+k%3;j++)at(a*8.31,j*2.58,0,0,half,0,()=>{
-    box(0,1.27,0,9.63,2.5,2.72,pick(liveries),6.18);
-    for(let q=-8;q<=8;q++)box(q*.55,1.23,1.367*a,.094,2.33,.062,graphite,6.29);
-    box(0,2.46,0,9.69,.112,2.81,alloy,6.29)
-   });
-   if(k%5===2){
-    box(a*11,10.41,0,1.63,20.82,2.11,orange,6.18);
-    box(a*8.33,17,0,16.59,1.34,1.6,yellow,6.18);
-    girder([a*11,20,0],[a*1,17.6,0],.17,.14,ink);
-    box(a*2.5,15.26,0,2.41,2.2,2.02,oxide,6.1)
-   }
-  }else if(i===1||i===11){
-   fence(s,a,false);
-   if(a<0||i===11){
-    if(k%2===0)house(a*12,-.65,0,13,7+4*rnd(),7,a,near);
-    if(k%3===1)palm(a*6.54,-.6,0,7,a)
-   }else{
-    box(41,-5.2,0,79,2,10,sea,2.08);
-    if(k%6===3)sailboat(25,-4.21,0);
-    if(k%4===0)draw(stacks[k%5].stack[0],16,-4.2,1,9,5.61,11,0x8d8d81,2.46)
-   }
-   if(i===11&&k%3===0)streetLamp(a)
-  }else if(i===2){
-   const h=4+4*rnd();
-   cyl(x,h*.52,0,.79,h,0x654536,.57,10,3.03);
-   for(let n=0;n<7;n++){
-    const z=sin(n*2.4)*3.6,dx=cos(n*2.4)*2.28;
-    rod([x,1.4,0],[x+dx*.78,1.11,z*.68],.233,0x573a24,.72,7,3.02);
-    rod([x+dx*.78,1.11,z*.68],[x+dx,-.31,z],.17,0x594930,.7,7,3.02);
-    if(n<4)boulder(x+dx,h-.31+rnd(),z,6.32,3.8,5.9,n%2?0x486b35:0x315338)
-   }
-   palm(a*14,-.6,2,10+rnd()*6,a)
-  }else if(i===3){
-   const h=4+6*rnd();
-   if(k%4===1){
-    box(x,h*.42,0,3.07,h+2,3.1,0xaca68e,6.05);
-    cyl(x,h+1,0,4.88,3.22,0x42665a,.024,8,6.29)
-   }else house(a*10.71,-4,0,8.41,h+3,7.9,a,near);
-   cyl(a*6.17,.28,2,.24,2.34,oxide,1,8,3.02)
-  }else if(i===4){
-   box(a*8,4,0,4,13+sin(s*.03)*3,10,0x8b9493,6.06);
-   box(a*6,4,.67,1,14,.86,0x90867b,6.09);
-   if(k%4===1){
-    box(a*3,9.68,0,6,1.02,3.21,graphite,6.29);
-    for(let j=0;j<3;j++)draw(runnel,a*5.93,2.22,-2+j,-.17*a,.21,.68,0x99daef,5.71)
-   }
-  }else if(i===5){
-   if(sec.end<86)boulder(x,.07,0,4.7,5*step(86,0,sec.end),7.2,0x705c4f);
-   if(k%3===1){
-    const xx=a*(14+13*rnd()),r=5;
-    cyl(xx,8,0,.56,16,ice,.44,12,6.51);
-    for(let b=0;b<3;b++)at(xx,16,.17,0,.31,time*.74+b*TAU/3,()=>rod([0,0,0],[0,r,0],.48,cream,.09,8,6.5))
-   }
-   box(x,.02,1,2.24,.035,3.71,0x91aab3,3.87)
-  }else if(i===6||i===7){
-   const canyon=i===7;
-   const j=mod(k+a,5),color=canyon?0xab5831:0x494448;
-   drawLOD(stacks[j].stack,near,a*(15+rnd()*2),canyon?-26:-3,0,14,
-    canyon?37+14*sin(k*.77):6+4*rnd(),21,color,3.45);
-   if(!canyon)for(let n=0;n<4;n++){
-    const z=n*2.2-4;
-    rod([x,.044,z],[x+sin(n+1),.044,z+2.26],.19,0xff5819,.74,7,3.93)
-   }
-  }else if(i===8||i===9){
-   const snow=i===9||sec.end<63&&k%3;
-   if(i===8&&u<70)for(let n=0;n<3;n++)pine(a*(14+6*n),-.32,3.2*sin(s+n),10+4*cos(s*.71+n),false);
-   for(let j=0;j<3;j++){
-    const h=5+rnd()*8;
-    pine(a*(6.52+5.31*rnd()),-.43,j*3.51-3.6,h,snow)
-   }
-   boulder(x,.65,0,4.51,2.57,7.3,snow?0xe1f3ff:0x56634a)
-  }else{
-   if(sec.end<65){fence(s,a,false);if(k%2===0)streetLamp(a)}
-   draw(stacks[k%5].stack[0],x,-2.3,0,5.11,(4.6+4*rnd())*mix(.39,1,step(0,72,sec.end)),7.3,0xd5eeff,2.43);
-   if(k%6===1)at(a*14,.23,0,0,0,0,()=>mountainLodge(a))
-  }
- }
-}
-function frontierDistance(){
- layer=0;
- for(let s=floor((D-61)/40)*40+20;s<D+231;s+=40){
-  if(s<0)continue;
-  seed=(s+379)*73134;occlusion=step(154,231,s-D);
-  const sec=section(s),i=sec.index,ice=i===9||i===10;
-  at(0,height(s)-trackY,D-s,0,0,0,()=>{
-   for(const a of signs){
-    if(i===1&&a===1||i===2||i===5&&a===-1)continue;
-    const z=sin(s)*11;
-    if(i===0||i===11||i===3)tower(a*(27+13*rnd()),z,14,12+33*rnd(),21,0x65707a,0);
-    else if(i===6||i===7){
-     draw(stacks[mod(floor(s/40),5)].stack[0],a*49,-42,z,53,67+rnd()*31,76,0x9a4f34,3.45)
-    }else summitMesh(s,65*a,-18,z,75,ice?88:31+26*rnd(),89,ice)
-   }
-   if(i===7)box(0,-43,0,120,2,40,0x905534,3.45);
-   if(mod(s,120)===20)cloud((rnd()-.5)*131,32+rnd()*26,0,24+17*rnd())
-  })
- }
- occlusion=0;layer=1;
- heavens();box(cam.x,cam.y,cam.z,444,444,444,0xffffff,-2)
 }
 function wildHazard(h,s){
  const i=h.chapter,type=h.type;
@@ -292,3 +191,92 @@ function wildHazard(h,s){
   cargoBox();at(0,1.24,0,0,.08,0,cargoBox)
  }
 }
+
+// Stable course coordinates let the glints move with the eye without the
+// fractures swimming underneath. Both surfaces use the same optional mirror.
+const frontierSurface=`
+ if(abs(g-2.628)<.0005||abs(g-2.644)<.0005){
+   bool pan=g<2.63;
+   vec2 q=mat2(.96,-.28,.28,.96)*p.xz;
+   float shore=textureLod(vapour,vec3(p.x*.035,p.z*.018,.489),1.61).r;
+   vec2 warp=vec2(textureLod(vapour,vec3(q*.073,.358),1.68).r,shore)-.5;
+   float sheen;
+   if(pan){
+     // Polygons of raised salt rim the shallow brine pools.
+     vec2 r=q*.544+.246*warp+.035*field.ra;
+     vec2 cell=vec2(1.,1.73205);
+     vec2 a=mod(r,cell)-.5*cell,b=mod(r+.5*cell,cell)-.5*cell;
+     vec2 h=abs(dot(a,a)<dot(b,b)?a:b);
+     float edge=.5-max(h.x,dot(h,vec2(.5,.8660254)));
+     float aa=clamp(fwidth(edge)*.61,.006,.12);
+     float crust=(1.-smoothstep(.012,.03+aa,edge))*.04/(.04+aa);
+     float crack=1.-smoothstep(.001,.006+aa,edge);
+     float pool=smoothstep(.45,.61,shore+.051*field.b+.164*warp.x);
+     vec3 salt=c*(.94+.19*shore+.392*field.r+.134*field.b);
+     salt+=micro*(.247*crust-.24*crack);
+     c=mix(salt,vec3(.41,.56,.61),.77*pool);
+     sheen=.11+.78*pool;
+     emission+=.35*micro*sunlight*sh*smoothstep(.25,.52,field.a+.41*field.r)*(1.-pool);
+   }else{
+     // Pressure cracks under clear ice, crossed by hairline skating arcs.
+     vec2 v=q*vec2(.81,.429)+warp*1.09+field.ra*.032;
+     float seam=abs(sin(v.x+.61*v.y)+.473*cos(v.y*1.643));
+     float split=abs(sin(v.y-.127*v.x+.5*warp.x)+.216*cos(v.x*3.4));
+     float width=.017+clamp(fwidth(seam),.01,.21);
+     float crack=(1.-smoothstep(0.,width,seam))*.051/(.051+width);
+     crack+=.44*(1.-smoothstep(.003,.045,split))*smoothstep(.38,.59,shore);
+     float groove=abs(sin(p.x*6.71+sin(p.z*.27)*2.6+.087*p.z+.32*field.b));
+     float scratches=(1.-smoothstep(.011,.13,groove))*smoothstep(-.22,.162,field.r);
+     float bloom=smoothstep(.44,.71,shore+warp.x*.29+.169*field.g);
+     float frost=clamp(bloom+.47*smoothstep(3.84,7.,abs(p.x))+.138*field.r,0.,1.);
+     c=mix(c*vec3(.52,.741,.821),vec3(.8,.931,.96),.83*frost);
+     c+=vec3(.81,.99,1.)*micro*(.73*crack+.097*scratches+.153*field.a);
+     sheen=.738-.4*frost;
+     emission+=hemi*vec3(.012,.066,.117)*(1.-frost);
+   }
+   vec3 image=atmosphere(reflection);
+   if(capture.z>.001){
+     vec4 seen=reflectionAt(.003*field.rb+warp*.004);
+     image=mix(image,seen.rgb,capture.z*seen.a);
+   }
+   float fresnel=sheen*(.17+.71*sq(1.-ndv));
+   emission+=image*fresnel;
+   c*=1.-.81*fresnel;
+   gloss=.088+.51*sheen;
+ }else if(abs(g-2.671)<.0005||abs(g-2.674)<.0005){
+   // The worn line is wide in the ash field and narrows under the firs.
+   bool basalt=g>2.673;
+   float humus=textureLod(vapour,vec3(p.x*.107,p.z*.074,.249),1.55).r-.5;
+   float wander=.105*sin(.36*p.z)+.058*sin(.12*p.z+1.31);
+   float lane=abs(mod(p.x+wander+1.425,2.85)-1.425);
+   float rut=(1.-smoothstep(.04,.274,lane+.14*humus))*(1.-smoothstep(3.4,4.,abs(p.x)));
+   float bank=smoothstep(3.11,5.91,abs(p.x)+1.61*humus+.51*field.r);
+   vec3 edge=basalt?vec3(.194,.142,.127):vec3(.267,.318,.185);
+   c=mix(c,edge,.924*bank);
+   c*=1.+micro*(.821*field.a+.35*field.r+.105*field.g-.19*rut)+humus*.39;
+   c+=micro*.097*smoothstep(.157,.423,field.r+.406*field.b);
+   if(basalt){
+     float gap=abs(humus*.84+.137*field.r+.093*field.a);
+     float seam=(1.-smoothstep(.002,.032,gap))*bank;
+     float heat=smoothstep(-.15,.24,sin(.337*p.z+1.02*p.x)+field.a);
+     emission+=vec3(1.,.244,.058)*heat*(1.22*seam+.129*bank)*micro;
+   }
+   gloss=.035+wet*.167;
+ }else if(abs(g-2.676)<.0005){
+   float erosion=textureLod(vapour,p*vec3(.071,.24,.069),1.54+2.4*(1.-micro)).r;
+   float bed=p.y+.512*erosion+.033*p.z+.12*field.r;
+   float band=sin(2.87*bed)+.41*cos(13.462*bed);
+   float vein=1.-smoothstep(.08,.23+fwidth(bed),abs(sin(.71*bed)));
+   c*=.961+.131*band+.447*field.a+.093*field.b;
+   c+=vec3(.21,.147,.089)*vein;
+   c+=vec3(.091,.073,.053)*smoothstep(.356,.78,n.y);
+   emission+=c*(.087+.12*(1.-day));
+ }else if(abs(g-2.678)<.0005){
+   // Larger leaf clumps use mottled light instead of single frond veins.
+   float bunch=textureLod(vapour,p*.157,1.39+2.*(1.-micro)).r;
+   float tips=smoothstep(.344,.719,bunch+.29*field.r+.23*field.a+.24*local.y);
+   c*=.74+.289*field.g+tips*.45;
+   c+=vec3(.087,.104,.015)*tips;
+   emission+=c*(.062+.21*max(0.,-ndl)+.104*sq(1.-ndv))*sunlight;
+ }
+`;
