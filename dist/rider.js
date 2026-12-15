@@ -658,6 +658,7 @@ function renderRider(p,pose){
       }
      })
     }
+    if(gear.boost)gear.boost.coat=M;
     draw(form.suit,0,0,0,1.061,1,1.115,dye||0xb97620,3.62);
     shellDetails();
     at(0,.015,.002,.058*p.cloth.flutter,0,.053*p.bank,()=>{

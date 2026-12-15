@@ -101,7 +101,7 @@ function footwear(m,a,shoe){
    rod([0,y+.017,z+.012],[.051,y+.01,z],.012,stripe,1,6)
   }
  });
- if(m.ice>.002)at(0,-.099,0,0,0,0,iceBlade,m.inline);
+ if(m.ice>.002)at(0,-.099,0,0,0,0,()=>iceBlade(m.gear,a),m.inline);
  else if(m.inline>.027){
   // A fixed wheelbase slides down out of the boot. Wheel radius and
   // axle spacing stay constant even on the first frame of contact.

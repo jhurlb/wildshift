@@ -249,6 +249,7 @@ function rigPose(p,pose){
   m.hips-=.081*line.catchAir*(1-drive)
  }
  if(pose.surf)surfRider(m,p,pose);
+ if(!pose.wild&&p===runner&&line?.thrust)waterBoostPose(m,p,pose);
  if(pose.wild){
   m.ice=pose.inline;
   m.hips-=(pose.wild.cycle?.007:.067)*pose.atv;
@@ -510,8 +511,9 @@ function solveLeg(m,o,a,track,p){
  if(o.swim>0){
   // Hip leads the flutter. Keep the leg near extension, with the heel
   // recovering a little later and the toe trailing the calf.
-  const phase=kickPhase(a),thigh=.189*sin(phase)-.129+.076*a*m.drive;
-  const calf=.237*sin(phase-.76)+.106;
+  const phase=kickPhase(a),kick=m.finDrive||1;
+  const thigh=.189*kick*sin(phase)-.129+.076*a*m.drive;
+  const calf=.237*kick*sin(phase-.76)+.106;
   const y=.491*sin(thigh)+.513*sin(calf);
   const spread=.034*m.effort+.031*a*m.drive;
   const z=sqrt(.491**2-(.067+spread)**2-(.491*sin(thigh))**2)+sqrt(.513**2-(.076+spread)**2-(.513*sin(calf))**2);
@@ -724,6 +726,7 @@ function solveArm(m,o,a,p){
   const d=Math.hypot(hand[0]-P[0],hand[1]-P[1],hand[2]-P[2]);
   if(d>.634)hand=mixPoint(P,hand,mix(1,(.634+.093*Math.tanh((d-.634)/.093))/d,m.glideHand))
  }
+ if(m.waterLoad)waterBoostArms(m,o,a,hand,elbow);
  if(m.air)({hand,elbow}=airArms(m,o,p,a,hand,elbow));
  // A dive from a spin can bring the knees over the wrists very quickly.
  // Sweep the free hand round the outside as the knee comes up.
