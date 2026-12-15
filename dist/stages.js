@@ -72,10 +72,30 @@ function checkpoint(s,l,y,kind){
  });
  occlusion=before
 }
+// Count a pass only once our rear bumper is clear. Making contact with
+// a rival under Aura costs that place, but keeps the run alive.
+function scoreOvertake(h){
+ const f=line.forks.get(h.race.start);
+ if(!f?.starters||f.finished)return;
+ h.settled=true;
+ if(h.hit){callout('CONTACT  /  1 PLACE PENALTY');return}
+ f.place--;f.passedAt=elapsed;line.style+=10
+}
+function circuitTick(f,sec){
+ if(!f.green&&sec.u>=.761){f.green=true;audio.fx('gridGreen')}
+ if(!f.finished&&sec.end<=29){
+  f.finished=true;
+  const points=f.place===1?250:f.place<=3?120:50;
+  line.style+=points;
+  callout('P'+f.place+' FINISH  +'+points+' PTS',1.54);
+  audio.fx('raceFinish',f.place)
+ }
+}
 function stageTick(sec,dt){
  const l=line,f=l.forks.get(sec.start),p=runner;
  for(const [key,old] of l.forks)if(key<sec.start&&D>sec.start+170)l.forks.delete(key);
  if(!f)return;
+ if(f.starters)circuitTick(f,sec);
  rideFeature(f,dt);
  if(!f.choice&&D>=f.gate.s){
   const v=abs(p.x-f.gate.l*LANE)<1.03&&p.jump>.35;

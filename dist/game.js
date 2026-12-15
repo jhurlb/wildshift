@@ -47,7 +47,16 @@ function generate(sec){
  // Keep a lane-change window after the tail of each 9 m train.
  const rows=[];
  const margin=speedAt(finish)*2.72;
- while(u<len-margin){
+ const circuit=!sec.wild&&id===6;
+ if(circuit){
+  // Twenty-four gaps in a field of 31. Work in seconds so a boosted
+  // run or a second lap never pushes the lead kart into the finish.
+  const first=timeAt(base)+1.48,last=timeAt(finish)-2.81;
+  for(let j=0;j<24;j++){
+   const t=mix(first,last,j/23)+(j&&j<23?(dice()-.5)*.206:0);
+   rows.push(positionAt(t)-base)
+  }
+ }else while(u<len-margin){
   if(id===7){
    // Reserve the zebra crossing and side street for moving traffic. Even
    // the longest bus has room to move between two intersections.
@@ -68,7 +77,8 @@ function generate(sec){
   let safe=next[floor(dice()*2)];
   if(!base&&row===0)safe=1;
   let options=lanes.filter(a=>a!==safe);
-  let pair=dice()<(min(.87,.42+(base+u)/10500));
+  const pairGrid=circuit&&[1,4,8,12,15,19,22].includes(row);
+  let pair=circuit?pairGrid:dice()<min(.87,.42+(base+u)/10500);
   let block=options.includes(trail)?trail:options[0];
   let alt=options.find(a=>a!==block);
   let type=floor(dice()*3);
@@ -76,14 +86,13 @@ function generate(sec){
   if((id===1||id===5)&&row<3)type=[1,0,2][row];
   if(id===3&&row===0)type=0;
   if(id===8&&row%4<(sec.wild?2:3))type=0;
-  // Leave the final slalom clear of the racing pack.
-  const racing=!sec.wild&&id===6&&row<rows.length-4;
-  if(id===6&&!sec.wild)type=racing?0:1+row%2;
+  if(circuit)type=0;
   let color=dice()>.39?0xf33a25:0x0eb6d0;
   put(base+u,block,type,id,color);
   if(pair){
-   const second=!sec.wild&&id===6?(racing?0:3-type):(type+1+floor(dice()*2))%3;
-   put(base+u,alt,!sec.wild&&id===8&&row%3===1?0:second,id,color)
+   const second=circuit?0:(type+1+floor(dice()*2))%3;
+   const stagger=circuit?.093*speedAt(base+u):0;
+   put(base+u+stagger,alt,!sec.wild&&id===8&&row%3===1?0:second,id,color)
   }
   for(const h of hazards.slice(pair?-2:-1)){
    if(sec.wild)h.chapter=sec.index;
@@ -102,6 +111,7 @@ function generate(sec){
   path.push({s:base+u,l:safe});trail=safe
  }
  stagePlan(sec,path);
+ if(circuit)Object.assign(line.forks.get(base),{place:counts[0]+1,starters:counts[0]+1,passedAt:-10});
  transitionLine(finish,trail,dice()>.5?1:-1);
 }
 function extend(){
@@ -255,6 +265,7 @@ function detect(){
   let front=h.id===9?(h.activity==='paddler'||!h.type?1.25:min(.9,back)):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1&&h.type===2?1.73:h.id===5?1:.43;
   const nose=obstacleS(h);
   closePass(h,nose,front,back);
+  if(h.race&&!h.settled&&D-nose>back)scoreOvertake(h);
   if(h.hit||D-nose>back||nose-D>front||!occupiesLane(h))continue;
   if(h.type===1&&p.jump>.44||h.type===2&&p.low>.48)continue;
   if(p.shield||p.inv>0){

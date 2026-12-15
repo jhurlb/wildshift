@@ -957,6 +957,49 @@ if(samples<1000)throw Error('Insufficient pairs');
 }`)
 console.log('Checked the spacing of moving obstacles over five laps.')
 
+// A clean pass is decided at the rear bumper. The race, the player's
+// place and the unclaimed point value all travel back with the reel.
+run(`{
+ const saved=audio.fx,events=[];
+ audio.fx=(name,value)=>{if(name==='gridGreen'||name==='raceFinish')events.push([name,value])};
+ for(const foul of [false,true]){
+  ready(8);play();events.length=0;
+  const {circuit,city}=courseAt(0);
+  D=circuit;speed=speedAt(D);extend();
+  const field=hazards.filter(h=>h.race);
+  const position=()=>line.forks.get(circuit);
+  if(position().starters!==32||field.length!==31||new Set([27,...field.map(h=>kartField[h.racer].plate)]).size!==32||
+     new Set(field.map(h=>h.color)).size!==31)throw Error('Duplicate race entry');
+  const gate=s=>{D=s;time=elapsed=timeAt(D);circuitTick(position(),section(D))};
+  gate(circuit+.5);if(events.length)throw Error('Jump start');
+  gate(circuit+1);gate(circuit+4);
+  if(events.length!==1||events[0][0]!=='gridGreen')throw Error('Wrong start');
+  hazards=field;tokens=[];
+  for(const [i,h] of field.entries()){
+   D=h.s;time=elapsed=timeAt(D);
+   runner.x=position().rows.find(q=>abs(q.s-h.s)<.13*speed).l*LANE;
+   if(i===0&&foul){runner.x=h.l*LANE;runner.shield=true}
+   if(i===1)recordFrame(true);
+   const before=position().place;
+   detect();if(position().place!==before)throw Error('Pass before tail');
+   D+=6;detect();detect();
+   if(position().place!==before-(i||!foul?1:0))throw Error('Wrong settlement');
+   if(i===1){
+    restoreFrame(reel.frames.at(-1));
+    if(position().place!==before||hazards[i].settled)throw Error('Rewind should reopen pass');
+    D+=6;detect()
+   }
+  }
+  if(position().place!==1+Number(foul)||line.style!==310-(foul?10:0))throw Error('Race classification');
+  gate(city-29.1);if(events.length!==1)throw Error('Premature finish');
+  gate(city-28.9);gate(city-5);
+  if(!position().finished||line.style!==(foul?420:560)||events.length!==2||events[1][0]!=='raceFinish'||
+     events[1][1]!==position().place)throw Error('Wrong chequered flag')
+ }
+ audio.fx=saved;ready()
+}`)
+console.log('Verified individual race entries, clean-win points, contact penalty, timing and rewind.')
+
 // Simulate a sustained slowdown, then enough good frames to recover all tiers.
 run('play();for(let i=0;i<210;i++)qualityControl(31)')
 expect('quality',0)
@@ -1277,8 +1320,10 @@ const stats=run(`(()=>{
  for(let j=0;j<120*1700&&section(D).round<5;j++){
   let h=hazards.find(o=>o.s>60&&o.s>=D+1.35);
   if(h&&h.s-D<speed*.66&&runner.shift===1){
-   let open=lanes.filter(l=>!hazards.some(a=>a.s===h.s&&a.l===l));
-   let line=tokens.find(o=>abs(o.s-h.s)<.075&&open.includes(o.l));
+   // Read the coin line across both bumpers of a staggered kart pair.
+   const tolerance=h.race?.14*speed:.075;
+   let open=lanes.filter(l=>!hazards.some(a=>abs(a.s-h.s)<tolerance&&a.l===l));
+   let line=tokens.find(o=>abs(o.s-h.s)<tolerance&&open.includes(o.l));
    let target=line?.l??open[0];
    if(target!==runner.target)action(target<runner.target?'left':'right')
   }
@@ -1633,6 +1678,41 @@ console.log('Verified Flow, close passes, cancel, landing, transfers, all 22 sid
  run('choose("audio");audio.update()')
  assert(playing().length)
  run('finish();ready()');assert(!playing().length)
+ {
+  run(`muted=false;expedition=false;ready(8);play();hazards=[];tokens=[];skyState.submerged=0;
+    D=courseAt(0).circuit+7;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+    audio.fx('gridGreen');audio.update()`)
+  const hero=playing('kart27')[0],idle=hero.playbackRate.value
+  run("time=elapsed+=.6;audio.update()")
+  assert(hero.playbackRate.value>1.34*idle&&!playing('road').length&&!playing('motor').length)
+  run("D=courseAt(0).circuit+540;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);skyState.rain=0")
+  const tones=new Set(),prior=streetSources.length
+  for(let i=0;i<8;i++){
+   const number=run('kartTeams['+i+'].number'),side=i%2?1:-1
+   run(`D=courseAt(0).circuit+540;time=elapsed=timeAt(D);
+    hazards=[{id:6,type:0,l:${side},variant:${i},s:D+37,race:{pace:.54,grid:D-200}}];
+    trafficTick();audio.update()`)
+   const src=playing('kart'+number)[0],far=level(src),coming=src.playbackRate.value
+   tones.add(src.buffer)
+   run("D+=37;time=elapsed=timeAt(D);trafficTick();audio.update()")
+   assert(level(src)>far*1.6&&pan(src)*side>.78&&!src.stopped)
+   run("D+=32;time=elapsed=timeAt(D);audio.update()")
+   assert(coming>src.playbackRate.value&&playing().length<=8,'Kart Doppler '+number)
+  }
+  assert.equal(tones.size,8)
+  assert.equal(streetSources.length,prior,'Adjacent kart should never issue a warning')
+  run(`hazards=[];D=courseAt(0).city-35;time=elapsed=timeAt(D);audio.update();
+   audio.fx('raceFinish',9);time=elapsed+=.3;audio.update()`)
+  const stands=()=>playing('grandstand').reduce((sum,s)=>sum+level(s),0)
+  const tail=stands()
+  run("audio.fx('raceFinish',1);time=elapsed+=.3;audio.update()")
+  assert(tail>.09&&stands()>tail*1.23)
+  run("pause()");assert(!playing().length)
+  run("unpause();audio.update()");assert(stands()>tail)
+  run("D=courseAt(0).city+220;time=elapsed+=4;audio.update()")
+  assert(!stands()&&!playing('kart27').length)
+  run("finish();ready()")
+ }
  console.log('Verified ambient levels, adjacent passes, rain, creature strokes, whale continuity, voice cap, warning priority, pause and mute.')
 }
 

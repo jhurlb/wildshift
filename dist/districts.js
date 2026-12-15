@@ -195,7 +195,10 @@ function newHazard(o,s){
    ()=>rayFish(t,[0x112564,0x0b2973,0x16408e,0x2a2471][i]));
   animalPass=0
  }else if(!o.type){
-  if(o.id===6)goKart(o.color,clamp(roadBend(s)*32,-.4,.4),false,s,o.variant);
+  if(o.id===6){
+   const turn=clamp(roadBend(s)*32+.087*cos(s*.052+2.63*(o.racer??0)),-.4,.4);
+   goKart(o.color,turn,false,s,o.racer??o.variant)
+  }
   else traffic(o.color,o.bus,o.s-s,headlamps(o))
  }else if(o.type===1&&o.id===6){
   for(let j=-2;j<=2;j++){

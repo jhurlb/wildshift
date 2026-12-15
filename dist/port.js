@@ -387,6 +387,10 @@ function loadingCrane(s){
  box(6.937,11.011,0,1.03,.996,1.851,graphite,6.29);
  draw(gem,6.937,11.587,0,.296,.24,.293,0xff3d19,3.93)
 }
+function circuitBlock(i,a){return a>0&&i<4?2:a>0&&i<15?3:mod(floor(i/6)+(a>0?3:0),8)}
+function spectatorBay(sec,a,open=a>0&&portPromenade(sec),block=circuitBlock(floor(sec.u/10),a)){
+ return !open&&sec.end>32&&(block===0||block===1||block===4||block===6)
+}
 function circuitDistrict(s,sec){
  if(s-D< -13)return;
  const i=floor(sec.u/10),bridge=sec.u%180===65&&sec.end>58;
@@ -395,8 +399,8 @@ function circuitDistrict(s,sec){
  if(sec.end<31)cityConcourse(s);
  for(let a of signs){
   const open=a>0&&quay;
-  const block=a>0&&i<4?2:a>0&&i<15?3:mod(floor(i/6)+(a>0?3:0),8);
-  const stand=!open&&sec.end>32&&(block===0||block===1||block===4||block===6);
+  const block=circuitBlock(i,a);
+  const stand=spectatorBay(sec,a,open,block);
   raceWall(a,stand);
   if(!bridge&&sec.u%40===5&&sec.end>29)trackLights(a);
   if(sec.end<31)continue;

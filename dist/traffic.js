@@ -26,10 +26,11 @@ function scheduleActor(h,sec,prev,next,index){
  }
  if(id===6&&!type){
   h.variant=mod(index*5+sec.track.round,kartTeams.length);
-  h.color=kartTeams[h.variant].paint;
-  // Start on the grid, then race at a fraction of player pace. Faster
-  // laps scale the entire pack. Same-lane rivals keep their separation.
-  h.race={pace:.56+l*.041,grid:sec.start+6+.124*(s-sec.start)};
+  h.racer=h.variant+8*floor(index/8);
+  h.color=kartField[h.racer].paint;
+  // Each successive pack pulls a little harder. Their catch points
+  // stay fixed on the safe-line plan at any player speed.
+  h.race={start:sec.start,pace:.672+l*.022+.013*floor(index/8),grid:sec.start+6+.124*(s-sec.start)};
   return
  }
  let v=0;
@@ -76,6 +77,7 @@ function obstacleS(h,d=D){
  return h.s+(d<h.s?room*Math.tanh(travel/room):travel)
 }
 function actorX(h,s=obstacleS(h)){
+ if(h.race)return h.l*LANE+clamp(roadBend(s+8)*14,-.112,.112)+.115*sin(s*.052+2.63*(h.racer??0));
  return h.l*LANE+(h.cross?1.31*Math.tanh((s-h.s)*h.cross/1.31):0)
 }
 function closingSpeed(h,s){

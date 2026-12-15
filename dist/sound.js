@@ -198,13 +198,18 @@ function cueSample(name,rate,duration){
       open*(.237*sin(phase*3+.32)+.154*sin(phase*4))+.069*sin(phase*7);
     x=breath*(Math.tanh(.817*throat)+.218*hi)+.142*(data[i-3173]||0)+
       step(.205,.254,t)*step(.695,.284,t)*(.827*lo+.269*hi)
-   }else if(kind==='prop'||kind==='rival'){
-    const kart=kind==='rival';
-    const rev=kart?138+31*u+5*sin(t*17):49.3+2.64*u+1.11*sin(t*13);
+   }else if(kind==='rival'){
+    // An in-lane kart blips the throttle, then unloads the chain.
+    const push=step(0,.22,t)*step(.51,.26,t),clutch=step(.28,.31,t)*step(.52,.34,t);
+    phase+=TAU*(149+46*push-13*clutch+4*sin(t*42)+lo*9)/rate;
+    const pipe=sin(phase)+.56*sin(2*phase)+.52*sin(3*phase+.48)+.18*sin(8*phase);
+    x=(.71+.28*push)*(Math.tanh(.71*pipe)+1.17*lo+.42*hi)+clutch*(.96*hi+.16*sin(6.31*phase))
+   }else if(kind==='prop'){
+    const rev=49.3+2.64*u+1.11*sin(t*13);
     phase+=TAU*(rev+lo*3)/rate;
     const blades=.5+.5*cos(phase*2);
     const engine=sin(phase)+.52*sin(phase*2)+.41*sin(phase*4)+.24*sin(phase*7)+.146*sin(phase*11);
-    x=Math.tanh(.77*engine)+.94*lo+.34*hi+(kart?.19*sin(phase*5.03):blades*(.38*hi+.33*sin(phase*3)))
+    x=Math.tanh(.77*engine)+.94*lo+.34*hi+blades*(.38*hi+.33*sin(phase*3))
    }else{
     // In-lane marine contact. A jellybell flexes, two front flippers
     // cup water, or a broad wing displaces a deeper sheet of water.
@@ -619,7 +624,7 @@ const audio=(()=>{
    gust.gain.setTargetAtTime(k===2?.037+.187*edge:.142+.095*edge,now,.046);
    wind.frequency.setTargetAtTime(k===2?903+2900*edge:722+590*edge+210*p.low,now,.038)
   }
-  fieldLevel.gain.setTargetAtTime(1.53+.67*sub+(k===9?.23:0),now,.12);
+  fieldLevel.gain.setTargetAtTime(1.53+.67*sub+(k===9?.23:0)+(sec.wild?0:.36*o.kart),now,.12);
   ambience.update(now,passing.size>0,driveSurge(now));
   const wet=skyState.wet||0,cut=r.load,roll=o.skate+o.inline;
   const spray=o.jet*(.046+.093*cut+.078*r.impact);
@@ -696,6 +701,7 @@ const audio=(()=>{
    return
   }
   if(!ctx||muted)return;let t=ctx.currentTime;
+  if(type==='gridGreen'||type==='raceFinish')return ambience.signal(type,n);
   if(type==='reverse')return runTape(n);
   if(type==='rejoin')return rejoin();
   if(type==='charged')return playNote(t,'charged',.83);
@@ -793,7 +799,7 @@ const audio=(()=>{
  }
  function setLive(b,reset=false){
   if(!ctx)return;
-  if(!b||reset){hushBand();stopStreet();stopSurge();ambience.stop()}
+  if(!b||reset){hushBand();stopStreet();stopSurge();ambience.stop(reset)}
   if(reset){surgeAt=-10;played.length=0}
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
   if(reset){division=1;tick=changeAt=0;harmony=previousHarmony=scoreHarmony(scorePart(section(D)),0);lastLink=lastCompass=lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}

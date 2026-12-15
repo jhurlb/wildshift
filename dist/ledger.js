@@ -144,7 +144,12 @@ function runHud(w,h){
  at(mid*k,(y+(1-enter)*129)*k,8,0,0,0,()=>{
   plate(0,0,0,chip,practice?55:41);
   if(practice)text3('PRACTICE',0,15.5,10,9.3,seaGlassUI);
-  fitText(route.ride,0,practice?-1:4.8,12,13,chip-18,white,.08);
+  const f=l.forks.get(t.start);
+  if(f?.starters){
+   const pass=step(.38,.021,elapsed-f.passedAt);
+   const tint=f.place===1?0xffcb5a:fade(white,seaGlassUI,pass);
+   fitText((chip>132?'KART  ':'')+'P'+f.place+' / '+f.starters,0,practice?-1:4.8,12,13+1.5*pass,chip-18,tint,.08)
+  }else fitText(route.ride,0,practice?-1:4.8,12,13,chip-18,white,.08);
   const span=chip-26,n=span*max(.025,t.u/t.len);
   const h=practice?-15:-10;
   round(0,h,10,span,4,1,1.8,midInk);

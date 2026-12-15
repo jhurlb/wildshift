@@ -6,6 +6,8 @@ const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,fracture:4.09,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
  thunder:6.41,sleet:3.73,torrent:5.123,
+ kart11:1.41,kart34:1.46,kart46:1.51,kart58:1.56,kart64:1.61,kart73:1.66,kart86:1.71,kart91:1.76,kart27:1.81,
+ grandstand:4.67,skid:1.42,
  motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53};
 function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
@@ -18,6 +20,16 @@ function fieldSample(name,rate,seconds){
  function rand(){seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648}
  // Subtract neighbouring filter bands to separate wash, spray and hiss.
  let bass=0,low=0,mid=0,high=0,phase=0;
+ // Plate number selects a fixed motor. The columns control firing
+ // frequency, second stroke, half order, rasp, pipe delay and chain mesh.
+ const pipe=name.startsWith('kart')?{
+  kart11:[101,.42,.134,.57,42,9], kart34:[141,.25,.111,.67,25,10],
+  kart46:[119,.18,.141,.81,31,8], kart58:[89,.24,.173,.64,52,13],
+  kart64:[132,.47,.159,.43,29,7], kart73:[112,.36,.118,.95,36,12],
+  kart86:[149,.16,.121,.72,28,9], kart91:[97,.51,.116,.74,48,11],
+  kart27:[111,.27,.154,.64,41,10]
+ }[name]:null;
+ const cycles=pipe?4*Math.round(pipe[0]*seconds/4):0;
  const throat=name==='roar'?[ [325,147,.561],[728,213,1.216],[1322,248,1.264],[2196,416,.91] ].map(
   ([frequency,width,gain])=>({frequency,gain,r:exp(-Math.PI*width/rate),a:0,b:0})):null;
  for(let i=0;i<raw.length;i++){
@@ -92,6 +104,23 @@ function fieldSample(name,rate,seconds){
     y=.172*sin(phase)+.157*blades+.075*sin(6*phase)+.041*sin(9*phase+.37)
       +(.83+.23*blades)*(1.53*rumble+.61*foam+.11*hiss);break
    }
+   case 'kart11':case 'kart34':case 'kart46':case 'kart58':
+   case 'kart64':case 'kart73':case 'kart86':case 'kart91':case 'kart27':{
+    // A short exhaust pulse followed by a weaker return, an uneven
+    // alternation of strokes, and turbulent air escaping the pipe.
+    const q=TAU*cycles*i/n+.152*sin(t*14)+.053*sin(t*41)+.64*bass+.39*rumble;
+    const pulse=step(.41,.998,cos(q))+pipe[1]*step(.38,.997,cos(q+3.03));
+    const valve=pulse-.22*(1+pipe[1]);
+    const pop=.31*sin(q)+.24*sin(2*q+.39)+valve+.17*sin(3*q+1.41);
+    y=.342*Math.tanh(1.41*pop)+.67*pipe[2]*sin(.5*q+.39);
+    y+=.16*sin(4*q+.72)*pulse+.069*sin(7*q+.41);
+    y+=pipe[3]*(rumble+(.32+1.07*pulse)*foam+.31*pulse*hiss);
+    y+=.033*sin(pipe[5]*q+.47*sin(19*t))+.31*(raw[i-pipe[4]]||0);break
+   }
+   case 'skid':{
+    phase+=TAU*(1020+83*sin(29*t)+52*cos(76*t)+164*rumble)/rate;
+    y=(.79*foam+.24*hiss+.68*rumble+.126*sin(phase)+.052*sin(1.82*phase))*(.76+.24*sin(197*t));break
+   }
    case 'motor':{
     phase+=TAU*82*(1+.014*sin(9*t)+.023*rumble+.038*bass)/rate;
     const charge=sin(phase)+.66*sin(2*phase)+.48*sin(3*phase+.57)+.36*sin(5*phase)+.16*sin(8*phase);
@@ -117,7 +146,7 @@ function fieldSample(name,rate,seconds){
     phase+=TAU*(3160+53*chorus+39*sin(t*91)+167*low)/rate;
     y=1.27*rumble+.44*foam+.12*hiss+.084*chorus*(.42+.58*sin(t*141))*sin(phase);break
    }
-   case 'crowd':{
+   case 'grandstand':case 'crowd':{
     // Crowd energy sits around two broad formants. No individual words.
     const swell=.78+.16*cos(t*4.03+.91*sin(t*2.5))+.061*sin(t*11);
     phase+=TAU*(332+29*sin(t*5.8+sin(7*t)))/rate;
@@ -220,6 +249,24 @@ function fieldSample(name,rate,seconds){
    }
   }
  }
+ if(name==='grandstand'){
+  // Different vowel pitches, breaths and handclaps overlap in each
+  // stand. Offsets and pitch vary between the two sides of the road.
+  for(let j=0;j<71;j++){
+   const at=floor((.5+.5*rand())*raw.length),span=floor((.57+.32*rand())*rate);
+   const f=258+92*rand(),lift=79+44*rand(),gain=.027+.013*rand();
+   let p=0;
+   for(let i=0;i<span&&at+i<raw.length;i++){
+    const u=i/span,a=step(0,.23,u)*step(1,.49,u);
+    p+=TAU*(f+lift*a+11*sin(17*u)+8*rand())/rate;
+    raw[at+i]+=gain*a*(sin(p)+.67*sin(2*p)+.42*sin(3*p)+.18*sin(4*p))
+   }
+  }
+  for(let j=0;j<219;j++){
+   const at=floor((.5+.5*rand())*raw.length);
+   for(let i=0;i<.044*rate&&at+i<raw.length;i++)raw[at+i]+=.28*rand()*exp(-i*126/rate)
+  }
+ }
  // Individual close drops and trapped bubbles ride over the diffuse bed.
  if(['rain','reef','fin','water'].includes(name)){
   const rain=name==='rain',water=name==='water';
@@ -282,7 +329,7 @@ function fieldSample(name,rate,seconds){
  const samples=raw.subarray(0,n);
  for(let i=0;i<overlap;i++){
   const a=step(0,overlap,i);
-  samples[i]=mix(raw[n+i],raw[i],a)/sqrt(a*a+(1-a)*(1-a))
+  samples[i]=mix(raw[n+i],raw[i],a)/(pipe?1:sqrt(a*a+(1-a)*(1-a)))
  }
  if(name==='torrent'){
   // The mist absorbs the hard edge of the upper band. Prime the
@@ -294,6 +341,11 @@ function fieldSample(name,rate,seconds){
   }
  }
  // Round off the brief metal transients before matching overall levels.
+ if(pipe){
+  let dc=0;
+  for(let i=0;i<n;i++)dc+=samples[i]/n;
+  for(let i=0;i<n;i++)samples[i]-=dc
+ }
  if(name==='rail'||name==='coral'||name==='grit'){
   const drive=name==='rail'?.83:1.86;
   for(let i=0;i<n;i++)samples[i]=Math.tanh(samples[i]*drive)
@@ -359,13 +411,14 @@ function prepareAmbience(){
 function createAmbience(ctx,output){
  const bus=ctx.createGain(),buffers=new Map(),live=new Map(),mixList=[];
  bus.gain.value=0;bus.connect(output);
- let focus=1;
+ let focus=1,green=-10,flag=-10,place=9;
  const foreground=q=>q.name==='roar'||q.name==='fracture';
  function retire(v,now){
   v.gain.gain.setTargetAtTime(0,now,.026);
   v.source.stop(now+.18)
  }
- function stop(){
+ function stop(reset=false){
+  if(reset)green=flag=-10;
   const now=ctx.currentTime;
   for(const voice of live.values())retire(voice,now);
   live.clear();focus=1;bus.gain.setTargetAtTime(0,now,.018)
@@ -422,10 +475,61 @@ function createAmbience(ctx,output){
   bus.gain.setTargetAtTime((warning?.56:1)*min(1,.143/sqrt(power+.000001)),now,warning?.056:.32);
   mixList.length=0
  }
+ function signal(type,n){
+  if(type==='gridGreen'){green=elapsed;flag=-10}
+  else{flag=elapsed;place=n||9}
+ }
+ function bend(s){return step(.001,.0083,abs(roadBend(s+6)))}
+ function kartPass(h){
+  const s=obstacleS(h),z=s-D;
+  if(abs(z)>38)return;
+  const x=actorX(h,s)-runner.x,d=sqrt(x*x+z*z+4.5),ahead=z/d;
+  const pace=max(0,-closingSpeed(h,s));
+  const shift=clamp((343+speed*ahead+runner.lineV*x/d)/(343+pace*ahead),.78,1.24);
+  const level=.092*step(38,9,d)/sqrt(1+.005*d*d)*(.78+.22*step(-1,.12,ahead));
+  const name='kart'+kartTeams[h.variant].number;
+  const turn=bend(s),rev=.62+.64*clamp(pace/39)-.12*turn+.023*sin(11*time+h.variant);
+  add(h,name,level,.96*x/sqrt(x*x+2.37+.048*z*z),shift*rev,
+    960+2880*step(38,3,d)*step(-1,.16,ahead),mod(h.s*.071,fieldLengths[name]))
+ }
+ function raceTrack(sec,surge){
+  const t=(D-sec.track.circuit)/speed,age=green<0||elapsed<green?t:elapsed-green,finish=elapsed-flag;
+  const launch=step(-.3,.17,age)*step(1.89,.29,age);
+  const cheer=step(0,.12,finish)*step(2.61,.47,finish);
+  const engage=step(-.52,.09,t)*step(0,.38,(sec.track.city-D)/speed);
+  if(engage){
+   // Flying start, a rapid pull through two gears and then brief
+   // throttle lifts at each bend. Let the motor spin free off the deck.
+   const r=runner.ride,turn=bend(D);
+   const spool=.91+.47*step(0,.66,age)-.212*step(.66,.73,age)+.25*step(.74,1.33,age)
+    -.174*step(1.33,1.41,age)+.116*step(1.42,2.43,age);
+   const rev=spool*(.957+.022*sin(7*time)+.084*surge+.052*line.boost-.14*turn-.083*r.load+.124*(1-r.grip));
+   add('kart27','kart27',(.083+.019*(1-turn)+.009*r.load)*engage,.091*r.bank,rev,1360+806*rev+612*r.load);
+   add('skid','skid',(.007+.038*r.load)*r.grip*engage,-.6*r.bank,.84+.16*r.load,2670)
+  }
+  // Use the occupied bays on the same 10 m grid as the scenery. The
+  // loudest bank is always local except for the two race-wide cheers.
+  let left=0,right=0;
+  const pit=line.forks.get(sec.track.circuit);
+  for(let s=floor(D/10)*10-25;s<D+27;s+=10){
+   if(s<sec.track.circuit||s>=sec.track.city||pit?.choice===1&&s>=pit.from&&s<pit.to)continue;
+   const bay=section(s),near=step(27,5,abs(D-s));
+   if(spectatorBay(bay,-1))left=max(left,near);
+   if(spectatorBay(bay,1))right=max(right,near)
+  }
+  for(const a of signs){
+   const stands=a<0?left:right;
+   const level=.049*stands+.008*engage+.041*launch+(.059+.038*step(7,1,place))*cheer;
+   add('stands'+a,'grandstand',level,a*.72,1+a*.064,1540+1630*stands+1840*cheer,1.37+.89*a)
+  }
+  focus=min(focus,1-.093*launch-.157*cheer)
+ }
  // Rolling stock is heard along its full length. An anchored boat or
  // parked train never produces a moving engine or wheel sound.
  function moving(h){
-  if(h.hit||(!h.race&&(!h.drive||h.s-D>58)))return;
+  if(h.hit)return;
+  if(h.race)return kartPass(h);
+  if(!h.drive||h.s-D>58)return;
   let name,amp,rate=1;
   const wet=h.id===5;
   if(wet){
@@ -442,7 +546,7 @@ function createAmbience(ctx,output){
    else if(cue==='porpoise'){name='water';amp=.114;rate=1.39}
    else return
   }else if(h.id===0&&!h.type){name='rail';amp=.111}
-  else if((h.id===7&&!h.type)||h.race){name='road';amp=h.bus?.096:.085;rate=h.race?2.13:h.bus?.71:1.18}
+  else if(h.id===7&&!h.type){name='road';amp=h.bus?.096:.085;rate=h.bus?.71:1.18}
   else if(h.id===3&&!h.type){name='launch';amp=.099}
   else if(h.id===1&&h.type===2){name='prop';amp=.081}
   else return;
@@ -452,7 +556,7 @@ function createAmbience(ctx,output){
   // Hear the fin displacement as the animal comes into view. The distinct
   // in-lane cue is still gated by the 18 m test in trafficTick.
   const v=closingSpeed(h,s),wave=wet?1480:343;
-  const range=wet?clamp((speed+v)*.92,31,51):h.race?21:47;
+  const range=wet?clamp((speed+v)*.92,31,51):47;
   if(d>=range)return;
   const shift=clamp((wave+speed*ahead+runner.lineV*side)/(wave-v*ahead),.79,1.23);
   const approach=wet?1:.68+.32*clamp(abs(v)/9);
@@ -626,7 +730,7 @@ function createAmbience(ctx,output){
  }
  // The handling families are shared across tours. The motors are not:
  // for example, neither the pedal bikes nor a kayak should idle at a light.
- const coastEngine={3:1.08,6:1.64,8:.89},frontierEngine={2:.74,6:1.18,9:1.37};
+ const coastEngine={3:1.08,8:.89},frontierEngine={2:.74,6:1.18,9:1.37};
  function surroundings(sec,fade,surge){
   const {id,wild,index:i,u}=sec,r=runner.ride;
   const motor=wild?frontierEngine[i]:coastEngine[id];
@@ -656,9 +760,9 @@ function createAmbience(ctx,output){
   if((!wild&&id===4)||i===0){
    add('rigging','hull',fade*(i===0?.035:.024),-.57,.93,1790)
   }
-  if(!wild&&(id===6||id===8||id===7)){
-   const race=id===6,street=id===7;
-   add('spectators','crowd',(race?.052:street?.028:.038)*fade,.56*sin(.031*D),race?.77:.93,street?1150:1690)
+  if(!wild&&(id===8||id===7)){
+   const street=id===7;
+   add('spectators','crowd',(street?.028:.038)*fade,.56*sin(.031*D),.93,street?1150:1690)
   }
   if(i===8||i===2){
    add('grove','canopy',fade*(i===8?.028:.041),-.66,i===2?.94:.68,4230)
@@ -692,7 +796,7 @@ function createAmbience(ctx,output){
   const shore=coast*(1-sub)*fade*(.87+.13*sin(.88*time));
   add('coast','surf',shore,.47,.88,3700);
   add('undertow','surf',shore*.67,-.53,.71,2060,3.73);
-  const city=wild?i===0||i===11:id===7||id===6;
+  const city=wild?i===0||i===11:id===7;
   if(city)add('traffic','road',.017*fade*(1-.64*(skyState.blackout||0)),.2*sin(time*.47),.79+.06*sin(time*.86),470);
   if(sub>0)underwater(sub,sideRoute,surge);
   if(id===9&&!wild)estuary(sec,fade,surge,sub);
@@ -713,7 +817,8 @@ function createAmbience(ctx,output){
   }
   for(const h of hazards)if(sub<1||h.id===5)moving(h);
   focus=1;landmarks(sec,line.forks.get(sec.start));
+  if(!wild&&(id===6||sec.next===6&&sec.end<56||id===7&&elapsed-flag<2.61))raceTrack(sec,surge);
   mixFrame(now,warning)
  }
- return {update,stop,focus:()=>focus}
+ return {update,stop,signal,focus:()=>focus}
 }

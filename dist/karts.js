@@ -1,6 +1,6 @@
 'use strict';
-// Stable race identities. Variant is the team index on every lap, even
-// while rivals change places. The same numbers drive the mesh plates.
+// Four drivers per team share a chassis and a power unit. Each of them
+// has an individual racing number, helmet and paint scheme.
 const kartHero={number:27,paint:0xed5a24,accent:0xffc338,dark:0x15313d,cap:0xf4a329,form:4};
 const kartTeams=[
  {number:11,paint:0x129eac,accent:0xddf4db,dark:0x11344a,cap:0x1095ac,form:0},
@@ -12,6 +12,16 @@ const kartTeams=[
  {number:86,paint:0x194699,accent:0xff733b,dark:0x16243f,cap:0xfe6e32,form:0},
  {number:91,paint:0xd33f83,accent:0xf7d8cc,dark:0x491d38,cap:0xd68bb0,form:3}
 ];
+
+const kartField=Array.from({length:32},(_,j)=>{
+ const team=kartTeams[j%8],mate=floor(j/8);
+ const {number,paint,dark,cap,accent}=team;
+ const plate=number+mate;
+ if(mate===1)return {...team,plate,mate,paint:fade(dark,paint,.37),accent:paint,cap:accent};
+ if(mate===2)return {...team,plate,mate,paint:fade(accent,0xfffdf1,.16),accent:paint,cap:dark};
+ if(mate===3)return {...team,plate,mate,paint:fade(paint,0xffecba,.31),accent:dark,cap:fade(cap,dark,.46)};
+ return {...team,plate,mate}
+});
 
 const goKart=(()=>{
  // Small fillets are shared across the entire field. Two samples
@@ -158,7 +168,7 @@ const goKart=(()=>{
    round(0,0,.043,.496,.303,.024,.037,face,1.84);
    if(mid)for(const a of signs)rod([a*.219,.122,.047],[a*.219,.122,.062],.022*mid,steel,1,6,4.22);
    if(mid)at(0,.005,.057,0,0,0,()=>{
-    text3(team.number,0,0,0,.234*min(1,mid*2.71),0x16212a,.142,0,4.32,.006)
+    text3(team.plate??team.number,0,0,0,.234*min(1,mid*2.71),0x16212a,.142,0,4.32,.006)
    },1,1,.067)
   })
  }
@@ -307,10 +317,10 @@ const goKart=(()=>{
   [0,0,0,.016,.042,.016]]);
  function raceHelmet(team,mid,fine){
   const {form,cap,dark,accent}=team;
-  const stripe=team.number===34||team.number===86||team.number===91?team.paint:accent;
+  const stripe=team.mate===3?0xfdf2d2:team.mate?accent:team.number===34||team.number===86||team.number===91?team.paint:accent;
   const band=team.number===64?4:team.number===73?5:team.number===86?6:team.number===91?7:form;
   draw(helmet,0,0,0,1,1,1,cap,4.03);
-  draw(helmets[band],0,0,0,1,1,1,stripe,4.03);
+  draw(helmets[(band+team.mate*3)%8],0,0,0,1,1,1,stripe,4.03);
   draw(visor,0,0,0,1,1,1,0x172e3c,3.86);
   if(mid){
    draw(brow,0,0,0,1,1,1,dark,4.32);
@@ -358,7 +368,7 @@ const goKart=(()=>{
   }
  }
  return function goKart(c,turn=0,player=null,travel=D,variant=0){
-  const team=player?kartHero:kartTeams[mod(variant,kartTeams.length)];
+  const team=player?kartHero:kartField[mod(variant,kartField.length)];
   const range=Math.hypot(M[3],M[11])/(.51+.49*geomDetail);
   const mid=step(32,15,range),fine=step(10.91,4,range);
   chassis(team,mid,fine);
