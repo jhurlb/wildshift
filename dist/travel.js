@@ -55,8 +55,11 @@ function cycleModel(i,gear,steer){
   if(!road&&!bmx)pipe(rear,[a*.124,.593,.117],.057,alloy)
  }
  round(0,seat,.106,moto?.325:.227,.116,moto?.7:.321,.05,carbon,4.12);
- pipe(head,[0,1.083,-.46],.049,alloy);
- grabBar(gear,road?1.03:1.129,-.44,road?.254:.355,steer);
+ const barY=road?1.005:moto?1.111:bmx?1.087:1.062;
+ const stem=[0,barY-.062,-.472];
+ pipe(head,stem,.049,alloy);
+ pipe(stem,[.092*sin(steer*.191),barY-.04,-.532],.042,graphite);
+ grabBar(gear,barY,-.44,road?.254:.355,steer);
  if(moto){
   round(0,.552,.014,.327,.429,.49,.09,graphite,4.32);
   for(let j=0;j<7;j++)box(0,.49+j*.036,.054,.391,.016,.334,alloy,6.52);
@@ -327,12 +330,25 @@ function frontierRidePose(m,p,o){
   const tire=(moto||rig===8)?.0114+.0775*radius*thick*abs(sin(roll)):
    radius*(Math.hypot(.09*cos(roll),.093*thick*sin(roll))-.09*cos(roll));
   m.chassisRoll=roll;m.chassisLift=tire;
-  m.pelvis=mix(m.pelvis,-sin(roll)*cos(r.yaw)*.96+.093*sin(r.yaw)+
-   (road?.013:moto?.074:.043)*corner,pass);
-  m.hips+=tire-.93*(1-cos(roll))-(road?.032:.054)*load-.069*tuck-.026*push;
-  m.roll=mix(m.roll,roll-(moto?.241:road?.152:.189)*lean,pass);
-  m.lean-=(road?.113:bmx?.019:.044)*pass+.084*load+.632*tuck+.371*(tuck-m.duck*pass);
-  m.shoulder-=(moto?.196:road?.095:.134)*corner;
+  // Hinge from the saddle instead of stacking the vehicle duck, generic
+  // crouch and bike lean. Rearward weight keeps the sternum above the
+  // stem, and the head stays up to sight the exit below a gate.
+  const fold=.961*step(.01,.485,m.duck)+.039*step(.45,1,m.duck);
+  const z=.072+(bmx?.128:moto?.096:road?.075:.121)*fold+.014*load;
+  const high=(moto?1.146:1.121)+.036*(1-fold)*(bmx||rig===8?1:.35);
+  const rise=high+.008*sin(time*7.7)*(1-fold)-.009*load-.013*push;
+  m.cycleYaw=r.yaw*pass;
+  m.cyclePitch=.167*m.leap*cos(m.jumpPhase*PI)*pass;
+  m.cycleBack=z*pass;
+  m.hips=mix(m.hips,tire+rise*cos(roll),pass);
+  m.pelvis=mix(m.pelvis,-sin(roll)*rise+
+   (road?.013:moto?.044:.034)*corner,pass);
+  m.roll=mix(m.roll,roll-mix(moto?.172:road?.124:.139,.062,fold)*lean,pass);
+  const normal=(road?.781:bmx?.599:moto?.616:.692)+.095*load+.067*push;
+  const flat=road?1.279:moto?1.173:bmx?1.213:1.241;
+  m.lean=mix(m.lean,-mix(normal,flat,fold)-.021*m.leap,pass);
+  m.neckLift=(.095+.224*fold)*pass;
+  m.shoulder=mix(m.shoulder,-.045*r.steer-(moto?.088:road?.053:.064)*corner,pass);
   m.turn=mix(m.turn,corner,pass)
  }else if(o.wild.water){
   const fan=rig===2,raft=rig===4;

@@ -325,7 +325,14 @@ function solveArm(m,o,a,p){
   const lift=max(0,m.jump+o.hop+.197+.126*board-height)*clamp(board+o.inline);
   for(let j=0;j<3;j++)hand[j]+=lift*dot3(axisOf(ground,1),axisOf(M,j))
  }
- const elbow=mixPoint([a*(.36+.65*o.kart+.31*o.atv+.24*o.jet),-.66,1.09-.51*o.kart],[a*.27,-cos(upper),-sin(upper)],walking);
+ let elbow=mixPoint([a*(.36+.65*o.kart+.31*o.atv+.24*o.jet),-.66,1.09-.51*o.kart],[a*.27,-cos(upper),-sin(upper)],walking);
+ if(o.wild?.cycle&&gear.bars&&gear.lock){
+  // The elbows tuck alongside the ribs. The bend pole belongs to the
+  // handlebar frame so a low torso cannot flip the elbows up over the back.
+  const frame=gear.bars.frame;
+  const pole=[0,1,2].map(i=>(o.index===1?.56:.85)*a*frame[4*i]-.25*frame[4*i+1]+frame[4*i+2]);
+  elbow=mixPoint(elbow,[0,1,2].map(i=>dot3(axisOf(M,i),pole)),gear.lock)
+ }
  let E=bendJoint(P,hand,elbow,.373,.368);
  return {P,E,Q:hand}
 }

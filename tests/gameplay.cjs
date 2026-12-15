@@ -271,6 +271,46 @@ run(`{
 }`)
 console.log('Jet ski shield clearance, hull tracking and jump passed.')
 
+// Check contact through both steering directions, including the instant a
+// gate starts to count as cleared. Measure in the leaning torso frame.
+run(`{
+ const originalArm=solveArm,originalLeg=solveLeg;
+ const diff=(q,r)=>Math.hypot(...q.map((n,j)=>n-r[j]));
+ let checks=0;
+ solveArm=(m,o,a,p)=>{
+  const joint=originalArm(m,o,a,p),b=m.gear.bars;
+  const point=b.points[a===1?1:0];
+  if(diff(joint.Q,mount(b.frame,...point))>.001)throw Error('Hand came off bike');
+  for(let j=0;j<=10;j++){
+   const [x,y,z]=mount(b.frame,...mixPoint([0,-.04,-.092],point,j/10));
+   if(y>0&&y<.70&&Math.hypot(x/.279,z/.183)<1.145)throw Error('Chest struck the handlebars');
+  }
+  checks++;return joint
+ };
+ solveLeg=(m,o,a,t,p)=>{
+  const joint=originalLeg(m,o,a,t,p),pegs=m.gear.pegs;
+  if(diff(joint.C,mount(pegs.frame,...pegs.points[a===1?1:0]))>.001)throw Error('Missed bike pedal');
+  return joint
+ };
+ expedition=true;
+ for(const edge of frontierCourse(0).edges.slice(0,-1)){
+  if(!section(edge).wild.cycle)continue;
+  ready();play();D=edge+202;speed=speedAt(D);time=elapsed=timeAt(D);
+  extend();runner.age=1;tokens=[];hazards=[];action('right');
+  for(let j=0;j<36;j++){
+   if(j===12)action('left');
+   tick(1/90);
+   if(j%3===0)for(let low of [0,.25,.481,.78,1]){
+    avatar({...runner,low},posture(D));
+    for(let o of items)o.i=0
+   }
+  }
+ }
+ if(checks!==480)throw Error('Missing bike poses');
+ solveArm=originalArm;solveLeg=originalLeg;expedition=false;ready()
+}`)
+console.log('Checked 480 handlebar and pedal contacts on the four bike rigs through duck and reversal.')
+
 // Preview on the current ride without advancing the course, changing
 // equipment or giving the player protection. Cancel leaves the save intact.
 run(`{

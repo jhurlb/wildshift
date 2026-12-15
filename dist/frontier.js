@@ -152,10 +152,12 @@ function wildHazard(h,s){
  if(type===2){
   if(water)bird(2.31+.084*sin(s+time*2),time+s,1.24,0xf3eaca);
   else if(snow||i===8||i===6){
-   for(const a of signs)rod([a*1.09,0,0],[a*1.03,2.147,0],.22,0x705745,.76,8,3.03);
-   rod([-1.19,1.886,0],[1.19,1.886,0],.52,0x684634,.91,13,3.03);
-   for(const a of signs)box(.57*a,1.917,.244,.23,.2,.05,0xf96529,3.91)
-  }else if(i===5)at(0,0,0,0,0,0,()=>barrier(false),1.19,1,1);
+   const y=frontier[i].cycle?2.084:1.886;
+   for(const a of signs)rod([a*1.09,0,0],[a*1.03,y+.261,0],.22,0x705745,.76,8,3.03);
+   rod([-1.19,y,0],[1.19,y,0],.52,0x684634,.91,13,3.03);
+   for(const a of signs)box(.57*a,y+.031,.244,.23,.2,.05,0xf96529,3.91)
+  }else if(frontier[i].cycle)at(0,0,0,0,0,0,()=>barrier(false),1,1.126,1);
+  else if(i===5)at(0,0,0,0,0,0,()=>barrier(false),1.19,1,1);
   else barrier(false);
   return
  }

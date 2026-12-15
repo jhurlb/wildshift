@@ -475,8 +475,15 @@ function renderRider(p,pose){
    occlusion=opacity
   }
   }
-  at(m.pelvis+.19*kick,base+hips+.23*kick-.43*fall,.065*m.slide+.44*fall+.136*boatRide+.114*pose.inline*duck+.052*pose.kart,
-     lean*fly*.05+r.trim*(fly+pose.swim)+fall*.78,m.yaw+.41*kick,m.roll+fall*.89+.34*brace,()=>{
+  // Rotate the bike and its rider about the same steering axis. Applying
+  // yaw inside the lean used to move the shoulder through the inside grip.
+  const cycleYaw=m.cycleYaw||0,cycleJump=m.cyclePitch?jump:0;
+  if(cycleYaw||m.cyclePitch){
+   M=transform(0,cycleJump,0,0,cycleYaw,0);
+   if(m.cyclePitch)M=transform(0,0,0,m.cyclePitch,0,0)
+  }
+  at(m.pelvis+.19*kick,base+hips-cycleJump+.23*kick-.43*fall,.065*m.slide+.44*fall+.136*boatRide+.114*pose.inline*duck+.052*pose.kart+(m.cycleBack||0),
+     lean*fly*.05+r.trim*(fly+pose.swim)+fall*.78,m.yaw-cycleYaw+.41*kick,m.roll+fall*.89+.34*brace,()=>{
    gear.hip=M;
    draw(form.pad,0,.019,0,.442,.304,.37,navy,3.62);
    for(let a of signs){
@@ -569,11 +576,12 @@ function renderRider(p,pose){
      if(grip>.01)closedGrip(Q,E,a,m)
     }
     at(0,.021*m.stepBeat*walking-.11*m.compressed,0,.035*m.stepBeat*walking,.045*p.chest,.044*p.bank,pack,.802);
-    if(!pose.suitOnly)at(0,.874,-.042,-lean*.57+.37*(fly+pose.swim)-.117*m.tuck-.273*m.slide-brace,
+    if(!pose.suitOnly)at(0,.874,-.042,-lean*.57+.37*(fly+pose.swim)-.117*m.tuck-.273*m.slide-brace+(m.neckLift||0),
        -.58*board+.106*sin(time*1.3)*(1-p.age)+.36*(1-p.age)+.18*m.swing*walking-.23*p.cut-.22*p.chest,
        .094*turn+.034*m.swing*walking,()=>{head(time,step(.28,.92,max(pose.atv,pose.kart)));if(pose.swim>.05)diveMask(pose.swim)},.792)
    })
   })
+  M=track;
   suitLight=0;
   if(p.shield||p.inv>0||mode==='shields'&&p===runner)fieldEffect(p,pose)
  })
