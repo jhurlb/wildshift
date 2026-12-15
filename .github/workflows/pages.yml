@@ -20,12 +20,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Assemble site
+      - name: Build and test the offline game
         run: |
           python3 build.py
+          node tests/gameplay.cjs
+
+      - name: Assemble site
+        run: |
           mkdir _site
           cp Wildshift.html _site/index.html
-          cp Wildshift.html _site/
+          cp Wildshift.html _site/Wildshift.html
 
       - uses: actions/configure-pages@v5
 
