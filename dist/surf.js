@@ -276,10 +276,11 @@ function riverSwimmer(h,s,k){
  const edge=paddle?.081*sin(phase):.053*cos(t*1.74);
  const surface=surfAttitude(x,z,yaw,edge);
  at(0,surface.y,0,0,yaw,0,()=>at(0,0,0,surface.pitch,0,surface.bank+edge,()=>{
+  if(!paddle&&v%4===2)return standingBoarder(v,t,signal,k);
   riderFoil(rail,k);
   // Keep the hips on the pad. Opposite legs flutter as each hand pulls.
   const seat=paddle?.185:.154,back=paddle?.192:-.081;
-  const chest=paddle?-1.318+.048*cos(phase*2):.203+.072*cos(t*1.36);
+  const chest=paddle?-1.318+.048*cos(phase*2):.039+.086*cos(t*1.36);
   const roll=paddle?.168*sin(phase):.12*sin(t*1.33);
   const body=jointFrame(M,0,seat,back,chest,0,roll);
   at(0,seat,back,chest,0,roll,()=>{
@@ -302,7 +303,7 @@ function riverSwimmer(h,s,k){
    const upper=mount(body,.199*a,.493,0);
    const u=phase+(a>0?0:PI),water=sin(u);
    const arm=paddle?[a*(.438+.148*water*water),.198-.375*water,-.337-.509*cos(u)]:
-    [a*(.38+.206*signal),.277+.012*kick+(a>0?.689:.22)*signal,.142];
+    [a*(.655-.154*signal+.035*kick),.497+.123*kick+(a>0?.684:.237)*signal,.186];
    const elbow=bendJoint(upper,arm,[a,.44,paddle?.67:-.48],.329,.345);
    const yoke=mixPoint(upper,elbow,.677);
    rod(upper,yoke,.162,c,.9,8,3.63);rod(yoke,elbow,.15,dark,.852,8,3.63);
@@ -347,10 +348,10 @@ function riverSwimmer(h,s,k){
   if(r>.002)draw(gem,q,boreLevel(x+q,z+l)+.026,l,r*1.7,r,(paddle?4.71:2.8)*r,linen,1.88)
  }
 }
-function looseTimber(h,w,t,k){
+function looseTimber(h,t,k){
  // A loose section of wharf, split at one end. The battens and knotted
  // line distinguish it from both a vehicle and an upright obstacle.
- at(0,w+.118,0,.107*cos(t*.48),.174*sin(h.s),.096*cos(t*.52),()=>{
+ at(0,.063,0,0,0,0,()=>{
   for(let j=-1;j<=1;j++){
    const l=1.816+.19*sin(h.variant+j*4);
    at(.099*j,.085,.24*j,.026*j,-.027*j,0,()=>{
@@ -363,7 +364,7 @@ function looseTimber(h,w,t,k){
   }
   for(const a of signs){
    round(.6*a,-.037,0,.128,.113,.852,.019,0x543221,3.08);
-   at(.61*a,.111,0,0,0,0,()=>cyl(0,.053,0,.161,.184,0xf38429,.783,9,4.32));
+   cyl(.61*a,.164,0,.161,.184,0xf38429,.783,9,4.32);
    rod([.61*a,.248,0],[.418*a,.257,.256],.053,cream,1,6,3.63)
   }
   rod([-.418,.257,.256],[.418,.257,.256],.052,cream,1,6,3.63)
@@ -371,35 +372,19 @@ function looseTimber(h,w,t,k){
 }
 function boreActor(h,s){
  const x=h.l*LANE,z=D-s,t=time*4.48+h.s,k=step(59,20,-z),w=boreLevel(x,z);
- if(h.activity==='gull'){
-  // Drawn low over the wave. Beating wings reach out to the lane edges
-  // while a warm bill and dark wing tips remain legible in sea haze.
-  const crest=step(-28,-4,z);
-  const y=w+1.57+.071*sin(t)+.081*crest;
-  at(0,y,0,-.071,-.156*cos(t*.46),.141*sin(t*.328),()=>gull(time+h.s,0xf2eee5),1.039);
-  return
- }
+ if(h.activity==='gull')return skimGull(h,s,true);
  if(h.activity==='lineup'||h.activity==='paddler')return riverSwimmer(h,s,k);
- if(h.activity==='planks')return looseTimber(h,w,t,k);
- if(h.activity==='log'){
-  at(0,w+.178,0,.086*sin(t*.44),.119*sin(h.s),.127*sin(.82*t),()=>{
-   rod([-1.173,0,0],[1.169,0,0],.52,0x653c28,.88,11,3.06);
-   for(let a of signs){
-    rod([a*1.123,0,0],[a*1.184,0,0],.402,0xce9451,.913,11,3.11);
-    rod([a*.661,0,0],[a*.739,0,0],.539,0xff7613,1,12,4.06);
-    rod([a*.539,0,0],[a*.617,0,0],.541,linen,1,13,3.91)
-   }
-   rod([.231,.043,.037],[.319,.414,-.162],.224,0x573822,.528,9,3.01)
-  });return
- }
- const tilt=step(-.61,.02,(D-h.s)/speed)-step(.02,.57,(D-h.s)/speed);
+ if(h.activity==='planks'||h.activity==='log')return riverDebris(h,x,z,t,k);
+ const tilt=step(-28,-8,z)-step(-8,3,z);
  const curved=h.drive?.speed>0;
- const rise=step(-86,-20,z)*step(7,-.11,z);
- const up=.231+.142*rise+.076*sin(t);
+ // The pod crests in advance of the board, then noses back into the
+ // river. At the crossing the dorsal fin is below an early legal jump.
+ const rise=step(-86,-21,z)*step(1,-13,z);
+ const up=.031+.36*rise+(.018+.053*rise)*sin(t);
  const yaw=(h.variant%2?-1:1)*(curved?.926:2.179);
  const color=[0x75bfd1,0xe29672,0x94adbc,0xe69e8d][h.variant%4];
  at(0,w+up,0,.086*sin(t),yaw,.042*sin(.65*t),()=>{
-  at(0,0,0,-.064-.223*tilt,0,0,()=>riverDolphin(t,k,color),1.151)
+  at(0,0,0,-.115+.432*tilt,0,0,()=>riverDolphin(t,k,color),1.08)
  });
  for(let i=0;i<24;i++){
   const q=mod(time*2.1+i*.293,1),a=(i%2)*2-1,m=sin(.39*i);

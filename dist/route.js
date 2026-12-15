@@ -496,14 +496,17 @@ function bird(y,t,sz,c=cream){
 }
 function plane(c=orange){propPlane(c)}
 // Keel, strakes and raised foredeck share a tapered bow.
-function boat(o,s){
+function boat(o,s,crewed=false){
  const power=o.drive?clamp(closingSpeed(o,s)/10):0;
  const c=o.color||orange;
  at(0,.28+waveY(o.l*LANE,s,time),0,-.064*power+.032*sin(3*time+o.s),0,.043*sin(2.6*time+o.s),()=>{
   at(0,0,0,half,0,0,()=>draw(launchHull,0,0,0,1,1,1,linen,3.16));
   at(0,.184,0,half,0,0,()=>draw(launchHull,0,0,0,1.016,1.009,.688,c,3.13));
-  round(0,.978,-.26,1.68,1.15,2.05,.22,linen);
-  round(0,1.389,-.216,1.599,.641,1.991,.13,0x1b3643,3.84);
+  if(crewed)bayWheelhouse(o);
+  else{
+   round(0,.978,-.26,1.68,1.15,2.05,.22,linen);
+   round(0,1.389,-.216,1.599,.641,1.991,.13,0x1b3643,3.84)
+  }
   for(let a of signs){
    box(a*.732,1.436,.739,.064,.566,.099,cream);
    round(a*.67,1.066,.819,.228,.131,.116,.051,cream,3.92);
@@ -528,7 +531,7 @@ function boat(o,s){
   round(0,1.761,-.224,1.854,.151,2.21,.062,linen);
   box(0,1.847,-.226,1.745,.038,2.15,c);
   cyl(.32,2.133,0,.078,.62,ink);ball(.32,2.47,0,.212,.192,.217,berry);
-  if(o.variant%2)cyl(0,1.979,-.49,.459,.24,linen)
+  if(!crewed&&o.variant%2)cyl(0,1.979,-.49,.459,.24,linen)
  });
  if(power<.02)return;
  for(const a of signs){
@@ -547,7 +550,7 @@ function boat(o,s){
 function hazard(o,s=obstacleS(o)){
  let {id,type,l}=o,x=actorX(o,s),offset=D-s;
  if(type&&o.chapter===undefined&&(id===0||id===2))return courseObstacle(o,x,s);
- const phase=time+o.s,plumage=birdColors[o.variant%4];
+ const phase=time+o.s;
  at(x,height(s)-trackY,offset,tilt(s),0,0,()=>{
   if(o.chapter!==undefined)return wildHazard(o,s);
   if(id===9){
@@ -571,13 +574,11 @@ function hazard(o,s=obstacleS(o)){
   }
   if(id===2)snowman(o.variant);
   if(id===3){
-   if(type===0)boat(o,s);
-   if(type===1)at(0,waveY(x,s,time),0,0,0,.031*sin(2*time+s),channelBoom);
-   if(type===2)bird(2.29+.094*sin(phase*2),phase,1,plumage)
+   if(type===0)boat(o,s,true);
+   if(type===1)bayBoom(x,s);
+   if(type===2)skimGull(o,s,false)
   }
-  if(id===4){if(type>0)barrier(type===1,true);else{
-   cargoBox();at(0,1.218,0,0,.019,0,cargoBox)
-  }}
+  if(id===4)pierMarketHazard(o)
  })
 }
 function atmosphere(pose){

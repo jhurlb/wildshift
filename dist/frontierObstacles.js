@@ -199,7 +199,9 @@ const wildHazard=(()=>{
   }
  }
  function moored(h,s,detail){
-  boat(h,s);
+  // Share the open helm with Bay launches under way. Moored fishing
+  // boats have a closed cabin and a line over the bow.
+  boat(h,s,!!h.drive);
   if(h.drive)return;
   // Fenders hang from the rail. The anchor warp disappears into the
   // estuary below the bow and never extends across another lane.

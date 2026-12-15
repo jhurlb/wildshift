@@ -186,14 +186,19 @@ function newHazard(o,s){
  if(o.street)return streetEncounter(o,s);
  if(o.id===5){
   const t=time+o.s,i=o.variant%4;
-  const yaw=(o.drive?.speed<0?PI:0)+.114*sin(2.18*t);
-  // Only collidable wildlife catches the scooter light through the haze.
+  const z=D-s,near=step(-33,-2,z)*step(8,1,z),side=i%2?1:-1;
+  const yaw=(o.drive?.speed<0?PI:0)+.092*sin(2.18*t);
+  // The jelly turns with the current. Turtles tuck toward the sand,
+  // while eagle rays bank to show the pale underside before the dive.
+  // Keep both on their scheduled line and within the clearance window.
   animalPass=16;
-  if(o.type===0)jelly(t,[0xff2773,0xff653c,0xe32778,0xff4d79][i]);
-  if(o.type===1)at(0,.994+.103*sin(t*2.46),0,.078*cos(t*2.46),yaw,.079*sin(2*t),
-   ()=>turtle(1,t,[0xd35c14,0xd57421,0xca5324,0xb96414][i]));
-  if(o.type===2)at(0,2.388+.104*sin(t*2),0,.122*sin(t*3),yaw,.076*cos(t*1.74),
-   ()=>rayFish(t,[0x112564,0x0b2973,0x16408e,0x2a2471][i]));
+  if(o.type===0)at(0,.021,0,0,.31*sin(t*.77),0,
+   ()=>jelly(t,[0xff2773,0xff653c,0xe32778,0xff4d79][i]));
+  if(o.type===1)at(0,.994+.103*sin(t*2.46)-.119*near,0,.078*cos(t*2.46)+.086*near,yaw,.098*sin(2*t),
+   ()=>turtle(1,t+.232*step(-34,8,z),[0xd35c14,0xd57421,0xca5324,0xb96414][i]));
+  if(o.type===2)at(0,2.316+(.097-.074*near)*sin(t*2),0,.097*sin(t*3)-.029*near,
+   yaw,side*(.15+.065*cos(t*1.74))*(1-.78*near),
+   ()=>rayFish(t+.213*step(-32,9,z),[0x172875,0x155883,0x2655a9,0x413178][i]),.961,1.15,.951);
   animalPass=0
  }else if(!o.type){
   if(o.id===6){

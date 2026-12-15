@@ -235,6 +235,7 @@ function rigPose(p,pose){
          crash,tuck,jumpPhase,compressed,skim,stepBeat,swing,gear:{},stride:phase}
  m.air=m.gear.air=trickMotion(p,pose);
  coastPose(m,p,pose);
+ if(!pose.wild&&pose.jet)m.lean-=.245*step(.58,.993,jet)*step(.016,.638,duck);
  if(!pose.wild&&pose.atv)m.lean-=.294*atv*step(.016,.651,duck);
  if(pose.gather){
   m.base+=pose.launch;

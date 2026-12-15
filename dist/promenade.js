@@ -262,18 +262,31 @@ const rescueBoard=loft([
 ],28,0,.754);
 const rescueBand=loft([[-.051,.394,.121],[.051,.389,.121]],28,0,.754);
 function rescueCrew(j){
- const lift=.018*sin(j+time*1.84);
+ const phase=j+time*1.84,lift=.018*sin(phase);
+ const alert=step(-25,-5,M[11]),vest=j%3?0xffc225:0xfce047;
  for(const a of signs)at(a*1.139,0,0,0,0,0,()=>{
   const skin=beachSkins[mod(j+a,6)],k=step(24,9,abs(M[11]));
   draw(shortsWaist,0,.861,0,1,1,1,0xb22c19,3.61);
   draw(beachPose.thighs,0,0,0,1,1,1,0xc63e1e,3.62);
   draw(beachPose.shins,0,0,0,1,1,1,skin);
   for(const foot of beachPose.feet)guestFoot(foot[0],.008,foot[2]+.047,skin);
-  draw(shirt,0,1.188,.015,.474,.621,.332,0xffbe32,3.63);
-  guestHead(1.684,.027,skin,0x402119,a>0?0xe23822:linen,k);
+  // The pair share the lift but glance independently toward the break.
+  // Snug sun visors leave both forearms clear of the brim.
+  const sway=.024*sin(phase+.42*a);
+  at(0,.908,0,.023*cos(phase),0,sway,()=>{
+   draw(shirt,0,.289,.015,.474,.621,.332,vest,3.63);
+   draw(waveStripe,0,.289,.015,.474,.621,.332,0xb82215,3.62);
+   cyl(0,.017,0,.363,.068,graphite,1,10,3.62);
+   at(0,.774,.028,0,(.43+.092*sin(phase+a))*(1-alert)-a*.173*alert,-sway,()=>{
+    guestHead(0,0,skin,0x402119,0,k);
+    beachOval(0,.123,-.016,.321,.198,.356,0xcf2f1c,3.62);
+    round(0,.083,.153,.263,.027,.194,.029,0xe53318,3.62)
+   })
+  });
   for(const b of signs){
-   const arm=[b*.173,1.399,0],elbow=[b*.24,1.694+lift*.5,.144];
-   guestArm(arm,elbow,[-a*.135+b*.137,2.014+lift,.034],0xffbe32,skin,k)
+   const arm=[b*.17-.47*sway,1.395,.019],hand=[-a*.126+b*.144,2.021+lift,.036];
+   const elbow=bendJoint(arm,hand,[b*(b===a?.45:1),.103,.863],.346,.342);
+   guestArm(arm,elbow,hand,0xd3351e,skin,k)
   }
  });
  at(0,2.169+lift,0,0,half,half,()=>{
@@ -283,11 +296,22 @@ function rescueCrew(j){
   })
  });
  // Front grab straps double as the duck cue.
- for(let a of signs)girder([a*.327,2.248+lift,.368],[0,2.126+lift,.429],.064,.069,linen,1.85)
+ for(let a of signs){
+  girder([a*.327,2.248+lift,.368],[0,2.126+lift,.429],.064,.069,linen,1.85);
+  for(const b of signs){
+   const x=a*1.013+b*.144;
+   rod([x,2.088+lift,-.161],[x,2.032+lift,.024],.039,navy,1,7,3.63);
+   rod([x,2.032+lift,.024],[x,2.11+lift,.156],.039,navy,1,7,3.63)
+  }
+ }
 }
 function beachPile(j,c){
  if(j%4===0){
-  at(0,0,0,0,0,0,()=>tideFort(c,true),.889,.666,.889);beachPail(.924,.336,c)
+  at(0,0,0,0,0,0,()=>tideFort(c,true),.889,.614,.889);
+  beachPail(.924,.336,c);beachPail(-.919,-.078,0xde4b26);
+  at(-.807,.078,.256,.267,0,.304,()=>round(0,0,0,.139,.221,.029,.027,0xea5626,4.03));
+  rod([-.81,.093,.262],[-.961,.565,.381],.044,0xcc5131,1,7);
+  rod([-.98,.561,.298],[-.952,.568,.451],.061,linen,1,8)
  }else if(j%4===1){
   at(0,.094,-.224,0,half,half,()=>{
    draw(longboard,0,0,0,1.21,.983,1.7,c,4.03);
@@ -295,7 +319,8 @@ function beachPile(j,c){
   });
   beachPail(-.833,.514,resort[(j+2)%6]);
   beachBall(.537,.274,.484,.548)
- }else{
+ }else if(j%4===3)poolKit(c);
+ else{
   cooler(-.292,.054,c);
   for(let a of signs)rod([-.292,.654,.076],[a*.301-.292,.654,.076],.043,carbon);
   beachBall(.612,.342,-.069,.684);
