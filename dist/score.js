@@ -1,5 +1,5 @@
 'use strict';
-// Wildshift / Slip Current. Drum and oscillator samples are made once
+// Fallback sequencer. Drum and oscillator samples are made once
 // in the audio worker. The live sequencer only schedules short takes.
 const scoreLengths={
  floorKick:.483,lowSaw:.513,clap:.476,hat:.112,openHat:.367,pulse:.481,
@@ -332,7 +332,7 @@ const scoreParts=[
  [1,0,1,0],[0,3,2,2],[5,4,2,2],[3,2,1,1],[2,1,2,0],[6,0,0,1]
 ];
 function scoreTempo(v,thrust){
- return (126+.92*(max(startSpeed,v)-startSpeed))*(1+boostGain*thrust)
+ return (138+.82*(max(startSpeed,v)-startSpeed))*(1+boostGain*thrust)
 }
 function scorePart(sec){return sec.wild?10+sec.index:sec.id}
 function scoreHarmony(part,bar){

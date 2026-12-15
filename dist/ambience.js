@@ -395,6 +395,7 @@ function fieldSample(name,rate,seconds){
 const fieldBank=new Map();
 function prepareAmbience(){
  if(!window.AudioContext&&!window.webkitAudioContext)return;
+ recordings.prepare();
  const jobs=[
   ...Object.entries(cueSpecs).filter(([key])=>!key.startsWith('move')).map(([key,[rate,len]])=>[key,rate,len]),
   ...Object.entries(fieldLengths).map(([key,len])=>[key,fieldRate,len]),

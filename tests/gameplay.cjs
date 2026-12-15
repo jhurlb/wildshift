@@ -493,6 +493,57 @@ run(`{
  }
 }`)
 console.log('Checked 22 synth arrangements, the kick grid, gated voices, cue names, sample peaks, acceleration and boost tempo.')
+// Drive the stereo mixer without requiring a media codec in Node.
+// Independent waves in each channel expose swaps and timing drift.
+run(`{
+ const stems=stemBank.map(t=>atob(t.slice(0,160)));
+ if(stems.length!==7||stems.some(t=>!t.startsWith('OggS')||!t.includes('OpusHead')))throw Error('Missing recorded part');
+ const buffer=(n,rate)=>{const c=[new Float32Array(n),new Float32Array(n)];
+  return {getChannelData:i=>c[i],length:n,duration:n/rate,sampleRate:rate}};
+ const ctx={createBuffer:(channels,n,rate)=>buffer(n,rate)};
+ const b=buffer(layerFrames*3,recordRate);
+ for(let a=0;a<2;a++){
+  const pcm=b.getChannelData(a);
+  for(let i=0;i<pcm.length;i++)pcm[i]=.21*sin((a?.019:.041)*i)+.11*cos((a?.097:.25)*i)
+ }
+ const cache={read:()=>b,load:()=>{},bad:new Set()};
+ const seen=new Set(),plans=new Set();
+ if(scoreTempo(startSpeed,0)!==138)throw Error('Unexpected opening tempo');
+ for(let part=0;part<22;part++){
+  const sec={end:5000,id:part,wild:part>=10,index:part-10};
+  const music=createPerformance(ctx,cache);let sum=0,expected=0,prev=-1,take,spot;
+  plans.add(recordSet[part][0]);
+  for(let phrase=0;phrase<6;phrase++){
+   for(const k of [0,9,21,31]){
+    const bpm=106.5+(part*27+k*9+phrase*3)%160;
+    const time=60/bpm,frame=music.render((32*phrase+k)*4,sec,time);
+    if(!k){
+     take=frame.take;
+     if(take===prev||take!==+recordSet[part][0][phrase])throw Error('Wrong recorded take '+part);
+     prev=take;seen.add(take)
+    }
+    if(take!==frame.take||!recordChords[frame.chord])throw Error('Recording changed off the bar');
+    sum+=frame.span;expected+=time;
+    if(abs(sum-expected)*recordRate>.501)throw Error('Recording drift');
+    for(const side of [0,1]){
+     const samples=frame.buffer.getChannelData(side),n=Math.round(frame.span*recordRate);
+     if(samples[0]!==0||abs(samples.at(-1))>.0004||
+        !samples.every(Number.isFinite))throw Error('Bad overlap');
+     const j=recordHead+Math.round(k*recordBeat)+241,L=b.getChannelData(0),R=b.getChannelData(1),p=side?R:L;
+     const [kit,bass,riff,pad]=frame.levels;
+     if(abs(samples[241]-(L[j]*kit+R[j]*bass+p[j+layerFrames]*riff+p[j+layerFrames*2]*pad))>.00001)
+      throw Error('Shifted attack or stereo image')
+    }
+    if(k===9)spot=frame
+   }
+  }
+  music.seek(spot);
+  const next=music.render(spot.tick+4,sec,.36);
+  if(next.take!==spot.take||next.tick!==spot.tick+4)throw Error('Lost the restored recording')
+ }
+ if(plans.size!==22||seen.size!==7)throw Error('Missing recorded variations')
+}`)
+console.log('Verified seven packed takes, 22 mixes, stereo attacks, boost and long-lap timing, overlap and rewind.')
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
 assert.equal(rendered.length,10)
 assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)

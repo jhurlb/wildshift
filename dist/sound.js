@@ -1,5 +1,5 @@
 'use strict';
-// Wildshift / "Slip Current". Two tours on one clock.
+// Both tours, recorded music and in-world cues share one clock.
 // The title worker can make all of these before the first gesture.
 // Defining sounds as PCM keeps the worker independent of Web Audio.
 const warningLengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79,porpoise:.66,surfer:.736};
@@ -335,7 +335,8 @@ function cueSample(name,rate,duration){
 
 const audio=(()=>{
  let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
- const chords=scoreChords;
+ let chords=scoreChords,performanceTrack;
+ const held=[];
  let bandDelay,pump,drums,division=1;
  let tricks,pendingJump=false;
  // Each ride has a resonator of its own. The stereo lane positions and
@@ -442,7 +443,13 @@ const audio=(()=>{
  let reverse;
  function hushBand(){
   const now=ctx.currentTime;
-  for(const src of bandVoices)src.stop(now+.026);
+  for(const src of bandVoices){
+   if(src.beat){
+    const offset=src.offset+max(0,now-src.at);
+    if(offset<src.beat.span)held.push({beat:src.beat,offset})
+   }
+   src.stop(now+.026)
+  }
   bandVoices.clear();
   musicBus.gain.setTargetAtTime(0,now,.008);
   pump.gain.cancelScheduledValues?.(now);
@@ -462,6 +469,7 @@ const audio=(()=>{
   for(const p of played){
    if(p.start>=b.elapsed||p.end<a.elapsed)continue;
    const samples=p.buffer.getChannelData(0),hz=p.buffer.sampleRate*p.pitch;
+   const stereo=p.stereo&&p.buffer.getChannelData(1);
    const gain=p.level,pan=p.side*.78,lg=sqrt(.5-.5*pan),rg=sqrt(.5+.5*pan);
    for(let i=0;i<n;i++){
     const t=cursor[i];
@@ -469,8 +477,13 @@ const audio=(()=>{
     if(t<p.start)break;
     const x=(t-p.start)*hz,j=floor(x);
     if(j+1>=samples.length)continue;
-    const y=mix(samples[j],samples[j+1],x-j)*gain*step(0,.012,p.end-t);
-    left[i]+=lg*y;right[i]+=rg*y
+    const y=mix(samples[j],samples[j+1],x-j)*gain;
+    if(stereo){
+     left[i]+=y;right[i]+=mix(stereo[j],stereo[j+1],x-j)*gain
+    }else{
+     const release=step(0,.012,p.end-t);
+     left[i]+=lg*y*release;right[i]+=rg*y*release
+    }
    }
   }
   let l=0,r=0,phase=0;
@@ -490,11 +503,21 @@ const audio=(()=>{
   reverse={src,gain:amp.gain}
  }
  function rejoin(){
-  // Re-establish a downbeat at the bar that the rider returned to.
-  let anchor=tick;
-  for(const p of played)if(p.start<=elapsed)anchor=p.tick;
-  played.length=0;
-  tick=floor(max(0,anchor)/16)*16;when=ctx.currentTime+.019;
+  // Restore the precise beat that was playing at the saved position.
+  // The rendered buffer already contains the original speed and mix.
+  const anchor=played.findLast(p=>p.start<=elapsed);
+  held.length=0;when=ctx.currentTime+.019;
+  if(anchor?.stereo&&performanceTrack){
+   performanceTrack.seek(anchor);
+   tick=anchor.tick+4;division=anchor.division;
+   const offset=elapsed-anchor.start;
+   if(offset<anchor.span)held.push({beat:anchor,offset});
+   played.length=played.indexOf(anchor)+1;
+   previousHarmony=harmony=anchor.chord;changeAt=when
+  }else{
+   played.length=0;
+   tick=floor(max(0,anchor?.tick??tick)/16)*16
+  }
   lastLink=lastCompass=lastStrike=-1;
   tone(ctx.currentTime,52,.196,.145,'sine',113,false,0,.023)
  }
@@ -553,7 +576,7 @@ const audio=(()=>{
     echo.connect(fb);fb.connect(echo);fb.connect(effects[2]);
     // Keep the delay return on the music fader. A passing horn, pause or
     // rewind ducks the returns at the same time as the original notes.
-    bandDelay=ctx.createDelay();bandDelay.delayTime.value=45/126;
+    bandDelay=ctx.createDelay();bandDelay.delayTime.value=45/138;
     const tape=ctx.createBiquadFilter(),back=ctx.createGain();
     tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
     bandDelay.connect(tape);tape.connect(back);back.connect(bandDelay);back.connect(band[2]);
@@ -586,6 +609,53 @@ const audio=(()=>{
  // of boost. On very late laps keep the original pulse as eighths and
  // count half-time, changing the subdivision only at a phrase boundary.
  function stepTime(){return 15*division/scoreTempo(speed,line.thrust)}
+ function playBeat(beat,t,offset=0){
+  const src=ctx.createBufferSource(),amp=ctx.createGain();
+  src.buffer=beat.buffer;amp.gain.value=beat.level;
+  if(offset>0){
+   amp.gain.setValueAtTime(.0001,t);
+   amp.gain.setTargetAtTime(beat.level,t,.0025)
+  }
+  src.connect(amp);amp.connect(musicBus);
+  src.beat=beat;src.at=t;src.offset=offset;
+  if(reel.left){
+   const previous=played.at(-1);
+   beat.division=division;beat.start=elapsed+t-ctx.currentTime-offset;
+   if(previous&&previous!==beat&&abs(beat.start-previous.start-previous.span)<.004)
+    beat.start=previous.start+previous.span;
+   beat.end=beat.start+beat.buffer.duration
+  }
+  bandVoices.add(src);src.onended=()=>bandVoices.delete(src);
+  src.start(t,offset);
+  previousHarmony=harmony;harmony=beat.chord;changeAt=t;
+  return beat.span-offset
+ }
+ function recordedBar(now,sec){
+  if(when<now)when=now+.012;
+  // Schedule the whole paused queue in order. Another pause may arrive
+  // before even the first of these sources has started.
+  while(held.length||when<now+.108){
+   if(held.length){
+    const {beat,offset}=held.shift();
+    when+=playBeat(beat,when,offset);continue
+   }
+   if(tick%128===0)while(scoreTempo(speed,0)/division>213)division*=2;
+   const beat=performanceTrack.render(tick,sec,4*stepTime());
+   if(!beat){
+    // A first gesture can arrive before decoding finishes. If decoding
+    // is unsupported, allow the procedural band to take over instead.
+    if(!recordings.enabled){
+     chords=scoreChords;performanceTrack=null;harmony=previousHarmony=scoreHarmony(scorePart(sec),0)
+    }
+    when=now+.024;return
+   }
+   if(reel.left){
+    while(played.length&&played[0].start<elapsed-5.56)played.shift();
+   }
+   when+=playBeat(beat,when);tick+=4;
+   if(reel.left)played.push(beat)
+  }
+ }
  function bar(t,i,sec){
   if(i%64===0)while(scoreTempo(speed,0)/division>213)division*=2;
   const part=scorePart(sec),bar=floor(i/16);
@@ -674,6 +744,7 @@ const audio=(()=>{
   filter.frequency.setTargetAtTime(cutoff,now,.044);
   const lift=step(.34,.043,now-lastLink);
   musicBus.gain.setTargetAtTime(ambience.focus()*(1-.72*breath)*(passing.size?.76:1-.23*lift),now,.061);
+  if(performanceTrack)return recordedBar(now,sec);
   music=true;
   if(!tick&&!cueBank.has('floorKick'))when=now+.026;
   else while(when<now+.107)when+=bar(when,tick++,sec);
@@ -843,9 +914,13 @@ const audio=(()=>{
   if(!ctx)return;
   stopImpact();
   if(!b||reset){pendingJump=false;tricks.stop();hushBand();stopStreet();stopSurge();ambience.stop(reset)}
-  if(reset){surgeAt=-10;played.length=0}
+  if(reset){
+   surgeAt=-10;played.length=held.length=0;
+   performanceTrack=recordings.enabled?createPerformance(ctx):null;
+   chords=performanceTrack?recordChords:scoreChords
+  }
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
-  if(reset){division=1;tick=changeAt=0;harmony=previousHarmony=scoreHarmony(scorePart(section(D)),0);lastLink=lastCompass=lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
+  if(reset){division=1;tick=changeAt=0;harmony=previousHarmony=performanceTrack?0:scoreHarmony(scorePart(section(D)),0);lastLink=lastCompass=lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
   surfaceGain.gain.setTargetAtTime(0,ctx.currentTime,.04);
   gust.gain.setTargetAtTime(0,ctx.currentTime,.08);
   volume()
@@ -853,6 +928,7 @@ const audio=(()=>{
  function volume(){
   if(!ctx)return;
   if(muted){pendingJump=false;tricks.stop();stopImpact();hushBand();stopStreet();stopSurge();ambience.stop()}
+  else if(active&&held.length)when=ctx.currentTime+.016;
   mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.58:.32,ctx.currentTime,.027)
  }
  return {open,fx,setLive,volume,update}
