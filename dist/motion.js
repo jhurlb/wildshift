@@ -340,8 +340,8 @@ function solveLeg(m,o,a,track,p){
  if(!o.wild&&!o.studio&&o.a> -4&&o.a<23){
   // Sweep both heels behind the hips before the wing opens. The knee
   // hinge stays forward until the feet are clear of the torso.
-  const u=step(-3.5,17,o.a),blend=step(-4,.5,o.a)*step(23,17,o.a);
-  const t=.162+1.356*u,split=(lead?-.086:.129)*(1-u);
+  const u=step(-3.94,12.53,o.a),blend=step(-4,.06,o.a)*step(19,12.7,o.a);
+  const t=.162+1.356*u,split=(lead?-.107:.208)*(1-u);
   C=mixPoint(C,[a*(.148+.113*u),-.788*cos(t)-.044+split*.426,.976*sin(t)+split],blend);
   angle=mix(angle,-.313-2.477*u,blend)
  }

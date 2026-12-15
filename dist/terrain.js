@@ -174,7 +174,7 @@ function airScape(s,u,end){
  const v=mod(u,220);
  // Lateral towers leave a corridor for the pilot. Camera-level cloud density
  // between them is integrated along the viewing ray in the material shader.
- if(u>30&&end>65){
+ if(u>70&&end>65){
   if(u%40===10){
    const a=u%80===10?-1:1,r=9+4*rnd();
    cumulus(a*(r*1.24+6+rnd()*8),-7+rnd()*8,0,r)
@@ -199,7 +199,7 @@ function airScape(s,u,end){
   if(u%180===110)cumulus(-side*91,43+12*rnd(),17,r*.83);
   seed=oldSeed
  }
- if(end<330||u<166){
+ if(end<330||u<166&&u>98){
   let a=u%40===10?-1:1;
   summitMesh(s,48*a,-94,0,79,(end<330?106:74)+20*sin(u*.057),83,end<330)
  }

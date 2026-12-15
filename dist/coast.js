@@ -112,7 +112,7 @@ function promenade(s,sec,near){
  const island=abs(range)>27&&u%240===85&&sec.end>38;
  const galleryBay=(range< -21||range>38)&&u%240===45&&sec.end>39;
  const quay=u%240===205&&sec.end>34&&abs(range)>28;
- const depot=u%20===15&&sec.end>22&&abs(range-5)>15;
+ const depot=u%20===15&&sec.end>44&&abs(range-5)>15;
  railBays(s,pivot,()=>promenadeFrame(s,sec,range,island,galleryBay,quay,depot));
  if(galleryBay)gallery();
  if(quay)surveyLaunch(s);
@@ -142,7 +142,6 @@ function promenadeFrame(s,sec,range,island,galleryBay,quay,depot){
  }
  if(island)stationBridge(u);
  if(quay)surveyQuay();
- if(sec.end===15)launchCliff(s);
  if(galleryBay){
   // The retaining wall lifts into a cantilever above the train.
   box(-7.46,3.213,1.6,2.21,9.71,3.26,vermilion,6.2);
@@ -209,8 +208,12 @@ const ballastChips=[0,1,2].map(kind=>{
 });
 const ballastTones=[0x55504a,0x6d6864,0x4d5050,0x918a7d,0x737170];
 function railway(s,sec){
- box(0,-.21,0,10.65,.491,10,0x64615a,6.72);
- railFittings(s,sec);
+ if(sec.end<20)terminalBay(s,sec);
+ else{
+  box(0,-.21,0,10.65,.491,10,0x64615a,6.72);
+  railFittings(s,sec);
+  if(sec.end===25)at(0,0,-25,0,0,0,railEnds)
+ }
  for(let a of signs){
   box(a*5.401,-.084,0,1.34,.52,10,limestone,6.1);
   box(a*4.89,.19,0,.111,.06,10,0x9e7853,6.2);

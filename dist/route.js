@@ -322,7 +322,7 @@ function backdrop(s,sec,near){
   for(let a of signs){
    let x=a*(27+rnd()*22);
    if(bridgeApproach(u)<22)continue;
-   if(u>35&&end>70&&(a===1?u%30===5:u%40===25)){
+   if(u>101&&end>70&&(a===1?u%30===5:u%40===25)){
     summitMesh(s,x,-99,0,58,104,55,end<330);
     ledge(x,a,u)
    }
@@ -418,6 +418,7 @@ function world(close){
 function distanceScenery(){
  if(expedition)return frontierDistance();
  layer=0;
+ reservoirEdge();
  underflight();
  // Keep the bases of large mountains in view after passing their centres.
  for(let s=max(10,floor((D-70)/20)*20+10);s<D+234;s+=20){
@@ -434,8 +435,8 @@ function distanceScenery(){
    }
    if(id===1){
     airScape(s,u,end);
-    if(u%260===70&&end>165)airship(-15,7,0);
-    if(u%160===50&&end>165)balloon(u===210?21:14,1,0,1.48)
+    if((u%260===70&&u>90||u===130)&&end>165)airship(-15,7,0);
+    if((u%160===50&&u>90||u===110)&&end>165)balloon(u===210?21:14,1,0,1.48)
    }
    if(id===3&&u===850)beacon(-12.7,0);
    if(id===3&&u%480===190)airship(17,14,0);

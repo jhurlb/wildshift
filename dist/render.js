@@ -816,6 +816,23 @@ void main(){
    c*=1.-.16*(1.-smoothstep(.0,.026,abs(fract(panel*2.+.5)-.5)));
    gloss=.48;
  }
+ if(g>5.75&&g<5.79){
+   // Compress the axial texture coordinate with depth. Strands of
+   // foam accelerate with gravity and disperse before the lower fog.
+   float depth=max(-local.y-2.79,0.);
+   float travel=8.2*sqrt(depth+.414)-flow.y*16.1;
+   float along=local.z+.14*sin(.812*local.x)+.31*abs(local.x);
+   vec3 tuft=vec3(along*.117,travel*.023,local.x*.086);
+   float rope=textureLod(vapour,tuft,1.).r;
+   float rain=textureLod(vapour,tuft*vec3(4.1,2.21,3.4)+rope*.173,1.61).r;
+   float air=smoothstep(.291,.754,.51*rain+.51*rope+.056*(1.-ndv));
+   air+=.31*smoothstep(1.,19.,depth)+.19*(1.-smoothstep(.12,1.15,depth));
+   if(g>5.77)air=.56+rain*.54;
+   c=mix(c*.72,vec3(.742,.858,.881),min(1.,air))*(.721+.385*rain);
+   emission+=c*(.14+.17*day+.091*air);
+   gloss=.33;
+   fog=mix(fog,1.,.61*smoothstep(29.,98.,depth));
+ }
  if(g>5.69&&g<5.75){
    // Moving thin sheets, with separate highlights on the aerated edge.
    vec3 fall=vec3(local.z*3.,local.y*.64+flow.y*4.3,local.x*1.61);

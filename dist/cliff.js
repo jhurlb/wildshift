@@ -357,10 +357,3 @@ function surveyCrew(s){
  onlooker(8.569,.207,1.226,floor(s/20),'crew',-.88);
  onlooker(10.893,.207,2.974,floor(s/20)+3,'crew',-.69)
 }
-function launchCliff(s){
- // The tidal shelf falls away just under the final gantry.
- for(const a of signs){
-  draw(stacks[a+2].stack[0],a*5.264,-89,3.61,15,83,19.91,0x68615b,2.46);
-  draw(stacks[a+3].stack[0],a*9.177,-12,-3.146,6.267,9.397,11.127,0x7e7771,2.46)
- }
-}

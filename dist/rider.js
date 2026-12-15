@@ -401,7 +401,7 @@ function posture(d){
  const a=phase(track.cliff,1.48),b=phase(track.summit,1.52),c=phase(track.lake),
        dive=phase(track.dive),bore=phase(track.bore),shore=phase(track.beach),e=phase(track.pier),f=phase(track.circuit),
        street=phase(track.city),end=phase(track.finish);
- const fly=step(-1,23,a)*step(0,-28,b),snow=step(-20,-1,b)*step(7,-5,c),
+ const fly=step(-4.56,13.62,a)*step(0,-28,b),snow=step(-20,-1,b)*step(7,-5,c),
  jet=step(-15,2,c)*step(7,-6,dive),skate=step(-7,8,e)*step(0,-10,f),
  swim=step(-6,7,dive)*step(3,-10,bore),surf=step(-10,3,bore)*step(5,-5,shore),atv=step(-5,5,shore)*step(0,-8,e),kart=step(-9,5,f)*step(5,-8,street),
  inline=step(-8,5,street)*step(0,-8,end),air=step(-2,7,a)*step(0,-23,b)+swim;
@@ -545,6 +545,15 @@ function renderRider(p,pose){
  pose=transferPose(pose);
  const {fly,jet:boatRide}=pose;
  const m=rigPose(p,pose);
+ // Pitch from the hips over the final foot plant. A brief tuck pulls
+ // the heels off the grate before the suit has enough air to carry it.
+ if(!pose.wild&&!pose.studio&&pose.a>-8&&pose.a<17){
+  const load=step(-8,-4.91,pose.a)*step(-.25,-4.73,pose.a);
+  const push=step(-7,.044,pose.a)*step(16,1.36,pose.a);
+  m.lean-=(.202*load+.53*push)*(1-m.slide)*(1-.76*m.leap);
+  m.hips-=.114*load*(1-m.slide);
+  m.roll+=.072*push*(p.lead||1)
+ }
  const dye=p.echo?0x40e8da:journal.coat&&!pose.studio?finishes[journal.coat][1]:0;
  const {board,turn,duck,leap,jump,hips,lean,base,crash,walking,gear}=m;
  // Keep the hips over the seat when the rider braces against the bars.

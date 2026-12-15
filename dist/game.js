@@ -346,6 +346,11 @@ function camera(pose){
  cam.y-=follow*(.179*fly+.335*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
  cam.pitch-=follow*(-.005*fly-.002*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
  cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067);
+ if(!pose.wild&&pose.a<56&&pose.a> -25){
+  const rim=step(-25,4,pose.a)*step(56,14,pose.a);
+  cam.y+=.85*rim;cam.pitch+=.127*rim;cam.z+=.221*rim;
+  cam.fov+=.047*rim
+ }
  if(pose.surf){
   const load=pose.surf*(.58+.42*follow);
   cam.z-=load*.52;

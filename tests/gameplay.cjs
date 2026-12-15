@@ -1160,7 +1160,35 @@ run(`(buffers=>{
 })`)(meshBuffers)
 console.log('Verified elevated train clearance across the return to the tracks.')
 
-// Run the full scene, not just the rig,// Run the full scene, not just the rig, around each boundary on both tiers.
+// Long, irregular spurs need actual vertex clearance at the reservoir.
+// A bounds check on the instance origins misses their tallest points.
+run(`(buffers=>{
+ const emit=draw;
+ expedition=false;ready();play();
+ D=courseAt(0).cliff;time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
+ let tested=0;
+ draw=(shape,x,y,z,w,h,d,c,g)=>{
+  if(g>=8||g===1.805)return;
+  const vertices=buffers.get(shape.vertices);
+  for(let i=0;i<vertices.length;i+=6){
+   const [u,t,b]=pointInFrame(M,[x+w*vertices[i],y+h*vertices[i+1],z+d*vertices[i+2]]);
+   if(!Number.isFinite(t+u+b))throw Error('Non-finite cliff');
+   if(abs(u)<5.2&&b>=-.1&&b<20&&t>-.08)throw Error('Rock through the terminal walk');
+   if(abs(u)<4.59&&b<0&&b>-105&&t>height(D-b)-trackY-.39)throw Error('Cliff in the flight lane');
+   tested++
+  }
+ };
+ reservoirEdge();
+ draw=emit;
+ if(tested===0||M!==identity)throw Error('Missing reservoir');
+ for(const rim of rimBanks){
+  const points=buffers.get(rim.apron.vertices);
+  for(let i=4;i<points.length;i+=6)if(points[i]<-.000001)throw Error('Folded water surface')
+ }
+})`)(meshBuffers)
+console.log('Checked the reservoir walk, open flight corridor and water winding.')
+
+// Run the full scene around each boundary on both tiers.
 run(`{
  for(const tier of [0,3]){
   play();quality=tier;geomDetail=detail=tier?1:.12;runner.age=1;

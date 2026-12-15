@@ -5,7 +5,7 @@ const fieldRate=16000;
 const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,fracture:4.09,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
- thunder:6.41,sleet:3.73,
+ thunder:6.41,sleet:3.73,torrent:5.123,
  motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53};
 function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
@@ -38,6 +38,16 @@ function fieldSample(name,rate,seconds){
    }
    case 'sleet':
     y=(.41*rumble+.14*foam+.062*hiss)*(.76+.19*cos(8.57*t)+.137*sin(t*18));break;
+   case 'torrent':{
+    // Deep roar on the rock face, fine turbulence at the lip, two
+    // irregular echoes reflected from the walls of the basin.
+    far+=.0091*(bass-far);close+=.061*(low-close);
+    const eddy=.79+.104*cos(3.93*t)+.104*sin(9.71*t+.87*sin(t*3.2));
+    y=(1.141*(bass-far)+.837*(close-bass)+.41*rumble)*eddy
+      +(.281*foam+.113*hiss)*(.79+.21*sin(13.7*t+8.31*low));
+    y+=.234*(raw[i-1607]||0)+.17*(raw[i-3351]||0);
+    break
+   }
    case 'rain':
     y=(.61*foam+.28*hiss+.78*rumble+.3*bass)*(.9+.07*sin(t*4.13)+.06*sin(t*8.12));break;
    case 'surf':{
@@ -274,6 +284,15 @@ function fieldSample(name,rate,seconds){
   const a=step(0,overlap,i);
   samples[i]=mix(raw[n+i],raw[i],a)/sqrt(a*a+(1-a)*(1-a))
  }
+ if(name==='torrent'){
+  // The mist absorbs the hard edge of the upper band. Prime the
+  // filter from the tail so each pass through the loop is identical.
+  let air=0;
+  for(let i=-64;i<n;i++){
+   air+=.492*(samples[i<0?n+i:i]-air);
+   if(i>=0)samples[i]=air
+  }
+ }
  // Round off the brief metal transients before matching overall levels.
  if(name==='rail'||name==='coral'||name==='grit'){
   const drive=name==='rail'?.83:1.86;
@@ -450,6 +469,16 @@ function createAmbience(ctx,output){
  function landmarks(sec,f){
   const {id,index,track}=sec;
   if(!expedition){
+   if(id===0||id===1){
+    const side=runner.x/LANE;
+    for(const a of signs){
+     const station=D-track.cliff-(a<0?24:42);
+     const reach=Math.hypot(station,18-a*side*4.1);
+     const wash=step(107,12,reach)*(.982+.124*a*side);
+     const bend=station/reach;
+     add('drop'+a,'torrent',.129*wash,.7*a,.979+.026*a-.076*bend,1140+4170*wash,a<0?.413:2.87)
+    }
+   }
    const dive=(D-track.dive)/speedAt(track.dive);
    // The breach peaks 0.73 s before submersion. Let the quieter answer
    // carry on below the surface instead of cutting it at the handoff.
