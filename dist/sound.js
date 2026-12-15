@@ -3,7 +3,7 @@
 // The title worker can make all of these before the first gesture.
 // Defining sounds as PCM keeps the worker independent of Web Audio.
 const warningLengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79};
-const instrumentLengths={kick:.29,snare:.21,brush:.108,bass:.47,wood:.52,glass:.87,bow:1.89,reed:1.23,keys:.92,pearls:.47};
+const instrumentLengths={kick:.29,snare:.21,brush:.108,bass:.47,wood:.52,glass:.87,bow:1.89,reed:1.23,keys:.92,chime:.51,pearls:.47};
 const cueBank=new Map(),cueSpecs={};
 for(const [key,seconds] of Object.entries(instrumentLengths))cueSpecs[key]=[22050,seconds];
 for(let k=0;k<9;k++)cueSpecs['coin'+k]=[24000,.36];
@@ -221,6 +221,10 @@ function cueSample(name,rate,duration){
    }else if(key==='bow'){
     const f=a*277.18+.084*sin(t*22);
     z=step(0,.166,t)*step(len,.31,t)*(.55*sin(f)+.37*sin(1.004*f+.42)+.18*sin(f*2+.15*sin(13*t)))
+   }else if(key==='chime'){
+    const f=440*a-.169*exp(-92*t);
+    z=step(0,.004,t)*exp(-9*t)*(.82*sin(f+.47*exp(-33*t)*sin(f*3.01))+
+      .26*sin(f*2.009)+.127*sin(f*4.83)*exp(-32*t)+.141*air*exp(-143*t))
    }else if(key==='keys'){
     // A struck tine opens bright then settles into a warmer, lower mode.
     const f=330*a,m=.49*exp(-12*t)+.08;
@@ -486,14 +490,67 @@ const audio=(()=>{
   // pickup and delay tails. Water and animals have their own acoustics.
   const cutoff=14800*((1710-643*depth)/14800)**sub;
   filter.frequency.setTargetAtTime(cutoff,now,.044);
-  musicBus.gain.setTargetAtTime((1-.72*breath)*(passing.size?.76:1),now,.081);
+  const lift=step(.34,.043,now-lastLink);
+  musicBus.gain.setTargetAtTime((1-.72*breath)*(passing.size?.76:1-.23*lift),now,.061);
   music=true;
   while(when<now+.16){bar(when,tick++,k);when+=15/(128+min(12,D*.003))}
   music=false
  }
- function fx(type,n=0,lane=0){
+ // Links climb the current chord. Give the moment of contact a short
+ // transient, then let the answer unfold in the space between beats.
+ let lastLink=-1,lastCompass=-1;
+ function reward(t,n,lane,name,flow,wet){
+  const c=chords[t<changeAt?previousHarmony:harmony];
+  const side=lane||((n&1)?1:-1),voice=wet?'glass':'chime';
+  const strength=(passing.size?.79:1)*(t-lastLink<.136?.67:1);
+  const beat=15/(128+min(12,D*.003));
+  const pitch=i=>note(c[i]+12)/440;
+  if(!name){
+   // Each orange gate gives one note. Clearing the set awards a link.
+   playNote(t,'glass',.098*strength,pitch(clamp(n,1,4)),side);
+   return
+  }
+  lastLink=t;
+  const perfect=name.startsWith('PERFECT '),compass=name==='BRASS COMPASS';
+  const prize=compass||name==='KITE BEATEN'||name==='CLEAN ESCAPE';
+  const close=name==='NEAR MISS'||name==='SLIPSTREAM'||name==='CLEARANCE'||name==='UNDERCUT';
+  if(compass)lastCompass=t;
+  if(close){
+   const from=-Math.sign(runner.lineV)||-side;
+   playNote(t,wet?'pearls':'brush',wet?.172:.225,wet?.92:.45,from)
+  }
+  if(perfect||flow||prize){
+   // A transfer sweeps up, a Flow start pulses on the beat, and the
+   // compass rings down and back up. Never stack two on one landing.
+   const notes=perfect?[0,1,2,3,4]:flow?[0,2,1,4]:compass?[4,2,4]:[1,3,4];
+   const spacing=beat*(perfect?.47:flow?1:compass?.84:.69);
+   playNote(t,'kick',(perfect?.62:flow?.54:.32)*strength,wet?.79:1.1);
+   playNote(t,'keys',.146*strength,note(c[0])/330,0,true);
+   for(let i=0;i<notes.length;i++){
+    const last=i===notes.length-1;
+    playNote(t+i*spacing,compass?'glass':voice,(last?.202:.147)*strength,
+     pitch(notes[i]),!i?-side:last?side:0,last)
+   }
+   if(perfect||flow){
+    const top=pitch(0)*(wet?2:4);
+    playNote(t+4.48*spacing,'glass',.173*strength,top,-side,true);
+    playNote(t+.043,'reed',.108*strength,pitch(perfect?1:3),side,true)
+   }
+   return
+  }
+  const f=pitch(n<5?n:3+(n%2));
+  playNote(t,voice,.158*strength,f,-side,true);
+  if(close||n>1){
+   const top=close||n%5===0?2:1.5;
+   playNote(t+beat*.59,'glass',.124*strength,f*top,side,n%5===0)
+  }
+ }
+ function fx(type,n=0,lane=0,name=''){
   if(!ctx||muted)return;let t=ctx.currentTime;
-  if(!expedition&&section(D).id===5){
+  const water=!expedition&&section(D).id===5;
+  if(type==='style'||type==='flow')return reward(t,n,lane,name,type==='flow',water);
+  if(type==='ring'&&t-lastCompass<.035)return;
+  if(water){
    // Movement displaces a local burst of water off the trailing side.
    if(type==='ring'||type==='approach'){
     const c=chords[t<changeAt?previousHarmony:harmony];
@@ -511,15 +568,18 @@ const audio=(()=>{
     return
    }
   }
-  if(type==='flow'||type==='style'||type==='spin'||type==='event'){
-   const c=chords[t<changeAt?previousHarmony:harmony],f=note(c[0]);
-   if(type==='spin')tone(t,0,.49,.089,'noise',0,false,2200,.17);
-   if(type==='style')tone(t,note(c[n%4+1]+12),.25,.096,'triangle',0,true,3100);
-   if(type==='event'){tone(t,0,1.72,.27,'noise',0,false,580,.34);tone(t,f*.92,1.55,.181,'sine',39)}
-   if(type==='flow'){
-    tone(t,133,.45,.34,'sine',43);
-    c.slice(1).forEach((v,i)=>tone(t+i*.059,note(v+12),.71,.104,'triangle',0,true,3110,.031))
+  if(type==='spin'){
+   const transfer=line.pass&&line.transfer>D;
+   if(water)playNote(t,'pearls',.118,.72,-1,true);
+   else tone(t,0,.49,.089,'noise',0,false,2200,.17);
+   if(transfer){
+    const c=chords[t<changeAt?previousHarmony:harmony],f=note(c[0]+12);
+    const dt=clamp((line.transfer-D)/speed,.11,.59);
+    tone(t,f*.75,dt+.13,.096,'sine',f*1.61,true,1700,dt*.81)
    }
+  }else if(type==='event'){
+   const f=note(chords[t<changeAt?previousHarmony:harmony][0]);
+   tone(t,0,1.72,.27,'noise',0,false,580,.34);tone(t,f*.92,1.55,.181,'sine',39)
   }else if(type==='horn'||type==='shout'||warningLengths[type]){
    playStreet(n,type==='shout',type)
   }else if(type==='coin'){
@@ -554,16 +614,21 @@ const audio=(()=>{
   }
   else if(type==='pop'){tone(t,0,.38,.192,'noise',0,false,-1200);tone(t,944,.38,.1,'triangle',226)}
   else {
-   let chord=type==='ring'?[81,85,88,93]:[66,69,73,76,81];
-   chord.forEach((nn,i)=>tone(t+.064*i,note(nn),.54,.146,'triangle',0,true,3100));
-   if(type==='land')tone(t,0,.38,.183,'noise',0,false,1659)
+   if(type==='land'){
+    tone(t,0,.38,.183,'noise',0,false,1659);
+    // The link is awarded just after landing in the same physics tick.
+    if(line.pass&&line.transfer===section(D).start)return
+   }
+   const c=chords[t<changeAt?previousHarmony:harmony];
+   c.slice(1).forEach((nn,i)=>playNote(t+.058*i,type==='ring'?'glass':'keys',.126,
+     note(nn+(type==='ring'?12:0))/(type==='ring'?440:330),i%2?1:-1,i===3))
   }
  }
  function setLive(b,reset=false){
   if(!ctx)return;
   if(!b||reset){stopStreet();ambience.stop()}
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
-  if(reset){tick=harmony=previousHarmony=changeAt=0;lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
+  if(reset){tick=harmony=previousHarmony=changeAt=0;lastLink=lastCompass=lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
   surfaceGain.gain.setTargetAtTime(0,ctx.currentTime,.04);
   gust.gain.setTargetAtTime(0,ctx.currentTime,.08);
   volume()

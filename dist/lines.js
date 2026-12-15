@@ -52,7 +52,7 @@ function link(name,points=2){
  l.trialScore+=2;
  l.accent=1;
  callout((!active&&l.flow?'FLOW X2':name)+'  +'+award);
- audio.fx(!active&&l.flow?'flow':'style',l.chain);
+ audio.fx(!active&&l.flow?'flow':'style',l.chain,runner.target,name);
  if(!active&&l.flow)puff(runner.x,1.15,D,0x6debe3,18,1.4)
 }
 function startTrick(dir){
