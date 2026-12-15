@@ -28,12 +28,13 @@ const mock=new Proxy({
 const addEventListener=(k,f)=>event[k]=f
 global.window=global;global.localStorage={getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v};global.addEventListener=addEventListener;global.requestAnimationFrame=f=>{queue.push(f)}
 global.document={getElementById:()=>({getContext:()=>mock,style:{},appendChild(){},append(){},addEventListener,setPointerCapture(){}}),createElement:()=>({setAttribute(k,t){pressed[t]=this},style:{},addEventListener(){},remove(){}}),addEventListener}
-let samples=0,rendered=[],ambient=[],streetSources=[],fieldSources=[]
+let samples=0,rendered=[],ambient=[],streetSources=[],fieldSources=[],impacts=[]
 function param(){return {value:0,setValueAtTime(v,t){assert(Number.isFinite(v+t));this.value=v},exponentialRampToValueAtTime(v,t){assert(v>0&&Number.isFinite(v+t))},setTargetAtTime(v,t){assert(Number.isFinite(v+t));this.value=v}}}
 function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(t,offset=0){
  samples++;this.offset=offset
  if(this.buffer?.sampleRate===32000&&ambient.includes(this.buffer.getChannelData(0)))streetSources.push(this)
  if(this.buffer?.sampleRate===16000)fieldSources.push(this)
+ if(this.buffer?.sampleRate===22050&&this.buffer.length===Math.round(22050*1.55))impacts.push(this)
 },stop(){this.stopped=true}}}
 global.AudioContext=class {
 constructor(){this.currentTime=0;this.sampleRate=44100;this.createStereoPanner=this.createDynamicsCompressor=this.createOscillator=this.createGain=this.createBiquadFilter=this.createBufferSource=this.createDelay=source}
@@ -286,6 +287,39 @@ run('runner.shield=true');advance(4);expect('runner.shield',false);expect("mode"
 for(let i of run('courseAt(0).edges.slice(1,-1).map(s=>s+175)')){run('D='+i+';extend()');frame()}
 for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("mode","play")}
 console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play, pause/resume, jump and low clearance, shield, collision, retry and best storage passed.',samples,'audio sources started.')
+
+// The impact clip and the rig use the ride's permanent ID, including
+// Frontier rides which share their handling with other vehicles.
+{
+ const seen=new Set(),prior=run('muted')
+ for(const wild of [0,1])for(let i=0;i<(wild?12:10);i++){
+  const id=run(`(()=>{
+   muted=false;expedition=!!${wild};ready(${i});play();hazards=[];tokens=[];
+   for(let j=0;j<310;j++)tick(1/120);
+   const s=section(D),origin=D,clock=time;
+   finish();
+   for(const dt of [.084,.32,.41,.42,.239]){
+    tick(dt);frame(1/60);
+    if(mode!=='fall'||D!==origin||time!==clock||M!==identity||
+       !Object.values(tumbleContact).every(Number.isFinite))throw Error('Impact state');
+   }
+   if(!s.wild&&s.id===2&&tumbleContact.z> -1.85)throw Error('Snowman left its shadow');
+   return s.wild?10+s.index:s.id
+  })()`)
+  const take=impacts.at(-1)
+  assert(take&&!take.stopped&&take.buffer===run('cueBank.get("fall'+id+'")'))
+  const pcm=take.buffer.getChannelData(0)
+  assert(pcm.every(Number.isFinite)&&!pcm[0]&&!pcm.at(-1)&&Math.max(...pcm)>.11)
+  seen.add(Buffer.from(pcm.buffer).toString('base64'))
+  if(i%3===0)run('rewindRun();tick(.084);frame(1/60)')
+  else if(i%3===1)run('choose("audio")')
+  else{key('Space');expect('mode','over')}
+  assert(take.stopped)
+ }
+ assert.equal(seen.size,22)
+ run('expedition=false;muted='+prior+';saveValue("mute",muted?1:0);ready()')
+}
+console.log('Checked 22 wipeouts, contact shadows, distinct clips and mid-impact rewind, mute and skip.')
 
 // Spend charges both during the fall and on the results screen. A replay
 // of the same stretch must be worth exactly the same number of coins.

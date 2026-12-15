@@ -174,7 +174,7 @@ in vec3 coursePoint,courseNormal,courseLook;
 #endif
 flat in float masked;
 out vec4 res;
-uniform vec3 sky,haze,eye,sunlight,flow,riderContact,solar,climate,hemi,groundLight,locals;
+uniform vec3 sky,haze,eye,sunlight,flow,riderContact,contactPoint,solar,climate,hemi,groundLight,locals;
 uniform vec3 region,airData,frontBeam,backBeam,storm;
 uniform highp int pass;
 uniform float shadowStep,immersed,fieldTime;
@@ -1168,7 +1168,7 @@ void main(){
   emission+=vec3(.94,.81,.554)*(.31+.166*wet)*light;
  }
  // Light from the rider's headlamp and a faint warm secondary bounce off the lane.
- vec3 toRider=vec3(riderContact.x,1.56,0.)-world;
+ vec3 toRider=contactPoint+vec3(0.,1.56,0.)-world;
  float falloff=1./(1.+dot(toRider,toRider)*.004);
  float focus=1.-smoothstep(2.,7.,abs(toRider.x));
  float fill=(1.-day)*focus*falloff*max(0.,dot(n,normalize(toRider))*.51+.49)*(.42+.58*smoothstep(0.,5.,toRider.z));
@@ -1187,8 +1187,8 @@ void main(){
    if(g>2.21){res=sea;return;}
    V=sea.rgb;
  }
- float shadow=length((world.xz-vec2(riderContact.x,0.))*vec2(1.07,.841));
- if(world.y<.2&&world.y>-.6&&shadow<1. && n.y>.6)V*=1.-.43*riderContact.y*(1.-smoothstep(.04,1.,shadow));
+ float shadow=length(toRider.xz*vec2(1.07,.841));
+ if(world.y<contactPoint.y+.2&&world.y>contactPoint.y-.6&&shadow<1. && n.y>.6)V*=1.-.43*riderContact.y*(1.-smoothstep(.04,1.,shadow));
  if(g< -1.1)fog*=.48;
  if(g<-.1)fog*=.76;
  V=V/(1.+max(V-.89,vec3(0.))*.69);
@@ -1680,7 +1680,12 @@ function flush(ui=false){
   if(pass===0)bindAtmosphere(view.basis);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
   uniform('storm',skyState.storm||[0,0,0]);
-  uniform('flow',[D%64000,time,trackY%8192]);uniform('riderContact',[runner.x,1-clamp(runner.jump+posture(D).hop+posture(D).air),runner.shield||mode==='shields'?1:.3*step(0,.36,runner.inv)]);uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
+  uniform('flow',[D%64000,time,trackY%8192]);
+  const fall=runner.fall?tumbleContact:null,pose=posture(D);
+  uniform('contactPoint',fall?[fall.x,fall.y,fall.z]:[runner.x,0,0]);
+  uniform('riderContact',[runner.x,fall?fall.weight:1-clamp(runner.jump+pose.hop+pose.air),
+    runner.shield||mode==='shields'?1:.3*step(0,.36,runner.inv)]);
+  uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
   for(let o of active){
    if(o===seaGlass||o===shieldGlass)continue;
    let count=pass===1?o.casters:o.i;

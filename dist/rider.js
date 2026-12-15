@@ -433,6 +433,7 @@ function posture(d){
  return {id,s,fly,snow,jet,skate,swim,surf,atv,kart,inline,run,hop,air,a,b,c,dive,bore,shore,e,f,street,end}
 }
 function avatar(p,pose){
+ if(p===runner&&!pose.studio&&p.fall>0)return wipeout(p,pose);
  const saved=M;
  if(!pose.studio&&p===runner){
   M=transform(0,line.grind+line.lift*p.jump+.196*line.catchAir,0);
@@ -599,7 +600,8 @@ function renderRider(p,pose){
  const kick=impact*free,fall=crash*free,r=p.ride,worldSpace=M;
  at(p.x,0,0,tilt(D),0,0,()=>{
   const track=M;gear.track=track;gear.echo=p.echo;
-  if(pose.wild)wildGear(p,pose,m);
+  if(pose.released)pose.released(p,pose,m,worldSpace);
+  else if(pose.wild)wildGear(p,pose,m);
   else pickupGear(p,pose,m,worldSpace);
   // Rotate the bike and its rider about the same steering axis. Applying
   // yaw inside the lean used to move the shoulder through the inside grip.

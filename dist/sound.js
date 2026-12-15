@@ -16,7 +16,9 @@ for(const [key,seconds] of Object.entries(warningLengths))cueSpecs[key]=[32000,s
 
 cueSpecs.charged=[22050,.29];cueSpecs.surge=[22050,3.29];
 
+for(let j=0;j<22;j++)cueSpecs['fall'+j]=[22050,fallDuration];
 function cueSample(name,rate,duration){
+ if(name.startsWith('fall'))return fallSample(name,rate,duration);
  if(scoreLengths[name])return synthSample(name,rate,duration);
  const {PI,sin,cos,abs,exp,max,min,floor}=Math,TAU=PI*2;
  const mix=(a,b,u)=>a+(b-a)*u;
@@ -349,6 +351,29 @@ const audio=(()=>{
   cueBank.set(name,b);
   return b
  }
+ // The impact may still be playing when the player retries or rewinds.
+ let mishap=null;
+ function stopImpact(){
+  const old=mishap;
+  if(!old)return;
+  mishap=null;
+  const now=ctx.currentTime;
+  old.level.gain.setTargetAtTime(0,now,.0055);
+  old.source.stop(now+.028)
+ }
+ function impact(rideId,wildIndex=-1){
+  stopImpact();
+  if(!ctx||muted)return;
+  const source=ctx.createBufferSource(),level=ctx.createGain();
+  const take=mishap={source,level};
+  source.buffer=clip('fall'+(wildIndex<0?rideId:10+wildIndex));
+  source.connect(level);level.connect(filter);
+  source.onended=()=>{
+   if(mishap===take)mishap=null;
+   source.disconnect?.();level.disconnect?.()
+  };
+  source.start(ctx.currentTime)
+ }
  function pickup(t,n,lane,accent=false){
   const c=chords[t<changeAt?previousHarmony:harmony];
   const tones=[c[1]+12,c[2]+12,c[0]+24,c[3]+12,c[4]+12,c[1]+24];
@@ -528,7 +553,7 @@ const audio=(()=>{
     const tape=ctx.createBiquadFilter(),back=ctx.createGain();
     tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
     bandDelay.connect(tape);tape.connect(back);back.connect(bandDelay);back.connect(band[2]);
-    for(const key of cueBank.keys())if(!scoreLengths[key])clip(key);
+    for(const key of cueBank.keys())if(!scoreLengths[key]&&!key.startsWith('fall'))clip(key);
     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
     let w=ctx.createBufferSource();w.buffer=noise;w.loop=true;wind=ctx.createBiquadFilter();wind.type='lowpass';gust=ctx.createGain();gust.gain.value=0;
     w.connect(wind);wind.connect(gust);gust.connect(mixBus);w.start();
@@ -702,7 +727,7 @@ const audio=(()=>{
   }
   if(!ctx||muted)return;let t=ctx.currentTime;
   if(type==='gridGreen'||type==='raceFinish')return ambience.signal(type,n);
-  if(type==='reverse')return runTape(n);
+  if(type==='reverse'){stopImpact();return runTape(n)}
   if(type==='rejoin')return rejoin();
   if(type==='charged')return playNote(t,'charged',.83);
   const ride=section(D).id,water=!expedition&&ride===5;
@@ -765,8 +790,8 @@ const audio=(()=>{
    tone(t,0,1.16,.117,'noise',0,false,[2600,4800,1800,850,1600,920,2060,1440,1840,2600][n],.54);
    tone(t,f,.66,.065,n===1?'sine':'triangle',f*[2,1.5,.5,1.48,.75,2.5,.49,.84,1.47,.654][n],true,2200,.24)
   }else if(type==='crash'){
-   tone(t,180,.65,.56,'triangle',33);tone(t,0,.43,.31,'noise',0,false,3810);
-   tone(t+.23,493,.78,.15,'triangle',146,true)
+   const sec=section(D);
+   impact(sec.id,sec.wild?sec.index:-1)
   }else if(type==='jump'||type==='dive'){
    tone(t,0,.27,.124,'noise',0,false,2050,.066);tone(t,type==='jump'?235:470,.234,.068,'sine',type==='jump'?785:122)
   }else if(type==='seam'){
@@ -799,6 +824,7 @@ const audio=(()=>{
  }
  function setLive(b,reset=false){
   if(!ctx)return;
+  stopImpact();
   if(!b||reset){hushBand();stopStreet();stopSurge();ambience.stop(reset)}
   if(reset){surgeAt=-10;played.length=0}
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
@@ -809,7 +835,7 @@ const audio=(()=>{
  }
  function volume(){
   if(!ctx)return;
-  if(muted){hushBand();stopStreet();stopSurge();ambience.stop()}
+  if(muted){stopImpact();hushBand();stopStreet();stopSurge();ambience.stop()}
   mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.58:.32,ctx.currentTime,.027)
  }
  return {open,fx,setLive,volume,update}

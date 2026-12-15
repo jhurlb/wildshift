@@ -240,7 +240,7 @@ function finish(){
  markImpact();cutBoost();finishScore();if(!practice)saveRecord();
  mode='fall';runner.fall=0;record=!practice&&distance()>best;
  if(record){best=distance();saveValue(bestKey(),best)}
- audio.setLive(false);audio.fx('crash');puff(runner.x,1.29,D,yellow,20,1.6)
+ audio.setLive(false);audio.fx('crash')
 }
 function detect(){
  let p=runner;
@@ -283,7 +283,7 @@ function tick(dt){
  if(mode==='shields'){shieldTime+=dt;return}
  if(mode==='home'){time+=dt;return}
  if(mode==='fall'){
-  runner.fall=clamp(runner.fall+dt*1.82);
+  runner.fall=clamp(runner.fall+dt/fallDuration);
   movingEffects(dt,posture(D));
   if(runner.fall===1)mode='over';
   return
@@ -369,6 +369,10 @@ function camera(pose){
   cam.pitch-=.033*load;cam.fov+=.053*load
  }
  rampCamera();
+ if(runner.fall){
+  const release=step(0,.45,runner.fall);
+  cam.z+=.7*release;cam.y-=slope*.7*release;cam.pitch-=.035*release
+ }
  cam.fov+=.132*line.thrust;cam.z+=.296*line.thrust;cam.pitch-=.012*line.thrust;
  if(mode==='rewind'){
   const w=rewindPower();
@@ -413,6 +417,9 @@ function frame(dt){
    const behind=passed-obstacleDepth(h);
    hide=max(hide,step(-.25,2.1,behind)*step(2.42,1.3,abs(h.l*LANE-cam.x)))
   }
+  // Clear the stationary contact from the tumble, then bring it
+  // back with the first frames of a rewind.
+  if(runner.fall)hide=max(hide,step(.002,.081,runner.fall)*step(5.2,2.5,abs(passed)));
   if(hide<1){occlusion=max(hide,step(96,137,-passed));hazard(h,nose);occlusion=0}
  }
  if(!expedition)crossings();
@@ -420,7 +427,7 @@ function frame(dt){
  drawKickers();stageScene();avatar(runner,pose);if(mode==='rewind')rewindWake();boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
  const oTrack=courseAt(D);
  for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
-  occlusion=step(96,137,o.s-D);
+  occlusion=max(step(96,137,o.s-D),step(0,.123,runner.fall)*step(9,4,o.s-D));
   // A rival may cross a future reward line before we catch it.
   for(const s of rewardTraffic[o.l+1])occlusion=max(occlusion,step(2.36,1.38,abs(s-o.s)));
   if(occlusion>=1)continue;
@@ -480,6 +487,9 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyF')showFPS=!showFPS;
  else if(e.code==='KeyM')choose('audio');
  else if(e.code==='KeyR')rewindRun();
+ else if(mode==='fall'&&(e.code==='Enter'||e.code==='Space')&&runner.fall>.21){
+  runner.fall=1;mode='over';audio.setLive(false)
+ }
  else if(mode==='rewind'){
   if(e.code==='Escape'||e.code==='KeyP')reel.hold?unpause():pause();
   else if(reel.hold&&(e.code==='Space'||e.code==='Enter'))unpause();
