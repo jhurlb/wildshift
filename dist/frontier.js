@@ -149,54 +149,6 @@ function wildTrack(s,sec){
  frontierHandoff(s,sec)
 }
 
-function wildHazard(h,s){
- const i=h.chapter,type=h.type;
- const snow=i===9||i===10,water=i>=2&&i<=4;
- if(i===7){
-  if(!type)balloon(0,-.32,0,.91);
-  else if(type===1){
-   // Flap on a stable clock. The bird dips under an approaching
-   // glider, but keeps its height when passing in another lane.
-   const near=step(4+.313*(speed+9),2.7,abs(s-D));
-   const dive=near*step(2.725,.79,abs(h.l*LANE-runner.x));
-   bird(.983-.389*dive,time+h.s,.966,0xae7f55)
-  }
-  else at(0,2.54,0,0,0,.13*sin(time),()=>plane(liveries[h.variant]));
-  return
- }
- if(type===2){
-  if(water)bird(2.31+.084*sin(h.s+time*2),time+h.s,.816,0xf3eaca);
-  else if(snow||i===8||i===6){
-   const y=frontier[i].cycle?2.084:1.886;
-   for(const a of signs)rod([a*1.09,0,0],[a*1.03,y+.261,0],.22,0x705745,.76,8,3.03);
-   rod([-1.19,y,0],[1.19,y,0],.52,0x684634,.91,13,3.03);
-   for(const a of signs)box(.57*a,y+.031,.244,.23,.2,.05,0xf96529,3.91)
-  }else if(frontier[i].cycle)at(0,0,0,0,0,0,()=>barrier(false),1,1.126,1);
-  else if(i===5)at(0,0,0,0,0,0,()=>barrier(false),1.19,1,1);
-  else barrier(false);
-  return
- }
- if(type===1){
-  if(water)at(0,waveY(h.l*LANE,s,time),0,0,0,0,channelBoom,1,.759,1);
-  else if(snow||i===8||i===6){
-   boulder(0,.208,0,2.14,1.009,1.341,snow?ice:0x635246);
-   if(snow)stone(0,.587,0,1.86,.316,1,0xe2faff)
-  }else at(0,0,0,0,0,0,()=>barrier(true),1,.659,1);
-  return
- }
- if(water){
-  if(i===2||i===4){
-   boulder(0,.44,0,2.46,2.28,2.58,0x4b4a39);
-   if(i===2)palm(0,1.034,0,6.186,.76*h.l)
-  }else boat(h,s)
- }else if(i===1||i===11)traffic(h.color,false,h.s-s,headlamps(h));
- else if(i===8||i===9)pine(0,0,0,4.45,snow);
- else if(i===6||i===10)draw(stacks[h.variant%5].stack[0],0,-.04,0,2,3.1,1.62,snow?0xbce0ea:0x63382e,3.45);
- else{
-  cargoBox();at(0,1.24,0,0,.08,0,cargoBox)
- }
-}
-
 // Stable course coordinates let the glints move with the eye without the
 // fractures swimming underneath. Both surfaces use the same optional mirror.
 const frontierSurface=`

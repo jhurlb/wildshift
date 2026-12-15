@@ -546,6 +546,7 @@ function boat(o,s){
 }
 function hazard(o,s=obstacleS(o)){
  let {id,type,l}=o,x=actorX(o,s),offset=D-s;
+ if(type&&o.chapter===undefined&&(id===0||id===2))return courseObstacle(o,x,s);
  const phase=time+o.s,plumage=birdColors[o.variant%4];
  at(x,height(s)-trackY,offset,tilt(s),0,0,()=>{
   if(o.chapter!==undefined)return wildHazard(o,s);
@@ -556,23 +557,19 @@ function hazard(o,s=obstacleS(o)){
   }
   if(id===8)return strandObstacle(o,s);
   if(id>=5)return newHazard(o,s);
-  if(id===0){if(type===0){
+  if(id===0){
     train({flash:headlamps(o),travel:o.s-s,stripe:o.coach?vermilion:o.color});
     if(o.coach){
      round(0,1.982,-9.225,2.16,2.531,.58,.273,carbon);
      at(0,0,-13.5,0,0,0,coach)
     }
-   }else barrier(type===1)}
+  }
   if(id===1){
    if(type===0)balloon(0,-.34,0,.91);
    if(type===1)mountainFlight(o,s);
    if(type===2)at(0,2.63+.052*sin(phase*2),0,0,0,.125*sin(phase*1.6),()=>plane(liveries[o.variant]))
   }
-  if(id===2){
-   if(type===0)snowman(o.variant);
-   if(type===1){boulder(0,.309,0,2.3,1.57,1.31,0x536b92);stone(.07,.87,0,1.76,.62,1.12,0xe0f7ff)}
-   if(type===2)barrier(false,true)
-  }
+  if(id===2)snowman(o.variant);
   if(id===3){
    if(type===0)boat(o,s);
    if(type===1)at(0,waveY(x,s,time),0,0,0,.031*sin(2*time+s),channelBoom);
