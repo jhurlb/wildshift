@@ -99,7 +99,12 @@ function synthSample(name,rate,duration){
     p+=TAU*dt*(46.25+15.1*exp(-18*t)+159*exp(-74*t)+939*exp(-640*t));
     const s=sin(p)+.282*sin(2*p-.37)+(.119+.184*exp(-44*t))*sin(3*p+.92);
     const drop=exp(-7.347*t-12.3*t*t);
-    pcm[i]=drop*s+.914*click[i]*exp(-183*t)+.224*sin(p*4)*exp(-246*t)
+    // A short sixth harmonic follows the falling pitch into the
+    // small-speaker range. Compensate the fundamental while the
+    // two share the drive stage, then leave the sub tail untouched.
+    const skin=ramp(.004,.014,t)*ramp(.115,.041,t);
+    pcm[i]=drop*s*(1+.096*skin)+.295*skin*cos(6*p)
+      +.914*click[i]*exp(-183*t)+.224*sin(p*4)*exp(-246*t)
    }
    drive(pcm,1.748,.153);
    eq(pcm,'high',34,.716);eq(pcm,'peak',203,.792,-2.1);
