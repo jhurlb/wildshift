@@ -10,7 +10,7 @@ const frontier=[
  ['SPILLWAY','RAFT',3,'kart',0x6c8694,0xc4d4d5,0x3b757d,-.073,'OUTLET','WHITEWATER','REBOUND',3,2],
  ['SALT MIRROR','LAND YACHT',6,'kart',0x669bd4,0xe6e2df,0xdacfc2,0,'WIND GATES','DUST FRONT','SAIL TRIM',4,8],
  ['CINDER CONE','MOTOCROSS',8,'atv',0x947674,0xcca995,0x55403a,.093,'LAVA TUBE','ASH FALL','MOTO WHIP',1,8],
- ['RED NARROWS','HANG GLIDER',1,'fly',0x518caa,0xe5b391,0x9d5733,-.214,'SLOT CANYON','AIRLIFT','WINGOVER',1,1],
+ ['RED NARROWS','HANG GLIDER',1,'fly',0x518caa,0xe5b391,0x9d5733,-.153,'SLOT CANYON','AIRLIFT','WINGOVER',1,1],
  ['FIR LINE','DOWNHILL MTB',8,'atv',0x6592ac,0xc5d8d1,0x755642,-.138,'OLD GROWTH','ROCKFALL','X UP',2,2],
  ['NORTH PASS','SNOWMOBILE',8,'atv',0x5e7794,0xccd6e8,0xc8e1ef,-.081,'BLUE ICE','WHITEOUT','SLED WHIP',2,2],
  ['STILL FJORD','ICE SKATES',7,'inline',0x537f9f,0xc7deeb,0x88b9c8,0,'ICE PALACE','POLAR LIGHTS','AXEL',1,4],
@@ -19,20 +19,33 @@ const frontier=[
  name,ride,id,rig,sky,fog,ground,grade,path,event,trick,branch,incident,
  cycle:[0,1,6,8].includes(i),water:i>=2&&i<=4,rise:[2,6,0,0,0,0,5,-6,-4,-3,0,7][i]
 }));
+// The itinerary can change without renumbering ride IDs, stamps, vehicle
+// rigs, challenge records, or audio. Only the slot indexes the lap edges.
+const frontierOrder=[0,1,4,3,2,5,6,7,9,10,8,11];
 const frontierLaps=[];
+function frontierGrade(w,u,len){
+ if(w!==frontier[7])return w.grade*(curveInt(u,60)-curveInt(u-len+60,60));
+ // Descend along the canyon river, then catch a long ridge updraft.
+ // Integrate eased changes of slope to keep both end tangents horizontal.
+ const shoulder=min(238,.22*len),lift=.202;
+ return w.grade*curveInt(u,60)+(lift-w.grade)*curveInt(u-.374*len+shoulder*.5,shoulder)
+        -lift*curveInt(u-len+108,108)
+}
 function frontierCourse(d){
  while(!frontierLaps.length||d>=frontierLaps.at(-1).finish){
   const prev=frontierLaps.at(-1),base=prev?.finish||0,edges=[base],heights=[prev?.heights.at(-1)||0];
   let until=prev?.until||0;
-  for(const ride of frontier){
+  for(const index of frontierOrder){
+   const ride=frontier[index];
    until+=ride.water?34:33;
    const end=Math.round(positionAt(until)/20)*20;
-   heights.push(heights.at(-1)+ride.grade*(end-edges.at(-1)-60));edges.push(end)
+   const len=end-edges.at(-1);
+   heights.push(heights.at(-1)+frontierGrade(ride,len,len));edges.push(end)
   }
   const finish=edges.at(-1);
   frontierLaps.push({base,finish,edges,until,heights,round:frontierLaps.length,
-   cliff:edges[7],summit:edges[9],lake:edges[11],pier:finish+300,circuit:finish+500,
-   dive:finish+800,beach:finish+900,city:edges[11]})
+   cliff:edges[7],summit:edges[8],lake:edges[10],pier:finish+300,circuit:finish+500,
+   dive:finish+800,bore:finish+850,beach:finish+900,city:edges[11]})
  }
  let i=frontierLaps.length-1;
  while(i&&d<frontierLaps[i].base)i--;
@@ -40,42 +53,49 @@ function frontierCourse(d){
 }
 function frontierSection(d){
  const track=frontierCourse(d),e=track.edges;
- let index=0;
- while(d>=e[index+1])index++;
- const wild=frontier[index],start=e[index],finish=e[index+1],after=frontier[(index+1)%frontier.length];
- return {start,finish,u:d-start,end:finish-d,len:finish-start,track,index,wild,after,
+ let slot=0;
+ while(d>=e[slot+1])slot++;
+ const index=frontierOrder[slot],wild=frontier[index],start=e[slot],finish=e[slot+1];
+ const prev=frontier[frontierOrder[mod(slot-1,frontierOrder.length)]];
+ const after=frontier[frontierOrder[(slot+1)%frontierOrder.length]];
+ return {start,finish,u:d-start,end:finish-d,len:finish-start,track,index,slot,wild,prev,after,
          id:wild.id,next:after.id,round:track.round}
 }
 function wildHeight(d){
- const sec=frontierSection(d),{index,track,u,len,wild}=sec;
- return track.heights[index]+wild.grade*(curveInt(u,60)-curveInt(u-len+60,60))+branchHeight(d,sec)
+ const sec=frontierSection(d),{slot,track,u,len,wild}=sec;
+ return track.heights[slot]+frontierGrade(wild,u,len)+branchHeight(d,sec)
 }
 function wildPose(s){
  const sec=section(s),{index,wild,id}=sec;
  const dt=sec.u<sec.end?sec.u/speedAt(sec.start):-sec.end/speedAt(sec.finish);
- const prev=frontier[mod(index-1,12)],other=dt>=0?prev:sec.after;
+ const other=dt>=0?sec.prev:sec.after;
  const cross=sec.start||dt<0?step(.54,-.54,abs(dt)):0;
  const hop=sec.start||dt<0?step(.66,0,abs(dt))*(wild.water&&other.water?.56:1.08):0;
- const o={s,id,wild,index,other,cross,dt,hop,fly:0,inline:0,run:0,snow:0,jet:0,skate:0,swim:0,atv:0,kart:0,
-  a:70,b:50,c:45,dive:-45,shore:45,e:40,f:-40,street:-40,end:-40};
+ const o={s,id,wild,index,other,cross,dt,hop,fly:0,inline:0,run:0,snow:0,jet:0,skate:0,swim:0,surf:0,atv:0,kart:0,
+  a:70,b:50,c:45,dive:-45,bore:-45,shore:45,e:40,f:-40,street:-40,end:-40};
  o[wild.rig]=1-cross;o[other.rig]+=cross;o.air=o.fly;
  return o
 }
 function wildWeather(s){
- const {index,wild,after,end,u,start}=section(s),next=(index+1)%12;
+ const {index,wild,after,end,u,track}=section(s);
  const t=step(100,0,end);
  const local=(i,j)=>+(i===j)*step(0,66,u)*step(0,71,end);
  const w=skyState;
- w.rain=clamp(w.rain*.41+local(index,11)*.92+.36*local(index,2));
+ const glacier=step(track.summit-312,track.summit-31,s);
+ const thaw=step(track.lake+169,track.lake-33,s);
+ w.snowfall=max(w.snowfall,glacier*thaw*.64);
+ w.rain=clamp(w.rain*.41+local(index,11)*.92+.36*local(index,2))*(1-w.snowfall);
  w.wet=max(w.rain,w.snowfall*.48,local(index,10)*.84);
- w.region[0]=local(index,7);
- w.region[1]=local(index,9)+local(index,10)*.51;
+ w.region[0]=local(index,7)*(1-.71*glacier);
+ w.region[1]=glacier*thaw*(1-.47*local(index,10));
+ if(index===7)w.airData[0]=mod(height(s)-track.heights[7]+51.7,103.4)-51.7;
  w.region[2]=mix(+wild.water,+after.water,t);
  w.airData[1]=.47*w.region[2];
  w.submerged=0;
  const day=.24+.76*w.day;
- pal.sky=fade(pal.sky,fade(wild.sky,after.sky,t),day*.73);
- pal.haze=fade(pal.haze,fade(wild.fog,after.fog,t),day*.71)
+ const blend=index===7?max(t,glacier):t;
+ pal.sky=fade(pal.sky,fade(wild.sky,after.sky,blend),day*.73);
+ pal.haze=fade(pal.haze,fade(wild.fog,after.fog,blend),day*.71)
 }
 function frontierWorld(close){
  const first=max(5,Math.ceil((D-27)/10)*10+5);
@@ -94,9 +114,13 @@ function frontierWorld(close){
 function wildTrack(s,sec){
  const {index:i,wild:w,u,end}=sec,flight=i===7;
  const mat=[6.06,3.32,2.16,2.16,2.16,2.628,2.674,0,2.671,2.6,2.644,3.32][i];
- const prev=frontier[mod(i-1,12)],adjacent=u<end?prev:sec.after;
+ const adjacent=u<end?sec.prev:sec.after;
  const overlap=step(72,0,min(u,end))*.5;
- const ground=fade(w.ground,adjacent.ground,overlap);
+ let ground=fade(w.ground,adjacent.ground,overlap);
+ if(i===8&&u<196)ground=fade(w.ground,0xb8d7dc,step(196,0,u));
+ if(i===9||i===10)ground=w.ground;
+ if(i===9&&end<105)ground=fade(w.ground,0xabc7d4,step(105,0,end));
+ if(i===5&&u<83)ground=fade(w.ground,0x94b8b8,step(83,0,u));
  if(w.water){
   draw(quality?inlandWater:seaSurface[0],0,-.62,0,42,1.24,10,ground,2.16);
   for(let a of signs){
@@ -116,30 +140,12 @@ function wildTrack(s,sec){
     box(a*3.736,-2.471,0,3.071,.731,3.446,0x534d44,6.09)
    }
   }
-  if(i===8&&u<70||i===6&&end<70)box(0,-24,0,81.94,46,10,0x79533c,3.45);
- }else{
-  if(min(u,end)<60){
-   for(const a of signs){
-    const d=min(u,end),edge=mod(floor(s/10)+a,5);
-    draw(stacks[edge].stack[0],a*20,-45,0,31,47-34*step(0,57,d),18,0x845b3c,3.45);
-    if(d<22)for(let j=0;j<3;j++)
-     boulder(a*(9.7+j*7.7),1.41+sin(j+s)-d*.175,j-2,8.46,5.4+j,10.7,0x69594b)
-   }
-   const shelfHeight=d=>-2-32*step(0,57,d);
-   const a=shelfHeight(min(u-5,end+5)),b=shelfHeight(min(u+5,end-5));
-   box(0,min(a,b)-17.45,0,14.91,35.74,10,0x614230,3.45);
-   at(0,(a+b)/2,0,atan2(b-a,10),0,0,()=>box(0,0,0,15,4,Math.hypot(b-a,10)+.2,ground,6.06))
-  }
- }
+  if(i===9&&u<110||i===6&&end<110)box(0,-24,0,81.94,46,10,i===9?0x69747a:0x79533c,3.45)
+ }else gliderShelf(s,sec);
  frontierGuides(s,sec);
- if(u===5&&sec.start)for(let a of signs){
-  const x=flight||i===8?6.58:5.35;
-  if(flight)box(a*x,-1.54,0,.68,3.2,.74,graphite,6.29);
-  box(a*x,3.91,0,.39,8.6,.52,ink,6.29);
-  for(let j=0;j<4;j++)box(a*x,4.5+j*.74,.275,.26,.53,.073,j%2?turq:cream,3.94);
-  girder([a*x,7,0],[a*(x-1.92),8.6,0],.24,.29,turq,6.29)
- }
+ frontierHandoff(s,sec)
 }
+
 function wildHazard(h,s){
  const i=h.chapter,type=h.type;
  const snow=i===9||i===10,water=i>=2&&i<=4;
@@ -266,6 +272,12 @@ const frontierSurface=`
      float seam=(1.-smoothstep(.002,.032,gap))*bank;
      float heat=smoothstep(-.15,.24,sin(.337*p.z+1.02*p.x)+field.a);
      emission+=vec3(1.,.244,.058)*heat*(1.22*seam+.129*bank)*micro;
+   }else if(color.b>.34){
+     // The blue content rises on the thawing approach only. Break the
+     // patch edges along the local grain and clear the three rutted lines.
+     float frost=clamp((color.b-.33)*1.93+.047*local.z,0.,1.);
+     float drift=smoothstep(.15,.77,frost+.74*humus+.24*field.r-.245*trail+.19*bank);
+     c=mix(c,vec3(.734,.842,.907)*(1.+.211*field.a+.085*field.r),drift);
    }
    gloss=.035+wet*.167;
  }else if(abs(g-2.676)<.0005){
@@ -276,6 +288,13 @@ const frontierSurface=`
    c*=.846+.097*band+.452*field.a+.118*field.b+.232*erosion;
    c+=vec3(.21,.147,.089)*vein;
    c+=vec3(.091,.073,.053)*smoothstep(.356,.78,n.y);
+   if(color.b>.334){
+     float ice=smoothstep(.334,.567,color.b);
+     float face=local.y+n.y*.071+.163*(erosion-.5)+.048*field.g;
+     float snow=ice*smoothstep(.984-.159*ice,1.029-.159*ice,face);
+     c=mix(c,vec3(.784,.899,.985)*(.856+.244*erosion+.129*field.a),snow);
+     gloss=.119+ice*(.234-.172*snow);
+   }
    emission+=c*(.087+.12*(1.-day));
  }else if(abs(g-2.678)<.0005){
    // Larger leaf clumps use mottled light instead of single frond veins.

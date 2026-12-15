@@ -22,7 +22,7 @@ function journalPage(){
    text3(id==='coast'?'9 RIDES / START ON FOOT':'12 RIDES / START ON BMX',-159,-12,6,9,active?seaGlassUI:0xc8d2cf,0,-1);
    const n=id==='coast'?9:12;
    for(let j=0;j<n;j++){
-    const k=id==='coast'?order[j]:j+9;
+    const k=id==='coast'?order[j]:frontierOrder[j]+9;
     box(48+j*10,0,5,6,18,1,(journal.stamps>>k)&1?0xffba55:0x152328)
    }
   },q)

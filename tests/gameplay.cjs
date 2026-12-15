@@ -1008,6 +1008,11 @@ run(`{
  must(journal.coat===6&&line.stamp===0,'Progress lost on retry');
  for(let i=0;i<12;i++){
   const s=frontierCourse(0).edges[i],sec=section(s);
+  const end=sec.finish;
+  must(sec.index===frontierOrder[i]&&sec.slot===i,'Broken Frontier slot');
+  must(sec.prev===frontier[frontierOrder[(i+11)%12]]&&sec.after===section(end).wild,'Wrong transfer');
+  must(Math.abs(height(end-.01)-height(end+.01))<.001,'Discontinuous Frontier terrain');
+  must(line.forks.get(s)?.item===9+sec.index||s>=through,'Compass ID changed');
   for(let v of [s+122,sec.finish-4,sec.finish+.1,sec.finish+7]){
    D=v;elapsed=time=timeAt(v);speed=speedAt(D);extend();
    const o=posture(D);

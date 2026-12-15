@@ -74,15 +74,15 @@ The first lap takes about 6 minutes 39 seconds.
 | --- | --- | --- | --- |
 | Breakbulk | BMX | Bonded Shed | Yard Lights |
 | Azure Coast | Road bike | High Road | Air Show |
-| Root Sound | Airboat | Canopy | Squall |
-| Old Estuary | Kayak | Arches | Whale Song |
 | Spillway | Raft | Outlet | Whitewater |
+| Old Estuary | Kayak | Arches | Whale Song |
+| Root Sound | Airboat | Canopy | Squall |
 | Salt Mirror | Land yacht | Wind Gates | Dust Front |
 | Cinder Cone | Motocross | Lava Tube | Ash Fall |
 | Red Narrows | Hang glider | Slot Canyon | Airlift |
-| Fir Line | Downhill MTB | Old Growth | Rockfall |
 | North Pass | Snowmobile | Blue Ice | Whiteout |
 | Still Fjord | Ice skates | Ice Palace | Polar Lights |
+| Fir Line | Downhill MTB | Old Growth | Rockfall |
 | Rain Steps | Longboard | Upper Deck | Power Cut |
 
 ## Ride handling

@@ -274,12 +274,25 @@ function wildGear(p,o,m){
  for(const next of [false,true]){
   const w=next?o.other:o.wild,i=frontier.indexOf(w);
   if(i===10||next&&o.cross<=0)continue;
-  const leaving=next?phase>0:phase<0;
-  const entry=o.cross?(leaving?1:-1)*21*max(0,.36+(leaving?phase:-phase))**2:0;
+  const leaving=next?phase>=0:phase<0;
+  let entry=o.cross?(leaving?1:-1)*21*max(0,.36+(leaving?phase:-phase))**2:0;
+  // Hold a waiting craft on its own side of the waterline, even as
+  // later laps cover more metres during the same transfer animation.
+  // A glider also has a short solid runway across each cliff edge.
+  const berth=next&&expedition&&!o.studio&&(o.wild.water!==w.water||o.index===7);
+  if(berth){
+   const sec=section(o.s);
+   const gap=min(sec.u,sec.end)+(o.index===7?-13.5:2.214)-abs(entry);
+   const soft=.283*step(0,.077,abs(phase));
+   entry+=(leaving?.5:-.5)*(gap+Math.hypot(gap,soft))
+  }
   const turn=next?0:m.corner,tuck=next?0:m.tuckLoad;
   const lean=next?0:m.chassisRoll,lift=next?0:m.chassisLift;
   const steer=next?r.steer:m.steering,yaw=r.yaw+(next?0:m.crab);
-  const seat=w.water?r.heave:i===7?o.hop*1.56-1.034*tuck:lift;
+  // With the pilot's weight off the bar, the wing flares above the
+  // chase camera. Keep both the lift and pitch tangent at release.
+  const flare=i===7&&leaving?step(-.112,.261,phase):0;
+  const seat=w.water?r.heave:i===7?o.hop*1.56-1.034*tuck+4.771*flare:lift;
   const mount=next?{}:gear;
   // Gear approaches along the course as the rider springs between seats.
   const v=next?step(0,.19,o.cross):1,old=occlusion;
@@ -287,8 +300,9 @@ function wildGear(p,o,m){
   // Heading rotates around the road normal. Banking inside that frame keeps
   // both axles grounded even when a steering correction opposes the lean.
   const pivot=i===7?1.65:0;
-  const pitch=w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI);
-  at(0,m.jump+seat+pivot,entry,0,yaw,0,()=>at(0,0,0,pitch,0,lean,()=>{
+  const pitch=w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI)+.294*flare;
+  const liftOff=next?m.jump*step(.247,.019,abs(phase)):m.jump;
+  const vehicle=()=>at(0,liftOff+seat+pivot,berth?0:entry,0,yaw,0,()=>at(0,0,0,pitch,0,lean,()=>{
    if(w.cycle)cycleModel(i,mount,steer);
    if(w.water)waterRig(i,r,mount,turn);
    if(i===5)sailCart(mount,turn,tuck,steer);
@@ -296,6 +310,12 @@ function wildGear(p,o,m){
    if(i===9)snowSled(mount,steer);
    if(i===11)at(0,0,0,0,0,0,()=>skateDeck(r,mount),1,1,1.34)
   }));
+  if(berth){
+   const d=o.s-entry;
+   // Follow the grade under the parked wheels instead of extending
+   // the current tangent through the incoming landing.
+   at(0,0,0,-tilt(o.s),0,0,()=>at(0,height(d)-height(o.s),entry,tilt(d),0,0,vehicle))
+  }else vehicle();
   occlusion=old
  }
  gear.lock=1-step(0,.4,o.cross)
