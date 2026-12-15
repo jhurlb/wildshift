@@ -112,7 +112,9 @@ function freightYard(k,a,v,near,fine,branch,end){
   if(end>25)stack(10.079,v%2+1);
   else{
    box(13.31,.117,0,13.717,.333,9.988,0x898c87,6.06);
-   if(end>12){
+   // An incoming and an outgoing weigh station occupy opposite sides
+   // of the quay. Leave a loading apron facing each inspection window.
+   if(end>12&&(end>20)===(a<0)){
     box(7.852,1.577,0,2.561,2.633,4.376,0x9c6444,6.18);
     box(7.852,2.113,0,2.615,1.028,4.411,0x304752,6.33);
     box(7.852,2.956,0,2.977,.216,4.722,cement,6.1);
@@ -122,7 +124,18 @@ function freightYard(k,a,v,near,fine,branch,end){
     }
     box(7.851,2.168,0,.071,1.26,4.489,graphite,6.29);
     box(7.849,1.553,0,2.687,.151,4.453,oxide,6.18);
-    onlooker(7.41,.277,3.318,k,'crew')
+    onlooker(7.41,.288,3.318,k,'crew')
+   }else if(end>12){
+    const x=8.417;
+    for(const b of signs){
+     box(x,.397,2.687*b,2.832,.249,2.113,graphite,6.29);
+     for(const c of signs){
+      cyl(x+.733*c,1.044,2.687*b,.483,1.064,oxide,1,10,6.18);
+      cyl(x+.733*c,1.549,2.687*b,.641,.21,cream,1,10,6.29)
+     }
+    }
+    if(a>0)yardContainer(13.773,.271,0,0x317374,near,0);
+    else onlooker(8.092,.288,.21,k+8,'crew',2.269)
    }
   }
   return
@@ -859,14 +872,33 @@ function snowMarker(x,z){
  for(let j=0;j<3;j++)box(x-.08,.556+.469*j,z,.14,.17,5.04,j===2?oxide:timber,3.03);
  box(x-.08,1.607,z,.174,.079,5.079,0xdaebfe,2.69)
 }
-function winterCabin(x,y,v,near){
- const tint=v%2?0x714d36:0x974831;
+// The short climb from the fjord jetty and the steeper bank above the
+// pass share their treads. Deep risers disappear into the snow bank.
+const cabinSteps=[4,7].map(n=>fittings(Array.from({length:n},(_,j)=>{
+ const y=(j+1)/n;
+ return [(j+.5)/n,.5*y-.323,0,1/n,y+.646,1.438]
+})));
+function winterCabin(x,y,v,near,base=0){
+ const tint=v%3===0&&v>6?0x37575b:v%2?0x714d36:0x974831;
  box(x+3.1,y+1.398,0,6.2,4.278,7.741,tint,3.03);
  box(x+3.1,y-.914,0,6.31,2.452,7.84,0x756c63,6.08);
  draw(pitchedRoof,x+3.1,y+4.631,0,1.18,1.36,9.021,0xe6f4ff,2.69);
  draw(pitchedRoof,x+3.1,y+4.419,0,1.22,1.33,9.19,0x5f4034,3.03);
- draw(vergeGable,x+3.1,y+3.478,3.751,6.184,1.947,.306,tint,3.03);
- for(let j=-1;j<=1;j++){
+ for(const j of signs)draw(vergeGable,x+3.1,y+3.478,3.751*j,6.184,1.947,.306,tint,3.03);
+ // Leave the uphill window. The downhill bay opens to a stepped porch.
+ const threshold=y+.077,z=2.419;
+ const high=y>1,run=high?2.119:1.418;
+ draw(cabinSteps[+high],x-run-.302,base,z,run,threshold-base,1,0x69503e,3.03);
+ box(x-.138,threshold-.112,z,.399,.218,1.519,0x594334,3.03);
+ box(x-.076,threshold+1.107,z,.169,2.224,1.242,0x473830,3.03);
+ box(x-.161,threshold+1.099,z,.096,2.107,1.037,tint,3.03);
+ box(x-.219,threshold+1.617,z,.039,.713,.76,0xffba66,3.92);
+ const rail=z+.623;
+ rod([x-.43,threshold+.876,rail],[x-run-.159,base+1.021,rail],.097,0x523d32,1,7,3.04);
+ for(const [u,h] of [[x-.43,threshold],[x-run-.159,base+.145]])
+  box(u,h+.42,rail,.093,.918,.107,0x5b4332,3.04);
+ if(near)box(x-.248,threshold+.981,z+.372,.085*near,.21,.049,alloy,6.52);
+ for(let j=-1;j<=0;j++){
   box(x-.067,y+2.157,2.29*j,.192,1.247,1.234,0xfea859,3.92);
   if(near){
    box(x-.194,y+2.155,2.29*j,.124*near,1.313,.097,graphite);
@@ -900,13 +932,16 @@ function alpineTrail(k,a,v,near,fine,branch,u,end,snow){
  const lodge=snow&&!branch&&u>88&&end>65&&k%17===(a>0?5:13);
  const iceFall=snow&&branch;
  const y=.231+.056*v;
- draw(softPuff,11.61,-.031,0,10.251,3.187+y,14.743,base,dust?2.6:3.45);
- draw(pebble,7.297,-.249,2.764,3.37,1.73+y,6.313,dust?0xc9dfef:0x64604d,dust?2.6:3.45);
  if(lodge){
-  plumb(()=>winterCabin(8.717,1.523,v,near));
-  snowMarker(5.983,0);
+  const approach=M[6]*2.419;
+  draw(softPuff,13.202,-.378,0,8.761,3.187+y,14.743,base,2.6);
+  draw(pebble,7.734,-.318,-2.262,2.817,1.73+y,4.783,0xc9dfef,2.6);
+  plumb(()=>winterCabin(8.717,1.523,v,near,approach));
+  snowMarker(5.983,-1.613);
   return
  }
+ draw(softPuff,11.61,-.031,0,10.251,3.187+y,14.743,base,dust?2.6:3.45);
+ draw(pebble,7.297,-.249,2.764,3.37,1.73+y,6.313,dust?0xc9dfef:0x64604d,dust?2.6:3.45);
  if(snow&&(u<82||end<73)){
   // Above the tree line the wind strips snow from the blue ice.
   const rim=step(89,0,min(u,end));
@@ -976,9 +1011,11 @@ function frozenHarbour(k,a,v,near,branch,u,end){
  }
  if(end<117){
   const shore=step(125,0,end);
-  draw(softPuff,12.31,-.367,0,12.815,2.347+shore,15.338,0xc8dae9,2.6);
-  if(end>68&&v%2===1)winterCabin(9.71,.594,v,near);
-  else{
+  if(end>68&&v%2===1){
+   draw(softPuff,14.641,-.467,0,10.867,2.347+shore,15.338,0xc8dae9,2.6);
+   winterCabin(9.71,.594,v,near)
+  }else{
+   draw(softPuff,12.31,-.367,0,12.815,2.347+shore,15.338,0xc8dae9,2.6);
    slopeFir(9.927,.279,1.964,7.11+.499*v,true);
    slopeFir(14.524,.043,-1.037,10.197+.481*v,true);
    if(end<77)draw(pebble,7.176,-.41,-2.153,4.17,1.461,6.381,0xe0f4fd,2.6)
@@ -988,10 +1025,10 @@ function frozenHarbour(k,a,v,near,branch,u,end){
  }
  if(v===3||v===9){
   draw(softPuff,14.211,-.363,0,14.61,2.241,13.77,0xd7e9f6,2.6);
-  winterCabin(10.08,.737,v,near);
+  winterCabin(10.08,.737,v,near,.3165);
   box(8.683,.118,0,2.135,.397,9.447,0x654a36,3.03);
   draw(frontierRail,7.886,.177,0,1,.848,.91,0x925f42,3.03);
-  slopeFir(10.829,.079,-4.629,6.493,true)
+  slopeFir(19.812,.079,-3.211,6.493,true)
  }else if(v%4===0||u<66){
   pressureRidge(k,v,1.31+.103*v);
   draw(stacks[v%5].stack[0],17.827,-2.347,0,15.289,6.437+v*.274,13.11,0xb2cedc,2.64)
@@ -1003,14 +1040,18 @@ function frozenHarbour(k,a,v,near,branch,u,end){
 }
 const marketCanopy=fittings([[0,0,0,2.38,.137,7.47,0,.568]]);
 const shopPillars=fittings(Array.from({length:6},(_,j)=>[0,1.534,j*1.611-4.026,.201,3.12,.129]));
-function marketShop(v,near,fine){
+// Storefronts stay vertical even on a grade. The lower edges of the
+// posts and flower boxes extend into the pitched pavement below them.
+function marketShop(v,near,fine,pavement=.2265,slope=0){
  const accent=[0xd45433,0xca8442,0x347575,0x9d483d][v%4];
  const wall=[0x867267,0x5d6d79,0x735955,0x605b61][v%4];
  const floors=3+v%4;
  const h=3.241+floors*2.937;
  box(13.066,h*.5-1.07,0,8.413,h+2.077,9.24,wall,6.09);
  box(8.784,1.841,0,.238,2.925,8.684,0x476371,1.57);
- draw(shopPillars,8.67,.28,0,1,1,1,0x342f32,6.29);
+ const sill=pavement-4.132*abs(slope)-.035;
+ const stretch=(3.348-sill)/3.12;
+ draw(shopPillars,8.67,sill+.026*stretch,0,1,stretch,1,0x342f32,6.29);
  for(let j=0;j<floors;j++){
   const y=4.812+j*2.937;
   box(8.801,y,0,.214,1.917,8.576,0x456273,1.57);
@@ -1023,11 +1064,13 @@ function marketShop(v,near,fine){
  box(6.622,2.768,0,.107,.357,7.47,accent,3.63);
  box(6.614,2.653,0,.148,.085,7.486,0xffab5a,3.93);
  for(const j of signs){
-  box(6.791,1.436,3.541*j,.133,3.179,.157,graphite,6.29);
-  box(7.648,.707,2.649*j,1.611,.933,1.582,0x7a4c34,3.03);
+  const foot=pavement+3.541*j*slope-.043,top=3.026;
+  const y=pavement+2.649*j*slope,depth=.969+.817*abs(slope);
+  box(6.791,(foot+top)*.5,3.541*j,.133,top-foot,.157,graphite,6.29);
+  box(7.648,y+.924-depth*.5,2.649*j,1.611,depth,1.582,0x7a4c34,3.03);
   if(near){
-   box(7.631,1.163,2.653*j,1.799,.157*near,1.757,limestone,6.07);
-   draw(broadLeaves,7.611,1.301,2.643*j,1.821,.921*near,1.781,0x578445,3.51)
+   box(7.631,y+.937,2.653*j,1.799,.157*near,1.757,limestone,6.07);
+   draw(broadLeaves,7.611,y+1.074,2.643*j,1.821,.921*near,1.781,0x578445,3.51)
   }
  }
  if(v%2){
@@ -1059,15 +1102,22 @@ function nightMarket(s,k,a,v,near,fine,branch,u,end){
     box(0,9.514,.031,11.147,.118,.24,0xfeae72,3.93)
    }
   }
-  const drop=branchHeight(s,section(s));
-  box(9.735,.065-drop,0,3.603,.523,10,cement,6.07);
-  if(v%3!==0)plumb(()=>at(2,-drop,0,0,0,0,()=>marketShop(v,0,0)));
-  if(v===7||v===8)onlooker(8.543,.326-drop,-1.183,k+v,'rain');
+  // The sidewalk keeps its original grade below both ramp ends.
+  // A vertical offset in the rising bridge frame would pull adjacent
+  // shops apart in Z, and tip the shopfronts with the viaduct.
+  const parent=M,sec=section(s);
+  const base=sec.track.heights[sec.slot]+frontierGrade(sec.wild,u,sec.len)-trackY;
+  const slope=-sec.wild.grade,n=1/Math.hypot(1,slope);
+  M=[a,0,0,parent[3],0,n,slope,base,0,-slope*n,1,parent[11]];
+  box(9.735,.065,0,3.603,.523,10,cement,6.07);
+  if(v%3!==0)plumb(()=>at(2,0,0,0,0,0,()=>marketShop(v,near,fine,.3265/n,slope)));
+  if(v===7||v===8)onlooker(8.543,.326,-1.183,k+v,'rain');
+  M=parent;
   return
  }
  box(7.496,.096,0,5.493,.261,10,0x766d68,6.05);
  box(4.801,.192,0,.281,.169,10,limestone,6.06);
- if(k%2===0&&u>16)streetLamp(1);
+ if(k%2===0&&u>16)plumb(()=>streetLamp(1));
  if(u<58){
   box(7.576,.548,0,1.33,.742,7.691,0x776b64,6.09);
   plumb(()=>{
@@ -1078,7 +1128,8 @@ function nightMarket(s,k,a,v,near,fine,branch,u,end){
   return
  }
  if(v%5!==4&&end>=91){
-  plumb(()=>marketShop(v,near,fine));
+  const pavement=.2265/M[5],slope=M[6];
+  plumb(()=>marketShop(v,near,fine,pavement,slope));
   if(v%3===0)onlooker(6.086,.226,-1.291,k+v,'rain');
   if(v%4===1||v===3)onlooker(6.451,.226,1.219,k+4,'visitor')
  }
@@ -1149,12 +1200,12 @@ function frontierGuides(s,sec){
 // Their gestures stay local, separate from the obstacle warning system.
 const rainCanopy=lathe([[0,.703],[.127,.556],[.211,.331],[.262,.082],[.27,.003]],12);
 function onlooker(x,y,z,id,kind='visitor',yaw=half){
- const d=abs(M[11]+z);
+ const d=abs(M[11]+M[8]*x+M[9]*y+M[10]*z);
  const amount=step(76,46,d/(.78+.22*geomDetail));
  if(!amount)return;
  const previous=occlusion;
  occlusion=1-(1-previous)*amount;
- at(x,y-.007,z,0,yaw+.093*sin(id*4.13),0,()=>{
+ const stand=()=>at(0,0,0,0,yaw+.093*sin(id*4.13),0,()=>{
   const watching=step(18,6,d)*step(1.17,2.769,runner.x*Math.sign(M[3]));
   pedestrian(id,kind==='visitor'?watching:0,null,kind==='crew');
   if(kind==='rain'){
@@ -1166,6 +1217,9 @@ function onlooker(x,y,z,id,kind='visitor',yaw=half){
    })
   }
  });
+ // Anchor the stance to the actual walkway, then restore a vertical
+ // torso and umbrella. Preserve the rotation of level station platforms.
+ at(x,y-.007,z,0,0,0,()=>abs(M[6])>.001?plumb(stand):stand());
  occlusion=previous
 }
 function peakRelay(x,y,z){

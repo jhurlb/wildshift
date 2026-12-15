@@ -950,7 +950,7 @@ const frontierTransfer=(()=>{
   box(x-.154,roof-.216,0,.162,.147,6.116,0xffb068,3.93)
  }
  function oldArcade(s,d,near,fine){
-  const h=.229+1.091*step(-3,-44,d);
+  const h=.229+1.091*step(-3,-44,d),slope=M[6],pavement=(h+.0025)/M[5]-h+.218;
   for(const a of signs)at(0,0,0,0,0,0,()=>{
    const v=mod(floor(s/10)+a,7);
    const tint=[0xad4032,0x275e6e,0xd48e38,0xad5535,0x13665f,0x923f38,0xc86a41][v];
@@ -958,7 +958,7 @@ const frontierTransfer=(()=>{
    apron(cut+5.82,11.646,h-.153,2.187);
    box(cut,h-.143,0,.251,.337,10,limestone,6.06);
    if(d<0||v%2)plumb(()=>harbourHouse(9.514,h-.265,3,0x947261,graphite,near,fine));
-   else plumb(()=>at(.881,h-.218,0,0,0,0,()=>marketShop(v,near,fine)));
+   else plumb(()=>at(.881,h-.218,0,0,0,0,()=>marketShop(v,near,fine,pavement,slope)));
    if(d<0||v%2){
     draw(marketCanopy,8.203,h+3.187,0,1.326,1,1.147,tint,3.63);
     box(6.658,h+2.678,0,.111,.443,8.641,tint,3.63);

@@ -213,6 +213,8 @@ function raceStand(s,a,k){
    box(sx-a*.091,sy+.125,0,.038,.039*max(.02,visible),1.409,0xf6c96c,6.18)
   }
   if(!visible)continue;
+  const old=occlusion;
+  occlusion=1-(1-old)*visible;
   for(let i=0;i<8;i++){
    const code=floor(s/10)*413+j*31+i*67;
    const n=mod(code*6067,257);
@@ -220,8 +222,9 @@ function raceStand(s,a,k){
    const col=raceColours[n%7],sway=sin(code*2.063);
    const z=(i<4?-1:1)*(1.142+(i%4)*1.061)+.049*sway;
    at(a*(x-.004),y+.458,z,0,-a*half+.074*sway,0,
-    ()=>spectator(col,code,fine),(.946+.085*sway)*visible,visible,visible)
+    ()=>spectator(col,code,fine),.946+.085*sway,1,1)
   }
+  occlusion=old
  }
  box(a*13.029,1.331,0,1.732,2.831,10,0x565f62,6.1);
  box(a*13.778,3.147,0,.201,.953,10,0x647a82,6.29);
@@ -561,9 +564,14 @@ function sidewalkWalker(s,a,side,index){
  const d=portDetail(s,67,41);
  if(!d)return;
  const walk=clamp(timeAt(D)-timeAt(s),-2.904,1.201)*(1.013+.275*sin(index));
- const phase=walk/.997+index*.347;
+ // Fade at street scale. A distance-dependent body scale pulls both
+ // feet back towards the pelvis and breaks their contact with the curb.
+ const size=.902+.043*cos(index),phase=walk/(.997*size)+index*.347;
+ const old=occlusion;
+ occlusion=1-(1-old)*d;
  at(a*side,walkTop,toward*walk,0,toward>0?PI:0,0,
-  ()=>pedestrian(index,0,phase),d*(.902+.043*cos(index)))
+  ()=>pedestrian(index,0,phase),size);
+ occlusion=old
 }
 function highStreet(s,sec,upper=false){
  if(s-D< -13)return;

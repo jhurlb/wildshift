@@ -117,8 +117,10 @@ function promenade(s,sec,near){
  if(galleryBay)gallery();
  if(quay)surveyLaunch(s);
  if(!near)return;
+ // Keep the loading crew on the approach side of the pallet. The
+ // diagonal station pier cuts across the far end of every fourth bay.
  if(depot&&floor(u/20)%3===0)
-  onlooker(-7.409,.141,-6.4,floor(u/20)+7,'crew',-.988);
+  onlooker(-7.409,.141,-2.644,floor(u/20)+7,'crew',-.988);
  if(island)at(0,0,0,0,.21,0,()=>onlooker(11.49,11.921,1.456,floor(u/20),'visitor',.211));
  if(quay)surveyCrew(s)
 }
