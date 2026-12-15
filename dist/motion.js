@@ -183,9 +183,14 @@ function poseTick(p,pose,dt){
  p.lastHop=pose.hop;
  p.chest=damp(p.chest,p.roll,7.4,dt)
 }
+// The cut starts a little before the crest, but the last push still
+// needs the metal underfoot. A held slide must unload before takeoff.
+function launchLoad(o){
+ return !o.wild&&!o.studio&&o.a>-8&&o.a<17?step(-8,-3.94,o.a)*step(16,5,o.a):0
+}
 function rigPose(p,pose){
  const {fly,snow,jet,skate,hop,air,a,end,swim,kart,inline,atv}=pose;
- const board=snow+skate+(pose.surf||0),run=pose.run*p.age,duck=p.low*(1-.83*(pose.gather||0));
+ const board=snow+skate+(pose.surf||0),run=pose.run*p.age,duck=p.low*(1-.83*(pose.gather||0))*(1-launchLoad(pose));
  const easeReturn=!pose.wild&&!pose.studio&&p.crouch&&(pose.id===0||pose.id===7);
  const leap=easeReturn?max(p.jump,p.jointJump||0):p.jump;
  const r=p.ride,drive=jet+atv+kart,angle=ridingLine(r,pose),stroke=sin(r.stroke);
@@ -289,6 +294,12 @@ function coastPose(m,p,o){
   m.roll-=.069*o.swim*drive;
   m.yaw+=.078*o.swim*drive;
   m.shoulder-=.147*o.swim*drive
+ }
+ if(o.atv){
+  // Keep the pelvis centred on the saddle. Lead the bank with the
+  // shoulders, so the knee on the low side stays outside the tank.
+  m.pelvis-=.079*m.turn*o.atv;
+  m.roll-=.097*m.turn*o.atv
  }
  if(seated){
   m.lean-=effort*(.057*o.jet+.124*o.atv+.039*o.kart)+.057*o.atv*r.bank*r.bank*k;
@@ -422,7 +433,18 @@ function solveLeg(m,o,a,track,p){
   x=mix(x,a*(.251+.173*rail+.212*bar),tuck);
   z=mix(z,-.077+split*(1-.76*bar)-.258*rail+.213*bar,tuck);
   y=mix(y,base+shoeHeight+o.reach+.071*a*(1-.67*bar),tuck);
+  if(o.c>-12&&o.c<3){
+   const push=step(-10.4,-4.67,o.c)*step(2.58,-1,o.c);
+   y+=push*(.044+.068*a);z+=push*(.029+.095*a)
+  }
   angle=mix(angle,-.326+.196*rail+.194*bar,tuck)
+ }
+ if(m.transfer){
+  const weight=m.transfer*(1-.84*o.fly);
+  x=mix(x,a*.245,weight);
+  y+=weight*(.145-.062*a);
+  z=mix(z,-.041-.207*a,weight);
+  angle=mix(angle,-.376+.211*a,weight)
  }
  let C=mount(track,x,y,z);
  // While straddling a banked saddle the heel must clear the actual
@@ -448,13 +470,19 @@ function solveLeg(m,o,a,track,p){
  }
  C=mixPoint(C,[a*(.264+turn*.029+.047*m.effort),-.044+.038*sin(time*3.1+a)+.088*a*m.drive,.976-.023*m.effort],o.fly*(1-binding));
  angle=mix(angle,-2.79,o.fly*(1-binding));
- if(!o.wild&&!o.studio&&o.a> -4&&o.a<23){
-  // Sweep both heels behind the hips before the wing opens. The knee
-  // hinge stays forward until the feet are clear of the torso.
-  const u=step(-3.94,12.53,o.a),blend=step(-4,.06,o.a)*step(19,12.7,o.a);
-  const t=.162+1.356*u,split=(lead?-.107:.208)*(1-u);
-  C=mixPoint(C,[a*(.148+.113*u),-.788*cos(t)-.044+split*.426,.976*sin(t)+split],blend);
-  angle=mix(angle,-.313-2.477*u,blend)
+ if(!o.wild&&!o.studio&&o.a> -7.72&&o.a<19){
+  // Plant one boot through the forefoot, then sweep both heels back.
+  // The actual jump height stays additive for a manual vault at the lip.
+  const q=o.a,plant=step(-7.72,-4.03,q),rise=step(-4.91,-2.44,q);
+  const kick=step(-3.14,3.52,q),flare=step(-.35,11.91,q);
+  const pitch=a>0?-.334-.672*rise:-.036-.89*rise;
+  const foot=mount(track,a*.154-.05*turn,m.jump+.128+soleRise(pitch)+(a>0?.147+.236*rise:0),
+   a>0?-.205-.067*rise:.079+.484*rise);
+  const t=.646+1.068*flare,split=(a>0?-.208:.144)*(1-flare);
+  const trail=[a*(.154+.111*flare),-.787*cos(t)-.027+split*.596,.973*sin(t)+split];
+  const load=plant*step(19,12.7,q)*(1-.857*m.leap*(1-kick));
+  C=mixPoint(C,mixPoint(foot,trail,kick),load);
+  angle=mix(angle,mix(pitch,-1.69-1.10*flare,kick),load)
  }
  if(gear.quad){
   quad=quadContact(o);
@@ -495,7 +523,8 @@ function solveLeg(m,o,a,track,p){
  const side=[0,1,2].map(i=>M[i]*track[0]+M[4+i]*track[4]+M[8+i]*track[8]);
  const v=[C[0]-A[0],C[1],C[2]];
  const hinge=[side[1]*v[2]-side[2]*v[1],side[2]*v[0]-side[0]*v[2],side[0]*v[1]-side[1]*v[0]];
- const spread=o.wild?.cycle?(o.index===6?.23:.044):.087+.16*board+.65*o.jet+.534*o.atv+.251*o.kart;
+ const splay=o.wild&&(o.index===3||o.index===4)?.079:o.wild?.cycle?(o.index===6?.23:.044):.087+.16*board+.65*o.jet+(o.wild?.534:1.377)*o.atv+.251*o.kart;
+ const spread=m.transfer?mix(splay,.153,m.transfer):splay;
  const legPlane=mixPoint([a*spread,.23,-1],[a*.026,-1,-.05],o.fly+o.swim);
  let pole=mixPoint(legPlane,hinge,o.run);
  if(gear.kart&&!o.wild){
@@ -562,9 +591,19 @@ function solveArm(m,o,a,p){
   const reach=[a*(.819+.132*abs(balance)-.13*duck),
    .431+.276*inside+.134*a+.142*sin(time*2.3+a*1.8)-.38*duck,
    -.198+.21*a-.32*balance];
-  const rail=mount(gear.deck,(balance>0?.29:-.29),.11,-a*.457);
+  const rail=mount(gear.deck,-a*.29,.097,-a*.589);
   const grab=step(.24,.82,duck)*step(.51,.17,o.hop)*(.56+.44*abs(balance))*step(.02,-.62,inside-.117);
-  hand=mixPoint(hand,mixPoint(reach,rail,grab),o.surf)
+  hand=mixPoint(hand,mixPoint(reach,rail,grab),o.surf);
+  // Flare the elbow around the front knee before reaching for a rail.
+  const low=o.surf*duck;
+  hand[0]+=a*low*(1-grab)*.201;
+  if(low>.001&&gear[a]){
+   const knee=mount(gear.hip,...gear[a].B);
+   const clearance=step(.26,.091,hand[1]-knee[1])*low;
+   const target=max(0,a*(knee[0]-hand[0])+.251);
+   hand[0]+=a*clearance*target;
+   hand[1]+=clearance*max(0,knee[1]+.034-hand[1])
+  }
  }
  if(o.snow){
   const inside=max(0,a*m.edge);
@@ -582,8 +621,23 @@ function solveArm(m,o,a,p){
   // clear until the boots have passed the wheel or handlebar.
   const dive=step(-6,-4.74,o.dive)*step(.82,.19,o.swim)*step(-13,-17,o.bore);
   if(dive)hand=mixPoint(hand,[a*.591,.832,-.563],dive);
+  if(o.a> -7.48&&o.a<13.8){
+   // Throw the opposite arm forward and open the wing from the wrists.
+   const swing=step(-4.65,.47,o.a),open=step(-.72,9.9,o.a);
+   const weight=step(-7.48,-4.51,o.a)*step(13.8,7.61,o.a)*(1-.781*m.leap);
+   const low=a>0?[a*.419,.079,.177]:[a*.428,.576,-.447];
+   const wing=[a*(.601+.39*open),.52+.123*sin(PI*open),-.417+.375*open];
+   hand=mixPoint(hand,mixPoint(low,wing,swing),weight)
+  }
+  if(o.c> -10&&o.c<4.82){
+   // Reach out for balance off the board, then forward to the bars.
+   const t=step(-9.62,-4.8,o.c)*step(4.82,.86,o.c);
+   const forward=step(-6.84,2.94,o.c);
+   hand=mixPoint(hand,[a*(.838-.294*forward),.352+.226*sin(PI*forward)+.102*a*(1-forward),
+    -.106-.408*forward+.153*a*(1-forward)],t)
+  }
   const approach=step(-3,2,o.c)*step(9,6,o.c);
-  if(approach)hand=mixPoint(hand,[a*.596,.478,-.53],approach);
+  if(approach)hand=mixPoint(hand,[a*.644,.516,-.53],approach);
   const vault=step(-8,-4,o.shore)*step(7,3,o.shore);
   if(vault)hand=mixPoint(hand,[a*.795,.549,-.347],vault);
   const sit=step(-9,-4,o.f)*step(8,5,o.f)+step(-11,-7,o.street)*step(4,0,o.street);
@@ -604,6 +658,7 @@ function solveArm(m,o,a,p){
  if(gear.scooter)grasp(gear.scooter,a*.419,0,0,1,step(.066,.561,o.swim));
  if(o.inline>0)hand=mixPoint(hand,[a*(.425+.213*abs(turn)+.16*m.effort),.211+.24*duck+.209*a*m.drive,
                                      -.136-.541*a*sin(m.r.stroke)*(1-.44*m.effort)-.177*a*m.drive],o.inline*(1-.876*(o.gather||0)));
+ if(o.inline&&o.gather)hand[0]+=a*.138*o.gather*o.inline;
  if(m.glideHand&&m.leap){
   const air=[a*(.741+.086*m.tuck),.324+.131*a*m.drive+.141*a*p.lead,-.175-.231*a*p.lead];
   hand=mixPoint(hand,air,m.glideHand*step(.034,.623,m.leap))
@@ -616,6 +671,11 @@ function solveArm(m,o,a,p){
  if(m.glide){
   const q=m.blades[a>0?1:0];
   hand=mixPoint(hand,[a*q[6],q[7],q[8]],m.glide*(1-.892*m.effort))
+ }
+ if(m.transfer){
+  const t=step(-.271,.292,o.dt);
+  const swing=[a*(.782+.071*a*(1-t)),.369-.092*a,-.166-.144*a-.176*t];
+  hand=mixPoint(hand,swing,m.transfer)
  }
  if(gear.bars)grasp(gear.bars.frame,...gear.bars.points[a>0?1:0],0,gear.lock);
  const braking=!o.wild&&!o.studio&&!lead?step(.25,.715,m.slide)*step(.44,0,o.hop):0;
@@ -633,11 +693,16 @@ function solveArm(m,o,a,p){
   elbow[1]+=1.49*brace;
   elbow[0]+=a*.176*brace
  }
- if(o.wild?.cycle&&gear.bars&&gear.lock){
+ if(o.surf)elbow=mixPoint(elbow,[a*1.07,.206,.125],duck*o.surf);
+ if(o.wild&&gear.bars&&gear.lock){
   // The elbows tuck alongside the ribs. The bend pole belongs to the
   // handlebar frame so a low torso cannot flip the elbows up over the back.
   const frame=gear.bars.frame;
-  const pole=[0,1,2].map(i=>(o.index===1?.56:.85)*a*frame[4*i]-.25*frame[4*i+1]+frame[4*i+2]);
+  const paddle=o.index===3||o.index===4;
+  const pressure=paddle?step(.039,.396,-a*frame[4]):0;
+  const side=o.index===1?.64:o.wild.cycle?.85:paddle?.763:o.index===9?2.419:1.104;
+  const up=o.wild.cycle?-.25:paddle?-.186+1.291*pressure:o.index===9?1.061:o.index===2?.084:-.119;
+  const pole=[0,1,2].map(i=>side*a*frame[4*i]+up*frame[4*i+1]+frame[4*i+2]);
   elbow=mixPoint(elbow,[0,1,2].map(i=>dot3(axisOf(M,i),pole)),gear.lock)
  }
  if((m.slide||m.sprint||m.soaring)&&!o.wild&&!o.studio){

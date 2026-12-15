@@ -111,7 +111,8 @@ function footwear(m,a,shoe){
   at(0,.055-.154*deploy,0,0,0,0,inlineWheels);
   occlusion=old
  }
- if(m.swim>.482)swimFin(a,step(.482,.91,m.swim));
+ const fin=step(.482,.91,m.swim)*(m.submerge??1);
+ if(fin>0)swimFin(a,fin);
  M=shoe.cuff;
  draw(form.collar,0,0,0,1,1,1,leather,4.62);
  cyl(0,.135,0,.187,.024,0x27272a,1,20,3.66);

@@ -591,6 +591,61 @@ run(`{
 }`)
 console.log('Checked 480 handlebar and pedal contacts on the four bike rigs through duck and reversal.')
 
+// Drive the joins at simulation rate. Check the boot and hand in each
+// moving rig's frame, including a duck followed by a steering reversal.
+run(`{
+ const leg=solveLeg,arm=solveArm,fin=swimFin,dpv=seaScooter;
+ const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ let previous,grips=0,boots=0,fins=0,plant=0;
+ solveLeg=(m,o,a,t,p)=>{
+  const q=leg(m,o,a,t,p),g=m.gear;
+  if(g.pegs&&g.lock===1){
+   if(dist(q.C,mount(g.pegs.frame,...g.pegs.points[a>0?1:0]))>.001)throw Error('Loose footrest '+D);
+   boots++
+  }
+  if(!o.wild&&o.a> -4.4&&o.a< -2.5){
+   const h=dot3(axisOf(t,1),axisOf(q.shoe.sole,3).map((v,i)=>v-t[4*i+3]));
+   if(h<.19)throw Error('Foot through takeoff grate');
+   plant++
+  }
+  return q
+ };
+ solveArm=(m,o,a,p)=>{
+  const q=arm(m,o,a,p),g=m.gear;
+  if(g.bars&&g.lock===1){
+   if(dist(q.Q,mount(g.bars.frame,...g.bars.points[a>0?1:0]))>.001)throw Error('Lost grip '+D);
+   grips++
+  }
+  const e=pointInFrame(M,q.E);e[0]-=p.x;
+  if(previous[a]&&dist(e,previous[a])>.26)throw Error('Elbow snapped '+D);
+  previous[a]=e;
+  return q
+ };
+ swimFin=seaScooter=()=>{
+  if(D<=courseAt(D).dive)throw Error('Dive equipment deployed above the bay');
+  fins++
+ };
+ for(const alt of [false,true]){
+  expedition=alt;
+  for(const i of alt?[3,4,5,6,7,8,9]:[1,3,4]){
+   ready();play();previous={};
+   elapsed=time=timeAt(courseAt(0).edges[i])-.95;
+   D=positionAt(time);speed=speedAt(D);extend();runner.age=1;tokens=[];hazards=[];
+   for(let j=-114;j<=98;j++){
+    if(j===-88)action('down');
+    if(j===-36||j===21)action('left');
+    if(j===-14)action('right');
+    avatar(runner,posture(D));
+    for(const shape of items)shape.i=0;
+    tick(1/120)
+   }
+  }
+ }
+ if(!plant||!fins||!grips||!boots)throw Error('Missed transfer checks');
+ solveArm=arm;solveLeg=leg;swimFin=fin;seaScooter=dpv;expedition=false;ready()
+}`)
+console.log('Checked takeoff, submerged gear and Frontier controls through duck and reversal.')
+
 // A foot can remain attached even with the crank running in reverse.
 run(`{
  const oldTime=time;

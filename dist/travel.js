@@ -58,11 +58,11 @@ function cycleModel(i,gear,steer){
   if(!road&&!bmx)pipe(rear,[a*.124,.593,.117],.057,alloy)
  }
  round(0,seat,.106,moto?.325:.227,.116,moto?.7:.321,.05,carbon,4.12);
- const barY=road?1.005:moto?1.111:bmx?1.087:1.062;
+ const barY=road?1.052:moto?1.111:bmx?1.087:1.062;
  const stem=[0,barY-.062,-.472];
  pipe(head,stem,.049,alloy);
  pipe(stem,[.092*sin(steer*.191),barY-.04,-.532],.042,graphite);
- grabBar(gear,barY,-.44,road?.254:.355,steer);
+ grabBar(gear,barY,-.44,road?.278:.355,steer);
  if(moto){
   round(0,.552,.014,.327,.429,.49,.09,graphite,4.32);
   for(let j=0;j<7;j++)box(0,.49+j*.036,.054,.391,.016,.334,alloy,6.52);
@@ -109,20 +109,29 @@ function cycleModel(i,gear,steer){
  }
  gear.pegs={frame:M,points:pedals}
 }
-function oars(gear,r,turn){
- // Dip the outside blade, steer through the stroke and feather on recovery.
- const t=r.stroke;
- at(0,.774+.059*cos(t*2)-.041*abs(turn),-.503-.094*sin(t),0,
-    .643*cos(t)+.162*turn,.574*sin(t)+.309*turn,()=>{
-  rod([-1.4,0,0],[1.4,0,0],.042,graphite,1,14,6.29);
+// A blade on each end of one shaft. At a transfer it settles onto
+// the bow clips before the boat and its paddler go separate ways.
+function oars(gear,r,turn,tuck,dock,raft){
+ const t=r.stroke,q=sin(t),c=cos(t),row=1-dock;
+ for(const a of signs){
+  const x=(raft?.549:.219)*a;
+  rod([x,.236,-1.204],[x,.461,-1.204],.034,alloy,1,7);
+  round(x,.441,-1.204,.093,.049,.096,.018,graphite,6.51)
+ }
+ // Feather both blades low and forward to duck a branch.
+ const y=1.079-.362*tuck+.029*c*c;
+ const stroke=row*(1-.819*tuck);
+ at(0,mix(.483,y,row),mix(-1.204,-.488-.126*q*q-.349*tuck+.093*tuck*q*q,row),0,
+    (.267*c+.056*turn)*stroke,(.614*q+.068*turn)*stroke,()=>{
+  rod([-1.68,0,0],[1.68,0,0],.042,graphite,1,14,6.29);
   for(let a of signs){
-   rod([a*.278,0,0],[a*.444,0,0],.05,ink);
-   ball(a*1.241,0,0,.54,.246,.054,0xf58032,4.03)
+   rod([a*.297,0,0],[a*.534,0,0],.05,ink);
+   ball(a*1.589,0,0,.596,.308,.054,0xf58032,4.03)
   }
-  gear.bars={frame:M,points:[[-.36,0,0],[.36,0,0]]}
+  gear.bars={frame:M,points:[[-.455,0,0],[.455,0,0]]}
  })
 }
-function waterRig(i,r,gear,turn){
+function waterRig(i,r,gear,turn,tuck,dock,fold,spin){
  const raft=i===4,fan=i===2;
  if(raft||fan){
   for(let a of signs){
@@ -148,26 +157,33 @@ function waterRig(i,r,gear,turn){
  }
  if(!fan){
   gear.pegs={frame:M,points:signs.map(a=>[a*.184,.381,-.76])};
-  oars(gear,r,turn)
+  for(const a of signs)round(a*.184,.261,-.732,.181,.054,.23,.018,graphite,4.12);
+  oars(gear,r,turn,tuck,dock,raft)
  }else{
-  for(let a of signs)rod([.44*a,.21,.787],[.21*a,.994,1.006],.078,alloy);
-  at(0,1.04,1.02,0,0,0,()=>{
-   for(let j=0;j<20;j++){
-    const ring=n=>[sin(n*PI/10)*.708,cos(n*PI/10)*.708,.052];
-    rod(ring(j),ring(j+1),.031,alloy);
-    if(!(j%2))rod([0,0,.054],ring(j),.011,ink)
-   }
-   for(let j=0;j<3;j++)at(0,0,-.044,0,0,time*35+j*TAU/3,()=>{
-    round(0,.364,0,.116,.608,.062,.027,graphite);
-    box(0,.621,0,.119,.075,.072,orange)
-   });
-   ball(0,0,0,.304,.304,.317,ink,4.12);
-   for(const a of signs)at(a*.286,0,.16,0,-.424*turn,0,()=>{
-    round(0,0,0,.041,1.16,.179,.017,0x5a6865,6.18);
-    box(0,0,.101,.039,1.121,.034,orange,6.18)
-   })
-  });
-  rod([0,.24,-.65],[0,1.076,-.49],.064,graphite);
+  // Lower the fan aft over the transom for boarding. The bracket,
+  // shroud, propeller and rudders all turn on the same hinge.
+  rod([-.51,.277,.811],[.51,.277,.811],.082,alloy,1,9);
+  at(0,.277,.811,1.22*fold,0,0,()=>at(0,-.277,-.811,0,0,0,()=>{
+    for(let a of signs)rod([.44*a,.31,.811],[.21*a,.994,1.006],.078,alloy);
+    at(0,1.04,1.02,0,0,0,()=>{
+     for(let j=0;j<20;j++){
+      const ring=n=>[sin(n*PI/10)*.708,cos(n*PI/10)*.708,.052];
+      rod(ring(j),ring(j+1),.031,alloy);
+      if(!(j%2))rod([0,0,.054],ring(j),.011,ink)
+     }
+     for(let j=0;j<3;j++)at(0,0,-.044,0,0,spin+j*TAU/3,()=>{
+      round(0,.364,0,.116,.608,.062,.027,graphite);
+      box(0,.621,0,.119,.075,.072,orange)
+     });
+     ball(0,0,0,.304,.304,.317,ink,4.12);
+     for(const a of signs)at(a*.286,0,.16,0,-.424*turn,0,()=>{
+      round(0,0,0,.041,1.16,.179,.017,0x5a6865,6.18);
+      box(0,0,.101,.039,1.121,.034,orange,6.18)
+     })
+    });
+  }));
+  for(const a of signs)round(a*.364,.24,-.136,.182,.035,.289,.013,graphite,4.12);
+  rod([0,.24,-.65],[0,1.106,-.562],.064,graphite);
   grabBar(gear,1.146,-.47,.363,r.steer);
   gear.pegs={frame:M,points:signs.map(a=>[a*.364,.347,-.086])}
  }
@@ -188,7 +204,7 @@ function sailStrip(j){
  return mesh(out)
 }
 const canvasStrips=Array.from({length:9},(_,i)=>sailStrip(i));
-function sailCart(gear,turn,tuck,steer){
+function sailCart(gear,turn,tuck,steer,dock){
  round(0,.244,0,.821,.259,1.91,.096,0x147783,4.02);
  rod([-.922,.233,.59],[.922,.233,.59],.066,alloy);
  for(let a of signs)tire(.919*a,.235,.59,.234,.151,cream,D);
@@ -200,11 +216,12 @@ function sailCart(gear,turn,tuck,steer){
   rod([a*.317,.405,-.616],[a*.318,.261,-.802],.054,graphite)
  }
  // Reef the battens down the telescoping spar at a low gate. The
- // sheet and both stays remain attached throughout the change in trim.
+ // sheet stays attached throughout the change in trim. A free-standing
+ // mast bears against the reinforced bow socket, clear of the crew.
  let sail;
- const reef=1-.656*tuck;
+ const reef=mix(1-.656*tuck,.064,dock);
  const yaw=mix(.679+.216*steer+.147*turn+.037*sin(3.21*time),.933,tuck);
- at(0,.241,-.766,0,yaw,-.143*turn,()=>at(0,-.241,0,0,0,0,()=>{
+ at(0,.241,-.962,0,yaw,-.143*turn,()=>at(0,-.241,0,0,0,0,()=>{
   sail=M;
   rod([0,.241,0],[0,3.46,.051],.063,graphite,.72,14);
   for(let j=0;j<9;j++){
@@ -213,9 +230,11 @@ function sailCart(gear,turn,tuck,steer){
   }
   rod([0,.62,0],[1.454,.62,0],.038,ink)
  }),1,reef,1);
- for(const a of signs)rod(mount(sail,0,3.39,.05),[a*.89,.27,.589],.012,graphite,1,5);
+ for(const a of signs)rod([0,.416,-.962],[a*.316,.318,-.668],.034,alloy,1,8);
+ cyl(0,.325,-.962,.115,.159,graphite,1,12);
  rod(mount(sail,1.454,.62,0),[.76,.235,.59],.017,graphite);
- grabBar(gear,.828,-.582,.27,steer);
+ rod([0,.318,-.723],[0,.936,-.598],.049,graphite,1,10);
+ grabBar(gear,.988,-.527,.391,steer);
  gear.pegs={frame:M,points:signs.map(a=>[a*.279,.426,-.738])}
 }
 const sledBody=hullMesh([[-1.19,0,0,.34],[-1.06,.228,.111,.417],[-.78,.389,.334,.548],
@@ -247,7 +266,7 @@ function snowSled(gear,steer){
   rod([a*.076,.632,-.377],[a*.122,1.155,-.522],.053,graphite);
   box(a*.175,.667,-.969,.176,.084,.065,cream,3.93)
  }
- grabBar(gear,1.189,-.491,.378,steer);
+ grabBar(gear,1.187,-.492,.391,steer);
  gear.pegs={frame:M,points:signs.map(a=>[a*.424,.437,.038])}
 }
 // Two linked spars change sweep ahead of a tight gap. The leading edge
@@ -265,7 +284,7 @@ function deltaWing(gear,o,turn,tuck){
   }
  }
  const span=1-.519*sweep;
- const bar=1.32+.298*tuck;
+ const bar=1.374+.341*tuck;
  for(const a of signs){
   let frame;
   at(0,2.42,-.375,0,0,a*(.12+.057*sweep)+.036*turn,()=>{
@@ -274,12 +293,15 @@ function deltaWing(gear,o,turn,tuck){
    frame=M;
    wing(gliderCloth,a,a===1?0xe29130:cream,3.63)
   },span,1,1+.303*sweep);
-  rod([0,2.41,-.721],[a*.79,bar,-1.04],.044,alloy);
-  rod([a*.771,bar,-1.04],mount(frame,a*2.613,0,.51),.012,ink);
+  // A swept centre leaves headroom between the two handgrips.
+  rod([a*.203,2.412,-1.167],[a*.844,bar,-1.054],.044,alloy);
+  rod([a*.844,bar,-1.054],[a*.433,bar,-1.054],.054,ink);
+  rod([a*.433,bar,-1.054],[a*.206,bar-.128,-1.334],.054,ink);
+  rod([a*.821,bar,-1.054],mount(frame,a*2.613,0,.51),.012,ink);
   rod([0,2.43,-.58],[a*.152,1.61+.304*tuck,0],.054,graphite)
  }
- rod([-.79,bar,-1.04],[.79,bar,-1.04],.054,ink);
- gear.bars={frame:M,points:signs.map(a=>[a*.46,bar,-1.04])}
+ rod([-.206,bar-.128,-1.334],[.206,bar-.128,-1.334],.054,ink);
+ gear.bars={frame:M,points:signs.map(a=>[a*.467,bar,-1.054])}
 }
 function wildGear(p,o,m){
  const r=p.ride,gear=m.gear,phase=o.dt;
@@ -298,6 +320,9 @@ function wildGear(p,o,m){
    const soft=.283*step(0,.077,abs(phase));
    entry+=(leaving?.5:-.5)*(gap+Math.hypot(gap,soft))
   }
+  // A released glider sails ahead as the rider drops to the sled.
+  // Bringing it back over the rider would pull the bar through the helmet.
+  if(i===7&&leaving)entry*=-.61;
   const turn=next?0:m.corner,tuck=next?0:m.tuckLoad;
   const lean=next?0:m.chassisRoll,lift=next?0:m.chassisLift;
   const steer=next?r.steer:m.steering,yaw=r.yaw+(next?0:m.crab);
@@ -316,8 +341,16 @@ function wildGear(p,o,m){
   const liftOff=next?m.jump*step(.247,.019,abs(phase)):m.jump;
   const vehicle=()=>at(0,liftOff+seat+pivot,berth?0:entry,0,yaw,0,()=>at(0,0,0,pitch,0,lean,()=>{
    if(w.cycle)cycleModel(i,mount,steer);
-   if(w.water)waterRig(i,r,mount,turn);
-   if(i===5)sailCart(mount,turn,tuck,steer);
+   if(w.water){
+    const dock=next?1:step(.042,.219,o.cross);
+    const fold=leaving?0:next?1:step(.613,.296,phase);
+    // Start the fan as its cage locks upright. Integrate the spool-up
+    // so the angle joins the running motor without a jump.
+    const runUp=max(0,.622-phase);
+    const spin=35*(time+(leaving?0:runUp<.296?runUp*runUp/.592:runUp-.148));
+    waterRig(i,r,mount,turn,tuck,dock,fold,spin)
+   }
+   if(i===5)sailCart(mount,turn,tuck,steer,next?1:step(.002,.117,o.cross));
    if(i===7)at(0,-pivot,0,0,0,0,()=>deltaWing(mount,o,turn,tuck));
    if(i===9)snowSled(mount,steer);
    if(i===11)at(0,0,0,0,0,0,()=>skateDeck(r,mount),1,1,1.34)
@@ -342,6 +375,17 @@ function iceBlade(){
 function frontierRidePose(m,p,o){
  const r=p.ride,rig=o.index;
  const pressure=1-step(.029,.439,o.cross||0);
+ // Plant before leaving each cockpit, then draw the knees up over the rim.
+ if(o.cross&&!o.studio){
+  const water=o.wild.water||o.other.water;
+  const spring=m.transfer=step(.054,.369,o.cross);
+  m.transferGrip=step(0,.088,o.cross);
+  m.base+=(water?.341:.143)*spring;
+  m.hips+=.134*spring*(o.kart+o.jet);
+  m.lean-=spring*(.263-.198*o.fly);
+  m.roll+=.081*spring;
+  m.shoulder+=.208*spring
+ }
  const pass=(1-(p.fall||0))*pressure;
  const drive=clamp((p.lineV||0)/14,-1,1),follow=p.roll||0;
  const push=sin(PI*(p.shift??1))*abs(drive);
@@ -393,30 +437,49 @@ function frontierRidePose(m,p,o){
   m.pelvis=mix(m.pelvis,(fan?.184:.117)*lean-.46*r.roll,pass);
   m.hips-=.043*load+.055*tuck;
   m.lean-=.094*load+.313*tuck;
-  m.shoulder-=(fan?.124:.218)*corner
+  m.shoulder-=(fan?.124:.092)*corner;
+  if(!fan){
+   m.lean+=(.326*m.compressed+.132*load)*pass;
+   m.shoulder=mix(m.shoulder,.063*corner,pass);
+   m.cycleYaw=(r.yaw+m.crab)*pass;
+   m.cyclePitch=bowAngle(p)*pass;
+   m.roll=mix(m.roll,roll-.148*lean,pass);
+   m.pelvis=mix(m.pelvis,.078*lean-.39*r.roll,pass)
+  }
  }else if(rig===5){
   // The pilot hikes out while the mast unloads. The three wheels stay flat.
   m.pelvis+=.093*lean;
   m.roll-=.336*lean;
   m.hips-=.037*load+.072*tuck;
   m.lean-=.093*load+.362*tuck;
-  m.shoulder-=.186*corner
+  m.cycleYaw=r.yaw*pass;
+  m.cyclePitch=.167*m.leap*cos(m.jumpPhase*PI)*pass;
+  m.cycleBack=.135*tuck;
+  m.pelvis=mix(m.pelvis,.071*lean,pass);
+  m.roll=mix(m.roll,-.289*lean,pass);
+  m.shoulder=mix(m.shoulder,-.116*r.steer,pass)
  }else if(rig===7){
   // The wing banks around its suspension point, the pilot shifts underneath.
   m.chassisRoll=-.554*corner*(1-.792*tuck);
   m.crab=-.084*corner;
   m.yaw+=m.crab;
-  m.pelvis+=.213*corner;
-  m.roll=mix(m.roll,-.797*corner,pass);
-  m.shoulder-=.13*corner
+  m.hips-=.309*tuck;
+  m.cycleYaw=(r.yaw+m.crab)*pass;
+  m.yaw=mix(m.yaw,m.cycleYaw,pass);
+  m.pelvis=mix(m.pelvis,.083*corner,pass);
+  m.roll=mix(m.roll,-.592*corner,pass);
+  m.shoulder=mix(m.shoulder,-.045*corner,pass)
  }else if(rig===9){
   // Counterweight the sled on the inside running board, skis still planted.
-  m.pelvis+=.253*lean;
-  m.roll-=.386*lean;
-  m.hips-=.102*load+.052*push+.049*tuck;
+  m.pelvis=mix(m.pelvis,.092*lean,pass);
+  m.roll=mix(m.roll,-.324*lean,pass);
+  m.hips=mix(m.hips,1.102-.037*load-.026*tuck,pass);
+  m.cyclePitch=.167*m.leap*cos(m.jumpPhase*PI)*pass;
+  m.cycleBack=(.052+.259*tuck)*pass;
   m.lean-=.126*load+.546*tuck+.318*(tuck-m.duck*pass);
-  m.shoulder-=.116*corner;
+  m.shoulder=mix(m.shoulder,-.12*r.steer,pass);
   m.crab=-.081*corner;
+  m.cycleYaw=(r.yaw+m.crab)*pass;
   m.yaw+=m.crab
  }else if(rig===10){
   m.turn=mix(m.turn,clamp(1.39*corner,-1,1),pass);

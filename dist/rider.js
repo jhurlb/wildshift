@@ -82,7 +82,7 @@ function handPose(Q,E,a,run,amount=1,neutral=false,gait=null,trailing=false){
  at(...Q,angle,yaw,0,()=>{
   // Swing the relaxed hand with the forearm about the shortest arc,
   // keeping the palm inward even as the wrist passes below the elbow.
-  const sprint=gait?.sprint||0,drive=gait?.run||0;
+  const sprint=gait?.sprint||0,drive=gait?.transferGrip||gait?.run||0;
   if(drive){
    const [x,y,z]=unit3(d),k=(-.96*a*x-.276*y-.28*z)/max(.001,1+.28*a*x-.96*z);
    const u=-.96*a-k*(x+.28*a),v=-.276-k*y,w=-.28-k*(z-.96);
@@ -574,7 +574,20 @@ function renderRider(p,pose){
   const push=step(-7,.044,pose.a)*step(16,1.36,pose.a);
   m.lean-=(.202*load+.53*push)*(1-m.slide)*(1-.76*m.leap);
   m.hips-=.114*load*(1-m.slide);
+  m.base-=.157*step(-5,-3.24,pose.a)*step(2.48,-1.23,pose.a);
   m.roll+=.072*push*(p.lead||1)
+ }
+ if(!pose.wild&&!pose.studio&&pose.c>-12&&pose.c<6){
+  const u=step(-11.61,-5.7,pose.c)*step(5.8,.15,pose.c);
+  m.lean-=.16*u;
+  m.shoulder-=.223*u;
+  m.yaw+=.137*u
+ }
+ if(!pose.wild&&!pose.studio&&pose.dive>-4&&pose.dive<16){
+  const tip=step(-3.05,2.2,pose.dive)*step(13.7,5.2,pose.dive);
+  m.lean-=.495*tip;
+  const depth=height(courseAt(pose.s).dive-5)-height(pose.s);
+  m.submerge=step(.67,2.42,depth-m.jump)
  }
  const dye=p.echo?0x40e8da:journal.coat&&!pose.studio?finishes[journal.coat][1]:0;
  const {board,turn,duck,leap,jump,hips,lean,base,crash,walking,gear}=m;
@@ -601,7 +614,7 @@ function renderRider(p,pose){
    draw(form.pad,0,.019,0,.442,.304,.37,navy,3.62);
    for(let a of signs){
     let {A,B,C,shoe}=solveLeg(m,pose,a,track,p);
-    if(fly>0)gear[a]={A,B,C};
+    if(fly>0||pose.surf)gear[a]={A,B,C};
     beam(A,B,.257,0x303235,form.thigh,.257,3.66);
     draw(crown,...B,.183,.194,.186,0x232729,3.65);
     beam(B,C,.194,0x272a2e,form.calf,.197,3.63);
@@ -628,7 +641,7 @@ function renderRider(p,pose){
    }
    at(0,0,0,lean*(1-fly*.054)-.19*kick-brace,m.shoulder,-p.chest*.108-.117*r.bank*(pose.atv+pose.kart+boatRide)+.058*m.swing*walking,()=>{
     if(pose.swim>.045){
-     const deployed=step(.267,.681,pose.swim);
+     const deployed=step(.267,.681,pose.swim)*(m.submerge??1);
      at(0,1.207,-.273,0,0,0,()=>{
       gear.scooter=M;
       if(deployed>.001){
@@ -685,7 +698,7 @@ function renderRider(p,pose){
      rod(cuff(.029),cuff(.23-.118*bare),.113,0x493621,1.12,16);
      rod(cuff(.191-.118*bare),cuff(.23-.118*bare),.129,alloy,1.01,14);
      const grip=gear.control?.t||0;
-     if(!pose.suitOnly&&grip<.985)handPose(Q,E,a,pose.run,1-grip,pose.neutral,pose.wild||pose.studio?null:m,a!==p.lead);
+     if(!pose.suitOnly&&grip<.985)handPose(Q,E,a,pose.run,1-grip,pose.neutral,pose.studio?null:m,a!==p.lead);
      if(grip>.01)closedGrip(Q,E,a,m)
     }
     at(0,.021*m.stepBeat*walking-.11*m.compressed,0,.035*m.stepBeat*walking,.045*p.chest,.044*p.bank,pack,.802);

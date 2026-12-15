@@ -217,7 +217,9 @@ function fourWheeler(turn,shock,wheelDistance,bank=0,gear=null){
    box(0,.018,0,.136,.007,.076,0x346877,3.86);
    for(const a of signs)cyl(a*.097,.01,.024,.018,.013,alloy,1,6,4.21)
   });
-  round(0,.804,.033,.492,.397,1.163,.151,0x282326,4.61);
+  // The saddle narrows where the rider straddles the engine.
+  round(0,.818,.218,.368,.358,.791,.141,0x282326,4.61);
+  round(0,.82,-.219,.281,.274,.553,.117,0x282326,4.61);
   for(const a of signs){
    // Side covers, cylinder fins, transmission case and frame gussets.
    at(.306*a,.736,-.072,-.097,0,0,()=>{
@@ -232,21 +234,23 @@ function fourWheeler(turn,shock,wheelDistance,bank=0,gear=null){
      [.364*a,.474+.109*cos(j*PI/3),.107+.109*sin(j*PI/3)],.021,alloy,1,6,4.21);
    rod([.351*a,.317,.193],[.353*a,.683,.303],.049,graphite,1,8,4.33)
   }
-  round(0,.881,-.579,.662,.351,.753,.141,0xbc541f,4.03);
+  round(0,.881,-.682,.736,.351,.547,.141,0xbc541f,4.03);
   round(0,.88,.71,1.338,.218,.563,.072,0xca5723,4.03);
   for(let a of signs){
    round(a*.546,.931,-.69,.363,.068,.556,.034,graphite,4.12);
    for(let j=0;j<4;j++)box(a*.547,.966,-.836+j*.091,.297,.022,.051,0x434746,4.22);
-   rod([a*.601,.942,-.371],[a*.584,.946,-.985],.035,graphite);
-   for(let z of [-.932,-.39])cyl(a*.591,.97,z,.028,.011,alloy,1,7,4.21)
+   rod([a*.601,.942,-.415],[a*.584,.946,-.985],.035,graphite);
+   for(let z of [-.932,-.431])cyl(a*.591,.97,z,.028,.011,alloy,1,7,4.21)
   }
   for(let a of signs){
    round(a*.434,.269,-.063,.369,.081,.535,.031,carbon);
    for(let b of signs){
-    at(.594*a,.898,b*.636,.063*b,0,-.047*a,()=>{
-     round(0,0,0,.544,.118,.837,.044,0xcc4c19,4.03);
-     box(0,-.067,0,.53,.056,.854,ink);
-     box(a*.168,.066,0,.032,.013,.791,linen)
+    // Pull the front guards forward to clear the leading knee.
+    const length=b<0?.706:.837;
+    at(.606*a,.898,b<0?-.739:.636,.063*b,0,-.047*a,()=>{
+     round(0,0,0,.518,.118,length,.044,0xcc4c19,4.03);
+     box(0,-.067,0,.507,.056,length+.016,ink);
+     box(a*.168,.066,0,.032,.013,length-.046,linen)
     })
    }
    round(a*.46,.786,1.025,.275,.159,.096,.041,0x351515);
