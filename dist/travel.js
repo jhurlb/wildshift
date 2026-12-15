@@ -36,6 +36,9 @@ function grabBar(gear,y,z,width,turn){
   gear.bars={frame:M,points}
  })
 }
+// Rotation about +X must decrease. The top of each wheel and crank
+// advances toward the vanishing point (-Z), including on the left side.
+function crankAngle(i){return -.4-time*(i===1?9:7.7)}
 function cycleModel(i,gear,steer){
  const moto=i===6,bmx=i===0,road=i===1;
  const wheel=bmx?.265:.345,span=moto?.714:road?.541:.59;
@@ -87,11 +90,20 @@ function cycleModel(i,gear,steer){
   }
  }
  const pedals=[];
- const phase=moto?0:time*(road?9:7.7)+.4;
+ const phase=moto?0:crankAngle(i);
+ if(!moto)pipe([-.107,crank[1],crank[2]],[.107,crank[1],crank[2]],.06,alloy);
  for(const a of signs){
-  const y=.336+(moto?0:a*cos(phase)*.153),z=.067+(moto?0:a*sin(phase)*.153);
+  const y=crank[1]+(moto?0:a*cos(phase)*.153),z=crank[2]+(moto?0:a*sin(phase)*.153);
   const x=a*(moto?.265:.172);
-  pipe([0,.337,.067],[x,y,z],.044,alloy);
+  if(moto)pipe([0,y,z],[x,y,z],.044,alloy);
+  else{
+   // Each arm runs outside the chainring. The free spindle lets the
+   // platform stay horizontal while the arm and foot orbit together.
+   const ax=a*.099;
+   pipe([ax,crank[1],crank[2]],[ax,y,z],.036,alloy);
+   pipe([ax,y,z],[a*.245,y,z],.025,alloy);
+   for(const end of signs)box(x,y+.015,z+.049*end,.127,.009,.019,graphite,6.3)
+  }
   box(x,y,z,.143,.032,.118,ink,4.12);
   pedals.push([x,y+.115,z+.065])
  }
@@ -356,7 +368,8 @@ function frontierRidePose(m,p,o){
   const fold=.961*step(.01,.485,m.duck)+.039*step(.45,1,m.duck);
   const z=.072+(bmx?.128:moto?.096:road?.075:.121)*fold+.014*load;
   const high=(moto?1.146:1.121)+.036*(1-fold)*(bmx||rig===8?1:.35);
-  const rise=high+.008*sin(time*7.7)*(1-fold)-.009*load-.013*push;
+  const stroke=moto?0:-.008*cos(2*crankAngle(rig));
+  const rise=high+stroke*(1-fold)-.009*load-.013*push;
   m.cycleYaw=r.yaw*pass;
   m.cyclePitch=.167*m.leap*cos(m.jumpPhase*PI)*pass;
   m.cycleBack=z*pass;

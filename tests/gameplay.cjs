@@ -552,6 +552,30 @@ run(`{
 }`)
 console.log('Checked 480 handlebar and pedal contacts on the four bike rigs through duck and reversal.')
 
+// A foot can remain attached even with the crank running in reverse.
+run(`{
+ const oldTime=time;
+ for(const rig of [0,1,6,8]){
+  let previous;
+  for(let k=0;k<=120;k++){
+   time=k/90;
+   const gear={};
+   cycleModel(rig,gear,0);
+   const now=gear.pegs.points.map(([x,y,z])=>[y-.115-.337,z-.065-.067]);
+   const [[ay,az],[by,bz]]=now;
+   if(Math.hypot(ay+by,az+bz)>1e-7)throw Error('Cranks out of phase');
+   for(const [j,[y,z]] of now.entries()){
+    if(abs(Math.hypot(y,z)-(rig===6?0:.153))>1e-7)throw Error('Bad pedal radius');
+    if(previous&&rig!==6&&previous[j][0]*z-previous[j][1]*y>=0)
+     throw Error('Pedal moves backward on bike '+rig)
+   }
+   previous=now;for(const mesh of items)mesh.i=0
+  }
+ }
+ time=oldTime
+}`)
+console.log('Checked forward crank rotation, opposed pedals and the fixed motocross pegs.')
+
 // Seek to each launch under real gravity. The arc is optional, including
 // when a player is already holding a tuck on the approach.
 run(`{
