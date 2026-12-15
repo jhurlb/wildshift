@@ -86,9 +86,20 @@ function railShore(s,sec){
    draw(headlands[1-i%2],0,0,0,152,54+14*cos(i*1.1),48,0x77848b,2.465)
   })
  }
+ const berth=mod(u,240);
+ if(berth===150&&sec.end>45){
+  const f=line.forks.get(sec.start),cross=f?.event[1]||f?.event[0];
+  if(!cross||abs(s-cross.s)>26){
+   const x=17.36+1.72*cos(s),y=-2.816+waveY(x,s,time)*.66;
+   at(x,y,0,.037*sin(time),-.46,.047*cos(time+s),sloop,1.165);
+   at(x+4.71,y,-4.136,.116*sin(time),0,.04*cos(time),buoy,.86)
+  }
+ }
  if(u%40!==10)return;
  const i=floor(u/40);
- if(sec.end>87&&i%4!==2){
+ const event=line.forks.get(sec.start)?.event;
+ const clear=!event?.length||abs((event[1]||event[0]).s-s)>30;
+ if(sec.end>87&&i%4!==2&&clear){
   const x=56+8*sin(i*2.76),h=7+3.4*(1+sin(3.71*i));
   at(x,-2.81,-4+6*cos(i*3.11),0,-.719+.42*sin(i*4.78),0,()=>{
    outcrop(i+21,20+5*cos(i*2.4),h,17+4*sin(i*1.62))

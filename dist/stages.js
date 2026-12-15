@@ -240,15 +240,7 @@ function incidentScene(sec,f){
  const old=occlusion;
  occlusion=1-v;
  if(k===0){
-  // A passing elevated express casts moving bands across the track.
-  const s=pivot.s;
-  if(z>-125&&z<25)at(0,sea+8.52,z,0,0,0,()=>{
-   box(0,-.31,0,87,.62,4.27,graphite,6.29);
-   for(let j=0;j<5;j++){
-    const x=22+(phase-.5)*64-j*9.13;
-    if(abs(x)<38)at(x,0,0,0,half,0,()=>coach())
-   }
-  })
+  passingExpress(pivot)
  }else if(k===1){
   at(8*sin(phase*3.5),8.1,clamp(42*(phase-.77),-63,14),.08,PI,-.14,()=>plane(orange),1.84);
   for(let i=0;i<3;i++){

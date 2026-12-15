@@ -87,54 +87,37 @@ function gallery(){
 }
 function promenade(s,sec,near){
  const u=sec.u;
- box(0,-10.74,0,12.06,19.28,10,cement,6.1);
- box(0,-.721,0,12.22,.858,10,limestone,6.1);
+ const f=line.forks.get(sec.start),pivot=f?.event[1]?.s??f?.event[0]?.s;
+ const range=pivot===undefined?Infinity:pivot-s;
+ const island=abs(range)>27&&u%240===85&&sec.end>38;
+ const galleryBay=(range< -21||range>38)&&u%240===45&&sec.end>39;
+ if(range>=-5&&range<5)at(0,-.618,-range,0,0,0,expressBridge);
+ box(0,-10.74,0,12.973,19.28,10,cement,6.1);
+ box(0,-.721,0,12.979,.858,10,limestone,6.1);
  if(sec.end<14||u<10)return;
  // A double deck viaduct on the landward side, open sea on the right.
  box(-8.72,-3.06,0,6.53,4.71,10,cement,6.1);
- if(u%20===15&&sec.end>22){
+ if(u%20===15&&sec.end>22&&abs(range-5)>15){
   at(-8.18,0,-4.99,0,half,0,()=>bayArch(8.9,7.7,2.21,3.36,1.102));
   const tall=20+13*sin(u*.071);
   round(-13.2,6.4,0,6.1,22,19.98,.51,carbon,6.29);
   round(-11.02,8,0,2.83,19.38,18.2,.2,vermilion,6.2);
   for(let i=-4;i<=4;i++)box(-9.575,8,i*1.97,.071,19.36,.046,0x48291e);
   for(let j=-1;j<=1;j++)box(-9.496,12.85,7.7+j*.29,.084,8.47,.131,alloy,6.5);
-  spire(-17.1,-2.47,0,7.66,tall+15)
+  if(u%60===15)spire(-17.1,-2.47,0,7.66,tall+15);
+  railwayDepot(s,sec,floor(u/20),near)
  }
- if(u%120===85&&sec.end>18){
-  // Transverse span, with a smaller maintenance span along its seaward end.
-  at(0,0,0,0,.21,0,()=>{
-   bayArch(7.38,7.48,1.33,5.54,1.01);
-   for(let j=0;j<(u===85?1:3);j++)at(16.77+j*16.77,0,0,0,0,0,()=>bayArch(7.38,7.48,1.33,5.53,1.006));
-   for(let a of signs){
-    let x=a*8.396;
-    box(x,2.1,2.872,1.48,8.5,.35,vermilion,6.2);
-    for(let k=0;k<3;k++)box(x+k*.217-.211,7.28,2.895,.11,3.72,.238,alloy,6.5)
-   }
-   for(let j=0;j<(u===85?11:20);j++){
-    const q=-7.12+3.14*j;
-    box(q,10.87,2.78,1.988,1.07,.052,carbon,6.29);
-    box(q,10.87,2.868,.073,1.086,.143,limestone,6.1);
-    box(q,11.46,2.801,3.14,.123,.418,cement,6.1);
-    const x=-8+3.24*j;
-    box(x,12.31,2.51,.114,1.36,.116,graphite)
-   }
-   box(u===85?8.388:22.88,12.87,2.51,u===85?33.75:62.2,.12,.12,carbon)
-  })
- }
- if(u%100===15&&u>55&&sec.end>50){
-  for(let j=0;j<5;j++)spire(21+j*5.639,-8,-j*5.47,4.66+j*.329,22+10*sin(1.1*j)+j*3);
-  // The offshore district occupies a long, broken limestone shelf.
-  at(32,-2.81,-10.9,0,.78,0,()=>outcrop(floor(u/100)+7,39,7.26,15.2));
- }
- if(u%120===45&&sec.end>30){
+ if(island)stationBridge(u,near);
+ if(u%240===205&&sec.end>34&&abs(range)>28)surveyQuay(s,near);
+ if(sec.end===15)launchCliff(s);
+ if(galleryBay){
   // The retaining wall lifts into a cantilever above the train.
   box(-7.46,3.213,1.6,2.21,9.71,3.26,vermilion,6.2);
   box(-6.23,1.937,1.6,.353,5.78,3.6,limestone,6.1);
   draw(overhang,3.18,2.71,1.6,9.24,5.628,3.688,limestone,6.1);
   box(-2.09,10.082,1.6,10.83,.248,4.11,carbon,6.29);
   box(-2.09,10.52,1.6,10.83,.68,4.01,limestone,6.1);
-  gallery();
+  gallery();endGallery();
   spire(-6.21,6.53,-11.41,3.28,11.728);
   for(let j=0;j<2;j++){
    let x=-4.49+j*1.78,z=-12.49-j*5.226;
@@ -168,20 +151,9 @@ function promenade(s,sec,near){
    }
   }
  }
- if(u%120===85&&sec.end>18){
-  spire(25.68,-6.69,-4.67,4.891,27.98);
-  spire(29.59,-6.69,-6.55,2.785,22.6);
-  spire(22.96,-6.69,-5.918,2.38,24.47);
-  spire(-7.39,11.87,.013,3.43,7.54);
-  at(26,-2.81,-5.11,0,.21,0,()=>outcrop(floor(u/120)+3,15.6,6.2,10.2));
-  at(34.7,-2.81,-8.193,0,.35,0,()=>outcrop(floor(u/120)+1,13.7,8.1,12.86))
- }
- if(u%40===5){
-  box(-6.02,8.1,0,.311,19.8,.292,carbon);
-  for(let k=0;k<2;k++){
-   box(-5.182,13+k*1.2,0,2.021,.092,.145,graphite);
-   box(-4.23,13+k*1.2,0,.186,.357,.177,0xffdca1,3.93)
-  }
+ if(u%40===25&&sec.end>24&&abs(range)>7){
+  const j=floor(u/40);
+  waysideSignal(j%3===1?-1:1,near,j)
  }
 }
 // Crushed track ballast has split faces instead of rounded river stones.
@@ -200,59 +172,18 @@ const ballastChips=[0,1,2].map(kind=>{
   tri(out,high[i],high[j],[.109,.7,.024]);
   tri(out,low[j],low[i],[0,-.39,0])
  }
- return mesh(out)
+ return out
 });
 const ballastTones=[0x55504a,0x6d6864,0x4d5050,0x918a7d,0x737170];
 function railway(s,sec){
  box(0,-.21,0,10.65,.491,10,0x64615a,6.72);
- const closeAt=z=>step(31,10,abs(s-D-z)),slab=sec.u%120<80&&sec.end>30;
- if(slab)for(let lane of [-1,0]){
-  const x=lane*LANE;
-  for(let j=-2;j<=2;j++){
-   box(x,.055,j*2,1.35,.143,1.984,(j+lane)%3?0xb5a696:0xc2b5a2,6.06);
-   const close=closeAt(j*2+.791);
-   if(close)for(let a of signs)box(x+a*.48,.129,j*2+.791,.096*close,.015,.143*close,carbon,6.29)
-  }
- }
- for(let j=0;j<12;j++){
-  const z=(j-5.5)*10/12,close=closeAt(z);
-  const bolt=close*step(.13,.38,geomDetail);
-  for(let lane of lanes){
-   const x=lane*LANE;
-   box(x,.031,z,2.41,.126,.285,(j+lane)%3?0x968778:0x7a6d63,6.06);
-   for(let a of signs)if(close){
-    let u=x+a*.799;
-    box(u,.111,z,.297*close,.074,.219*close,0x3c3d39,6.29);
-    if(bolt)for(let b of signs)cyl(u+.111*b,.155,z,.055*bolt,.046*bolt,graphite,1,6,6.5)
-   }
-  }
-  // Seed by sleeper so revealing one row never reshuffles another.
-  seed=(s*12+j)*45871;
-  const size=close*step(.13,.48,geomDetail)*step(21,9,abs(s-D-z));
-  if(size>0)for(let k=0;k<50;k++){
-   const x=-4.95+.2*k+.1*rnd(),offset=abs(x-LANE*Math.round(x/LANE));
-   if(abs(offset-.799)<.172||slab&&x<.78&&offset<.77)continue;
-   draw(pick(ballastChips),x,.034,z-.57+rnd()*.307,(.07+rnd()*.065)*size,
-        (.04+rnd()*.035)*size,(.067+rnd()*.051)*size,pick(ballastTones),3.38)
-  }
- }
- for(let lane of lanes)for(let a of signs){
-  let x=lane*LANE+a*.799;
-  box(x,.18,0,.083,.154,10,0x634731,6.29);
-  box(x,.152,0,.174,.031,10,0x573d28,6.29);
-  box(x,.244,0,.132,.061,10,0x8b674d,6.58);
-  box(x,.281,0,.073,.015,10,0xb09b84,6.58)
- }
+ railFittings(s,sec);
  for(let a of signs){
   box(a*5.401,-.084,0,1.34,.52,10,limestone,6.1);
   box(a*4.89,.19,0,.111,.06,10,0x9e7853,6.2);
   box(a*5.619,.342,0,.46,.34,10,0x9f998e,6.1);
-  for(let j=-2;j<=2;j++){
-   let x=a*5.63;
-   box(x,.688,j*2,.114,1.146,.115,carbon);
-   box(x,.269,j*2,.206,.25,.225,alloy,6.5)
-  }
-  for(let h of [.68,.899,1.22])box(a*5.63,h,0,.137,h>1?.111:.049,10,0x7c766b,6.52);
+  draw(railFence,a*5.63,0,0,1,1,1,carbon,6.29);
+  draw(railCaps,a*5.63,0,0,1,1,1,alloy,6.5);
   if(sec.end<45)for(let z of [-3,0,3])box(a*5.26,.207,z,.16,.066,1.58,0xffb458,3.93)
  }
 }

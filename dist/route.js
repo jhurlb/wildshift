@@ -131,8 +131,8 @@ function heavens(){
   for(let i=0;i<count;i++){
    let z=mod(D+rnd()*32,32)-29,x=mod(24*rnd()+time*2.15,24)-12,y=mod(16*rnd()-time*20,16);
    let w=.006+rnd()*.015,streak=.14+rnd()*.28;
-   const sec=section(D-z),bay=sec.u%120;
-   if(sec.id===0&&y<9&&(abs(bay-85)<3||abs(bay-43.4)<1.86&&x<3.18))continue;
+   const sec=section(D-z),bay=sec.u%240;
+   if(sec.id===0&&y<9&&(stageAt(D-z)||abs(bay-85)<3||abs(bay-43.4)<1.86&&x<3.18))continue;
    draw(gem,x,y+height(D-z)-trackY,z,w,streak,w,fade(pal.haze,0xb6dff0,.44),-1.21)
   }
  }
@@ -492,11 +492,12 @@ function distanceScenery(){
   seed=(s+925)*7411;
   let sec=section(s),{id,u,end}=sec;
   occlusion=step(158,234,s-D);
-  at(0,height(s)-trackY,D-s,0,0,0,()=>{
+  at(0,height(s)-(id===0?branchHeight(s,sec):0)-trackY,D-s,0,0,0,()=>{
    mountains(s,sec);
    if(s<D-30&&id!==1)return;
    if(id===0||id===4){
-    box(0,id===4?-3.05:-3.31,0,210,1,20,0x236380,2.08);
+    if(id===0){for(const a of signs)box(a*55.68,-3.31,0,98.64,1,20,0x236380,2.08)}
+    else box(0,-3.05,0,210,1,20,0x236380,2.08);
     if(id===4&&u===350)beacon(23,-2.5);
     if(id===4&&u%460===110&&end>60)wheel()
    }

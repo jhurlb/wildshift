@@ -203,14 +203,18 @@ run(`{
 expect('score',32)
 console.log('Checked all nine pickup sounds and the 17-of-22 transition bonus.')
 
-// Check the old 120 m deletion boundary by watching the full cantilever
+// Check both sides of the old deletion boundary by watching the full cantilever
 // in course coordinates, independently of the shadow and colour passes.
 run(`{
  play();
  const build=gallery;
  let anchors=[];
  gallery=()=>{anchors.push(D-M[11]);build()};
- for(let split of [60,180,300,420,540,660]){
+ // Two alternating 120 m bays now hold a gallery and a survey quay.
+ for(let split of [60,300,540]){
+  const quay=split+120;D=quay;elapsed=time=timeAt(D);speed=speedAt(D);extend();anchors=[];
+  frame(0);
+  if(anchors.includes(quay-15))throw Error('Gallery cuts into the quay');
   for(let delta of [-.000025,.000025,8,12]){
    D=split+delta;elapsed=time=timeAt(D);speed=speedAt(D);extend();anchors=[];
    frame(0);
@@ -220,7 +224,7 @@ run(`{
  }
  gallery=build;
 }`)
-console.log('All six upper galleries stay loaded while the forward spans are in view.')
+console.log('All opening galleries stay loaded while the forward spans are in view.')
 
 // Track an actual carve, including the early edge change, mid-turn
 // reversal, loss of snow contact and the first fresh mark after landing.
