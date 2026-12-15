@@ -1,14 +1,14 @@
 'use strict';
-// Concert A, MIDI 45 for rhythm power chords, 64 for lead, 33 for bass.
-// Alternate takes use an independent pick position, attack and tuning.
-const rockLengths={
- rockKick:.43,synthBass:.68,drive:1.58,leadBend:1.81,driveAlt:1.58,hat:.103,
- palm:.32,palmAlt:.32,rockSnare:.39,lead:1.81,leadAlt:1.81,openHat:.41,
- pulse:.46,polysaw:1.97,crash:1.66,tom:.56
+// Wildshift / Slip Current. Drum and oscillator samples are made once
+// in the audio worker. The live sequencer only schedules short takes.
+const scoreLengths={
+ floorKick:.483,lowSaw:.513,clap:.476,hat:.112,openHat:.367,pulse:.481,
+ acid:.32,subRoll:.338,skyPad:2.3,horizon:2.12,unison:1.3,portamento:1.57,
+ rim:.217,tom:.463,riser:.87,airCrash:1.741
 };
 
-// Mono dry takes. Keep all dependencies local for the title worker.
-function rockSample(name,rate,duration){
+// Self-contained so it can also run in the local-file fallback.
+function synthSample(name,rate,duration){
  const {PI,sin,cos,exp,sqrt,max,min,abs}=Math,TAU=2*PI;
  const n=Math.round(rate*duration),pcm=new Float32Array(n),dt=1/rate;
  const ramp=(a,b,x)=>{const u=min(1,max(0,(x-a)/(b-a)));return u*u*(3-2*u)};
@@ -61,236 +61,185 @@ function rockSample(name,rate,duration){
   const a=x|0,j=a&mask;
   return table[j]+(x-a)*(table[(j+1)&mask]-table[j])
  }
- function guitar(){
-  const lead=name.startsWith('lead'),palm=name.startsWith('palm');
-  const alt=name.endsWith('Alt'),bend=name==='leadBend';
-  peak=lead?.75:palm?.81:.79;
-  fade=palm?.043:lead?.289:.212;
-  // Excite the transverse modes at the pick point and sense them under
-  // the pickup. Higher modes stretch slightly and die before the body.
-  function string(hz,offset,level,pick,pickup){
-   const body=new Float32Array(size),tip=new Float32Array(size),ring=new Float32Array(size);
-   const phase=noise()*.091,tilt=lead?.041:.018;
-   const count=min(52,Math.floor(5940/hz));
-   for(let h=1;h<=count;h++){
-    const string=sin(PI*h*pick);
-    const coil=.84*sin(PI*h*pickup)+.29*sin(PI*h*(pickup+.073));
-    const aperture=1/(1+(h*hz/3980)**2);
-    const weight=(string*coil/h**1.134+(h===1?(lead?.119:.105):0))*aperture;
-    const attack=phase*h+noise()*.09;
-    const tail=exp(-tilt*(h-1)**1.51);
-    harmonic(body,h,weight*tail,attack);
-    harmonic(tip,h,weight*(1.31-tail),attack);
-    harmonic(ring,h,weight*(h>4?.238:.101),attack+1.36+noise()*.32)
+ // TPT state-variable filter with a moving cutoff. The unfaded low
+ // partials of the sub always stay centred, even when resonance rises.
+ function sweep(buf,cut,q,band=0){
+  let p=0,v=0,g=0,z=0;
+  const k=1/q;
+  for(let i=0;i<n;i++){
+   if(!(i&3)){
+    g=Math.tan(PI*min(rate*.238,cut(i*dt))*dt);
+    z=1/(1+g*(g+k))
    }
-   const start=Math.round(rate*offset),pitch=size*hz*dt;
-   const air=lead?.44:palm?13.6:.94,damping=lead?6.57:palm?46:8.57;
-   const decay=exp(-air*dt),damp=exp(-damping*dt),letGo=exp(-39*dt);
-   const sharp=(palm?.022:lead?.006:.012)+.002*noise();
-   const spread=(1+noise()*.23)*(lead?.00081:.00117);
-   let p=0,b=0,r=0,amp=level,bright=1,pull=1,shake=0,fret=0;
-   for(let i=start;i<n;i++){
-    const t=(i-start)*dt;
-    let ratio=1+sharp*pull;
-    if(lead){
-     // Push up two frets, touch sharp and relax into an uneven vibrato.
-     const sweep=bend?1-.1091013*(1-ramp(.013,.172,t))+.0053*ramp(.135,.169,t)*ramp(.24,.169,t):1;
-     const depth=ramp(alt?.183:.114,alt?.45:.33,t)*(bend?.0136:alt?.0076:.0091);
-     shake+=dt*TAU*((alt?5.33:5.79)+.42*sin(9.63*t)+.67*ramp(1.07,1.51,t));
-     ratio=sweep*(ratio+depth*(sin(shake)+.13*sin(2*shake+1.12))-.004*ramp(1.4,1.78,t))
-    }
-    p+=ratio*pitch;b+=ratio*pitch*(1+spread);r+=ratio*pitch*(1-spread*.59);
-    const string=read(body,p)+bright*read(tip,b)+read(ring,r)*(.54+.46*bright);
-    const pickNoise=noise();fret+=.38*(pickNoise-fret);
-    const rake=(pickNoise-fret)*pull*pull*pull*(lead?.132:.142);
-    const excite=ramp(0,.0017,t);
-    pcm[i]+=amp*(excite*string+rake);
-    amp*=decay;bright*=damp;pull*=letGo
+   const b=(p+g*(buf[i]-v))*z,y=v+g*b;
+   p=2*b-p;v=2*y-v;buf[i]=y+band*b
+  }
+ }
+ function room(scale,tail){
+  // Diffuse, gated room tail on the snare stack and return sweep.
+  const wet=new Float32Array(n);
+  for(const gap of [.0311,.0397,.0443,.0539,.0593]){
+   const len=Math.round(gap*rate),r=new Float32Array(len);
+   let lp=0;
+   for(let i=0,j=0;i<n;i++){
+    const x=r[j];lp+=.571*(x-lp);
+    wet[i]+=x;r[j]=.271*pcm[i]+.631*lp;
+    if(++j===len)j=0
    }
   }
-  if(lead)string(329.627557,0,1,alt?.267:bend?.198:.224,alt?.171:.197);
-  else{
-   // Separate attacks and tiny fretting errors prevent the fifth from
-   // simply reinforcing the third harmonic of the root.
-   const offset=alt?.00467:.00316;
-   string(alt?110.143:109.921,alt?offset*1.77:0,1,alt?.196:.174,alt?.108:.126);
-   string(alt?164.558:165.019,offset,.786,alt?.172:.209,alt?.119:.139);
-   string(alt?219.809:220.243,alt?0:offset*2.13,palm?.332:.563,alt?.214:.233,alt?.147:.173)
+  eq(wet,'high',427,.791);
+  for(let i=0;i<n;i++)pcm[i]+=scale*wet[i]*ramp(tail,tail*.591,i*dt)
+ }
+ function drum(){
+  if(name==='floorKick'){
+   const click=grit(3180,.813);
+   let p=0;
+   for(let i=0;i<n;i++){
+    const t=i*dt;
+    p+=TAU*dt*(46.25+15.1*exp(-18*t)+159*exp(-74*t)+939*exp(-640*t));
+    const s=sin(p)+.282*sin(2*p-.37)+(.119+.184*exp(-44*t))*sin(3*p+.92);
+    const drop=exp(-7.347*t-12.3*t*t);
+    pcm[i]=drop*s+.914*click[i]*exp(-183*t)+.224*sin(p*4)*exp(-246*t)
+   }
+   drive(pcm,1.748,.153);
+   eq(pcm,'high',34,.716);eq(pcm,'peak',203,.792,-2.1);
+   peak=.91;fade=.118;return
   }
-  const scrape=grit(lead?2540:3080,.96);
-  const bite=lead?.162:palm?.226:.203;
+  if(name==='clap'){
+   const snap=grit(1400,1.25),air=grit(3110,.857);
+   let p=0;
+   for(let i=0;i<n;i++){
+    const t=i*dt;
+    p+=TAU*dt*(199+141*exp(-t*97));
+    const flams=exp(-t*231)+(t>.009?.831*exp(-231*(t-.009)):0)+
+     (t>.0171?.674*exp(-t*214+3.66):0)+(t>.0267?exp(-(t-.0267)*19.2):0);
+    const head=.48*sin(p)+.213*sin(1.71*p);
+    pcm[i]=head*exp(-22*t)+(1.741*snap[i]+.898*air[i])*flams+.62*air[i]*exp(-14*t)
+   }
+   room(.79,.295);eq(pcm,'high',139,.707);drive(pcm,1.57,.021);
+   eq(pcm,'peak',2700,1.26,-2.2);peak=.803;fade=.076;return
+  }
+  if(name==='rim'||name==='tom'){
+   const high=name==='rim',f=high?561:128,noise=grit(high?2030:946,.592);
+   let p=0;
+   for(let i=0;i<n;i++){
+    const t=i*dt;
+    p+=TAU*dt*f*(1+.71*exp(-54*t));
+    pcm[i]=(sin(p)+.34*sin(1.33*p)+.194*sin(2.862*p))*exp(-(high?61:14.83)*t)
+      +noise[i]*exp(-137*t)
+   }
+   peak=.68;room(.331,.196);return
+  }
+  if(name==='riser'||name==='airCrash'){
+   const rising=name==='riser';
+   for(let i=0;i<n;i++)pcm[i]=noise();
+   sweep(pcm,t=>rising?580*pow2(3.55*t/duration):1640+4560*exp(-3.71*t),1.99,.54);
+   eq(pcm,'high',rising?679:928,.841);
+   for(let i=0;i<n;i++){
+    const u=i/(n-1),t=i*dt;
+    pcm[i]*=rising?u*u*(.861+.137*sin(26*u)):exp(-3.71*t)*(.82-.14*cos(44.7*t))
+   }
+   room(.357,1.4);edge=.005;fade=rising?.035:.29;peak=.711;return
+  }
+  // Six inharmonic pulse trains filtered together with breath noise
+  // give the offbeat hats a crisp, short attack.
+  const open=name==='openHat',chiff=grit(5720,.959);
+  const hz=[311.3,427.9,486.2,683.7,768.8,922.3];
+  const tab=new Float32Array(size);
+  for(let j=1;j<9;j+=2)harmonic(tab,j,1/j,-PI*.5);
+  for(let j=0;j<hz.length;j++){
+   let p=size*(.5+.41*noise());
+   for(let i=0;i<n;i++){
+    p+=hz[j]*size*dt;pcm[i]+=.187*read(tab,p)
+   }
+  }
+  drive(pcm,2.51);
+  eq(pcm,'high',4340,.837);eq(pcm,'high',3020,.751);
   for(let i=0;i<n;i++){
    const t=i*dt;
-   pcm[i]+=bite*scrape[i]*exp(-t*136)
+   pcm[i]=(pcm[i]+.54*chiff[i])*(exp(-(open?9.89:44)*t)+.48*exp(-141*t))
   }
-  eq(pcm,'high',lead?231:102,.7);
-  eq(pcm,'peak',lead?1450:1080,.83,lead?4.28:5.76);
-  // A biased preamp, a softer output pair and a closed-back cabinet.
-  // Twice-rate shaping keeps string intermodulation under control.
-  const hi=new Float32Array(n*2);
+  edge=.00046;peak=open?.661:.619;fade=open?.063:.032
+ }
+ const pow2=n=>2**n;
+ // Band-limited wavetable oscillators. Detuning is in cents. A moving
+ // difference of two saws gives pulse-width modulation without a step.
+ function osc(midi,cents,level,initial,width=0,vib=0,slide=0){
+  const f=440*pow2((midi-69+cents*.01)/12);
+  const tab=new Float32Array(size);
+  for(let j=1;j*f<7310;j++)harmonic(tab,j,1/j,-PI*.5);
+  let p=size*(2+initial);
+  const pitch=f*size*dt,port=exp(-dt*32),sway=TAU*5.52;
   for(let i=0;i<n;i++){
-   const x=pcm[i],y=pcm[i+1]||0;
-   hi[2*i]=x;hi[2*i+1]=.5625*(x+y)-.0625*((pcm[i-1]||0)+(pcm[i+2]||0))
-  }
-  drive(hi,lead?6.97:palm?8.11:6.2,.173);
-  eq(hi,'high',lead?158:71,.68,0,rate*2);
-  eq(hi,'low',lead?5160:6540,.76,0,rate*2);
-  drive(hi,lead?2.14:2.71,-.065);
-  eq(hi,'low',lead?4020:4820,.573,0,rate*2);
-  eq(hi,'low',lead?4020:4820,1.003,0,rate*2);
-  for(let i=0;i<n;i++)pcm[i]=hi[2*i];
-  eq(pcm,'high',lead?175:86,.723);
-  eq(pcm,'peak',lead?315:143,.92,lead?-2.17:palm?2.14:.61);
-  eq(pcm,'peak',lead?557:386,1.13,lead?-1.97:-3.87);
-  eq(pcm,'peak',lead?973:835,1.08,lead?2.8:1.53);
-  eq(pcm,'peak',lead?2230:2110,.891,lead?3.56:5.68);
-  eq(pcm,'peak',lead?3210:3590,2.72,lead?1.86:3.45);
-  eq(pcm,'low',lead?4230:5140,.703);
-  const a=Math.round(rate*(alt?.00039:.000331)),b=Math.round(rate*(alt?.00083:.00076));
-  // Read back to front so these two early cabinet returns have no tail.
-  for(let i=n-1;i>=0;i--){
-   const t=i*dt,body=pcm[i]-.131*(pcm[i-a]||0)+.095*(pcm[i-b]||0);
-   const release=palm?exp(-7.83*t)*ramp(.272,.15,t):lead?exp(-.338*t):exp(-.738*t);
-   pcm[i]=body*release*(1+.136*exp(-t*72))
+   const t=i*dt;
+   p+=pitch*(1+slide+vib*sin(sway*t)*ramp(.117,.389,t));
+   slide*=port;
+   const x=read(tab,p);
+   const pw=width?read(tab,p+size*width*(1+.261*sin(4.113*t+initial*TAU))):0;
+   pcm[i]+=level*(x-pw)
   }
  }
  function bass(){
-  peak=.8;fade=.076;
-  const saw=new Float32Array(size),square=new Float32Array(size);
-  for(let h=1;h<=116;h++){
-   harmonic(saw,h,1/h,-PI*.5);
-   harmonic(square,h,sin(.424*PI*h)/h,-.51*PI)
-  }
-  const pick=grit(1822,.73);
-  const pitch=55*dt*size;
-  let p=0,low=0,band=0;
+  const roll=name==='subRoll';
+  osc(33,0,.361,.011);
+  osc(45,-7.3,.236,.167,.391);
+  osc(45,6.9,.173,.193);
+  sweep(pcm,t=>(roll?181:297)+(roll?1341:1790)*exp(-(roll?42:26.3)*t),roll?1.09:.759,.13);
   for(let i=0;i<n;i++){
-   const t=i*dt;
-   p+=pitch*(1+.025*exp(-t*73));
-   // Snapping the filter shut leaves a centered, phase-locked sub.
-   const f=TAU*dt*(277+1932*exp(-t*14.85));
-   const x=.827*read(saw,p)+.424*read(square,p);
-   low+=f*band;band+=f*(x-low-.847*band);
-   const y=.416*sin(p*TAU/size+.115)+.128*sin(p*2*TAU/size+.102)+.73*low+.192*pick[i]*exp(-t*89);
-   pcm[i]=y*ramp(0,.0025,t)
+   const t=i*dt,p=TAU*55*t;
+   const sub=.561*sin(p)+.37*sin(2*p-.271)+.115*sin(3*p);
+   pcm[i]=(sub+pcm[i])*exp(-(roll?8.31:3.79)*t)
   }
-  drive(pcm,1.492,.133);
-  eq(pcm,'high',33,.671);
-  eq(pcm,'peak',476,.919,2.071);
-  eq(pcm,'low',2840,.721);
-  for(let i=0;i<n;i++){
-   const t=i*dt;
-   pcm[i]*=(.804+.196*exp(-t*23))*exp(-1.776*t)*ramp(duration,.438,t)
-  }
+  drive(pcm,1.67,.061);eq(pcm,'high',34,.741);
+  eq(pcm,'peak',115,1.204,-1.31);
+  edge=.0021;fade=.062;peak=.861
  }
- function kick(){
-  peak=.93;
-  const beater=grit(3113,1.16),skin=grit(814,.976);
-  for(let i=0;i<n;i++){
-   const t=i*dt,a=exp(-229*t),b=exp(-65*t),c=exp(-20*t);
-   const p=TAU*(50.7*t+.871*(1-a)+1.738*(1-b)+1.07*(1-c));
-   const body=sin(p)+.197*sin(2*p+.283)*c+.116*sin(3.142*p)*b;
-   const shell=.234*sin(TAU*(104*t+.194*(1-b)))*exp(-t*26);
-   const strike=1.24*beater[i]*exp(-t*216)+.646*skin[i]*exp(-t*114);
-   pcm[i]=(body*exp(-9*t)+shell)*ramp(0,.0019,t)+strike
-  }
-  drive(pcm,1.073,.041);
-  eq(pcm,'high',34,.678);
-  eq(pcm,'peak',286,1.12,-3.17);
-  eq(pcm,'peak',3160,.86,3.48);
-  for(let i=0;i<n;i++)pcm[i]*=exp(-2.76*i*dt)
+ function seq(){
+  const cut=name==='acid';
+  osc(64,0,.694,.018,cut?0:.42);
+  osc(64,-9.41,.271,.137);
+  osc(76,4.8,.213,.49,cut?.361:.229);
+  sweep(pcm,t=>cut?363+2310*exp(-26.2*t):724+3450*exp(-13.51*t),cut?2.33:1.004,cut?.58:.207);
+  drive(pcm,cut?1.673:1.108);
+  eq(pcm,'high',cut?259:234,.73);
+  for(let i=0;i<n;i++)pcm[i]*=exp(-i*dt*(cut?12:8.7));
+  edge=.00134;fade=.058;peak=.74
  }
- function snare(){
-  peak=.88;fade=.054;
-  const wires=grit(5360,.661),head=grit(2210,1.32),body=grit(798,1.24);
-  eq(wires,'high',1724,.71);
-  for(let i=0;i<n;i++){
-   const t=i*dt;
-   const p=TAU*(186*t+.581*(1-exp(-127*t))+.291*(1-exp(-44*t)));
-   const skin=.905*sin(p)*exp(-20*t)+.533*sin(p*1.723+.83)*exp(-27*t)
-    +.361*sin(p*2.846+.71)*exp(-31*t)+.33*sin(p*4.384+.214)*exp(-61*t);
-   // The snare wires catch in three quick bursts and close together.
-   const buzz=exp(-12*t)*(1+.62*ramp(.006,.008,t)+.51*ramp(.016,.018,t));
-   const gate=(.128+.872*ramp(.291,.183,t));
-   const snap=body[i]*.73*exp(-29*t)+head[i]*(1.081*exp(-93*t)+.664*exp(-12*t));
-   pcm[i]=skin+1.02*gate*buzz*wires[i]+snap
-  }
-  drive(pcm,1.43,.072);
-  eq(pcm,'high',131,.744);
-  eq(pcm,'peak',213,1.21,1.32);
-  eq(pcm,'peak',4160,.821,1.97);
+ function pad(){
+  const left=name==='skyPad',v=left?1:-1;
+  osc(57,-11.8*v,.413,.115);
+  osc(57,5.47*v,.51,.821,.449,.0013);
+  osc(57,-2.1*v,.247,.372);
+  osc(69,14.7*v,.189,.184);
+  sweep(pcm,t=>1280+587*sin(3.143*t+v*.4)+427*exp(-t*3),.831);
+  eq(pcm,'high',206,.711);
+  eq(pcm,'peak',473,1.09,-2.21);
+  for(let i=0;i<n;i++)pcm[i]*=(.82+.12*sin(i*dt*5.67))*exp(-.371*i*dt);
+  room(.32,2.1);edge=left?.078:.116;fade=.236;peak=.72
  }
- function tom(){
-  peak=.82;
-  const stick=grit(2410,.9);
-  for(let i=0;i<n;i++){
-   const t=i*dt,p=TAU*(146.832384*t+.326*(1-exp(-t*88))+.513*(1-exp(-t*29)));
-   const hit=.779*stick[i]*exp(-t*110);
-   const tone=sin(p)+.349*sin(1.553*p+.18)*exp(-t*9)+.226*sin(2.176*p)*exp(-t*16)+.106*sin(3.271*p+.45)*exp(-t*18);
-   pcm[i]=tone*ramp(0,.0017,t)*exp(-7.17*t)+hit
+ function hook(){
+  // A rising attack into the first held note of each answer, and a
+  // cleaner, tightly timed response on the intervening sixteenths.
+  const gliss=name==='portamento',bend=gliss?-.151:-.013;
+  const stops=[-19,-7.3,-2.3,0,4.3,8.4,18.71];
+  for(let j=0;j<stops.length;j++){
+   const weight=(j===3?.71:j===2||j===4?.41:.247);
+   osc(66,stops[j],weight,modulo(.176*j+.437*j*j),j===3?.391:0,.0042,bend)
   }
-  drive(pcm,1.39,.031);
-  eq(pcm,'high',99,.72);
-  eq(pcm,'peak',328,1.267,-2.183)
+  function modulo(x){return x-Math.floor(x)}
+  osc(78,-4,.17,.718,.456,.00257,bend);
+  sweep(pcm,t=>1471+1763*exp(-t*6.44)+436*sin(t*5.61),.983);
+  drive(pcm,.943,.077);
+  eq(pcm,'high',231,.72);eq(pcm,'peak',2420,1.27,-1.7);
+  eq(pcm,'peak',774,.911,1.7);eq(pcm,'low',4950,.858);
+  for(let i=0;i<n;i++)pcm[i]*=(.726+.274*exp(-18*i*dt))*exp(-i*dt*.91);
+  room(.316,1.26);edge=gliss?.024:.006;fade=.126;peak=.774
  }
- function cymbal(){
-  const open=name==='openHat',crash=name==='crash';
-  peak=crash?.72:open?.58:.56;edge=crash?.00161:.00103;
-  fade=crash?.326:open?.086:.027;
-  const shimmer=grit(crash?4480:5740,.832),splash=grit(crash?2680:3680,1.501);
-  // Closely spaced, inharmonic plate modes beat against filtered air.
-  // Each oscillator has a different decay, avoiding a pitched tail.
-  const modes=crash?47:28;
-  for(let j=0;j<modes;j++){
-   const x=(j+.5+.471*noise())/modes;
-   const hz=crash?1218+5860*x:3186+4161*x;
-   const u=TAU*hz*dt,decay=exp(-dt*(crash?2.18+3.71*x+1.24*noise():open?6+4*x+2*noise():41+12*x+16*noise()));
-   const a=cos(u)*decay,b=sin(u)*decay;
-   let v=.063*noise(),w=.063*noise();
-   for(let i=0;i<n;i++){
-    pcm[i]+=w;
-    const next=a*v-b*w;w=b*v+a*w;v=next
-   }
-  }
-  for(let i=0;i<n;i++){
-   const t=i*dt;
-   const wash=crash?(.783+.217*ramp(.003,.03,t))*exp(-2.566*t):exp(-(open?6.93:46)*t);
-   const air=shimmer[i]*(1.269*wash+.903*exp(-t*249))+splash[i]*(.687*wash+.483*exp(-t*94));
-   pcm[i]=pcm[i]*.52+air*(1+.064*sin(43.8*t)+.043*cos(71.4*t))
-  }
-  eq(pcm,'high',crash?1110:3610,.697);
-  eq(pcm,'peak',crash?5270:6810,1.24,crash?1.36:2.51)
- }
- // A chorused pair of detuned saws and a moving-width pulse. Build
- // directly from harmonics so the high lead notes stay band-limited.
- function polysynth(){
-  const chord=name==='polysaw',f=chord?220:329.627557;
-  const length=chord?21:17;
-  for(let j=1;j<=length;j++){
-   const w=f*TAU*dt*j,b=1/j;
-   const dull=exp(-j*(chord?.168:.34)),bright=exp(-j*.061);
-   const pan=j*.271;
-   for(let i=0;i<n;i++){
-    const t=i*dt,a=w*i,v=pan*sin(3.37*t);
-    const osc=.37*sin(a*1.0039+pan)+.34*sin(a*.9957-pan)+
-     .32*(sin(a)-sin(a+PI*j*.77+v));
-    pcm[i]+=osc*b*(dull+(bright-dull)*exp(-t*(chord?4.7:17)))
-   }
-  }
-  for(let i=0;i<n;i++){
-   const t=i*dt;
-   pcm[i]*=chord?(.72+.25*sin(6.22*t))*exp(-.53*t):exp(-8.1*t)
-  }
-  eq(pcm,'high',chord?210:252,.704);
-  edge=chord?.053:.003;fade=chord?.14:.056;peak=chord?.73:.77
- }
- if(name==='polysaw'||name==='pulse')polysynth();
- else if(name==='synthBass')bass();
- else if(name==='rockKick')kick();
- else if(name==='rockSnare')snare();
- else if(name==='tom')tom();
- else if(name==='hat'||name==='openHat'||name==='crash')cymbal();
- else guitar();
+ if(name==='lowSaw'||name==='subRoll')bass();
+ else if(name==='skyPad'||name==='horizon')pad();
+ else if(name==='pulse'||name==='acid')seq();
+ else if(name==='portamento'||name==='unison')hook();
+ else drum();
  // Zero-phase windowed sinc gives even a 1.8x playback rate room below
  // Nyquist at 32 kHz. Symmetry halves the work in the inner loop.
  const span=35,co=2*min(.227,7270*dt),tap=new Float32Array(span+1);
@@ -314,9 +263,6 @@ function rockSample(name,rate,duration){
  return filtered
 }
 
-// "Wake Current". Four sixteen-bar changes in E minor, with the
-// occasional major V for the pull back into the main riff. All movement
-// rewards use the same voicings as the band, one octave higher.
 const scoreChords=[
  [40,47,52,55,59], // Em
  [48,55,60,64,67], // C
@@ -326,132 +272,143 @@ const scoreChords=[
  [47,54,59,62,66], // Bm
  [47,54,59,63,66]  // B
 ];
+// One E-minor sequence under the whole run. Hold a pedal for the
+// mechanical sections, open into ninths on the long airborne phrases.
 const scoreChanges=[
- [0,0,1,3,0,2,4,6, 1,3,0,2,1,4,5,6],
- [1,2,3,0,1,2,4,3, 4,1,2,3,1,3,0,0],
- [0,4,1,5,0,4,3,6, 0,3,1,1,4,2,5,6],
- [0,1,2,3,0,1,2,5, 4,4,0,0,1,1,3,6]
+ [0,0,1,3, 0,0,4,5, 1,1,3,3, 0,0,4,6],
+ [0,1,2,3, 0,1,2,5, 4,4,1,1, 3,3,0,0],
+ [1,3,0,0, 1,3,5,0, 1,3,2,4, 1,1,5,6],
+ [0,0,0,0, 1,1,3,3, 4,4,0,0, 1,1,6,6],
+ [4,4,1,1, 0,0,5,5, 4,4,1,3, 0,0,5,6]
 ];
-// Each cell is [sixteenth, MIDI note, length, bend]. The rhythm
-// guitars trade time with the lead. Leave space for the answering riff.
-const scoreLines=[
- [[0,64,4,1],[5,67,1.8],[7,69,3.5],[11,67,1],[12,64,3.6]],
- [[2,59,1.8],[4,62,1.35],[6,64,7,1],[14,62,1.8]],
- [[0,72,4.5],[5,71,1.8],[7,67,3.6],[11,64,4.8]],
- [[1,69,2.7],[4,67,1.8],[6,66,4.65],[11,62,2.8],[14,59,1.75]],
- [[2,64,2],[4,67,6,1],[10,71,2],[13,69,1],[14,67,1.8]],
- [[0,67,6.4],[7,62,2.7],[10,59,4.7]],
- [[0,64,1.95],[2,69,3.85],[6,72,4.6],[11,71,2.7],[14,69,1.8]],
- [[0,66,5.8],[6,63,1.7],[8,59,5.9],[14,63,1.9]],
- [[0,64,2.75],[3,67,2.75],[6,72,7.5,1]],
- [[0,69,2.65],[3,66,2.81],[6,62,5.7],[12,66,3.7]],
- [[0,71,7.7,1],[8,69,1.3],[10,67,4.75],[15,64,.97]],
- [[0,62,3.85],[4,67,3.8],[8,71,2.85],[11,67,4.75]],
- [[0,67,6,1],[7,64,4.6],[12,60,3.76]],
- [[1,64,2.73],[4,60,1.82],[6,57,6.75],[13,64,1],[14,69,1.8]],
- [[0,71,3.8],[5,66,2.7],[8,62,5.7],[14,66,1.8]],
- [[0,66,4.2],[5,63,2.7],[8,59,1.8],[10,63,1.8],[12,66,3.8,1]]
+const scorePads=[
+ [52,55,59,66],[52,55,59,62],[55,59,62,66],[54,57,62,64],
+ [52,57,60,64],[54,57,62,64],[54,59,63,66]
 ];
-const scorePhrases=[[0,1,4,10],[2,8,12],[5,11],[3,9],[6,13],[14],[7,15]];
-// Kick, open downstrokes and muted upstrokes. A dot is a rest.
-const scoreGrooves=[
- ['X.....X.X..X..X.','X.....X.....X...','..X.X....XX...X.'], // rail
- ['X...X...X...X...','X.........X.....','......X......X.X'], // flight
- ['X..X..X.X.X....X','X..X....X.....X.','.....XX...X.X...'], // carving
- ['X..X....X..X.X..','X.....X....X....','..X.X...X....XX.'], // wakes
- ['X...X..XX...X.X.','X......XX.....X.','..X.X.....X.X...'], // boards
- ['X.....X....X....','X..........X....','......X.........'], // below
- ['X..XX...X.X.X..X','X.....X.X.....X.','.XX.X....XX.X...'], // motors
- ['X...X...X...X..X','X..X......X.....','..X...X.XX..X.X.'], // streets
- ['X..X..X.X..X..X.','X.....X....X..X.','..X.X...X....X..'], // shore
- ['X.....X.X..X.X..','X..X....X..X....','.....XX......XX.']  // bore
+const scoreScale=[
+ [59,64,66,67,71,74,76],[60,64,67,69,71,72,76],[59,62,66,67,71,74,76],
+ [62,64,66,69,71,74,76],[60,64,67,69,71,72,76],[59,62,64,66,69,71,74],
+ [59,63,66,69,71,75,76]
 ];
-// Groove, changes, hook offset. Variants share a tonal centre so notes
-// can finish across the cut without re-triggering the backing track.
+// [sixteenth, degree, gate length]. Repeated syncopations establish
+// the hook, while the upper part answers it across the next two bars.
+const scoreHooks=[
+ [[0,4,2.76],[3,3,1.68],[6,1,3.69],[11,2,1.66],[14,1,1.87]],
+ [[2,0,1.94],[5,1,2.42],[8,3,3.61],[13,4,2.75]],
+ [[0,4,2.89],[3,3,1.72],[6,1,3.48],[10,4,1.77],[13,5,2.92]],
+ [[0,4,5.65],[7,2,1.58],[10,1,4.72]],
+ [[0,3,4.79],[6,4,1.77],[9,5,4.68],[14,4,1.46]],
+ [[2,3,2.64],[5,2,1.61],[8,1,4.48],[13,3,1.92]],
+ [[0,6,5.66],[7,5,1.47],[9,4,2.59],[12,3,3.65]],
+ [[0,2,2.47],[3,3,3.54],[8,1,6.46]],
+ [[0,1,1.41],[3,1,1.17],[6,3,1.47],[10,4,3.43],[14,3,1.58]],
+ [[0,1,3.41],[6,0,1.68],[9,1,1.66],[12,3,1.61],[14,2,1.34]],
+ [[0,1,1.47],[3,1,1.29],[6,3,1.64],[10,4,1.88],[13,5,2.71]],
+ [[0,4,3.4],[4,3,1.62],[7,1,4.63]]
+];
+// Offbeat bass attacks use R for a shorter roll, O for an octave
+// pickup, and X for the sustained answer to each quarter-note kick.
+const scoreMotion=[
+ ['.RX...XR.RX...XO',[1,4,2,3,1,3,2,4]],
+ ['..X...X...XR..X.',[1,3,4,5,6,5,4,3]],
+ ['.RXR..X..RXR..XO',[1,2,4,2,3,4,3,2]],
+ ['..XR..XO.RX...XR',[4,1,3,2,4,3,1,3]],
+ ['..X...XR..X...XO',[0,3,1,4,3,2,4,2]],
+ ['.RXR.RXR.RXR.RXR',[1,3,1,4,1,3,4,2]],
+ ['..XO..XR.RX...X.',[1,4,3,5,4,2,4,3]],
+ ['.RX...XO..XR..X.',[1,2,3,1,2,3,4,2]]
+];
+// Motion, progression, melody, register. Arrays are indexed by the
+// physical ride, so practice and alternate paths use the same part.
 const scoreParts=[
- [0,0,0],[1,1,1],[2,2,1],[3,3,0],[4,1,2],[5,2,3],[6,0,2],[7,3,2],[8,1,0],[9,0,1],
- [4,2,0],[7,1,0],[8,3,1],[3,2,2],[9,3,2],[1,3,0],[6,2,1],[1,0,2],[0,2,2],[2,3,0],[5,1,2],[7,0,3]
+ [0,0,0,0],[1,1,1,2],[2,2,2,1],[3,0,1,0],[6,2,0,2],
+ [4,4,1,1],[5,3,2,0],[2,0,0,1],[7,2,0,2],[6,4,1,0],
+ [3,1,0,2],[5,0,2,1],[2,3,0,0],[4,1,1,0],[7,4,0,1],[6,3,1,1],
+ [1,0,1,0],[0,3,2,2],[5,4,2,2],[3,2,1,1],[2,1,2,0],[6,0,0,1]
 ];
 function scoreTempo(v,thrust){
- return (116+1.13*(max(startSpeed,v)-startSpeed))*(1+boostGain*thrust)
+ return (126+.92*(max(startSpeed,v)-startSpeed))*(1+boostGain*thrust)
 }
 function scorePart(sec){return sec.wild?10+sec.index:sec.id}
 function scoreHarmony(part,bar){
  return scoreChanges[scoreParts[part][1]][bar%16]
 }
 function scoreStep(play,t,i,dt,part,harmony,power,thrust,lift){
- const [groove,,variation]=scoreParts[part];
- const bar=floor(i/16),j=i%16,b=j%4,halfTime=groove===5;
- const run=groove===6||groove===7,air=groove===1,wet=part===5;
- const drum=scoreGrooves[groove],c=scoreChords[harmony];
- const cycle=bar%16,bridge=cycle===6||cycle===13,turn=bar%4===3;
- const fill=turn&&j>=12&&(bar%8===7||run||thrust>.5);
- const off=(i&4)?-1:1,ratio=n=>2**(n/12);
- const kick=drum[0][j]==='X'||(thrust>.4&&!b);
- const crash=!j&&bar%4===0,accent=b===0||j===6||j===14;
- const intensity=.91+.09*power,drive=wet?.74:air?.86:1;
- if(kick&&!fill)play(t,'rockKick',.281*(b?.86:1),halfTime?.935:1);
- if((halfTime?j===8:j===4||j===12)&&!fill)
-  play(t+.003,'rockSnare',halfTime?.32:.356,halfTime?.889:(i&16)?.988:1.008);
- if(crash)play(t,'crash',.196,.966+.024*variation,off);
- if(fill){
-  const tail=j-12;
-  play(t,tail===0||tail===3&&cycle===7?'rockSnare':'tom',
-   .242+.029*tail,tail===0?1.05:1.49-.202*tail,tail<2?-1:1)
- }else if(!crash&&(!(j%2)||run&&(!b||j===7||j===15)||power>.77&&j%4===3)){
-  const open=j===14||!halfTime&&(j===6||run&&b===2);
-  play(t+.004,open?'openHat':'hat',open?.194:b===2?.167:!b?.124:.089,
-   (j&2?1.034:.976)+.014*variation,open?-1:1,false,dt*(open?1.82:.91))
+ const [motion,,phrase,colour]=scoreParts[part],bar=floor(i/16),cycle=bar%16;
+ const [bass,arp]=scoreMotion[motion],tones=scoreScale[harmony];
+ const j=i%16,b=j%4,late=b===3||b===1,side=(i&4)?1:-1;
+ const ratio=n=>2**(n/12),air=motion===1,deep=part===5,race=motion===5;
+ const drop=cycle===0||cycle===8,breakdown=cycle===6||cycle===13;
+ const fill=bar%8===7&&j>=12,loud=power>.59||thrust>.24;
+ const swing=dt*(late?.061:0);
+ // The kick stays in phase across every ride, including the brief
+ // breakdowns. Only the pitched layers duck, leaving the clap intact.
+ if(!b)play(t,'floorKick',j?.285:.299,1,0,false,dt*3.87);
+ if(j===4||j===12)play(t+.004,'clap',deep?.22:.281,.991+.014*colour);
+ if(!j&&drop)play(t,'airCrash',.161,.98+.023*colour,1);
+ if(b===2&&!fill)
+  play(t+.002,'openHat',deep?.144:.212,1+.022*colour,-1,false,dt*1.87);
+ else if(!breakdown&&(!late||b===3&&(loud||cycle%4>1)||race||b===1&&thrust))
+  play(t+swing,'hat',late?.104:.14,.982+.028*colour+.016*side,late?1:-side,false,dt*.91);
+ if(!fill&&(j===11||j===3&&bar%2===1)&&motion!==1)
+  play(t+swing,'rim',.084+.043*power,.937+colour*.084,side,true);
+ if(fill&&j!==12){
+  const end=j===15;
+  play(t+swing,end?'clap':'tom',end?.177:.195,end?1.12:1.23-.311*(j-13),end?0:side*(j===13?1:-1))
  }
- // Short octave jumps and pickups lead the bass into the next bar.
- if(!fill&&(!b||j%2===0&&!halfTime||kick||halfTime&&j===14)){
-  const up=j===14&&turn||run&&j===10;
-  const root=c[0]-12;
-  play(t+.002,'synthBass',(kick?.218:.27)*(halfTime?.93:1),
-   ratio(root-33+(up&&root<=31?12:up&&root<=36?7:0)),0,false,dt*(halfTime?3.45:b?1.33:1.87))
+ const span=dt<.082?12:8;
+ if(bar%8===7&&j===16-span)
+  play(t,'riser',.143,.87/(dt*span),-1);
+ // Keep the sub mono. Pickups move up only when the next attack has
+ // room for a clear octave. Each short gap gives the kick its weight.
+ const mark=bass[j],rolling=mark==='R'||mark==='O';
+ if(!fill&&(mark!=='.'||late&&thrust>.31)&&(!breakdown||b===2||loud)){
+  const root=scoreChords[harmony][0]-12;
+  const jump=mark==='O'?(root<32?12:root<37?7:0):0;
+  const short=rolling||mark==='.';
+  const len=short?b===3?.811:.914:bass[j+1]==='.'?1.661:.97;
+  play(t+swing,short?'subRoll':'lowSaw',(short?.144:.211)*(deep?.878:1),ratio(root+jump-33),0,false,len*dt)
  }
- const mute=drum[2][j]==='X',strike=drum[1][j]==='X';
- if(!fill&&(strike||mute||thrust>.63&&j%4===2)){
-  let next=j+1;
-  while(next<16&&drum[1][next]!=='X'&&drum[2][next]!=='X')next++;
-  const gap=next-j;
-  const chug=!strike||!air&&!halfTime&&bridge&&j>0;
-  const gate=dt*(chug?(run?1.04:1.26):gap+.057);
-  const strum=ratio(c[0]-45),a=chug?.217:.239;
-  const vol=a*(accent?1:.836)*drive*intensity;
-  play(t,chug?'palm':'drive',vol,strum,-off,false,gate);
-  if(!chug||!halfTime)
-   play(t+(chug?.011:.014),chug?'palmAlt':'driveAlt',vol*.967,strum,off,false,gate)
- }
- // Wide, slow attack synth behind the leads and a moving pulse that
- // takes the offbeats when the guitars rest.
- if(!j||j===8&&(air||halfTime||run||power>.48)){
-  for(let k=0;k<3;k++){
-   const n=c[k+2]===69?57:c[k+2];
-   play(t,'polysaw',(k===1?.079:.070)*(air||halfTime?1.32:1),
-    ratio(n-57)*(1+.002*(k-1)),k-1,false,dt*(halfTime||air?8.6:7.6))
+ // Wide pads hold the upper voices through the kick. Re-articulate
+ // on the back half of a bar in the busier sections.
+ if(j===0||j===8){
+  const chord=scorePads[harmony];
+  const weight=(air?.147:race?.096:.124)*(breakdown?1.22:1);
+  for(let k=0;k<4;k++){
+   const left=(k===0||k===2)!==(bar%8===7);
+   const cross=left?-1:1;
+   play(t+(k%2)*.008,left?'skyPad':'horizon',weight*(k===3?.85:1),
+    ratio(chord[k]-57)*(1+cross*.002),cross,false,dt*(7.94+.68*(k%2)))
   }
  }
- if(!fill&&(j%4===2||j%4===3&&(power>.33||run)||halfTime&&j%4===1)){
-  const n=c[[0,2,1,3,0,4,1,2][(floor(j*.5)+variation)%8]];
-  const arp=n<51?n+24:n<61?n+12:n;
-  play(t+.007,'pulse',(.117+.046*power)*(kick?.77:1),ratio(arp-64),-off,!b,dt*1.41)
+ // A sixteenth-note answer moves between the two sides, with a
+ // brighter resonant sweep at speed. Do not double the vocal register
+ // on every attack, so pickups and close passes remain audible.
+ const run=cycle===4||cycle===5||cycle===12||cycle===13;
+ if(!fill&&(!late||b===3&&(loud||run||race)||thrust>.4)&&(!breakdown||b===2||loud)){
+  const index=(floor(j*.5)+colour+floor(bar/4)+(late?3:0))%8;
+  let pitch=tones[arp[index]];
+  if(pitch>74)pitch-=12;
+  const acid=race||late||motion===2&&j===6||loud&&b===2;
+  const weight=(run?.207:.156)*(b===2?1:.782)*(deep?.834:1);
+  play(t+swing+.003,acid?'acid':'pulse',weight,ratio(pitch-64),!b?side:-side,
+    j===6||j===14,(late?.814:air?1.89:1.388)*dt)
  }
- if((cycle===5||cycle===13)&&power<.48&&!lift||fill)return;
- const options=scorePhrases[harmony];
- const which=part===0&&bar<16?cycle:options[(bar+variation+floor(bar/16))%options.length];
- for(const [step,n,len,bend] of scoreLines[which]){
-  if(j!==step||halfTime&&len<=2.2||bridge&&len<2&&!lift)continue;
-  const alt=(i&2)!==0||bar%4===1;
-  const tempoGate=dt*(len+.13),pitch=ratio(n-64);
-  play(t+.004,bend?'leadBend':alt?'leadAlt':'lead',
-   (halfTime?.224:.261)*(len>3?1:.866)*(lift?1.12:1),pitch,0,len>=2.62,tempoGate);
-  if((thrust>.32||power>.77||lift)&&len>=2.6){
-   // Answer in diatonic thirds, dropping a sixth at the top of the neck.
-   const scale=harmony===6?[59,63,66,71]:[57,59,60,62,64,66,67,69,71,72,74,76];
-   const slot=scale.indexOf(n),top=scale[slot+(n>69?-2:2)];
-   if(slot>=0&&top!=null)play(t+.021,alt?'lead':'leadAlt',.107,
-    ratio(top-64),-off,false,tempoGate*.955)
+ if(fill||run&&!lift||breakdown&&!loud)return;
+ const section=bar%4,answer=cycle>=8;
+ const pattern=(phrase+(answer?1:0)+floor(bar/16))%3;
+ for(const [start,degree,len] of scoreHooks[pattern*4+section]){
+  if(start!==j||deep&&len<2.2)continue;
+  const n=tones[degree],hold=len>3.12;
+  const volume=(air?.269:.235)*(hold?1:.881)*(lift?1.086:1);
+  play(t+.002,hold?'portamento':'unison',volume,ratio(n-66),0,hold||j>=11,dt*len);
+  // A quieter, detuned return sits behind the direct note. Keep
+  // both bass oscillators centred for mono speakers and headphones.
+  if(!deep&&len>2.1)
+   play(t+.018,'unison',volume*.416,ratio(n-66)*(.998+.0031*side),-side,false,dt*(len-.32));
+  if(hold&&(lift||loud||answer)){
+   const lower=tones[max(0,degree-2)];
+   play(t+.012,'unison',volume*.431,ratio(lower-66),side,true,dt*(len-.38))
   }
  }
 }

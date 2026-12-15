@@ -424,20 +424,28 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
 // runs must preserve the pulse instead of capping its acceleration.
 run(`{
  const themes=new Set,voices=new Set;
+ for(const name of Object.keys(scoreLengths))
+  if(warningLengths[name]||instrumentLengths[name]||fieldLengths[name])
+   throw Error('Music masks an environmental cue '+name);
  for(let p=0;p<scoreParts.length;p++){
-  const theme=[];
+  const theme=[],kicks=[];
   for(let j=0;j<256;j++){
    const h=scoreHarmony(p,floor(j/16));
    const play=(t,key,gain,rate=1,side=0,delay=false,gate=0)=>{
-    if(!(rockLengths[key]&&gain>0&&rate>.66&&rate<=1.8&&abs(side)<=1&&gate>=0&&Number.isFinite(t)))
+    if(!(scoreLengths[key]&&gain>0&&rate>.66&&rate<=1.8&&abs(side)<=1&&gate>=0&&Number.isFinite(t)))
      throw Error('Invalid voice in arrangement '+p+' step '+j+' '+key);
+    if(key==='floorKick'){
+     if(t!==j*.117||side||rate!==1)throw Error('Shifted downbeat');
+     kicks.push(j)
+    }
     voices.add(key);theme.push([j,key,rate,side,gate])
    };
    scoreStep(play,j*.117,j,.117,p,h,.91,1,j%19===0)
   }
+  if(kicks.length!==64||kicks.some((v,i)=>v!==4*i))throw Error('Lost four-on-the-floor pulse');
   themes.add(JSON.stringify(theme))
  }
- if(themes.size!==22||voices.size!==Object.keys(rockLengths).length)throw Error('Missing score variations');
+ if(themes.size!==22||voices.size!==Object.keys(scoreLengths).length)throw Error('Missing score variations');
  for(const key of voices){
   const b=cueBank.get(key),pcm=b.getChannelData?b.getChannelData(0):b;
   const peak=pcm.reduce((a,x)=>max(a,abs(x)),0);
@@ -450,7 +458,7 @@ run(`{
      abs(scoreTempo(startSpeed+i*3,1)-beat*(1+boostGain))>1e-7)throw Error('Tempo drift')
  }
 }`)
-console.log('Checked all 22 arrangements, gated voices, sample peaks, linear acceleration and boost tempo.')
+console.log('Checked 22 synth arrangements, the kick grid, gated voices, cue names, sample peaks, acceleration and boost tempo.')
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
 assert.equal(rendered.length,10)
 assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)
@@ -773,7 +781,7 @@ run(`{
  audio.fx=report
 }`)
 // Instruments share the warning sample rate. Identify buffers by name.
-ambient=run("Object.keys(cueSpecs).filter(k=>cueSpecs[k][0]===32000&&!rockLengths[k]).map(k=>cueBank.get(k).getChannelData(0))")
+ambient=run("Object.keys(cueSpecs).filter(k=>cueSpecs[k][0]===32000&&!scoreLengths[k]).map(k=>cueBank.get(k).getChannelData(0))")
 assert.equal(ambient.length,15)
 for(const a of ambient){
  const peak=a.reduce((s,x)=>Math.max(s,Math.abs(x)),0)

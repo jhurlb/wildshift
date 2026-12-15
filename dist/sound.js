@@ -1,11 +1,11 @@
 'use strict';
-// Wildshift / "Wake Current". Two tours on one clock.
+// Wildshift / "Slip Current". Two tours on one clock.
 // The title worker can make all of these before the first gesture.
 // Defining sounds as PCM keeps the worker independent of Web Audio.
 const warningLengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79,porpoise:.66,surfer:.736};
 const instrumentLengths={brush:.108,glass:.87,chime:.51,pearls:.47,slap:.433};
 const cueBank=new Map(),cueSpecs={};
-for(const [key,seconds] of Object.entries(rockLengths))cueSpecs[key]=[32000,seconds];
+for(const [key,seconds] of Object.entries(scoreLengths))cueSpecs[key]=[32000,seconds];
 for(const [key,seconds] of Object.entries(instrumentLengths))cueSpecs[key]=[22050,seconds];
 for(let k=0;k<10;k++)cueSpecs['coin'+k]=[24000,.36];
 for(let k=0;k<3;k++){
@@ -17,7 +17,7 @@ for(const [key,seconds] of Object.entries(warningLengths))cueSpecs[key]=[32000,s
 cueSpecs.charged=[22050,.29];cueSpecs.surge=[22050,3.29];
 
 function cueSample(name,rate,duration){
- if(rockLengths[name])return rockSample(name,rate,duration);
+ if(scoreLengths[name])return synthSample(name,rate,duration);
  const {PI,sin,cos,abs,exp,max,min,floor}=Math,TAU=PI*2;
  const mix=(a,b,u)=>a+(b-a)*u;
  function step(a,b,x){const u=max(0,min(1,(x-a)/(b-a)));return u*u*(3-2*u)}
@@ -327,7 +327,7 @@ function cueSample(name,rate,duration){
 const audio=(()=>{
  let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
  const chords=scoreChords;
- let bandDelay,division=1;
+ let bandDelay,pump,drums,division=1;
  // Each ride has a resonator of its own. The stereo lane positions and
  // all ten recordings can be reused over the whole run.
  let harmony=0,previousHarmony=0,changeAt=0,lastStrike=-1;
@@ -412,6 +412,8 @@ const audio=(()=>{
   for(const src of bandVoices)src.stop(now+.026);
   bandVoices.clear();
   musicBus.gain.setTargetAtTime(0,now,.008);
+  pump.gain.cancelScheduledValues?.(now);
+  pump.gain.setValueAtTime(1,now);
   if(reverse){
    reverse.gain.setTargetAtTime(0,now,.009);
    reverse.src.stop(now+.037);reverse=null
@@ -466,11 +468,12 @@ const audio=(()=>{
  function playNote(t,key,level,pitch=1,side=0,send=false,gate=0){
   // A player can start before the title worker is finished. Let each
   // section of the band enter on its next beat without blocking a frame.
-  if(rockLengths[key]&&!cueBank.has(key))return;
+  if(scoreLengths[key]&&!cueBank.has(key))return;
   const src=ctx.createBufferSource(),amp=ctx.createGain();
   src.buffer=clip(key);src.playbackRate.value=pitch;
   amp.gain.value=level;src.connect(amp);
-  amp.connect((music?band:effects)[side+1]);
+  const percussion=key==='floorKick'||key==='clap'||key==='hat'||key==='openHat'||key==='tom'||key==='rim';
+  amp.connect((music?percussion?drums:band:effects)[side+1]);
   if(send)amp.connect(music?bandDelay:echo);
   if(music){
    const start=elapsed+t-ctx.currentTime;
@@ -509,17 +512,18 @@ const audio=(()=>{
     filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=14800;
     filter.connect(mixBus);
     musicBus=ctx.createGain();musicBus.connect(filter);
-    band=spread(musicBus,.78);effects=spread(filter,.43);
+    pump=ctx.createGain();pump.connect(musicBus);
+    band=spread(pump,.891);drums=spread(musicBus,.45);effects=spread(filter,.43);
     echo=ctx.createDelay();echo.delayTime.value=.342;
     const fb=ctx.createGain();fb.gain.value=.226;
     echo.connect(fb);fb.connect(echo);fb.connect(effects[2]);
-    // Keep the guitar tail on the music fader. A passing horn, pause or
+    // Keep the delay return on the music fader. A passing horn, pause or
     // rewind ducks the returns at the same time as the original notes.
-    bandDelay=ctx.createDelay();bandDelay.delayTime.value=.281;
+    bandDelay=ctx.createDelay();bandDelay.delayTime.value=45/126;
     const tape=ctx.createBiquadFilter(),back=ctx.createGain();
-    tape.type='lowpass';tape.frequency.value=3150;back.gain.value=.214;
+    tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
     bandDelay.connect(tape);tape.connect(back);back.connect(bandDelay);back.connect(band[2]);
-    for(const key of cueBank.keys())if(!rockLengths[key])clip(key);
+    for(const key of cueBank.keys())if(!scoreLengths[key])clip(key);
     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
     let w=ctx.createBufferSource();w.buffer=noise;w.loop=true;wind=ctx.createBiquadFilter();wind.type='lowpass';gust=ctx.createGain();gust.gain.value=0;
     w.connect(wind);wind.connect(gust);gust.connect(mixBus);w.start();
@@ -555,6 +559,17 @@ const audio=(()=>{
    previousHarmony=harmony;harmony=scoreHarmony(part,bar);changeAt=t
   }
   const dt=stepTime();
+  if(!(i%4)){
+   // A short sidechain envelope keyed by the kick. Engine, animal,
+   // pickup and drum transients are on other busses. Let the synths
+   // bloom again exactly on the offbeat, even during a speed boost.
+   const at=max(ctx.currentTime,t),gain=pump.gain;
+   gain.setValueAtTime(1,max(ctx.currentTime,at-.006));
+   gain.exponentialRampToValueAtTime(.341,at+.003);
+   gain.exponentialRampToValueAtTime(.446,at+.46*dt);
+   gain.exponentialRampToValueAtTime(1,at+1.912*dt);
+   bandDelay.delayTime.setTargetAtTime(3*dt,at,.59)
+  }
   const power=clamp(.36*(speed-startSpeed)/43+.58*line.boost+.66*line.thrust);
   scoreStep(playNote,t,i,dt,part,harmony,power,line.thrust,runner.jump>.67||sec.end/speed<.51);
   return dt
@@ -621,7 +636,7 @@ const audio=(()=>{
   const lift=step(.34,.043,now-lastLink);
   musicBus.gain.setTargetAtTime(ambience.focus()*(1-.72*breath)*(passing.size?.76:1-.23*lift),now,.061);
   music=true;
-  if(!tick&&!cueBank.has('rockKick'))when=now+.026;
+  if(!tick&&!cueBank.has('floorKick'))when=now+.026;
   else while(when<now+.107)when+=bar(when,tick++,sec);
   music=false
  }
@@ -653,7 +668,7 @@ const audio=(()=>{
    // compass rings down and back up. Never stack two on one landing.
    const notes=perfect?[0,1,2,3,4]:flow?[0,2,1,4]:compass?[4,2,4]:[1,3,4];
    const spacing=beat*(perfect?.47:flow?1:compass?.84:.69);
-   playNote(t,'rockKick',(perfect?.35:flow?.29:.19)*strength,wet?.79:1.1);
+   playNote(t,'floorKick',(perfect?.35:flow?.29:.19)*strength,wet?.79:1.1);
    playNote(t,'pulse',.184*strength,note(c[0]+12)/note(64),0,true);
    for(let i=0;i<notes.length;i++){
     const last=i===notes.length-1;
@@ -663,7 +678,7 @@ const audio=(()=>{
    if(perfect||flow){
     const top=pitch(0)*(wet?2:4);
     playNote(t+4.48*spacing,'glass',.173*strength,top,-side,true);
-    playNote(t+.043,'leadAlt',.093*strength,note(c[1]+12)/note(64),side,true)
+    playNote(t+.043,'unison',.079*strength,note(c[1]+12)/note(66),side,true)
    }
    return
   }
@@ -771,7 +786,7 @@ const audio=(()=>{
    }
    const c=chords[t<changeAt?previousHarmony:harmony];
    if(type==='begin')return;
-   if(type==='land')playNote(t,'rockKick',.266,.963);
+   if(type==='land')playNote(t,'floorKick',.266,.963);
    c.slice(1).forEach((nn,i)=>playNote(t+.036*i,'pulse',.130,
     note(nn+12)/note(64),i%2?1:-1,i===3))
   }
