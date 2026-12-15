@@ -537,30 +537,11 @@ function strandHotel(s,sec){
  }
  box(-17.53,3.681+h,z,2.738,.252,19.691,wall,6.1)
 }
-// The remains of an old bathing pavilion mark several headlands. Keep
-// the outermost boats on the shoreward side of the stone foundations.
-function swimmingPavilion(s){
- at(44.465,0,0,0,half+.253,0,()=>{
-  draw(viaduct,0,2.671,0,11.62,8.414,3.476,limestone,6.1);
-  const roof=2.671+8.414*1.29;
-  box(0,roof+.092,0,27.432,.412,3.976,cement,6.1);
-  box(0,roof-.086,-1.787,27.416,.531,.194,0x905234,6.18);
-  for(let a of signs){
-   const x=13.636*a;
-   box(x,4.51,0,4.074,18.429,4.333,limestone,6.1);
-   spire(x,10.823,0,4.661,9.872);
-   box(x,1.34,0,4.802,1.618,5.072,cement,6.1);
-   for(let j=-1;j<=1;j++)
-    box(x+.853*j,7.786,-2.178,.283,11.531,.359,0x986b4a,6.18);
-   draw(crag[1],x,-1.177,0,9.594,5.028,10.476,0x827565,3.45)
-  }
- })
-}
 function strandWater(s,sec){
  draw(seaSurface[0],18.31,-.714,0,14.81,1.24,10,0x0d8a9f,2.18);
- box(62.107,-.722,0,72.898,1.233,10,0x0d8a9f,2.102);
- if(sec.u%80===35&&sec.end>38)sailboat(25.3+5.849*sin(s),-.152,0);
- if(sec.u%370===165&&sec.end>51)swimmingPavilion(s)
+ box(69.607,-.722,0,87.898,1.233,10,0x0d8a9f,2.102);
+ if(sec.u%80===35&&sec.end>38)sailboat(47.615+1.81*sin(s),-.138,0);
+ if(s===clamp(floor(D/10)*10+5,sec.start+5,sec.finish-5))beachBreakers(s,sec)
 }
 function shoreSwimmers(s,i){
  const amount=step(71,51,s-D)*step(-13,-8,s-D);

@@ -71,7 +71,8 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float t=flow.y,x=p.x,z=p.z;
  bool bore=g>2.195&&g<2.205;
  bool coast=g<2.095;
- bool beach=g>2.101&&g<2.104||g>2.17&&g<2.19;
+ bool breaker=g>2.105&&g<2.107;
+ bool beach=g>2.101&&g<2.104||g>2.17&&g<2.19||breaker;
  float wet=climate.y,day=climate.x;
  float close=1.-smoothstep(14.,84.,d);
  vec3 phase=vec3(.89*x+.71*z+2.44*t,1.44*x-1.22*z+3.54*t,3.03*x+2.19*z+5.33*t);
@@ -84,9 +85,10 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float capillary=textureLod(vapour,vec3(fast*.61,flow.y*.053)+vec3(.131,.14,.0)*t,1.71+3.77*smoothstep(7.,31.,d)).r-.5;
  slope+=vec2(.54,1.)*capillary*close*.39;
  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
- if(bore){
+ if(bore||breaker){
   vec3 face=normalize(normal);
-  N=normalize(face+vec3(-slope.x,.0,-slope.y)*mix(.93,.338,close));
+  vec3 tilted=normalize(face+vec3(-slope.x,.0,-slope.y)*mix(.93,.338,close));
+  N=breaker?normalize(mix(N,tilted,smoothstep(.044,.29,local.y))):tilted;
  }
  vec3 r=reflect(dir,N);
  if(g>2.21&&immersed>.999){
@@ -141,6 +143,16 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   caps+=.26*shallow*smoothstep(.49,.8,froth+ridge*.23);
  }
  water=mix(water,.81*hemi+.21*sunlight,clamp(caps*(.41+wet*.15+.42*shallow)*close,0.,.91));
+ if(breaker){
+  // The turned lip and the face share a translucent green shoulder.
+  // White water follows the actual crest, then shreds down its front.
+  float face=local.y+.105*ridge+.437*(froth-.5);
+  float rim=smoothstep(.62,.94,face);
+  float spray=smoothstep(.40,.85,face)*smoothstep(.25,.73,froth+.33*fine.y);
+  vec3 glass=vec3(.053,.721,.652)*hemi*(.77+.32*fine.y);
+  water=mix(water,glass,.52*smoothstep(.09,.792,face));
+  water=mix(water,vec3(.76,.93,.91)*hemi+.28*sunlight,.95*max(rim,spray));
+ }
  if(g>2.087&&g<2.091){
   // A thin lace of wash on the submerged perimeter. Let the edge
   // dissolve back to the surrounding waves between arriving crests.
