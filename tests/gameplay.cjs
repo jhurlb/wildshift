@@ -1467,6 +1467,37 @@ run(`{
 }`)
 console.log('Checked 1,764 foot contacts, 1,176 grips and 294 articulated fin poses across turns, jumps and tucks.')
 
+// At cruise the board rides the continuous face. A 60 Hz camera and
+// a seated surfer must not inherit the high-frequency capillary waves.
+run(`{
+ let shells=0,samples=0,next=0;
+ ready(5);play();
+ for(let lap=0;lap<3;lap++){
+  const {bore,beach,finish}=courseAt(next),from=timeAt(bore),span=timeAt(beach)-from;
+  next=finish;
+  for(const l of lanes){
+   const x=l*LANE;
+   let prior,old;
+   for(let j=0;j<60*(span-4);j++){
+    time=elapsed=from+2+j/60;D=positionAt(time);speed=speedAt(D);
+    const now=surfAttitude(x,0,0,0),ahead=boreLevel(x,-16);
+    if(!(abs(now.y-boreLevel(x,0))<.04&&abs(now.pitch)<.132&&abs(now.bank)<.076))
+     throw Error('Bad contact or running trim on the bore');
+    if(prior&&max(abs(now.y-prior.y),abs(now.pitch-prior.pitch),abs(now.bank-prior.bank),abs(ahead-old))>.004)
+     throw Error('Chop moved the board between frames');
+    const side=boreShape()[0];
+    if(min(boreWall(6.7,side),boreWall(-6.7,side))>.065)throw Error('Simultaneous breakers');
+    const surge=max(boreWall(6.7,side),boreWall(-6.7,side));
+    if(surge>.97)shells++;
+    prior=now;old=ahead;samples++
+   }
+  }
+ }
+ if(shells<samples*.37)throw Error('Missing the main breaker');
+ console.log('Checked',samples,'surf contacts, rolling trim and the peeling wave on three laps.');
+ ready()
+}`)
+
 // The wave under the surfboard must never tip or move the waiting ATV.
 run(`{
  play();runner.age=1;

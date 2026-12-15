@@ -80,7 +80,14 @@ void main(){
 #endif
  color=col; localY=local.y; masked=hiddenFraction;
  if(col.a>1.46&&col.a<1.8)localY=floor(r0.w*2.)+.37*floor(r2.w-flow.x+.5);
- if(col.a>2.15&&col.a<2.24&&pos.y>0.){
+ if(col.a>2.201&&col.a<2.205){
+  float x=world.x,u=pos.y;
+  world=turnOver(x,u);
+  vec3 dx=turnOver(x+.014,u)-world,du=turnOver(x,u+.002)-world;
+  vec3 face=cross(du,dx);
+  normal=dot(face,face)>1.e-13?normalize(face):vec3(0.,1.,0.);
+  local.yz=vec2(.829+.31*sin(6.283*u),.557+.21*cos(6.283*u));
+ }else if(col.a>2.15&&col.a<2.24&&pos.y>0.){
   float x=samplePoint.x,z=samplePoint.z-flow.x,t=flow.y;
   if(col.a>2.195&&col.a<2.205){
    vec2 P=samplePoint.xz;
@@ -90,7 +97,7 @@ void main(){
    normal=normalize(vec3(-dx,.057,-dz));
    local.yz=wave.yz;
    float ripple=.049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33);
-   float level=wave.x+mix(1.,.31,smoothstep(0.,6.,boreBounds.x-P.y))*ripple;
+   float level=wave.x+(1.-smoothstep(0.,7.,boreBounds.x-P.y))*ripple;
    float outlet=boreBounds.y+P.y;
    if(outlet<36.&&x>5.){
     float tide=-.094+.05*sin(.59*z+1.44*t+1.58*(x-11.88))+.013*cos(z*1.9-t);
@@ -1192,7 +1199,7 @@ void main(){
  if(g>2. && g<2.4){
    vec4 sea=seaShade(p,waterLook,dist,g,lit,sh,lamp,fog,opacity);
    if(g>2.21){res=sea;return;}
-   V=sea.rgb;
+   V=sea.rgb;if(g>2.201&&g<2.205)opacity=sea.a;
  }
  float shadow=length(toRider.xz*vec2(1.07,.841));
  if(world.y<contactPoint.y+.2&&world.y>contactPoint.y-.6&&shadow<1. && n.y>.6)V*=1.-.43*riderContact.y*(1.-smoothstep(.04,1.,shadow));

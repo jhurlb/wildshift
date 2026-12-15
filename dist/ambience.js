@@ -828,7 +828,7 @@ function createAmbience(ctx,output){
   const f=line.forks.get(n),pulse=f?.fx||0;
   const face=clamp(.64*(r.bite||0)+.46*abs(r.bank)+.189*p.low+.19*r.load);
   const turn=clamp(1.13*r.bank+.21*p.lineV/15,-1,1);
-  const drift=.48*sin(time*1.45+.69*sin(time*.91));
+  const drift=.57*boreShape()[0];
   const swell=ride*(1-sub),contact=swell*step(.18,0,p.jump);
   const foam=clamp(.23+.67*p.low+.41*pulse);
   const power=clamp((speed-38)/79)+surge*.36;

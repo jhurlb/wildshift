@@ -1,33 +1,50 @@
 'use strict';
 // Surface gradients share the three gravity waves sampled by waveY() for
 // boat motion. Only the short, wind-driven capillaries are shader detail.
-// The undular front travels with the rider. A broad shoulder peels from
-// one bank to the other. Small wind waves stay in the river's coordinates.
-// boreLevel() samples this same surface for the board, boats and spray.
+// Height and direction of the bore correspond to boreLevel in surf.js.
+// A single face peels along one shoulder. The opposite shoulder trails
+// behind the board. The wash rides the wave instead of the riverbed.
 const boreVertex=`
-uniform vec3 boreBounds;
+uniform vec3 boreBounds,boreShape;
+float peel(float x){
+ return smoothstep(.01,.929,sign(x)*boreShape.x);
+}
+float boreLip(float x){
+ float reach=smoothstep(3.4,8.47,abs(x))*peel(x);
+ return boreShape.z-.39*boreShape.x*x-reach*(9.38+1.64*boreShape.y);
+}
 vec3 breakingWater(vec2 p){
- float x=p.x,z=p.y,t=flow.y;
- float bank=abs(x),a=sign(x),event=boreBounds.z;
+ float x=p.x,z=p.y,bank=abs(x);
  float entry=smoothstep(0.,24.,boreBounds.x-z);
- float exit=1.-smoothstep(-39.,0.,-boreBounds.y-z);
+ float exit=smoothstep(0.,39.,boreBounds.y+z);
  float band=entry*exit;
- float sweep=sin(t*1.31)+.36*sin(t*2.16+.71);
- float open=smoothstep(3.69,6.6,bank)*(1.-smoothstep(7.3,11.5,bank));
- float turn=.49+.45*sin(t*.89+.36*sin(t*.57));
- float set=mix(.53+.41*a*sweep,.97,event);
- float wall=open*clamp(set,.12,1.08);
- float offset=1.67+.28*sin(.72*x+t*1.54)+.246*cos(t*1.02)+.39*a*turn*smoothstep(0.,3.,bank);
- float dz=z-offset+open*(1.45+2.91*wall);
- float stepUp=z+1.19;
- float front=.5+.5*stepUp*inversesqrt(8.6+stepUp*stepUp);
- float crest=1./(1.+dz*dz*mix(.313,.057,wall));
- float side=1.-smoothstep(9.,18.,bank);
- float current=.094*sin(1.74+t*2.61+.306*z-.53*x)+.057*cos(.74*t+.42*z+.91*x);
- float bulge=(-.32+.61*front+(.56+2.64*wall+.16*event)*crest+current)*side;
- float roll=sin(.391*z-.26*x+2.4*t);
- float ripple=(.13+.14*event)*roll*smoothstep(3.,13.,-z)*(1.-smoothstep(16.,62.,-z));
- return vec3(band*(bulge+ripple),band*crest*(.71+.92*wall),band*(.14+.78*front+.36*wall));
+ float side=boreShape.x,set=boreShape.y,skew=side*x;
+ float rim=smoothstep(3.46,6.49,bank)*(1.-smoothstep(7.13,11.66,bank));
+ float wall=rim*(.057+.943*peel(x));
+ float dz=z-boreLip(x);
+ float sheet=z+3.48+.381*skew;
+ float front=.5+.5*sheet*inversesqrt(68.+sheet*sheet);
+ float crest=1./(1.+dz*dz*(.031+.019*wall));
+ float shoulder=(.467+2.328*wall)*set*crest;
+ float level=(-.254+.487*front+shoulder)*(1.-smoothstep(9.,17.8,bank));
+ float white=crest*crest*(.409+.969*wall)*set;
+ return vec3(band*level,band*white,band*(.093+.49*front+.27*wall));
+}
+// Project a short folded sheet over the lip on the breaking side. Vary
+// its throw along the seam and over time so the edge breaks in patches.
+vec3 turnOver(float x,float u){
+ float z=boreLip(x),b=abs(x),t=flow.y;
+ float h=breakingWater(vec2(x,z)).x;
+ float cut=smoothstep(4.36,5.76,b)*(1.-smoothstep(7.14,8.39,b));
+ float open=smoothstep(.25,.91,peel(x))*smoothstep(32.,70.,boreBounds.x)*smoothstep(45.,77.,boreBounds.y);
+ float wave=.17*sin(4.63*b+2.87*t)+.112*sin(15.51*b-5.06*t)+.074*sin(11.71*b+4.9*t);
+ float power=cut*open*boreShape.y;
+ float v=1.-abs(2.*u-1.),lift=sin(v*3.14159),back=sin(6.283185*u);
+ float reach=(v*v*(3.-2.*v)+.07*lift)*power*(.71+.63*wave);
+ float trough=breakingWater(vec2(x-sign(x)*reach*.951,z-1.29*reach)).x;
+ float y=mix(h,trough,v*v)-.416+(.566*lift+.179+wave*(.73+.496*lift))*power;
+ y+=.111*back*power;
+ return vec3(x-sign(x)*reach*.951,y,z-1.29*reach);
 }
 `;
 const waterShader=`
@@ -77,13 +94,20 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float beach=(g>2.101&&g<2.104||g>2.17&&g<2.19||breaker)?1.:fan;
  float wet=climate.y,day=climate.x;
  float close=1.-smoothstep(14.,84.,d);
+ // Follow the drift of water on the face. Keep the slower ripples in
+ // the channel independent of the foam and the high-speed scenery.
+ vec2 current=p.xz;
+ if(bore&&fan<.98){
+  current.y=world.z-2.43*t+.21*x;
+  z=current.y;
+ }
  vec3 phase=vec3(.89*x+.71*z+2.44*t,1.44*x-1.22*z+3.54*t,3.03*x+2.19*z+5.33*t);
  vec2 grad=vec2(.89,.71)*.049*cos(phase.x)
           +vec2(1.44,-1.22)*.029*cos(phase.y)
           -vec2(3.03,2.19)*.014*sin(phase.z);
- vec2 fine=chop(p.xz,t,d,.64+.58*wet);
+ vec2 fine=chop(current,t,d,.64+.58*wet);
  vec2 slope=grad+fine*(.14+.48*close);
- vec2 fast=vec2(dot(p.xz,vec2(.69,3.8)),dot(p.xz,vec2(-3.91,1.31)));
+ vec2 fast=vec2(dot(current,vec2(.69,3.8)),dot(current,vec2(-3.91,1.31)));
  float capillary=textureLod(vapour,vec3(fast*.61,flow.y*.053)+vec3(.131,.14,.0)*t,1.71+3.77*smoothstep(7.,31.,d)).r-.5;
  slope+=vec2(.54,1.)*capillary*close*.39;
  vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
@@ -141,7 +165,7 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  water+=sh*hemi*(.59*glimmer+.158)*flicker*(.22+.78*close);
  water+=hemi*vec3(.52,.81,.978)*(.121*fine.y+.65*capillary*.11)*close;
  // Broken foam marks steep shoulders, not every undulation of the sea.
- float froth=textureLod(vapour,vec3(p.xz*.81,t*.131),1.46).r;
+ float froth=textureLod(vapour,vec3(current*.81,t*.131),1.46).r;
  float caps=smoothstep(.827,1.11,.56*ridge+froth*.62+.71*abs(fine.y)+.52*capillary);
  if(beach>.001){
   float front=x-11.93+.57*sin(.59*z+1.44*t)+.127*cos(z*1.9-t)+.64*fine.x;
@@ -206,10 +230,15 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  }
  if(bore){
   // Shear the foam along the river, tearing its perimeter into filaments.
-  vec2 uv=p.xz+fine*.49;
+  vec2 uv=vec2(x,world.z-1.426*t+.23*x)+fine*.42;
   float churn=textureLod(vapour,vec3(uv*vec2(1.38,.93),t*.65),.61+3.*(1.-close)).r;
   float lace=textureLod(vapour,vec3(uv*vec2(4.39,2.56),t*1.38),1.12+3.*(1.-close)).r;
-  float spume=local.y*.47+local.z*.36+(churn-.5)*1.12+(lace-.5)*.59;
+  float spume=local.y*.73+local.z*.364+(churn-.5)*1.14+(lace-.5)*.439;
+  if(g>2.201){
+   // Broken streaks of aerated water wrap over the falling sheet.
+   float tear=textureLod(vapour,vec3(.63*x+.12*world.z,world.z*.343+t*.61,local.x*.052),1.81).r;
+   spume+=1.1*(tear-.52)+.39*capillary;
+  }
   float foam=smoothstep(.435,.874,spume);
   float veil=clamp(.72*local.y+.13*local.z,0.,1.)*(1.-fan);
   water=mix(water,vec3(.028,.703,.586)*(.29*hemi+.76*lit),veil*.54);
@@ -219,8 +248,14 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   float trail=textureLod(vapour,vec3(.588*x+.042*z,.077*z,t*.182)+fine.x*.076,1.54).r;
   float floss=smoothstep(.555,.742,trail+.266*(churn+froth-1.));
   float currentTrail=floss*(.067+.392*veil)*smoothstep(5.,34.,outlet);
-  float wake=wash(p.xz,fine,froth);
+  float wake=wash(current,fine,froth);
   foam=max(foam*close+currentTrail*smoothstep(0.,9.,boreBounds.x-world.z),1.15*wake);
+  if(g>2.201){
+   // Light through the aerated crest, shaded by the water underneath.
+   surf=mix(surf,vec3(.71,.91,.964)*(.54*hemi+.59*sunlight),.72);
+   foam=max(foam,.432+.57*lace);
+   opacity*=smoothstep(.37,1.01,spume)*(.5+.5*smoothstep(.474,.743,local.z));
+  }
   water=mix(water,surf,clamp(foam,0.,.961)*(1.-fan));
   // The wet sand and wash share an oblique swash line. A second
   // retreating rim breaks into lace. Both disappear in the open sea.

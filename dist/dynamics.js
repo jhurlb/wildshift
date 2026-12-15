@@ -94,7 +94,10 @@ function bindWash(depthOnly=false){
  const {dive,bore,beach}=courseAt(D);
  // Displace the depth pass with the same swell as the visible water.
  // A flat shadow caster would darken the moving trough underneath it.
- if(!expedition)uniform('boreBounds',[D-bore,beach-D,boreEvent()]);
+ if(!expedition){
+  uniform('boreBounds',[D-bore,beach-D,boreEvent()]);
+  if(D>bore-245&&D<beach+90)uniform('boreShape',boreShape())
+ }
  if(depthOnly)return;
  uniform('reefEnds',[dive-D,bore-D,expedition||D<dive-144||D>bore+30?0:height(dive-5)-trackY]);
  if(skyState.submerged>0&&typeof animalContact!=='undefined')uniform('animalContact[0]',animalContact);

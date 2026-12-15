@@ -383,7 +383,8 @@ function camera(pose){
  if(pose.surf){
   const load=pose.surf*(.58+.42*follow);
   cam.z-=load*.52;
-  cam.y+=load*(.118+runner.ride.heave*.426-.144*runner.low);
+  // Follow the central shoulder, leaving rail and stance motion to the board.
+  cam.y+=load*(.201+.204*boreLevel(0,0)-.119*runner.low);
   cam.pitch-=.033*load;cam.fov+=.053*load
  }
  rampCamera();

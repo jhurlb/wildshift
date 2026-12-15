@@ -1,22 +1,43 @@
 'use strict';
-// River space is right-handed. Positive z points back towards the ocean.
-// This is the CPU counterpart of breakingWater, used at the contact points.
+// One oblique front follows the river. The breaking end moves over to
+// the other bank at the narrows, the wharves and the last sandbar.
+// The same three values go to the surface, its shadow and the riders.
 function boreEvent(){return line.forks.get(courseAt(D).bore)?.fx||0}
+const boreState={shape:[0,1,2.6]};
+function boreShape(t=time){
+ const {bore,beach}=courseAt(D),event=line.forks.get(bore)?.fx||0;
+ const b=boreState;
+ if(b.t===t&&b.s===D&&b.event===event&&b.start===bore)return b.shape;
+ b.t=t;b.s=D;b.event=event;b.start=bore;
+ const u=(D-bore)/(beach-bore);
+ const side=1-2*step(.128,.296,u)+2*step(.476,.677,u)-2*step(.792,.971,u);
+ b.shape[0]=side;
+ b.shape[1]=.966+.078*sin(.629*t+.364*sin(.416*t))+.106*event;
+ b.shape[2]=2.81+.352*sin(.763*t+.318*sin(.431*t));
+ return b.shape
+}
+function boreReach(x,side){
+ return step(3.4,8.47,abs(x))*step(.01,.929,Math.sign(x)*side)
+}
+function boreWall(x,side){
+ const rim=step(3.46,6.49,abs(x))*step(11.66,7.13,abs(x));
+ return rim*(.057+.943*step(.01,.929,Math.sign(x)*side))
+}
+// Sample the same continuous face as breakingWater() in the vertex
+// shader. Keep short chop on the normals, never on the board's trim.
+// A narrow strip inherits the surface of the reef at the reef seam.
 function boreLevel(x,z,t=time){
- const {bore,beach}=courseAt(D),s=D-z,bank=abs(x),a=Math.sign(x),event=boreEvent();
+ const {bore,beach}=courseAt(D),s=D-z,bank=abs(x);
  const band=step(0,24,s-bore)*step(0,39,beach-s);
- const open=step(3.69,6.6,bank)*step(11.5,7.3,bank);
- const sweep=sin(t*1.31)+.36*sin(t*2.16+.71);
- const wall=open*clamp(mix(.53+.41*a*sweep,.97,event),.12,1.08);
- const turn=.49+.45*sin(t*.89+.36*sin(t*.57));
- const offset=1.67+.28*sin(.72*x+t*1.54)+.246*cos(t*1.02)+.39*a*turn*step(0,3,bank);
- const dz=z-offset+open*(1.45+2.91*wall);
- const front=.5+.5*(z+1.19)/sqrt(8.6+(z+1.19)**2);
- const crest=1/(1+dz*dz*mix(.313,.057,wall));
- const current=.094*sin(1.74+t*2.61+.306*z-.53*x)+.057*cos(.74*t+.42*z+.91*x);
- const bulge=(-.32+.61*front+(.56+2.64*wall+.16*event)*crest+current)*step(18,9,bank);
- const ripple=(.13+.14*event)*sin(.391*z-.26*x+2.4*t)*step(3,13,-z)*step(62,16,-z);
- return band*(bulge+ripple)+waveY(x,s,t)*mix(1,.31,step(0,6,s-bore))
+ const shape=boreShape(t),side=shape[0],set=shape[1],wall=boreWall(x,side);
+ const skew=side*x,offset=shape[2]-.39*skew;
+ const dz=z-offset+boreReach(x,side)*(9.38+1.64*set);
+ const sheet=z+3.48+.381*skew;
+ const front=.5+.5*sheet/sqrt(68+sheet*sheet);
+ const crest=1/(1+dz*dz*(.031+.019*wall));
+ const shoulder=(.467+2.328*wall)*set*crest;
+ const level=(-.254+.487*front+shoulder)*step(17.8,9,bank);
+ return band*level+(s-bore<7?waveY(x,s,t)*step(7,0,s-bore):0)
 }
 // All distances share precisely the same cross-section. The shore can
 // extend well beyond the piers without tessellating the whole estuary.
@@ -130,11 +151,16 @@ function surfboardModel(){
 }
 // Roll and yaw are decoupled. The rider sets an edge, the fins bite,
 // then the nose steers back while the outside rail throws spray.
+const surfPump=p=>sin(time*1.79+.092*p.x+.43*sin(time*.71));
+const surfTurn=p=>p.ride.bank*(.35+.65*step(.036,.49,abs(p.roll)));
 function surfTick(p,o,dt){
  const r=p.ride;
  const inWater=step(.219,0,p.jump+o.hop)*o.surf;
- const pump=sin(time*3.28+.092*p.x),cross=clamp(p.lineV/12,-1,1);
- const steer=clamp(.79*r.bank+.34*cross+.123*pump,-1,1);
+ const pump=surfPump(p),cross=clamp(p.lineV/12,-1,1);
+ // Lean into a line change, then unload the rail. A bend by itself
+ // needs very little rudder while the board is planing straight.
+ const turn=surfTurn(p);
+ const steer=clamp(.79*turn+.34*cross+.058*pump,-1,1);
  r.rail=damp(r.rail,-.543*steer*(.52+.48*inWater),16,dt);
  r.fin=damp(r.fin,clamp(-.534*steer-.24*cross-.12*line.lean,-.764,.764),12.2,dt);
  const bite=clamp(.96*abs(steer)+.181*p.low+.187*abs(pump)+.73*p.land);
@@ -154,15 +180,15 @@ function surfAttitude(x,z,yaw,edge){
 }
 function surfRider(m,p,o){
  const r=p.ride,k=o.surf;
- const edged=r.rail||0,turn=r.bank,bite=r.bite||0;
- const yaw=r.yaw,pump=sin(time*3.28+.092*p.x);
+ const edged=r.rail||0,turn=surfTurn(p),bite=r.bite||0;
+ const yaw=r.yaw,pump=surfPump(p);
  const water=surfAttitude(p.x,D-o.s,yaw,edged);
  const grip=1-step(.023,.65,p.jump+o.hop);
  m.breaker=water;
  m.base+=k*(water.y+.062);
  m.pelvis+=k*(turn*.212+.038*pump);
  m.yaw+=k*(1.322+yaw+.082*pump);
- m.roll+=k*(.091*sin(time*2)-.28*turn+.63*water.bank);
+ m.roll+=k*(.044*sin(time*1.29)-.28*turn+.63*water.bank);
  m.lean-=k*(.238+.156*bite+.033*pump);
  m.hips+=k*(.031-.105*bite+.038*pump-.095*m.duck);
  m.shoulder+=k*(.112-.274*turn);
@@ -393,30 +419,45 @@ function boreActor(h,s){
  }
 }
 
+// Parametric cross sections of the overturning lip. Both skins meet at
+// the falling edge. The root and tips are submerged in the main mesh.
+const curlingFoam=(()=>{
+ const out=[],point=(i,j)=>[4.34+i*4.06/84,j/18,0];
+ for(let i=0;i<84;i++)for(let j=0;j<18;j++)
+  quad(out,point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),[0,1,0]);
+ const face=mesh(out);
+ face.openSurface=true;face.extentZ=11;
+ return face
+})();
 // Spindrift forms at the lip on the breaking side of the bore. Spawn in
 // wave space along the crest and let each droplet fall back under gravity.
 function boreSpray(o){
  const {bore,beach}=courseAt(D),scale=step(9,45,D-bore)*step(8,55,beach-D);
  if(scale<.02)return;
- const old=layer,alpha=occlusion,surge=boreEvent();
+ const old=layer,alpha=occlusion,shape=boreShape();
  layer=2;
  const count=14+36*geomDetail;
  for(let a of signs){
-  const side=clamp(mix(.53+.41*a*(sin(time*1.31)+.36*sin(time*2.16+.71)),.97,surge));
+  const side=boreWall(6.63*a,shape[0]);
   if(side<.173)continue;
+  occlusion=.242;
+  draw(curlingFoam,0,0,-7,a,1,1,0x84cabe,2.203);
+  occlusion=alpha;
   for(let j=0;j<count;j++){
    const phase=j*1.931+a*1.29;
    const ft=mod(time*(1.91+.396*sin(phase))+phase,1),age=ft*.43;
-   const bank=6.28+.77*cos(phase*1.09);
-   const x=a*(bank-ft*(1.38+side*.72)),z=.46-2.6*side+sin(phase*.613)*3.5+ft*.88;
+   const bank=6.47+1.43*cos(phase*1.09);
+   const lip=shape[2]-.39*shape[0]*a*bank-boreReach(a*bank,shape[0])*(9.38+1.64*shape[1]);
+   const x=a*(bank-ft*(.94+side*.47)),z=lip+sin(phase*.613)*.79-ft*1.63;
    const rise=age*((4.51+.99*sin(phase))*(.55+side*.51)-9.53*age);
-   const h=boreLevel(a*bank,z)+rise;
-   const sz=scale*(.042+.059*side)*sin(PI*ft)*step(.17,.51,side);
+   const h=boreLevel(a*bank,lip)+.247*side+rise;
+   if(h<boreLevel(x,z)-.045)continue;
+   const sz=scale*(.039+.053*side)*sin(PI*ft)*step(.17,.51,side);
    if(sz<=.004)continue;
-   if(j%4>0)draw(gem,x,h,z,sz*.84,sz*(1.18+.54*ft),sz,0xd8faf8,1.875);
+   if(j%3===0)draw(gem,x,h,z,sz*.84,sz*(1.18+.54*ft),sz,0xd8faf8,1.875);
    else{
-    occlusion=.27+.68*ft;
-    const puff=sz*(6.2+ft*10);
+    occlusion=.34+.61*ft;
+    const puff=sz*(11.2+ft*9);
     draw(softPuff,x,h-.054,z,puff,puff*.62,puff*1.45,0xe0ffff,8.31);occlusion=alpha
    }
   }
