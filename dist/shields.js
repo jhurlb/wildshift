@@ -2,7 +2,14 @@
 // Cosmetics never change collision width, invulnerability or charge.
 // Preview reuses the current pose and track, on a separate animation clock.
 const shieldNames=['CLASSIC','SLIPSTREAM','GLASS','ORBIT','AURA'];
-let shieldStyle=clamp(parseInt(savedValue('shield'),10)||0,0,shieldNames.length-1);
+// Start existing saves on Aura as well. An explicit selection after this
+// update still persists, including a deliberate return to Classic.
+const shieldPreference='shield.v2';
+function preferredShield(){
+ const choice=savedValue(shieldPreference);
+ return choice!=null&&/^[0-4]$/.test(choice)?Number(choice):4
+}
+let shieldStyle=preferredShield();
 let shieldOrigin='log',shieldDraft=0,shieldTime=0;
 const shieldIndex=()=>mode==='shields'?shieldDraft:shieldStyle;
 function shieldControl(id){
@@ -12,7 +19,7 @@ function shieldControl(id){
  }
  if(mode!=='shields'||id==='audio')return false;
  if(id==='shieldApply'||id==='shieldCancel'){
-  if(id==='shieldApply'){shieldStyle=shieldDraft;saveValue('shield',shieldStyle)}
+  if(id==='shieldApply'){shieldStyle=shieldDraft;saveValue(shieldPreference,shieldStyle)}
   mode=shieldOrigin
  }else if(id==='shieldNext'||id==='shieldPrev'){
   shieldDraft=mod(shieldDraft+(id==='shieldNext'?1:-1),shieldNames.length)

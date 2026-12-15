@@ -41,12 +41,13 @@ createBuffer(channels,length,sampleRate){let data=new Float32Array(length);if(sa
 }
 // Exercise an upgrade with separate personal bests and an unlocked jacket.
 Object.assign(storage,{
- 'skybreak.best':'14','skybreak.frontier':'876','skybreak.mute':'1',
+ 'wildshift.shield':'1','skybreak.best':'14','skybreak.frontier':'876','skybreak.mute':'1',
  'skybreak.log':JSON.stringify({stamps:1,coat:1,duels:2,flow:4})
 })
 let run=s=>vm.runInThisContext(s)
 for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
 assert.equal(run('best'),14)
+assert.equal(run('shieldStyle'),4,'Aura should replace pre-update styles')
 assert.equal(run('muted'),true)
 assert.deepEqual(run('journal'),{stamps:1,coat:1,duels:2,flow:4})
 run("choose('frontier')")
@@ -240,7 +241,7 @@ run(`{
  if(!runner.jump||tracks.at(-1)!==last||runner.pressure>.015)throw Error('Airborne edge contact');
  sample(66);
  if(runner.jump||tracks.at(-1)===last||runner.land<=0)throw Error('No landing');
- runner.shield=true;sample(12);
+ shieldStyle=0;runner.shield=true;sample(12);
  if(!particles.some(b=>b.spark))throw Error('Missing active shield trail');
  avatar(runner,posture(D));
  if(shieldGlass.i!==shieldGlass.stride)throw Error('Missing shield shell');
@@ -273,7 +274,9 @@ console.log('Jet ski shield clearance, hull tracking and jump passed.')
 // Preview on the current ride without advancing the course, changing
 // equipment or giving the player protection. Cancel leaves the save intact.
 run(`{
- ready();choose('log');choose('shields');const t=time,d=D;
+ shieldStyle=preferredShield();ready();choose('log');choose('shields');const t=time,d=D;
+ if(shieldIndex()!==4)throw Error('Preview must open on Aura');
+ choose('shieldNext');
  for(let i=0;i<5;i++){
   tick(.12);frame(.01);
   if(!hot.has('shieldApply')||!hot.has('shieldCancel')||!hot.has('shieldPrev')||!hot.has('shieldNext'))throw Error('Missing shield controls');
@@ -281,18 +284,18 @@ run(`{
   choose('shieldNext')
  }
  choose('shieldPrev');choose('shieldApply');
- if(mode!=='log'||shieldStyle!==4||savedValue('shield')!=='4')throw Error('Preview did not save');
+ if(mode!=='log'||shieldStyle!==4||savedValue(shieldPreference)!=='4')throw Error('Preview did not save');
  choose('close');play();pause();choose('shields');choose('shieldNext');tick(.07);frame(0);
  choose('shieldCancel');
- if(mode!=='pause'||shieldStyle!==4||runner.shield||savedValue('shield')!=='4')throw Error('Preview cancel');
+ if(mode!=='pause'||shieldStyle!==4||runner.shield||savedValue(shieldPreference)!=='4')throw Error('Preview cancel');
  choose('shields');choose('shieldNext');choose('shieldApply');unpause();
- if(mode!=='play'||shieldStyle!==0)throw Error('Resume after shield preview');
+ if(mode!=='play'||shieldStyle!==0||preferredShield()!==0)throw Error('Explicit Classic choice lost');
  for(let j=0;j<5;j++){
   shieldStyle=j;runner.shield=true;runner.inv=0;hazards=[];tokens=[];
   put(D,0,0,0,0);detect();frame(.01);
   if(runner.shield||runner.inv<=0||!hazards[0].hit||mode!=='play')throw Error('Shield failed '+j)
  }
- shieldStyle=0;ready()
+ shieldStyle=4;ready()
 }`)
 console.log('Five shield previews, save and cancel, single-hit protection, and return to play passed.')
 

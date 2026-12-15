@@ -26,7 +26,7 @@ Press **Play** for Coast Run, the original nine rides. For the second tour, open
 
 You can steer in midair and swipe down to cut a jump short. A turquoise lightning ring gives you a shield that absorbs one hit. A pulse marks a pickup or save. After a save, the shield fades as your brief invulnerability expires. Another ring while protected awards 15 coins. The run ends on an unprotected collision.
 
-Choose **Shield** from **Tours + Gear** or **Pause**. Use the arrows to preview Classic, Slipstream, Glass, Orbit or Aura on the current ride. **Use Shield** saves the look. **Cancel** or Escape keeps your old one. Each style protects against one hit once you collect a ring.
+**Aura** is the default shield. Choose **Shield** from **Tours + Gear** or **Pause**. Use the arrows to preview Classic, Slipstream, Glass, Orbit or Aura on the current ride. **Use Shield** saves the look. **Cancel** or Escape keeps your old one. Each style protects against one hit once you collect a ring.
 
 Follow the coin trails through three curving lanes. At each ride change, a trail marked by turquoise diamonds follows the rider's arc. Collect at least 17 of those 22 coins for a 10-coin bonus. The rider changes equipment automatically, so you can focus on steering.
 
