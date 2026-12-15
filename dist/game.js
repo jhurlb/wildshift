@@ -224,8 +224,8 @@ function pickupBurst(o,ring){
 function movingEffects(dt,pose){
  let p=runner;
  particles=particles.filter(b=>{
-  if(b.powder)b.age+=dt;
-  b.life-=dt;b.x+=b.vx*dt;b.y+=dt*b.vy;b.vy-=(b.droplet||b.powder?15:8)*dt;b.s-=b.vz*dt;return b.life>0&&D-b.s<9
+  if(b.powder||b.landing)b.age+=dt;
+  b.life-=dt;b.x+=b.vx*dt;b.y+=dt*b.vy;b.vy-=(b.gravity??(b.droplet||b.powder?15:8))*dt;b.s-=b.vz*dt;return b.life>0&&D-b.s<9
  });
  if(p.shield&&mode==='play')shieldTrail(p,pose,dt);
  if(p.jump>.06||pose.hop>.12||mode!=='play')return;
@@ -318,7 +318,7 @@ function tick(dt){
   if(t>=1){
    const trick=line.roll;
    touchdown();p.jump=p.airTime=0;if(pose.id!==1&&pose.id!==5)p.landVelocity=7.33;
-   if(pose.id!==1&&pose.id!==5)puff(p.x,.093,D,pose.id===3?ice:cream,6,.75);
+   if(!line.landing)line.landing={entry:false,perfect:!!trick?.land&&!trick.abort};
    if(trick||pose.id!==1&&pose.id!==5)audio.fx('touchdown',pose.id,trick)
    if(p.buffer>0)action('up')
   }
@@ -330,7 +330,7 @@ function tick(dt){
  poseTick(p,pose,dt);rideTick(p,pose,dt,oldV);clothStep(p,pose,dt);
  noteTime-=real;
  if(pose.id!==last.id||pose.index!==last.index){
-  audio.fx('land');notifyGame((pose.wild||routes[pose.id]).name);puff(p.x,.39,D,pose.id===3?0x76efff:cream,24,1.36)
+  audio.fx('land');notifyGame((pose.wild||routes[pose.id]).name)
  }
  lineTick(real,pose,last);trafficTick();detect();movingEffects(dt,pose);traceBoost(pose);
  const r=p.ride;
@@ -459,9 +459,10 @@ function frame(dt){
  occlusion=0;
  layer=2;
  for(let b of particles){
+  if(b.landing){drawLanding(b);continue}
   let r=b.sz*clamp(b.life*5,.02,1.6);
   if(b.powder){
-   if(b.y<0)continue;
+   if(b.y<0&&!b.wash)continue;
    const y=b.y+height(b.s)-trackY;
    if(b.dust){
     const size=b.sz*(.47+b.age*6.54);
@@ -473,7 +474,7 @@ function frame(dt){
    draw(gem,b.x,b.y+height(b.s)-trackY,D-b.s,r*.73,r,r*4.15,b.c,-.46)
   }else if(b.droplet||b.chip){
    let y=b.y+height(b.s)-trackY;
-   if(b.y<0)continue;
+   if(b.y<0&&!b.wash)continue;
    at(b.x,y,D-b.s,0,0,-atan2(b.vx,b.vy),()=>draw(gem,0,0,0,r,r*(b.droplet?2.21:.51),r*1.42,b.c,b.droplet?1.805:3.03))
   }else draw(gem,b.x,b.y+height(b.s)-trackY,D-b.s,r,r,r*1.6,b.c,-.37)
  }

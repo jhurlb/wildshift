@@ -68,7 +68,7 @@ function link(name,points=2,plain=false){
  l.style+=bonus;
  callout((!active&&l.flow?'FLOW X2':name)+'  +'+bonus+' PTS');
  audio.fx(!active&&l.flow?'flow':'style',l.chain,runner.target,name);
- if(!active&&l.flow)puff(runner.x,1.15,D,0x6debe3,18,1.4)
+ if(!active&&l.flow)flowLift()
 }
 function startTrick(dir){
  const p=runner,l=line,t=p.airTime;
@@ -92,7 +92,6 @@ function touchdown(){
  if(t.land){
   line.perfect++;
   link('PERFECT '+title,6);
-  puff(runner.x,.27,D,0x6aede1,12,1.12)
  }else link(title,3,true)
 }
 function lineInput(a){
@@ -162,9 +161,9 @@ function lineTick(dt,o,last){
  if(l.basic&&(elapsed-l.lastBasic>=4.8||s.start!==last.start))l.basic=0;
  l.boost=damp(l.boost,l.flow?1:0,4.6,dt);
  l.catchAir=l.launch===undefined?0:step(0,.31,elapsed-l.launch)*step(1.04,.49,elapsed-l.launch);
+ if(s.start!==last.start)l.landing={entry:true,perfect:!!l.pass&&l.transfer===s.start};
  if(s.start!==last.start&&l.pass&&l.transfer===s.start){
   l.pass=0;l.perfect++;link('PERFECT TRANSFER',10);
-  for(const a of signs)puff(p.x+a*.81,1.05+o.air,D,0x86efe3,13,1.33)
  }
  if(l.transfer<D)l.pass=0;
  // The grip change is bounded and tapers to zero at the lane centre.
@@ -190,6 +189,7 @@ function lineTick(dt,o,last){
    vx:a*.41,vy:1.1,vz:speed*.24,life:.24,sz:.042,spark:true,c:0x85ebde})
  }
  stageTick(s,dt);
+ if(l.landing)arrival(o);
  const target=topPoints(expedition);
  if(target&&!practice&&!l.personal&&pointsNow()>target&&l.flash<=0&&noteTime<=0){
   l.personal=true;

@@ -246,12 +246,13 @@ function shieldTrail(p,o,dt){
    sz:.019+.044*r,c:r>.71?0x7dfff9:0x25caff,life:.136+.154*r,spark:true})
  }
 }
-function snowTrace(p,dt){
- const last=tracks.at(-1);
- const load=p.pressure,edge=p.edge,tail=.51*sin(p.bearing),back=.51*cos(p.bearing);
- const s=D-back,x=p.x+tail;
+function snowTrace(p,dt,sled=false){
+ const last=tracks.at(-1),r=p.ride;
+ const load=sled?r.load:p.pressure,edge=sled?-r.bank:p.edge;
+ const bearing=sled?r.yaw:p.bearing,reach=sled?1.084:.51;
+ const s=D-reach*cos(bearing),x=p.x+reach*sin(bearing);
  if(!last||s-last.s>.154){
-  tracks.push({x,s,t:time,k:2,edge,slide:load})
+  tracks.push({x,s,t:time,k:2,edge,slide:load,sled})
  }
  // Crystals leave the trailing edge tangent to the turn. A heavier
  // landing throws powder off both edges at once.
@@ -263,15 +264,21 @@ function snowTrace(p,dt){
    const r=Math.random(),k=Math.random(),dust=r<.47;
    const strength=.156+1.13*cut+.91*land;
    const life=.155+.21*k;
-   particles.push({x:x+a*(.117+.053*k),s:s+.19-r*.39,y:.071,
-    vx:a*(1.48+7.61*k)*strength+p.snowV*.391,vy:.51+(3.3+5.38*r)*strength,vz:-speed*(.42+.245*r),
+   particles.push({x:x+a*((sled?.249:.117)+.053*k),s:s+.19-r*.39,y:.071,
+    vx:a*(1.48+7.61*k)*strength+(sled?p.lineV:p.snowV)*.391,vy:.51+(3.3+5.38*r)*strength,vz:-speed*(.42+.245*r),
     life,age:0,sz:dust?(.217+.298*k)*(.74+.37*strength):.018+.054*k,c:r<.28?0xc7e2fc:r<.66?0xe2faff:0xffffff,powder:true,dust})
   }
  }
 }
 function groove(u,v,w){
- const edge=p=>.135*p.edge,x=p=>p.x+edge(p);
+ const edge=p=>p.sled?0:.135*p.edge,x=p=>p.x+edge(p);
  const point=(p,a,y)=>[x(p)+a,height(p.s)-trackY+y,D-p.s];
+ if(v.sled){
+  // A wide compacted belt between two narrow ski cuts.
+  beam(point(u,0,.011),point(v,0,.011),.534*w,0x9cbcd9,cube,.017,2.63);
+  for(const a of signs)beam(point(u,a*.47,.013),point(v,a*.47,.013),.116*w,0xb2cfe6,cube,.016,2.63);
+  return
+ }
  const width=(.238-.125*abs(v.edge)+.11*v.slide)*w;
  // A packed bed with a sharp edge and two uneven lips of displaced snow.
  beam(point(u,0,.011),point(v,0,.011),width,0x90b1d1,cube,.014,2.63);
@@ -287,28 +294,32 @@ function trailTick(o,dt){
  if(o.surf>.91){boreTrace(p,dt);return}
  if(o.snow>.93&&o.id===2){snowTrace(p,dt);return}
  if(o.wild?.cycle)return;
- if(o.index===9){snowTrace(p,dt);return}
+ if(o.index===9){snowTrace(p,dt,true);return}
  const jet=o.wild?.water||o.jet>.93&&o.id===3,atv=o.atv>.94,kart=o.kart>.93&&!jet;
  const skating=o.skate>.93||o.inline>.93;
  if(!(jet||atv||kart||skating))return;
  // Take a course-space print of the stern or rear axle. Keep each print
  // fixed to its surface, including when the chassis changes heading.
  const yaw=r.yaw+(o.skate>.93?.155*p.low:0),sn=sin(yaw),cs=cos(yaw);
- const back=jet?.96:atv?.658:kart?.671:.41,track=jet?.426:atv?.656:kart?.688:.175;
+ const kayak=o.index===3,tube=o.index===4||o.index===2;
+ const back=kayak?1.134:tube?1.034:jet?.96:atv?.658:kart?.671:.41;
+ const track=kayak?.309:tube?.818:jet?.426:atv?.656:kart?.688:.175;
  const s=D-back*cs,x=p.x+back*sn,impact=r.impact;
  const slide=clamp(r.load+.21*p.low+.32*impact),last=tracks.at(-1);
  if(!skating&&(!last||s-last.s>.158)){
-  tracks.push({x,s,t:time,k:o.id,slide,turn:r.bank,dx:track*cs,ds:track*sn})
+  tracks.push({x,s,t:time,k:o.id,slide,turn:r.bank,dx:track*cs,ds:track*sn,grade:o.index===4})
  }
  for(let a of signs){
   const outside=clamp(-a*r.bank),cut=slide*(.33+.91*outside);
   const sx=x+a*track*cs,ds=s+a*track*sn;
   if(jet){
-   const power=.28+cut+.73*impact,rate=(94+87*detail)*(1+.68*power);
+   const power=(.28+cut+.73*impact)*(kayak?.536:o.index===4?.783:1);
+   const rate=(94+87*detail)*(1+.68*power)*(kayak?.68:1);
    let n=floor(dt*rate+Math.random());
    while(n-->0){
     const v=Math.random(),f=Math.random(),mist=v<.36;
-    const b={x:sx+a*(v-.5)*.137,y:.054+waveY(sx,ds,time),s:ds+.9*v,
+    const x=sx+a*(v-.5)*.137,s=ds+.9*v;
+    const b={x,y:.054+waveY(x,s,time),s,wash:true,
      vx:p.lineV*.46+a*(2.3+5.7*power*f),vy:1.51+6.15*power*f,vz:-speed*(.7+.133*v),
      life:.15+.12*f,sz:mist?.147+.207*f:.01+.039*f,
      c:mist?0xb6dee5:f>.63?0xe0faff:0x99cedc};
@@ -361,7 +372,8 @@ function drawTrails(){
     const x=v.x+a*(v.dx+age*(4.67+3.1*cut)+.064*sin(v.s*7.74));
     const z=D-v.s-a*v.ds;
     const spray=.096+.146*cut+.014*sin(v.s*2.51);
-    const y=waveY(x,D-z,time)+spray*.63;
+    // The whitewater reach drops almost a metre across a wake.
+    const y=waveY(x,D-z,time)+spray*.63+(v.grade?height(D-z)-trackY:0);
     if(sin(v.s*16.2+a)>.12){
      const old=occlusion,prev=layer;
      layer=2;occlusion=.61;

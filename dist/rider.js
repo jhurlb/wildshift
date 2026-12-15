@@ -433,7 +433,7 @@ function avatar(p,pose){
  if(p===runner&&!pose.studio&&p.fall>0)return wipeout(p,pose);
  const saved=M;
  if(!pose.studio&&p===runner){
-  M=transform(0,line.grind+line.lift*p.jump+.196*line.catchAir,0);
+  M=transform(0,line.grind+line.lift*p.jump,0);
   rampFrame(p,pose);trickFrame(p,pose)
  }
  if(!pose.studio&&p===runner&&shieldIndex()===4&&(mode==='shields'||p.shield||p.inv>0))suitLight=32;
@@ -565,6 +565,13 @@ function renderRider(p,pose){
  pose=transferPose(pose);
  const {fly,jet:boatRide}=pose;
  const m=rigPose(p,pose);
+ // A well-timed lift belongs to the athlete. Keep the waiting hull,
+ // wheels and deck on the surface while the hands and feet are free.
+ if(p===runner&&!pose.studio&&line.catchAir){
+  const free=pose.wild?step(.036,.407,pose.cross):
+    step(.14,.65,max(pose.hop,pose.gather||0))*(1-pose.snow);
+  m.base+=.196*line.catchAir*free
+ }
  // Pitch from the hips over the final foot plant. A brief tuck pulls
  // the heels off the grate before the suit has enough air to carry it.
  if(!pose.wild&&!pose.studio&&pose.a>-8&&pose.a<17){
