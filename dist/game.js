@@ -427,7 +427,7 @@ function camera(pose){
 // speed so the start and release of a boost cannot move the horizon.
 function sightRange(){
  const x=max(0,speed-103);
- return 96+min(153,.78*x*x/(x+12))
+ return 96+min(186,.78*x*x/(x+12))
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic=[[],[],[]];

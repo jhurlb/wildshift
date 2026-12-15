@@ -720,6 +720,9 @@ run(`{
   line.charge=boostCost;fireBoost();line.thrust=1;frame(0);
   if(sightRange()!==range||seen.length!==3||seen[0][1]||seen[1][1]||
      abs(seen[2][1]-.5)>.001||!seen[1][2]||laneSubject||occlusion)throw Error('Unstable hazard range or fade');
+  const third=courseAt(lap.finish+1),i=frontierOrder.indexOf(9);
+  speed=speedAt(mix(third.edges[i],third.edges[i+1],.5));
+  if(sightRange()<speed*(1+boostGain)*.57)throw Error('Short view of the third North Pass');
  }finally{
   hazard=old;expedition=false;ready();play()
  }
