@@ -500,6 +500,45 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  run('expedition=false;ready();play()')
  console.log('Boost material, phase, mute, pause, transfer, restore and cut verified across all 22 rides.')
 }
+// The two exhausts remain in the chassis frame under steering, aerial
+// correction and pitch. The next ride cannot inherit either hot spot.
+run(`{
+ const saveDraw=draw;
+ let jetsSeen=0,fireballs=0;
+ draw=(o,x,y,z,w,h,d,c,g)=>{
+  if(o!==exhaustPlume)return;
+  const p=pointInFrame(M,[x,y,z]);
+  const s=exhaustLight;
+  if(Math.min(...[s.left,s.right].map(q=>Math.hypot(...q.map((v,i)=>p[i]-v))))>.01)throw Error('Detached exhaust');
+  fireballs++
+ };
+ expedition=false;ready(8);play();
+ const sec=section(courseAt(0).circuit);
+ D=sec.start+sec.len*.23;time=elapsed=timeAt(D);speed=speedAt(D);runner.age=1;
+ extend();tokens=[];hazards=[];line.charge=boostCost;action('boost');
+ const hits=new Set(),initial=M,depth=layer,fade=occlusion;
+ for(let j=0;j<360;j++){
+  if(j===23)action('right');
+  if(j===43)action('trick');
+  if(j===81)action('left');
+  tick(1/120);trackY=height(D);
+  const o=posture(D);avatar(runner,o);boostWake(o);
+  if(exhaustLight.power>0){
+   if(!o.boostGear?.kart)throw Error('Unseated kart thrust');
+   for(const a of signs){
+    const v=pointInFrame(o.boostGear.kart,kartOutlet(a));
+    const q=exhaustLight[a<0?'left':'right'];
+    if(v.some((x,i)=>Math.abs(x-q[i])>1e-6))throw Error('Bad exhaust light mount')
+   }
+   jetsSeen++;
+   for(const at of kartSpits)if(Math.abs(at-(boostSeconds-line.surge))<.016&&exhaustLight.power>.7)hits.add(at)
+  }
+  if(M!==initial||occlusion!==fade||layer!==depth)throw Error('Leaked boost draw state')
+ }
+ if(exhaustLight.power||jetsSeen<330||fireballs!==jetsSeen*10||hits.size!==5)throw Error('Incomplete kart boost');
+ draw=saveDraw;ready()
+}`)
+console.log('Checked five synchronized exhaust bursts, chassis mounts and shutoff.')
 // The band has its own gentle climb. Even late boosts need room below 140 BPM.
 run(`{
  const themes=new Set,voices=new Set;

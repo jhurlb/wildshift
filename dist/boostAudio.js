@@ -2,6 +2,7 @@
 // The shared stereo pressure pulse is accompanied by one close material
 // or drivetrain. Bake once, then follow the live pose, contact and load.
 const driveRate=14700;
+const kartSpits=[.03,.36,1.02,2.05,2.88];
 function driveSample(id,rate,seconds){
  const {sin,cos,exp,abs,PI,min,max,round,sqrt}=Math,tau=2*PI,dt=tau/rate;
  const n=round(rate*seconds),out=new Float32Array(n);
@@ -122,7 +123,7 @@ function driveSample(id,rate,seconds){
  }
  // A few irregular contacts carry the character of the surface through
  // the long pull. The kart exhaust is locked to the five visible spits.
- const spits=id===6?[.03,.36,1.02,2.05,2.88]:id===16?[.11,1.087,2.144,2.914]:id===8?[.139,.81,2.78]:null;
+ const spits=id===6?kartSpits:id===16?[.11,1.087,2.144,2.914]:id===8?[.139,.81,2.78]:null;
  const bubbles=id===5||id===3||id===9||id===13||id===14;
  const fragments=id===2||id===20||id===18||id===21;
  const grit=id===2||id===20;

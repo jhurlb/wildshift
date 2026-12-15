@@ -429,7 +429,7 @@ function prepareAmbience(){
   if(url)URL.revokeObjectURL(url)
  }
  try{
-  const code='const scoreLengths='+JSON.stringify(scoreLengths)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+driveSample.toString()+'\n'+cueSample.toString()+'\n'+citySample.toString()+'\n'+fieldSample.toString()+'\n'+
+  const code='const scoreLengths='+JSON.stringify(scoreLengths)+',kartSpits='+JSON.stringify(kartSpits)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+driveSample.toString()+'\n'+cueSample.toString()+'\n'+citySample.toString()+'\n'+fieldSample.toString()+'\n'+
    'onmessage=({data:[jobs,fieldRate]})=>{'+
     'for(const [key,rate,len] of jobs){'+
      'const pcm=(rate===fieldRate?fieldSample:cueSample)(key,rate,len);'+

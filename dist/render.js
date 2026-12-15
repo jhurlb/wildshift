@@ -186,6 +186,8 @@ uniform vec3 region,airData,frontBeam,backBeam,storm,cloudDeck;
 uniform highp int pass;
 uniform float shadowStep,immersed,fieldTime,approachLight;
 uniform vec3 backspin;
+uniform vec3 leftPipe,rightPipe;
+uniform float pipePower;
 uniform sampler2DShadow shadowMap;
 uniform sampler2D surfaceMap;
 uniform float hasMaterial;
@@ -376,6 +378,23 @@ void main(){
   vec3 film=mix(c,vec3(.569,.369,1.),.718*(1.-facing));
   film=mix(film,highlight,.675*rim+.311*glint);
   res=vec4(film,opacity*min(.94,.118+rim*.63+stripe*.156+.162*glint));return;
+ }
+ if(g>8.17&&g<8.24){
+  // A lobed, closed gas volume. Advect density along its local axis so
+  // a turn, jump or camera change cannot move a flame off its outlet.
+  float face=dot(n,-dir);
+  if(face<=0.){res=vec4(0.);return;}
+  float d=clamp(local.y,0.,1.);
+  vec3 field=local*vec3(.37,.55,.37);
+  float eddy=textureLod(vapour,field-vec3(0.,fieldTime*2.46,0.),.86).r;
+  float depth=d+(eddy-.5)*.49*d;
+  float body=smoothstep(.01,.44,face+.087);
+  float base=1.-smoothstep(.0,.37,depth);
+  vec3 flame=mix(vec3(1.,.954,.591),c,smoothstep(.18,.66,depth));
+  flame=mix(flame,vec3(1.,.242,.031),smoothstep(.48,.92,depth));
+  flame=mix(flame,vec3(.293,.636,1.),base*.94);
+  if(g<8.2)flame=mix(c,vec3(.972,1.,1.),smoothstep(.09,.87,depth));
+  res=vec4(flame,opacity*body*(1.-smoothstep(.51,1.04,depth)));return;
  }
  if(g>8.365&&g<8.41){
   float face=dot(n,-dir);
@@ -1219,6 +1238,14 @@ void main(){
   float glow=1.-smoothstep(.62,2.21,dot(toRider,toRider));
   V+=riderContact.z*vec3(.037,.51,.63)*glow*(.079+.53*sq(1.-ndv));
  }
+ if(pipePower>0.&&world.z>-.2&&world.z<4.5){
+  vec3 a=leftPipe-world,b=rightPipe-world;
+  a.z+=.287;b.z+=.287;
+  vec2 energy=1./(1.+vec2(dot(a,a),dot(b,b))*4.42);
+  vec2 facing=clamp(.56+vec2(dot(n,a),dot(n,b)),.17,1.);
+  float heat=dot(energy*energy,facing);
+  V+=vec3(1.,.33,.048)*pipePower*heat*(.91+.619*climate.y);
+ }
  if(g<0.)V=c*(g> -1.?1.125:1.);
  if(g>2. && g<2.4){
    vec4 sea=seaShade(p,waterLook,dist,g,lit,sh,lamp,fog,opacity);
@@ -1723,7 +1750,14 @@ function flush(ui=false){
   uniform('vapour',2);uniform('surfaceMap',1);uniform('hasMaterial',materialTexture?1:0);
   if(view)bindProjection(view.basis);
   uniform('immersed',skyState.submerged);
-  if(!ui)uniform('approachLight',step(52,126,speed));
+  if(pass===0){
+   uniform('approachLight',step(52,126,speed));
+   uniform('pipePower',exhaustLight.power);
+   if(exhaustLight.power){
+    uniform('leftPipe',exhaustLight.left);
+    uniform('rightPipe',exhaustLight.right)
+   }
+  }
   if(!ui){uniform('frontBeam',beams[0]);uniform('backBeam',beams[1])}
   uniform('pass',pass);uniform('eye',[cam.x,cam.y,cam.z]);uniform('screen',[2/W,2/H,cam.roll]);uniform('view',[cam.pitch,1/Math.tan(cam.fov/2),W/H]);
   if(pass!==2)uniform('gridOffset',[shadowGrid(skyState.side,view.basis.x),shadowGrid(skyState.up,view.basis.x),0]);

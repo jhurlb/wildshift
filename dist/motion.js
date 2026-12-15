@@ -249,7 +249,10 @@ function rigPose(p,pose){
   m.hips-=.081*line.catchAir*(1-drive)
  }
  if(pose.surf)surfRider(m,p,pose);
- if(!pose.wild&&p===runner&&line?.thrust)waterBoostPose(m,p,pose);
+ if(!pose.wild&&p===runner&&line?.thrust){
+  waterBoostPose(m,p,pose);
+  coastBoostPose(m,p,pose)
+ }
  if(pose.wild){
   m.ice=pose.inline;
   m.hips-=(pose.wild.cycle?.007:.067)*pose.atv;

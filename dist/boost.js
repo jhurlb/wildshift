@@ -85,6 +85,7 @@ function traceBoost(o){
  while(v.length>19||D-v[0].s>6.2)v.shift()
 }
 function boostWake(o){
+ exhaustLight.power=0;
  const intensity=line.thrust;
  if(intensity<.002||mode==='shields'||mode==='over'||mode==='fall')return;
  if(o.wild)return frontierBoostWake(o);
@@ -93,7 +94,8 @@ function boostWake(o){
  const wet=o.swim>.5,cold=o.snow>.5||[9,10].includes(o.index);
  const light=wet?0xa3ffff:cold?0xf4f9ff:0xffde87,heat=wet?0x43c4ff:cold?0x588dff:0xff5c17;
  const v=line.stream,reach=clamp(cam.z-1.72,1.5,4.36);
- if(!waterBoostWake(o))for(const a of signs){
+ if(o.id===6)coastBoostWake(o);
+ else if(!waterBoostWake(o))for(const a of signs){
   let prev=null,prior=0;
   for(let j=v.length-1;j>=0;j--){
    const q=v[j],z=D-q.s+q.rear,u=(z-q.rear)/(reach-q.rear);

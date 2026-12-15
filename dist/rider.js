@@ -561,10 +561,11 @@ function pickupGear(p,o,m,worldSpace){
   })
  }
 }
-function renderRider(p,pose){
- pose=transferPose(pose);
+function renderRider(p,source){
+ const pose=transferPose(source);
  const {fly,jet:boatRide}=pose;
  const m=rigPose(p,pose);
+ if(p===runner&&pose!==source&&pose.boostGear)source.boostGear=pose.boostGear;
  // A well-timed lift belongs to the athlete. Keep the waiting hull,
  // wheels and deck on the surface while the hands and feet are free.
  if(p===runner&&!pose.studio&&line.catchAir){

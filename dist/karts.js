@@ -2,6 +2,7 @@
 // Four drivers per team share a chassis and a power unit. Each of them
 // has an individual racing number, helmet and paint scheme.
 const kartHero={number:27,paint:0xed5a24,accent:0xffc338,dark:0x15313d,cap:0xf4a329,form:4};
+function kartOutlet(a){return [a*.361,.527,1.186]}
 const kartTeams=[
  {number:11,paint:0x129eac,accent:0xddf4db,dark:0x11344a,cap:0x1095ac,form:0},
  {number:34,paint:0xba2433,accent:0xffede1,dark:0x281f2b,cap:0xebe3d8,form:1},
@@ -187,7 +188,7 @@ const goKart=(()=>{
   rod([x,.509,1.128],[x,.526,1.184],.119,0x1b1f24,1,12,4.12);
   if(fine){
    rod([x,.513,1.108],[x,.514,1.122],.181*fine,0xb98b52,1,12,4.22);
-   rod([x,.525,1.179],[x,.527,1.186],.091*fine,0x080f15,1,12)
+   rod([x,.525,1.179],kartOutlet(a),.091*fine,0x080f15,1,12)
   }
  }
  function motor(team,mid,fine){
