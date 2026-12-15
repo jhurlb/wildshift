@@ -237,7 +237,7 @@ function detect(){
   if(!o.ring&&abs(o.y-(y+1.8*p.jump-.41*p.low))>1.13)continue;
   o.collected=true;
   if(o.ring){
-   if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('SHIELD ON')}
+   if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('AURA ON')}
    pickupBurst(o,true);audio.fx("ring")
   }else{
    takeCoin();combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
@@ -256,7 +256,7 @@ function detect(){
   if(h.type===1&&p.jump>.44||h.type===2&&p.low>.48)continue;
   if(p.shield||p.inv>0){
    h.hit=true;loseLine();cutBoost();
-   if(p.inv<=0){p.shield=false;p.inv=1.65;audio.fx('pop');notifyGame('SHIELD SAVE')}
+   if(p.inv<=0){p.shield=false;p.inv=1.65;audio.fx('pop');notifyGame('AURA SAVE')}
    puff(h.l*LANE,1.28,D,turq,21,1.55)
   }else{
    failureTip=h.type===0?'CHANGE LANES TO DODGE':h.type===1?'GO UP TO CLEAR IT':'GO DOWN TO DUCK';

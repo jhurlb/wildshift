@@ -27,11 +27,11 @@ function shieldControl(id){
  return true
 }
 function shieldButton(y,s){
- const q=hit('shields','Preview shield styles',0,y*s,354*s,42*s);
+ const q=hit('shields','Preview aura styles',0,y*s,354*s,42*s);
  at(0,y,18,0,0,0,()=>{
   round(0,0,0,354,40,3,4,0x314950);
   draw(bolt,-151,0,5,16,20,2,seaGlassUI);
-  text3('SHIELD',-130,0,5,12,white,0,-1);
+  text3('PROTECTION',-130,0,5,12,white,0,-1);
   text3(shieldNames[shieldStyle],126,0,5,12,seaGlassUI,0,1);
   draw(arrowhead,152,0,6,.58,.58,2,white)
  },q)
@@ -40,19 +40,19 @@ function shieldPanel(W,H){
  const s=min(1.15,W/416,H/402),top=H*.5-45*s,bottom=-H*.5+42*s;
  at(0,top,16,0,0,0,()=>{
   plate(0,0,0,370,64);
-  text3('SHIELD  /  '+(shieldDraft+1)+' OF '+shieldNames.length,0,12,7,10,seaGlassUI);
+  text3('AURA  /  '+(shieldDraft+1)+' OF '+shieldNames.length,0,12,7,10,seaGlassUI);
   text3(shieldNames[shieldDraft],0,-10,7,18,white,.09)
  },s);
  for(const a of signs){
   const id=a<0?'shieldPrev':'shieldNext';
-  const q=hit(id,a<0?'Previous shield':'Next shield',a*150*s,top,63*s,60*s);
+  const q=hit(id,a<0?'Previous aura':'Next aura',a*150*s,top,63*s,60*s);
   at(a*150*s,top,25,0,0,a<0?PI:0,()=>draw(arrowhead,0,0,2,1,1,2,white),q*s)
  }
- const back=hit('shieldCancel','Cancel shield selection',-116*s,bottom,138*s,54*s);
+ const back=hit('shieldCancel','Cancel aura selection',-116*s,bottom,138*s,54*s);
  at(-116*s,bottom,31,0,0,0,()=>{
   plate(0,0,0,138,54);text3('CANCEL',0,0,7,14,white)
  },back*s);
- playButton('shieldApply','USE SHIELD',78*s,bottom,.91*s)
+ playButton('shieldApply','USE AURA',78*s,bottom,.91*s)
 }
 // Twin tapering fins are closed triangular sections. A narrow spine catches
 // the light even when seen edge-on, without a transparent sheet over the road.

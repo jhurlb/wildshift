@@ -25,9 +25,9 @@ On the title screen, choose **Coast Run** to start on foot or **Frontier** to st
 | Toggle audio | M | Speaker |
 | Toggle measured frame rate | F | — |
 
-You can steer in midair and swipe down to cut a jump short. A turquoise lightning ring gives you a shield that absorbs one hit. A pulse marks a pickup or save. After a save, the shield fades as your brief invulnerability expires. Another ring while protected awards 15 coins. The run ends on an unprotected collision.
+You can steer in midair and swipe down to cut a jump short. A turquoise lightning ring gives you an **Aura** that absorbs one hit. Another ring while protected awards 15 coins. After an unprotected hit, press **R** or tap **Rewind** during the fall or on the results screen. You have two saves per run.
 
-**Aura** is the default shield. Choose **Shield** from **Gear + Log** or **Pause**. Use the arrows to preview Classic, Slipstream, Glass, Orbit or Aura on the current ride. **Use Shield** saves the look. **Cancel** or Escape keeps your old one. Each style protects against one hit once you collect a ring.
+Choose **Protection** in **Gear + Log** or **Pause** to preview the five styles on your current ride. **Use Aura** saves the look. **Cancel** or Escape keeps your previous choice. Every style has the same protection.
 
 Follow the coin trails through three curving lanes. At each ride change, a trail marked by turquoise diamonds follows the rider's arc. Collect at least 17 of those 22 coins for a 10-coin bonus. The rider changes equipment automatically, so you can focus on steering.
 
