@@ -1,12 +1,11 @@
 'use strict';
-// Wildshift / "Following the tide" — a nine-ride arrangement on one clock.
+// Wildshift / "Following the tide" — two tours on one clock.
 const audio=(()=>{
- let ambience,ctx,mixBus,musicBus,filter,music=false,echo,noise,motor,motorGain,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
+ let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
  const chords=[[50,57,61,64,66],[52,56,59,62,66],[49,56,59,64,68],[47,54,57,61,64],[50,54,57,64,69],[52,59,62,66,68],[54,57,61,64,69],[52,56,59,62,66]],
  melody=[0,,3,4,,3,,,2,,1,,,2,,1, 0,,,3,,4,,2,,,1,,2,,,4, 3,,,2,1,,0,,,3,,2,1,,,, 2,,3,,,4,,3,,1,,,0,,,];
- // One contact, a ringing tongue and a second, lighter strike against the rim.
- // Bake these nine original instruments once. During a run, each hit needs
- // only a buffer voice, a gain envelope and an optional stereo pan.
+ // Each ride has a resonator of its own. The stereo lane positions and
+ // all nine recordings can be reused over the whole run.
  let coins=[],harmony=0,previousHarmony=0,changeAt=0,lastStrike=-1;
  const phrase=[2,0,1,3,2,4,3,5, 4,2,3,1,0,2,4,3];
  function mint(k){
@@ -22,6 +21,13 @@ const audio=(()=>{
   let rnd=4171,prev=0,soft=0;
   for(let i=0;i<data.length;i++){
    const t=i/rate,tail=max(0,t-.021),gate=(1-exp(-t*1500))*step(.36,.29,t);
+   if(k===5){
+    // Two bubbles released by the scoop, one smaller than the other.
+    const pearling=.087*sin(omega*(.959+.51*t)*t)*step(0,.008,t)*exp(-t*21);
+    const answer=.056*sin(omega*(1.423+.87*tail)*tail)*step(0,.011,tail)*exp(-tail*34);
+    data[i]=gate*(pearling+answer);
+    continue
+   }
    rnd=Math.imul(rnd,1664525)+1013904223|0;
    let n=rnd/2147483648;
    soft+=.42*((n-prev)-soft);prev=n;
@@ -38,18 +44,15 @@ const audio=(()=>{
  function pickup(t,n,lane,accent=false){
   const c=chords[t<changeAt?previousHarmony:harmony];
   const tones=[c[1]+12,c[2]+12,c[0]+24,c[3]+12,c[4]+12,c[1]+24];
-  const midi=tones[accent?5:phrase[n%phrase.length]];
-  const fast=t-lastStrike<.125,src=ctx.createBufferSource(),env=ctx.createGain();
-  src.buffer=coins[section(D).id];
+  const midi=tones[accent?5:phrase[(n+2*harmony)%phrase.length]];
+  const fast=t-lastStrike<.148,src=ctx.createBufferSource(),env=ctx.createGain();
+  const k=section(D).id;
+  src.buffer=coins[k];
   src.playbackRate.value=note(midi)/note(74);
-  const volume=(fast?.74:1)*(n%4===0?1.08:.94);
+  const volume=(fast?.58:.88)*(n%4===0?1.08:.94);
   env.gain.setValueAtTime(volume,t);
-  env.gain.exponentialRampToValueAtTime(.0001,t+(fast?.32:.72));
-  src.connect(env);
-  if(lane&&ctx.createStereoPanner){
-   const pan=ctx.createStereoPanner();pan.pan.value=.29*lane;
-   env.connect(pan);pan.connect(mixBus)
-  }else env.connect(mixBus);
+  env.gain.exponentialRampToValueAtTime(.0001,t+(k===5?.96:fast?.37:.72));
+  src.connect(env);env.connect(effects[lane+1]);
   if(accent||n%8===7)env.connect(echo);
   src.start(t);lastStrike=t
  }
@@ -174,7 +177,7 @@ const audio=(()=>{
     x=breath*(Math.tanh(x*.69)+.21*lo)+.193*(data[i-5919]||0)+.104*(data[i-8267]||0)
    }else if(kind==='gull'){
     const v=t<.445?t/.445:(t-.445)/.245;
-    const f=(t<.445?1:.79)*(1390+307*step(0,.18,v)-767*step(.16,1,v)+45*sin(57*t));
+    const f=(t<.445?1:.79)*(1230+239*step(0,.18,v)-598*step(.16,1,v)+43*sin(57*t));
     phase+=TAU*f/rate;
     x=step(0,.117,v)*step(1,.533,v)*(.63*sin(phase)+.233*sin(2*phase)+.11*sin(3*phase)+.145*hi)
    }else if(kind==='prop'||kind==='rival'){
@@ -185,18 +188,25 @@ const audio=(()=>{
     const engine=sin(phase)+.52*sin(phase*2)+.41*sin(phase*4)+.24*sin(phase*7)+.146*sin(phase*11);
     x=Math.tanh(.77*engine)+.94*lo+.34*hi+(kart?.19*sin(phase*5.03):blades*(.38*hi+.33*sin(phase*3)))
    }else{
-    // Fin strokes, displacement and rising bubbles, rather than voices.
-    const ray=kind==='glide',pulse=sin(PI*u*(kind==='paddle'?2:1))**2;
-    x=lo*(ray?4.9:2.3)*(.22+pulse)+.18*hi*pulse;
+    // In-lane marine contact. A jellybell flexes, two front flippers
+    // cup water, or a broad wing displaces a deeper sheet of water.
+    const ray=kind==='glide',bell=kind==='plume';
+    const stroke=sin(PI*u*(ray?1:2))**2;
+    const pulse=bell?step(0,.16,u)*step(.89,.26,u):stroke;
+    const hz=bell?426+74*pulse:ray?186-81*u:211+35*pulse;
+    phase+=TAU*(hz+lo*39)/rate;
+    x=lo*(ray?5.64:3.27)*(.22+pulse)+hi*.36*pulse;
+    x+=pulse*(.25*sin(phase)+.14*sin(2.02*phase))*(bell?.68:1);
     for(const [start,freq] of bubbles){
      const a=t-start;
-     if(a>0&&a<.087)x+=(ray?.12:.372)*sin(TAU*freq*a*(1+2*a))*exp(-65*a)*step(0,.003,a)
+     if(a>0&&a<.087)x+=(ray?.24:bell?.68:.42)*sin(TAU*freq*a*(1+2*a))*exp(-65*a)*step(0,.003,a)
     }
+    x+=.22*(data[i-2730]||0)
    }
    const sample=x*step(0,kind==='prop'?.115:.021,t)*step(1,.764,u);
    data[i]=sample;peak=max(peak,abs(sample))
   }
-  const gain=({fog:.312,gull:.173,prop:.262,rival:.21,glide:.188,paddle:.194,plume:.17})[kind]/peak;
+  const gain=({fog:.312,gull:.16,prop:.262,rival:.21,glide:.235,paddle:.221,plume:.19})[kind]/peak;
   for(let i=0;i<data.length;i++)data[i]*=gain;
   return buffer
  }
@@ -221,9 +231,9 @@ const audio=(()=>{
    else param.setTargetAtTime(value,now,.021)
   }
   target(src.playbackRate,pitch*doppler);
-  target(gain.gain,level);
+  target(gain.gain,level*(src.buffer===encounters.gull?.65:1));
   target(filter.frequency,brightness);
-  if(pan)target(pan.pan,.94*side)
+  if(pan)target(pan.pan,h.id===5?.89*dx/sqrt(dx*dx+2.25+.015*dz*dz):.94*side)
  }
  function playStreet(h,voice,kind){
   const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
@@ -243,26 +253,99 @@ const audio=(()=>{
   }
   passing.clear()
  }
+ // Short instruments get played hundreds of times per minute. Render each
+ // one just once. A note then needs only a buffer source and a level.
+ const kit={};
+ const kitLength={kick:.29,snare:.21,brush:.108,bass:.47,wood:.52,glass:.87,bow:1.89,reed:1.23,keys:.92,pearls:.47};
+ function instrument(key){
+  const rate=22050,len=kitLength[key];
+  const b=ctx.createBuffer(1,Math.round(rate*len),rate),y=b.getChannelData(0);
+  let seed=4351+y.length,air=0;
+  const rand=()=>{seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648};
+  for(let i=0;i<y.length;i++){
+   const t=i/rate,x=rand(),a=TAU*t;
+   air+=.43*(x-air);
+   let z=0;
+   if(key==='kick'){
+    const f=TAU*(52*t+1.58*(1-exp(-79*t)));
+    z=(.51*sin(f)+.126*sin(f*2+.19)*exp(-t*28))*exp(-16*t)+.095*air*exp(-220*t)
+   }else if(key==='snare'){
+    const fleck=(1+.58*step(.02,.024,t)+.37*step(.041,.045,t));
+    z=.19*sin(a*(167+31*exp(-t*80)))*exp(-29*t)+.23*fleck*(.57*x+.15*air)*exp(-23*t)
+   }else if(key==='brush'){
+    z=(x-air)*exp(-38*t)*(1+.43*sin(842*t))+.083*sin(a*6180)*exp(-123*t)
+   }else if(key==='bass'){
+    const f=110*a+.276*(1-exp(-89*t));
+    z=(.298*sin(f+.31*exp(-t*21)*sin(f))+.146*sin(2*f+.29)+.091*sin(3*f)*exp(-7*t)+.051*sin(4*f+.64))*exp(-14*t)
+   }else if(key==='wood'||key==='glass'){
+    const wood=key==='wood',f=440*a;
+    z=(.83*sin(f)+.14*sin(2.005*f)*exp(-t*8)+.27*sin((wood?3.89:2.704)*f)*exp(-t*41)
+      +(wood?.216*air*exp(-140*t):.16*sin(1.003*f)))*exp(-(wood?17:7)*t)
+   }else if(key==='bow'){
+    const f=a*277.18+.084*sin(t*22);
+    z=step(0,.166,t)*step(len,.31,t)*(.55*sin(f)+.37*sin(1.004*f+.42)+.18*sin(f*2+.15*sin(13*t)))
+   }else if(key==='keys'){
+    // A struck tine opens bright then settles into a warmer, lower mode.
+    const f=330*a,m=.49*exp(-12*t)+.08;
+    z=step(0,.007,t)*exp(-5.7*t)*(.67*sin(f+m*sin(3.013*f))+.18*sin(2.01*f)+.16*sin(.997*f))
+   }else if(key==='reed'){
+    const f=440*a+.097*sin(t*27)+.17*exp(-57*t);
+    const wind=.91+.091*sin(t*13+.2);
+    const bore=sin(f+.27*sin(2*f))+.34*sin(2.007*f)+.153*sin(3.021*f);
+    z=step(0,.044,t)*exp(-3.7*t)*(.65*bore*wind+.079*air+.11*sin(.993*f))
+   }else z=(.94*air+.06*x)*(.44+.56*sin(16*t)**2)*step(0,.096,t)*exp(-t*5);
+   y[i]=z*step(0,key==='bass'?.007:.002,t)*step(len,len*.78,t)
+  }
+  if(key==='pearls'){
+   // The closest bubbles resonate longest. Smaller ones trail the rider.
+   for(let j=0;j<24;j++){
+    const u=.5+.5*rand(),start=floor(u*u*.34*rate),f=(370+630*u)*(1+.45*rand());
+    for(let i=0;i<.111*rate;i++){
+     const t=i/rate;
+     y[start+i]+=.289*step(0,.004,t)*sin(TAU*f*t*(1+2.1*t))*exp(-(49+43*u)*t)
+    }
+   }
+  }
+  return b
+ }
+ function playNote(t,key,level,pitch=1,side=0,send=false){
+  const src=ctx.createBufferSource(),amp=ctx.createGain();
+  src.buffer=kit[key];src.playbackRate.value=pitch;
+  amp.gain.value=level;src.connect(amp);
+  amp.connect((music?band:effects)[side+1]);
+  if(send)amp.connect(echo);
+  src.start(t)
+ }
+ function spread(bus,amount){
+  // Share the three image positions between notes and coin streaks.
+  return lanes.map(side=>{
+   if(!side||!ctx.createStereoPanner)return bus;
+   const p=ctx.createStereoPanner();
+   p.pan.value=amount*side;p.connect(bus);return p
+  })
+ }
  function open(){
   try{
    if(!ctx){
     ctx=new (window.AudioContext||window.webkitAudioContext)();
     let master=ctx.createDynamicsCompressor();master.threshold.value=-17;master.ratio.value=5;master.connect(ctx.destination);
     mixBus=ctx.createGain();mixBus.gain.value=muted?0:.58;mixBus.connect(master);
-    ambience=createAmbience(ctx,mixBus);
-    musicBus=ctx.createGain();filter=ctx.createBiquadFilter();filter.type='lowpass';
-    musicBus.connect(filter);filter.connect(mixBus);
-    echo=ctx.createDelay();echo.delayTime.value=.352;let fb=ctx.createGain();fb.gain.value=.24;echo.connect(fb);fb.connect(echo);fb.connect(mixBus);
+    fieldLevel=ctx.createGain();fieldLevel.gain.value=1.57;fieldLevel.connect(mixBus);
+    ambience=createAmbience(ctx,fieldLevel);
+    filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=14800;
+    filter.connect(mixBus);
+    musicBus=ctx.createGain();musicBus.connect(filter);
+    band=spread(musicBus,.59);effects=spread(filter,.43);
+    echo=ctx.createDelay();echo.delayTime.value=.342;
+    const fb=ctx.createGain();fb.gain.value=.226;
+    echo.connect(fb);fb.connect(echo);fb.connect(effects[2]);
+    for(const key of Object.keys(kitLength))kit[key]=instrument(key);
     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
     coins=routes.map((_,k)=>mint(k));
     for(let k=0;k<3;k++){
      calls[k]=streetSample(k,true);horns[k]=streetSample(k,false)
     }
     for(const name of Object.keys(lengths))encounters[name]=encounterSample(name);
-    // Keep a quiet engine note under the score, dropping an octave on the dive.
-    motor=ctx.createOscillator();motor.type='triangle';
-    motorGain=ctx.createGain();motorGain.gain.value=0;
-    motor.connect(motorGain);motorGain.connect(mixBus);motor.start();
     let w=ctx.createBufferSource();w.buffer=noise;w.loop=true;wind=ctx.createBiquadFilter();wind.type='lowpass';gust=ctx.createGain();gust.gain.value=0;
     w.connect(wind);wind.connect(gust);gust.connect(mixBus);w.start();
     surface=ctx.createBiquadFilter();surface.type='bandpass';
@@ -283,97 +366,137 @@ const audio=(()=>{
    if(cut>0)fl.frequency.exponentialRampToValueAtTime(max(100,cut*.23),t+d);
    osc.connect(fl);fl.connect(env)
   }else osc.connect(env);
-  env.connect(music?musicBus:mixBus);if(del)env.connect(echo);osc.start(t);osc.stop(t+d+.01)
+  env.connect(filter);if(del)env.connect(echo);osc.start(t);osc.stop(t+d+.01)
  }
  function note(n){return 440*2**((n-69)/12)}
+ // The hook and harmony run on one clock. Switch rhythm, register and
+ // articulation at each handoff, including on the twelve Frontier rides.
+ const coastScore=['rail','air','snow','bay','pier','reef','race','city','beach'];
+ const frontierScore=['pier','city','beach','estuary','bay','air','race','air','rail','snow','fjord','city'];
  function bar(t,i,k){
-  let c=chords[floor(i/16)%8],j=i%16,b=i%4,sky=k===1,beach=k>=3;
-  // Playback runs ahead. Keep using the old harmony until the downbeat actually sounds.
+  const sec=section(D),part=sec.wild?frontierScore[sec.index]:coastScore[k];
+  const c=chords[floor(i/16)%8],j=i%16,b=i%4;
+  // Playback runs ahead. Pickups keep the old harmony until the downbeat.
   if(!j){previousHarmony=harmony;harmony=floor(i/16)%8;changeAt=t}
-  const l=line,hand=section(D).end/speed;
-  const airborne=runner.jump>.63||hand<.51;
-  const rush=clamp((speed-18)/40);
-  if(l.boost>.04||rush>.3){
-   // A bowed fifth and a syncopated octave follow the same bar as the
-   // main arrangement. Bring up the answer as the chain builds.
-   const amount=.17*rush+.83*l.boost;
-   if([2,5,8,11,13,15].includes(j)){
-    const f=note(c[1+floor(i/3)%4]+(b===3?12:0));
-    tone(t,f,.255,.109*amount,'triangle',f*.994,false,1850,.013);
-    tone(t+.031,f*2.003,.174,.036*amount,'sine')
+  const air=part==='air',reef=part==='reef',frozen=part==='snow'||part==='fjord';
+  const calm=air||reef||part==='fjord'||part==='estuary';
+  const harbor=part==='bay'||part==='beach'||part==='estuary',fast=part==='race'||part==='city';
+  const carry=runner.jump>.63||sec.end/speed<.54;
+  const rush=.25*clamp((speed-18)/40)+.75*line.boost;
+  const alternate=!!(i&16),side=(i&4)?-1:1;
+  const swell=calm||frozen;
+  if(!j||(!swell&&j===7)||(fast&&j===11)){
+   for(let a=1;a<c.length;a++){
+    const f=note(c[a])*(reef&&a===1?.5:1);
+    const detune=1+(a-2)*.0017;
+    playNote(t+.016*a,swell?'bow':'keys',swell?.074:.066,f*detune/(swell?277.18:330),a&1?1:-1,swell)
    }
-   if(!airborne&&[0,3,6,10,14].includes(j))tone(t,note(c[0]-12),.19,.246*amount,'sine');
-   if(!airborne&&b===1)tone(t,0,.061,.041*amount,'noise',0,false,-5700,.002)
   }
-  if(!airborne&&!b&&(!sky||!j||j===8)){
-   tone(t,141,.28,.59,'sine',32,false,0,.002);
-   tone(t,0,.036,.061,'noise',0,false,3800,.001)
+  if(reef){
+   // Half-time pressure beats. A submerged glass motif answers on the
+   // opposite side. The lower octave and sparse space belong to the wreck.
+   const wreck=stageAt(D);
+   if(!carry&&(!j||j===8||j===11&&alternate))
+    playNote(t,'kick',j===11?.21:.54,.74);
+   if(!j||j===6||j===10)playNote(t,'bass',j?.56:.69,note(c[0]-12)/110);
+   if([1,4,7,10,14].includes(j)&&(!wreck||j%2===0)){
+    const f=note(c[(floor(i/3)+2)%4+1]+(j===7?12:0));
+    playNote(t,'keys',.087+.021*rush,f/330,side,true)
+   }
+   const reply=melody[(i+8)%64];
+   if(reply!==undefined&&(!b||b===3||alternate)){
+    const f=note(c[reply]+(wreck?0:12));
+    playNote(t,'reed',.096,f/440,-side,true)
+   }
+   if(j===8||j===15&&alternate)playNote(t,'pearls',.053,.58+.07*side,-side,true);
+   return
   }
-  if(!airborne&&((j===4||j===12)&&!sky||sky&&j===8)){
-   tone(t,184,.16,.175,'triangle',106);
-   tone(t,0,.22,.153,'noise',0,false,-1800,.004);tone(t+.027,0,.13,.085,'noise',0,false,-2200)
+  const down=calm?!j||j===8:part==='rail'||part==='pier'?[0,3,8,10].includes(j):
+    harbor?[0,6,8,11].includes(j):!b;
+  if(!carry){
+   if(down)playNote(t,'kick',calm?.72:j===3||j===11?.69:.91,part==='race'?1.08:1);
+   if(calm?j===8:j===4||j===12)playNote(t,'snare',calm?.44:fast?1:.89,harbor?.81:1.02);
+   if(b===2||!calm&&(j===7||j===15||fast&&b===1)){
+    playNote(t+(b===2?0:.011),'brush',b===2?.093:.054,(fast?1.12:.89)+.026*side,side)
+   }
   }
-  if(!airborne&&(b===2||beach&&b===3||j===15))tone(t,0,b===2?.113:.058,b===2?.064:.025,'noise',0,false,-7500,.002);
-  if(j===0||j===6||j===10||j===14&&!sky||j===3&&beach){
-   let f=note(c[0]-(j===14?0:12));
-   tone(t,f,.44,.32,'triangle',0,false,590);
-   tone(t,f*.997,.33,.136,'sine')
+  const roots=calm?[0,6,10]:harbor?[0,3,6,11,14]:[0,6,10,14];
+  if(roots.includes(j)){
+   playNote(t,'bass',calm?.79:1,note(c[0]-(j===14?0:12))/110)
   }
-  if(j===0||j===7&&!sky||j===11&&beach){
-   c.slice(1).forEach((v,a)=>{
-    tone(t+a*.011,note(v),sky?2.05:.64,sky?.076:.054,sky?'triangle':'sawtooth',0,sky,sky?1700:970,sky?.24:.032);
-    tone(t+a*.012,note(v)*1.004,sky?1.85:.5,.039,'sine',0,false,0,.023)
-   })
+  const m=melody[(i+(sec.index||0)*8)%64];
+  if(m!==undefined&&(!calm||!b||b===3||alternate)){
+   const octave=part==='bay'&&alternate?24:part==='estuary'?0:12;
+   const lead=part==='pier'||fast?'keys':frozen?'glass':'reed';
+   playNote(t,lead,octave===24?.081:.121,note(c[m]+octave)/(lead==='keys'?330:440),side,true)
   }
-  let m=melody[i%64];
-  if(m!==undefined&&(k!==2||b%2===0||i%64>24)){
-   let f=note(c[m]+(k===3?24:12));
-   tone(t,f,sky?.89:.38,k===3?.048:.091,k===4?'triangle':'sine',0,true,0,.009);
-   tone(t,f*2.005,.132,.029,'sine',0,true)
+  if((frozen&&!b)||(part==='pier'&&b===3)||(rush>.34&&[2,5,11,13].includes(j))){
+   playNote(t+.021,'glass',.045+.043*rush,note(c[1+floor(i/3)%4]+12)/440,-side,true)
   }
-  if(k===2&&i%2===0||k===4&&i%2===1)tone(t,note(c[(i>>1)%4+1]+12),.276,.064,'triangle',0,true,2600);
-  if(beach&&[3,7,10,13].includes(j))tone(t,444,.095,.122,'sine',199,true)
+  if(harbor&&[3,7,10,13].includes(j))playNote(t,'wood',.092,note(c[alternate?1:2])/440,-side);
+  if(!sec.wild&&k===4&&b===2){
+   // A thread of organ from the pier midway, in time with the board.
+   const crowd=step(2.12,.34,abs(sec.u-175)/speed);
+   if(crowd)playNote(t,'reed',.066*crowd,note(c[1+floor(j/4)]+12)/440,1,true)
+  }
  }
  function update(){
   if(!ctx||!active||muted)return;
-  let now=ctx.currentTime,k=section(D).id;
+  const now=ctx.currentTime,sec=section(D),k=sec.id;
   for(const sound of passing)followSource(sound,now);
   if(when<now-.15)when=now+.016;
-  const p=runner,r=p.ride,o=posture(D);
+  const p=runner,r=p.ride,o=posture(D),sub=skyState.submerged||0;
+  // The lens crossing opens and closes the underwater mix. The depth
+  // of the rider then shades it through rises, dives and the Lost Hull.
+  const depth=k===5?step(0,10,height(sec.track.dive-5)-height(D)-1.64*p.jump+.68*p.low-1):0;
   if(k!==prev){
-   gust.gain.setTargetAtTime([.013,.205,.08,.079,.03,.136,.071,.046,.056][k],now,.42);
-   wind.frequency.setTargetAtTime([230,765,1480,880,310,240,630,930,715][k],now,.45);prev=k
+   gust.gain.setTargetAtTime([.013,.156,.061,.045,.03,0,.059,.046,.052][k],now,.23);
+   wind.frequency.setTargetAtTime([230,765,1480,880,310,240,630,930,715][k],now,.31);prev=k
   }
   if(k===2||k===1){
    const edge=k===2?p.pressure:abs(r.bank);
-   gust.gain.setTargetAtTime(k===2?.047+.229*edge:.193+.127*edge,now,.046);
-   wind.frequency.setTargetAtTime(k===2?903+3100*edge:722+690*edge+240*p.low,now,.038)
+   gust.gain.setTargetAtTime(k===2?.037+.187*edge:.142+.095*edge,now,.046);
+   wind.frequency.setTargetAtTime(k===2?903+2900*edge:722+590*edge+210*p.low,now,.038)
   }
-  // Continuous throttle follows speed, turns, impacts and wheel lift.
+  fieldLevel.gain.setTargetAtTime(1.53+.67*sub,now,.12);
   ambience.update(now,passing.size>0);
-  const pull=clamp((speed-19)/62),cut=r.load,air=1-r.grip;
-  const motorLevel=o.wild?([2,6,9].includes(o.index)?.083:0):.085*o.atv+.057*o.kart+.05*o.jet+.024*o.swim;
-  motorGain.gain.setTargetAtTime(motorLevel*(1+.19*cut+.15*air),now,.092);
-  if(motorLevel){
-   const revs=79*o.atv+121*o.kart+105*o.jet+49*o.swim;
-   motor.frequency.setTargetAtTime(revs*(1+.34*pull+.148*air-.134*cut+.041*r.impact+.012*sin(17*time)),now,.059)
-  }
-  const wet=skyState.wet||0;
-  const roll=o.skate+o.inline;
-  const spray=(o.wild?.water?1:o.jet)*(.112+.192*cut+.156*r.impact);
-  const rumble=o.atv*(.096+.113*cut)+o.kart*(.023+.083*cut)+roll*(.043+.052*cut+.033*wet);
-  surfaceGain.gain.setTargetAtTime((spray+rumble)*r.grip+o.swim*(.04+.047*abs(r.bank)),now,.046);
-  surface.frequency.setTargetAtTime(327+o.jet*(1410+1190*cut)+o.atv*(302+515*cut)+o.kart*(835+860*cut)+roll*(1271+536*cut)+o.swim*172,now,.052);
-  const release=section(D).end/speed;
+  const wet=skyState.wet||0,cut=r.load,roll=o.skate+o.inline;
+  const spray=o.jet*(.046+.093*cut+.078*r.impact);
+  const rumble=o.atv*(.052+.055*cut)+o.kart*(.024+.061*cut)+roll*(.035+.051*cut+.027*wet);
+  const land=o.wild?.water?0:rumble;
+  surfaceGain.gain.setTargetAtTime((1-sub)*(spray+land)*r.grip,now,.046);
+  surface.frequency.setTargetAtTime(327+o.jet*(1410+1190*cut)+o.atv*(302+515*cut)+o.kart*(835+860*cut)+roll*(1271+536*cut),now,.052);
+  const release=sec.end/speed;
   const breath=step(1.03,.22,release);
-  filter.frequency.setTargetAtTime(mix(14800,910,o.swim),now,.17);
-  musicBus.gain.setTargetAtTime((1-.86*breath)*(1-.14*o.swim),now,.082);
+  // Take the bright transients out of the entire playable mix, including
+  // pickup and delay tails. Water and animals have their own acoustics.
+  const cutoff=14800*((1710-643*depth)/14800)**sub;
+  filter.frequency.setTargetAtTime(cutoff,now,.044);
+  musicBus.gain.setTargetAtTime((1-.72*breath)*(passing.size?.76:1),now,.081);
   music=true;
   while(when<now+.16){bar(when,tick++,k);when+=15/(128+min(12,D*.003))}
   music=false
  }
  function fx(type,n=0,lane=0){
   if(!ctx||muted)return;let t=ctx.currentTime;
+  if(!expedition&&section(D).id===5){
+   // Movement displaces a local burst of water off the trailing side.
+   if(type==='ring'||type==='approach'){
+    const c=chords[t<changeAt?previousHarmony:harmony];
+    const rise=type==='approach';
+    for(let i=1;i<5;i++)playNote(t+(i-1)*(rise?.19:.069),'glass',rise?.082:.119,
+     note(c[i]+(rise?0:12))/440,i%2?1:-1,true);
+    if(rise)playNote(t+.51,'pearls',.218,1.06,1);
+    return
+   }
+   if(type==='jump'||type==='dive'||type==='shift'||type==='land'){
+    const bank=type==='shift',entry=type==='land',up=type==='jump';
+    const side=bank?-Math.sign(runner.target-runner.x/LANE):0;
+    playNote(t,'pearls',entry?.28:bank?.089:.152,(up?1.04:bank?.82:.63)+.07*sin(time*5),side);
+    if(!bank)tone(t,entry?132:up?109:312,.47,entry?.27:.128,'sine',up?277:65,true,960,.063);
+    return
+   }
+  }
   if(type==='flow'||type==='style'||type==='spin'||type==='event'){
    const c=chords[t<changeAt?previousHarmony:harmony],f=note(c[0]);
    if(type==='spin')tone(t,0,.49,.089,'noise',0,false,2200,.17);
@@ -426,15 +549,15 @@ const audio=(()=>{
   if(!ctx)return;
   if(!b||reset){stopStreet();ambience.stop()}
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
-  if(reset){tick=harmony=previousHarmony=changeAt=0;lastStrike=-1}
+  if(reset){tick=harmony=previousHarmony=changeAt=0;lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
   surfaceGain.gain.setTargetAtTime(0,ctx.currentTime,.04);
-  gust.gain.setTargetAtTime(0,ctx.currentTime,.08);motorGain.gain.setTargetAtTime(0,ctx.currentTime,.049);
+  gust.gain.setTargetAtTime(0,ctx.currentTime,.08);
   volume()
  }
  function volume(){
   if(!ctx)return;
   if(muted){stopStreet();ambience.stop()}
-  mixBus.gain.setTargetAtTime(muted?0:active?.58:.32,ctx.currentTime,.037)
+  mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.58:.32,ctx.currentTime,.027)
  }
  return {open,fx,setLive,volume,update}
 })();
