@@ -25,7 +25,7 @@ function stagePlan(sec,rows){
  const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
  if(!sec.wild&&id===2)plan.yeti=chooseYeti(sec,plan);
- line.forks.set(start,plan)
+ line.forks.set(start,plan);planKickers(sec,plan)
 }
 function stageAt(s){
  const sec=section(s),f=line?.forks.get(sec.start);

@@ -315,6 +315,41 @@ run(`{
 }`)
 console.log('Checked 480 handlebar and pedal contacts on the four bike rigs through duck and reversal.')
 
+// Seek to each launch under real gravity. The arc is optional, including
+// when a player is already holding a tuck on the approach.
+run(`{
+ const rides=new Set();let launched=0;
+ for(const wild of [false,true]){
+  expedition=wild;ready();play();
+  for(const start of courseAt(0).edges.slice(0,-1)){
+   D=start+36;speed=speedAt(D);elapsed=time=timeAt(D);extend();
+   const plan=line.forks.get(start);
+   for(const k of plan.kickers||[]){
+    if(k.l===k.row.l||hazards.some(h=>h.s===k.row.s&&h.l===k.l))throw Error('Obstructed kicker');
+    rides.add((wild?'f':'c')+(wild?section(start).index:plan.id));
+    for(const bypass of [true,false]){
+     D=k.from-1;speed=speedAt(D);time=elapsed=timeAt(D);
+     const x=k.l*LANE;
+     Object.assign(runner,{x,lineX:x,target:k.l,from:x,age:1,shift:1,low:0,crouch:0,inv:0,airTime:0,jump:0});
+     if(bypass)action('down');
+     let crest=0;
+     while(D<k.s+.49*speedAt(k.s)){
+      if(mode!=='play')throw Error('Lost on ramp');
+      tick(1/90);
+      crest=max(crest,runner.jump);
+     }
+     if(bypass?crest>0:crest<.99||!k.coins.every(c=>c.collected))throw Error('Kicker launch or bypass');
+     line.flight=null;line.kickY=0;
+    }
+    launched++
+   }
+  }
+ }
+ if(rides.size!==8||launched<8)throw Error('Missing jump sites');
+ expedition=false;ready()
+}`)
+console.log('Eight rides have optional ramps. Checked the bypass and all three airborne coins at every first-lap jump.')
+
 // Preview on the current ride without advancing the course, changing
 // equipment or giving the player protection. Cancel leaves the save intact.
 run(`{

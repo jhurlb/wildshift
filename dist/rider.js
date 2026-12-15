@@ -408,7 +408,7 @@ function avatar(p,pose){
  const saved=M;
  if(!pose.studio&&p===runner){
   M=transform(0,line.grind+line.lift*p.jump+.196*line.catchAir,0);
-  trickFrame(p,pose)
+  rampFrame(p,pose);trickFrame(p,pose)
  }
  if(!pose.studio&&p===runner&&shieldIndex()===4&&(mode==='shields'||p.shield||p.inv>0))suitLight=32;
  renderRider(p,pose);suitLight=0;M=saved

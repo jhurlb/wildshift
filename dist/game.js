@@ -248,6 +248,7 @@ function tick(dt){
    if(p.buffer>0)action('up')
   }
  }
+ tickKickers(p,pose,before,dt);
  // Spend time loading the knees and pushing off the tucked foot.
  p.duckPhase=clamp(p.duckPhase+dt*(p.crouch>0?7.85:-5.1));
  p.low=ease(p.duckPhase);
@@ -283,7 +284,8 @@ function camera(pose){
  cam.pitch=mix(.054,.196,intro)-t-.181*fly-.092*pose.swim+.027*bonus-.022*runner.jump-.048*pose.snow;
  cam.y-=follow*(.179*fly+.335*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
  cam.pitch-=follow*(-.005*fly-.002*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
- cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067)
+ cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067);
+ rampCamera()
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic=[[],[],[]];
@@ -324,7 +326,7 @@ function frame(dt){
   if(hide<1){occlusion=max(hide,step(96,137,-passed));hazard(h,nose);occlusion=0}
  }
  if(!expedition)crossings();
- stageScene();avatar(runner,pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
+ drawKickers();stageScene();avatar(runner,pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
  for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
   occlusion=step(96,137,o.s-D);
   // A rival may cross a future reward line before we catch it.
