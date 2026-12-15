@@ -84,11 +84,63 @@ const coastUrbanTransfer=(()=>{
    })
   },1.177))
  }
+ // A pair of tensioned sails shelter the demonstration bowl. Their
+ // shared ridge is clear even when the skater is fully above the coping.
+ const stairFlight=row(22,j=>[0,(j+1)*.199-.048,-6.141+j*.286,1.14,.107,.291]);
+ function regattaRoof(){
+  const z=-11.038,r=3.047,h=9.538,w=3.346,span=9.116;
+  for(const a of signs){
+   draw(sunSail,12.923+a*w,h,z,-a*w,r,span,a<0?0xf0d3a7:0xc05828,3.62);
+   for(const j of signs){
+    const q=z+span*j;
+    rod([12.923,h+r*j,q],[12.923+a*w*2,h-r*j,q],.082,graphite,1,6,6.29)
+   }
+  }
+  for(const a of lanes)for(const j of signs){
+   const y=h+(a?-1:1)*r*j,x=12.923+a*2*w,v=z+j*span;
+   cyl(x,y*.5,v,.231,y+.314,0x275359,.752,8,6.18);
+   cyl(x,.351,v,.391,.728,0x325052,.87,8,6.29);
+   cyl(x,y-.103,v,.269,.296,0xca8e3e,1,8,6.52);
+   if(j===1)rod([x,y,v],[x,2*h-y,z-span],.054,alloy,1,6,6.51)
+  }
+  // The sock pivots at its mouth, with gusts progressively delayed
+  // along its length. Neighbouring cloth rings share their endpoints.
+  const y=h+r+1.399;
+  cyl(12.923,y-.741,z+span,.068,1.621,alloy,.81,7,6.52);
+  let from=[12.923,y,z+span];
+  for(let j=0;j<6;j++){
+   const u=(j+1)/6,phase=time*2.148-u*.972;
+   const next=[12.923-u*3.331,y+u*(.147*sin(phase*2.71)-.243),z+span+u*.448*sin(phase)];
+   rod(from,next,.564-.053*j,j%2?linen:vermilion,1-.053/(.564-.053*j),8,3.62);
+   from=next
+  }
+ }
+ function bowlStairs(){
+  // Reach the upper deck behind the outer quarter pipe. Preserve the
+  // route in from the beach between the seawall and spectator row.
+  at(18.617,0,-13.834,0,0,0,()=>{
+   draw(stairFlight,0,0,0,1,1,1,0xbe8b58,3.04);
+   for(const a of signs){
+    const x=.514*a;
+    girder([x,-.168,-6.38],[x,4.29,-.012],.159,.209,graphite,6.29);
+    rod([x,1.087,-6.141],[x,5.267,-.135],.071,alloy,1,6,6.52);
+    for(let i=0;i<=21;i+=7)cyl(x,.612+.199*i,.286*i-6.141,.065,.989,graphite,1,6,6.29)
+   }
+  })
+ }
  function skatePark(t){
+  bowlStairs();
   // The last beach tile is higher than the tidal basin. A sea wall
   // carries the path into the viewing apron and hides the water seam.
-  box(57.834,-1.693,.137,94.267,4.106,1.041,0x8b8068,6.1);
-  box(57.834,.343,.137,94.384,.253,1.213,limestone,6.1);
+  box(57.834,-1.75,.137,94.267,3.935,2.031,0x8b8068,6.1);
+  box(57.834,.312,.137,94.384,.315,2.142,limestone,6.1);
+  // The hotel gardens end on the same bedrock as the sea wall.
+  box(-26.68,-1.593,-1.17,17.226,5.15,2.34,0x836d5d,6.1);
+  box(-26.67,.932,-1.249,17.419,.371,2.493,limestone,6.1);
+  for(let j=0;j<3;j++){
+   draw(stacks[j].stack[0],-20.015-6.326*j,-2.55,-3.538,6.017,
+    2.417+.578*sin(j),5.481,0x898171,2.46)
+  }
   for(let j=0;j<3;j++)draw(pebble,22.617+j*10.431,-1.117,-.957,
     12.738,4.071+sin(j*2.134),4.187,0x857462,3.45);
   box(12.826,-.316,-10.943,15.118,.611,21.884,0xb58557,3.03);
@@ -124,6 +176,100 @@ const coastUrbanTransfer=(()=>{
   for(let j=0;j<3;j++)box(0,.011,.318*j-.289,9.391,.042,.306,
     j===1?0xb8895a:0x97704a,3.03);
   for(const a of signs)box(a*4.447,.027,.029,.115,.028,.951,cream,1.86)
+ }
+
+ // The outer viaduct carries a one-way airport shuttle. At the port
+ // mouth it swings round the head of the pier and enters the headland.
+ // The same centreline drives the vehicles and all four swept profiles.
+ const bridgeX=25.496,turnR=18,bridgeY=3.03+8.17*1.29;
+ function bridgePoint(d,side=0){
+  if(d<=bridgeX)return [d,turnR+side,0];
+  const a=(d-bridgeX)/turnR;
+  return [bridgeX+(turnR+side)*sin(a),(turnR+side)*cos(a),a]
+ }
+ function bridgeStrip(profiles){
+  const out=[];
+  const marks=Array.from({length:21},(_,j)=>mix(-57,bridgeX,j/20));
+  for(let j=1;j<=16;j++)marks.push(bridgeX+turnR*half*j/16);
+  for(const [u,v,b,h] of profiles){
+   let last;
+   for(const d of marks){
+    const [x,z]=bridgePoint(d,u),[r,s]=bridgePoint(d,v);
+    const next=[[x,b,z],[r,b,s],[r,h,s],[x,h,z]];
+    if(last)for(let j=0;j<4;j++){
+     const k=(j+1)%4;
+     quad(out,last[j],next[j],next[k],last[k])
+    }
+    last=next
+   }
+  }
+  return mesh(out)
+ }
+ const bridgeForm=bridgeStrip([[-1.778,1.778,-.064,.3765],[-1.391,1.391,-1.056,-.063]]);
+ const bridgeCurtain=bridgeStrip([[-1.757,-1.499,.376,1.013],[1.499,1.757,.376,1.013]]);
+ const bridgeStripe=bridgeStrip([[-1.822,-1.749,.032,.312],[1.749,1.822,.032,.312]]);
+ const shuttleWindow=row(6,i=>[(i-2.5)*1.117,2.011,0,.973,.816,.102]);
+ function shuttle(d,white){
+  const [x,z,yaw]=bridgePoint(d);
+  at(x,bridgeY+.377,z,0,yaw,0,()=>{
+   const colour=white?0x266371:0xc5652e;
+   box(0,.966,0,7.286,1.151,2.106,colour,6.18);
+   box(0,1.985,0,7.173,1.147,2.059,0xf2d99d,6.18);
+   box(-.183,2.641,0,5.218,.239,1.411,cement,6.29);
+   box(3.596,1.959,0,.094,1.004,1.982,0x223849,6.33);
+   for(const a of signs){
+    draw(shuttleWindow,0,0,a*1.012,1,1,1,fade(0xcf9f67,0x172930,skyState.day),3.92);
+    box(3.638,.773,.731*a,.053,.228,.408,0xffde89,3.93);
+    rod([2.524*a,.358,-1.079],[2.524*a,.358,1.079],.716,ink,1,8,4.12)
+   }
+  })
+ }
+ function harbourBend(t){
+  // Keep the slab and parapets flush with the first straight span.
+  draw(bridgeForm,0,bridgeY,0,1,1,1,0x8b7f6e,6.1);
+  draw(bridgeCurtain,0,bridgeY,0,1,1,1,limestone,6.1);
+  draw(bridgeStripe,0,bridgeY,0,1,1,1,0x9e4329,6.18);
+  // Recessed delineators pick out the curve after sunset.
+  for(let j=0;j<18;j++){
+   const [x,z,a]=bridgePoint(-37.61+5.143*j,1.777);
+   at(x,bridgeY+.714,z,0,a,0,()=>box(0,0,0,.739,.158,.128,0xf5a653,3.92))
+  }
+  const [x,z,angle]=bridgePoint(bridgeX+turnR*.796);
+  at(x,0,z,0,angle,0,()=>{
+   box(0,4.413,0,1.476,16.442,2.173,0x918576,6.1);
+   box(0,12.122,0,3.198,.933,3.773,limestone,6.1);
+   box(0,-1.204,0,3.805,4.12,4.719,0x716961,6.1)
+  });
+  at(-48.191,0,18,0,half,0,()=>{
+   box(0,3.681,0,11.198,19.121,17.68,0x796e5f,6.1);
+   box(0,12.671,0,11.833,1.027,18.094,limestone,6.1);
+   bayArch(2.237,1.56,17.336,17.676,3.314);
+   box(0,19.823,0,11.079,.311,17.941,0x75513c,6.18)
+  });
+  for(const a of signs){
+   const x=a*bridgeX;
+   box(x,-1.488,18,5.919,4.963,8.217,0x75675a,6.1);
+   box(x,1.21,18,5.329,.76,7.997,limestone,6.1);
+   box(x,11.833,18,2.491,1.451,5.832,0xa39a8b,6.1);
+   box(x,22.981,18,1.569,.947,6.069,0xa64825,6.18);
+   for(const b of signs){
+    const z=18+b*2.352;
+    box(x,6.724,z,2.208,10.819,1.829,0x8f8375,6.1);
+    box(x,17.417,z,1.322,11.686,1.187,0xad4e29,6.18);
+    box(x,23.683,z,1.762,.68,1.436,limestone,6.1);
+    box(x,18.327,z+.583*b,.831,7.797,.073,0x733727,6.18);
+    draw(gem,x,24.134,z,.298,.363,.314,0xff5242,3.93);
+    for(let j=0;j<4;j++){
+     const anchor=[x-a*.421,22.431-j*1.014,z],far=x-a*(21.742-5.37*j);
+     rod(anchor,[far,13.627,18+1.702*b],.113,alloy,1,5,6.29)
+    }
+    const tail=a>0?bridgePoint(bridgeX+11.238,b*1.695):[-38.864,18+b*1.695];
+    rod([x,22.637,z],[tail[0],13.627,tail[1]],.171,alloy,1,6,6.29)
+   }
+  }
+  // Run at real bus speed even as later laps shorten the reveal.
+  const pos=17.619+13.287*t;
+  for(let i=0;i<2;i++)if(pos-i*20.741> -52)shuttle(pos-i*20.741,i)
  }
 
  // The starter post is on the inner quay. One arm reaches over the
@@ -306,7 +452,90 @@ const coastUrbanTransfer=(()=>{
   onlooker(6.483,.178,11.841,13,'crew',2.866);
   for(let j=0;j<3;j++)cyl(6.941,.316+.267*j,18.441,.674,.261,ink,.999,10,4.12)
  }
+ // Alternating pieces of a single folded, stitched flag. The two
+ // materials meet on the same grid right round the flying edge.
+ const chequeredFlag=(()=>{
+  const cloth=[[],[]];
+  function pt(i,j,a){
+   const u=i/8,v=j/5;
+   return [-.229*i,.068+.229*j-.119*u*u+.042*u*sin(6.1*u+v),
+    .013*a+u*(.154*sin(10.527*u+.981*v)+.057*v)]
+  }
+  for(let i=0;i<8;i++)for(let j=0;j<5;j++){
+   const out=cloth[(i+j)%2];
+   const a=pt(i,j,1),b=pt(i+1,j,1),c=pt(i+1,j+1,1),d=pt(i,j+1,1);
+   const e=pt(i,j,-1),f=pt(i+1,j,-1),g=pt(i+1,j+1,-1),h=pt(i,j+1,-1);
+   quad(out,a,d,c,b);quad(out,e,f,g,h);
+   if(!i)quad(out,a,e,h,d);
+   if(i===7)quad(out,b,c,g,f);
+   if(!j)quad(out,a,b,f,e);
+   if(j===4)quad(out,d,h,g,c)
+  }
+  return cloth.map(m=>mesh(m))
+ })();
+ function raceFinish(s){
+  // Lap timing and the approach clock share this station. Clear the
+  // top of the inlaid white lines while keeping the paint flush.
+  const z=29,dt=(D-s+z)/speedAt(s-z);
+  box(0,.032,z,8.667,.009,.753,0x182834,6.19);
+  draw(checkers,0,.04,z,1,1,1,linen,6.18);
+  const skin=0x915139,ink=0x202931;
+  const wave=sin(dt*7.416+.612),up=step(-1.521,-.863,dt);
+  at(7.412,.178,z,0,-.126,0,()=>{
+   for(const a of signs){
+    rod([a*.108,.877,0],[a*.203,.077,.124*a],.183,ink,.739,6,3.61);
+    box(a*.203,.069,.048+.124*a,.153,.138,.298,carbon,4.12)
+   }
+   draw(shirt,0,1.173,0,.544,.74,.442,0xe86c1a,3.63);
+   draw(workTape,0,.917,0,1.14,.95,1.131,0xffeb99,1.87);
+   guestHead(1.656,.037,skin,0x271c19,linen,0);
+   guestArm([.196,1.421,0],[.301,1.132,.177],[.182,1.053,.234],oxide,skin,0);
+   const hand=[-.464,1.456+.362*up+.154*wave,.27];
+   guestArm([-.19,1.417,0],[-.369,1.323+.132*up+.119*wave,.207],hand,oxide,skin,0);
+   at(...hand,-.261+.164*cos(dt*7.416),.04*wave,-.491+.696*up*wave,()=>{
+    cyl(0,.512,0,.074,1.526,0xd39041,.871,7,6.19);
+    const ripple=.908+.477*sin(dt*8.21+1.416);
+    for(let j=0;j<2;j++)draw(chequeredFlag[j],0,0,0,1,1,ripple,j?linen:ink,3.62)
+   })
+  })
+ }
+ function concourseWalkers(t){
+  // The public side of the pit hall continues into the first city
+  // pavement, on the far side of the barrier and the service bays.
+  const old=occlusion,amount=step(71,48,abs(M[11])/(.62+.38*geomDetail));
+  if(!amount)return;
+  occlusion=1-(1-old)*amount;
+  for(const a of signs){
+   const p=(1.047+.057*a)*t;
+   at(6.537*a,walkTop,-3.609-p,0,0,0,()=>pedestrian(a+14,0,p/.997),.962);
+   at(7.708*a,walkTop,-5.229+p,0,PI,0,()=>pedestrian(a+37,0,p/.997+.482),.951)
+  }
+  occlusion=old
+ }
+ function exchangeHall(){
+  // The tram offices rise from the same stonework as the pit bays.
+  // Step up from the hangars to the taller blocks along High Street.
+  mirrored(a=>{
+   box(13.992,6.352,10,7.322,.131,39.829,cement,6.1);
+   box(18.247,6.272,10,.807,.282,39.771,cement,6.1);
+   const y=6.408+2*3.104;
+   at(0,0,10,0,0,0,()=>towerFloors(6.408,10.421,7.948,39.503,2,1,0x8c6552,0));
+   box(14.418,y+.381,10,8.211,.54,39.631,0x75432f,6.18);
+   box(14.396,y+.742,10,8.398,.191,39.781,limestone,6.1);
+   for(let i=0;i<5;i++){
+    box(10.169,9.656,25.436-i*7.723,.41,6.316,.412,limestone,6.1);
+    box(9.949,9.451,25.437-i*7.723,.082,4.693,.147,0xd4a15b,6.52)
+   }
+   at(0,0,.729,0,0,0,()=>{
+    const top=towerFloors(y+.793,11.461,6.086,18.472,a>0?3:2,3,0x978677,0);
+    box(14.473,top+.608,0,4.339,1.216,11.527,0x49515a,6.1)
+   })
+  })
+ }
  function finishHall(t,s){
+  raceFinish(s);
+  exchangeHall();
+  concourseWalkers(t);
   stationVault();
   photoFinish(t,s);
   pitCrew(t);
@@ -364,7 +593,73 @@ const coastUrbanTransfer=(()=>{
    at(13.88,13.547,3.734,0,0,0,stationTime)
   }
  }
- function elevatedExpress(t){
+ // The concourse pavement divides at the terminal. The left platform
+ // joins the first red depot while a flight of stone steps to the
+ // right descends three metres to the floating boat landing.
+ function terminalPlatforms(t,s){
+  // The red depot facade projects into this first bay by five metres.
+  box(-9.598,-3.181,-2.497,7.122,6.613,4.987,0x746c60,6.1);
+  box(-7.767,-3.181,-7.489,3.46,6.613,5.002,0x746c60,6.1);
+  box(-7.782,.069,-4.993,3.442,.174,9.986,limestone,6.1);
+  box(-11.47,3.183,-2.494,3.107,6.339,4.975,0x92432d,6.18);
+  box(-10.488,6.448,-2.487,5.269,.339,4.966,limestone,6.1);
+  box(-9.952,3.251,-5.433,.283,6.192,.91,cement,6.1);
+  draw(stationTiles,-9.875,-.044,-2.493,1,1,.478,0x3b4b53,6.33);
+  box(-9.741,1.707,-2.493,.149,.142,4.697,0xad8552,6.5);
+  for(const a of signs){
+   box(-9.728,2.068,-2.496+a*2.031,.543,4.239,.372,limestone,6.1);
+   box(-6.438,2.221,-4.987+a*3.366,.214,4.162,.23,oxide,6.18);
+   girder([-6.442,3.177,-4.986+a*3.366],[-7.452,4.228,-4.986+a*3.366],.151,.173,oxide,6.18)
+  }
+  box(-7.591,4.31,-4.989,3.377,.292,9.937,graphite,6.29);
+  box(-6.18,4.135,-4.989,.148,.081,9.621,0xffdc91,3.93);
+  box(-6.181,.164,-4.992,.099,.019,9.966,0xdaa548,1.86);
+  onlooker(-8.843,.156,-5.241,6,'crew',-half);
+
+  box(8.972,-2.127,-2.523,5.808,4.439,5.036,0x7a7064,6.1);
+  box(8.971,.069,-2.509,5.791,.218,5.009,cement,6.1);
+  harbourRail(11.623,.178,-2.622,4.779);
+  pierRail(6.917,.178,-4.912,1.494,0,1);
+  pierRail(10.641,.178,-4.912,1.879,0,2);
+  for(let j=0;j<15;j++){
+   const y=.178-.164*(j+1);
+   box(8.654,(y-3.89)*.5,-5.172-.32*j,2.086,y+3.89,.32,0xa9997c,6.1)
+  }
+  for(const a of signs){
+   const x=8.654+a*.915;
+   rod([x,1.105,-5.071],[x,-1.351,-9.873],.074,alloy,1,6,6.52);
+   for(let j=0;j<=15;j+=3)cyl(x,.595-.164*j,-5.068-.32*j,.062,1.032,graphite,1,6,6.29)
+  }
+  box(9.803,-2.521,-13.351,4.452,.476,6.969,0x805a3f,3.04);
+  for(const a of signs){
+   for(const b of signs)cyl(9.803+2.131*a,-2.812,-13.351+3.303*b,.293,3.294,0x524537,.941,8,3.04);
+   box(9.807,-2.714,-13.342+2.698*a,4.457,.371,.283,0x504740,3.04)
+  }
+  const old=occlusion;
+  occlusion=1-(1-old)*step(108,81,s-D);
+  if(occlusion<1){
+   // The launch coasts into its berth as speed and wake both die off.
+   const left=max(0,.681-t),z=-13.376-1.154*left*left;
+   const x=13.982+.271*left;
+   at(x,-2.811,z,0,-.098,0,()=>{
+    boat({s:s-z,l:x/LANE,color:0x196e74,variant:1},s-z);
+    for(const a of signs){
+     let prev;
+     for(let j=0;j<8;j++){
+      const v=j/8,drift=.027*sin(4.837*time+j+a);
+      const p=[a*(1.045+.661*v+drift),.041+drift,-1.024-5.615*v];
+      if(prev)rod(prev,p,.16*step(0,2.481,left)*(1-v),ice,1,5,1.805);
+      prev=p
+     }
+    }
+   },1.292)
+  }
+  occlusion=old;
+  onlooker(7.631,.178,-2.213,27,'visitor',half-.47);
+  onlooker(9.876,.178,-2.367,17,'visitor',-half+.23)
+ }
+ function elevatedExpress(t,s){
+  terminalPlatforms(t,s);
   at(0,0,4.864,0,0,0,()=>{
    box(0,7.358,0,76.227,.432,3.929,0x414848,6.29);
    draw(expressSleepers,0,0,0,.928,1,1,0x644c3a,3.04);
@@ -396,18 +691,135 @@ const coastUrbanTransfer=(()=>{
     if(abs(x)<29)expressCar(x,j===0,j===3,M[11]>-51)
    }
   });
+  // Slotted steel covers stop at each rail head. Seal the buried
+  // end of the rails under the expansion joint at the portal sill.
+  box(0,.031,9.391,8.689,.008,.614,0x2d3234,6.29);
+  for(const a of signs){
+   box(0,.039,9.392+.259*a,8.686,.008,.081,0xaf9161,6.5);
+   box(a*4.174,.036,4.566,.097,.009,8.997,0xc7a458,1.86)
+  }
+  for(let j=-17;j<=17;j++)
+   box(.246*j,.039,9.392,.067,.008,.431,alloy,6.52);
   // The six embedded approach strips meet the six rails in Cliffside.
   for(const l of lanes)for(const a of signs){
    const x=l*LANE+.799*a;
-   box(x,.012,1.443,.178,.026,2.889,graphite,6.29);
-   box(x,.026,1.441,.094,.011,2.887,alloy,6.58)
+   box(x,.012,4.628,.178,.026,9.256,graphite,6.29);
+   box(x,.026,4.628,.094,.011,9.256,alloy,6.58)
   }
  }
 
- return function coastUrbanTransfer(id,t,s){
+ return function coastUrbanTransfer(id,t,s,preview=false){
+  if(id===8||id===4){
+   const old=occlusion;
+   occlusion=step(131,231,s-D);
+   if(id===8)regattaRoof();
+   else harbourBend(t);
+   occlusion=old;
+   if(preview)return
+  }
   if(id===8)skatePark(t)
   else if(id===4)racingStart(t)
   else if(id===6)finishHall(t,s)
-  else if(id===7)elevatedExpress(t)
+  else if(id===7)elevatedExpress(t,s)
+ }
+})();
+
+// The hotel headland, pier islands and the docks all sit in one bay.
+// This pass is in geographic space. Sample actual stations across lap
+// boundaries, never translate a skyline along with the camera.
+const coastUrbanPanorama=(()=>{
+ const district=fittings([8.717,13.448,10.369].flatMap((h,j)=>{
+  const w=8.36+1.023*j,z=13.17*(j-1);
+  return [[0,h*.5,z,w,h,10.73],[.41,h*1.074,z,w*.73,h*.198,7.78],
+   [-.36,h*1.214,z,w*.473,h*.124,6.03]]
+ }));
+ // Staggered upper storeys, a shaded equipment deck and the long
+ // vertical mullions of the port authority's two navigation towers.
+ const wings=fittings([[-4.373,.49,0,.522,1,9.378],[4.373,.5,0,.522,1,9.378],
+  [0,.469,4.473,8.941,.932,.342],[0,.449,-4.473,8.941,.923,.342]]);
+ const windows=fittings(signs.flatMap(a=>[-1,0,1].flatMap(j=>[
+  [a*4.662,.513,2.764*j,.117,.911,2.352],[2.677*j,.48,a*4.691,2.354,.838,.122]
+ ])));
+ const levels=fittings(Array.from({length:11},(_,j)=>[
+  [0,(j+.93)/12,4.753,8.782,.008,.131],[4.717,(j+.91)/12,0,.177,.008,9.381]
+ ]).flat());
+ function portAuthority(a,h,distance){
+  const wall=a>0?0x576978:0x786757;
+  at(a*22.216,-.134,0,0,0,0,()=>{
+   // The foot is visible from the last section of pier. Run the
+   // foundation down past the water even when the quay is still hazy.
+   box(0,-2.16,0,12.716,5.106,9.967,wall,2.6795);
+   box(0,h*.5,0,8.643,h,8.671,wall,2.6795);
+   draw(wings,0,0,0,1,h,1,wall,2.6795);
+   box(.328,h+1.461,0,7.516,3.367,6.831,0x394550,2.6795);
+   box(.473,h+4.083,0,4.214,2.646,4.372,0x334553,2.6795);
+   const old=occlusion;
+   occlusion=1-(1-old)*step(137,71,distance);
+   if(occlusion<1){
+    draw(windows,0,0,0,1,h,1,0x395476,6.33);
+    draw(levels,0,0,0,1,h,1,0x918776,6.18);
+    if(skyState.day<1){
+     const mask=occlusion;
+     occlusion=1-(1-mask)*(1-skyState.day);
+     for(let j=1;j<10;j++){
+      const col=j%3===2?0x735939:0xbb9266;
+      const x=mod(j*7+3*a+floor(j/4),3)-1;
+      box(x*2.677,h*(j+.416)/12,4.767,2.22,h*.039,.064,col,3.92);
+      if(j%3!==2)box(4.743,h*(j+.473)/12,-x*2.764,.093,h*.041,2.21,col,3.92)
+     }
+     occlusion=mask
+    }
+    box(.328,h+3.132,0,7.637,.314,6.991,limestone,6.1);
+    box(0,h+.073,0,9.566,.352,9.743,limestone,6.1);
+    box(0,.822,0,11.67,1.289,9.882,cement,6.1);
+    box(.26,h+6.817,0,.149,3.288,.157,alloy,6.29);
+    draw(gem,.26,h+8.497,0,.258,.331,.278,0xff5335,3.94)
+   }
+   occlusion=old
+  },-a,1,1)
+ }
+ return function coastUrbanPanorama(){
+  let here=section(D);
+  if(here.id===0&&here.round&&here.u<111)here=section(here.start-1);
+  if(here.id===8?here.end>361:here.id!==4&&here.id!==6&&here.id!==7)return;
+  const {pier,circuit,city,finish}=here.track;
+  // Two high ranges carry the broken low islands into the working
+  // harbour. The port side leaves a shipping channel outside the arches.
+  for(let s=floor((D-83)/100)*100+50;s<D+309;s+=100){
+   if(s<pier-53||s>=finish)continue;
+   const sec=section(s),v=mod(floor(s/100),23),k=mod(v,4);
+   const y=height(s)-branchHeight(s,sec)-trackY,z=D-s;
+   occlusion=step(203,309,s-D);
+   const docks=step(circuit-249,circuit+83,s);
+   const port=sec.id===6||sec.id===7;
+   if(!port||portPromenade(sec)||abs(s-circuit)<227||abs(s-city)<136||finish-s<165){
+    const h=32+9*sin(v*2.053)+14*docks+17*step(finish-316,finish,s);
+    draw(ranges[k][0],107+14*cos(v),y-8.64,z,102,h,191,
+     fade(0x476448,0x475e67,docks),2.6795);
+    draw(ranges[(k+1)%4][0],-113+9*sin(v),y-8.68,z-23,127,h+6,192,0x4e6153,2.6795)
+   }
+   if(s<circuit-62||s>finish-47)continue;
+   // The inner city continues behind warehouses and grandstands;
+   // the retaining wall is wider than the nearest tower foot.
+   const h=1.182+.481*sin(v*.87)+.561*step(city-319,city+51,s);
+   box(-61.24,y-3.37,z,44.5,6.31,100,0x5d605b,2.6795);
+   draw(district,-68.51,y-.449,z+5.9*sin(v),1.34,h,v%2?1.786:-1.786,0x48596d,2.6795);
+   draw(district,-52.18,y-.449,z+4.6*cos(v),1.21,h*(1+.362*sin(v)),v%2?-1.97:1.97,0x626a72,2.6795)
+  }
+  // Only the two tall structures need to appear before their bays.
+  // Inside the normal range they participate in the shadow pass too.
+  const site=here.finish,dist=site-D;
+  if(dist>156&&dist<231&&(here.id===8||here.id===4))
+   at(0,height(site)-trackY,-dist,0,0,0,
+    ()=>coastUrbanTransfer(here.id,-dist/speedAt(site),site,true));
+  const d=circuit+15-D;
+  if(d<297&&d> -36){
+   occlusion=step(192,297,d);
+   at(0,height(circuit)-trackY,-d,0,0,0,()=>{
+    portAuthority(-1,26.364,d);
+    portAuthority(1,37.402,d)
+   })
+  }
+  occlusion=0
  }
 })();

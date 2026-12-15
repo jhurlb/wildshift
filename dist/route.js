@@ -420,6 +420,7 @@ function distanceScenery(){
  layer=0;
  reservoirEdge();
  underflight();
+ coastUrbanPanorama();
  // Keep the bases of large mountains in view after passing their centres.
  for(let s=max(10,floor((D-70)/20)*20+10);s<D+234;s+=20){
   seed=(s+925)*7411;

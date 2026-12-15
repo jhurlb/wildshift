@@ -16,7 +16,8 @@ function quayBase(s,sec,kart,cross,upper){
  const open=portPromenade(sec);
  const edge=open?10.61:39;
  box((edge-39)*.5,-3.49,0,39+edge,6.74,10,0x706e66,6.1);
- box(60.036,-3.05,0,102,1,10,0x236380,2.08);
+ // Share the pier water's unbent outer vertices on both sides.
+ box(0,-3.05,0,210,1,10,0x236380,2.08);
  harbourSpan(s,sec);
  if(open){
   box(10.456,-1.785,0,.35,3.813,10,0xa59179,6.1);
@@ -156,10 +157,19 @@ const grandstandPeople=(()=>{
  }
  return {trousers:mesh(trousers),boots:mesh(boots),arms:mesh(arms),raised:mesh(raised)}
 })();
+// At distance keep the same hem and shoulders. Collapse the other
+// two rings while the hands and caps blend out in the same interval.
+const spectatorTorso=refinements((n,parent)=>{
+ const body=[[-.013,.174,.151],[.44,.23,.135],[.538,.221,.131],[.609,.081,.083],[.61,.0001,.0001]];
+ return surface(n,n/2,(i,t)=>{
+  const [y,w,d]=body[i*8/n];
+  return [w*sin(t),y,d*cos(t)]
+ },parent)
+},4,2);
 function raceSpectator(col,i,k){
  const skin=beachSkins[mod(i,6)],lean=.031*sin(i*13),lift=mod(i,11)<2;
  draw(grandstandPeople.trousers,0,0,0,1,1,1,i%3?0x262b32:0x565852,3.63);
- draw(fanTorso,0,0,0,1,1,1,col,3.63);
+ drawLOD(spectatorTorso,k,0,0,0,1,1,1,col,3.63);
  draw(rock,lean,.715,.027,.287,.337,.299,skin);
  if(k<=0)return;
  const cap=i%3?0x2e2926:i%2?linen:col;
@@ -397,7 +407,7 @@ function circuitDistrict(s,sec){
   if(stand)raceStand(s,a,i);
   else if(block===2||block===5)serviceContainers(s,a,i);
   else portGarage(s,a,i,false);
-  if(i%5===1)spire(a*22,-.167,0,8.272,17+12*(1+sin(s*.019+a)))
+  if(i>1&&i%5===1)spire(a*22,-.167,0,8.272,17+12*(1+sin(s*.019+a)))
  }
 }
 function pitRoad(s,sec){
@@ -626,11 +636,31 @@ function skyWalk(s,sec){
  }
 }
 
-// The coastal rail viaduct runs behind both districts. Adjacent bays
+// The coastal shuttle viaduct runs behind both districts. Adjacent bays
 // meet on the piers and carry a narrow deck above the boat masts.
 function harbourSpan(s,sec){
  const stepNo=floor((s-sec.track.circuit)/30);
  if(mod(s-sec.track.circuit,30)!==15)return;
+ // Complete the viaduct at a covered terminal behind the city hall.
+ // Lap lengths are multiples of twenty, so the last bay can be 20,
+ // 30 or 40 m. Meet the preceding pier and finish at the seawall.
+ if(sec.id===7&&sec.end<30){
+  const len=sec.end+15,h=3.03+8.17*1.29+.3765;
+  at(43.496,0,15-len*.5,0,0,0,()=>{
+   box(0,(h-6)*.5,0,9.358,h+6,len,0x83776b,6.1);
+   draw(viaduct,0,h+3.162,0,2.082,1.574,len,limestone,6.1);
+   for(const a of signs){
+    box(a*3.381,h+2.59,0,2.601,5.185,len,0x9b5035,6.18);
+    box(a*3.989,h+2.62,len*.5,.453,4.856,.215,limestone,6.1);
+    box(a*1.427,h+3.898,0,.112,.085,len-.261,0xffc087,3.93)
+   }
+   box(0,h+5.298,0,9.691,.327,len,limestone,6.1);
+   box(0,h+5.604,0,9.208,.293,len,0x344648,6.29);
+   box(-4.681,h*.601,0,.117,3.222,len-.203,0x314457,6.33);
+   box(-4.699,h*.459,0,.143,.24,len-.224,limestone,6.1)
+  });
+  return
+ }
  at(43.496,0,0,0,half,0,()=>{
   draw(viaduct,0,3.03,0,13.726,8.17,3.121,0xb7aea0,6.1);
   const y=3.03+8.17*1.29;
@@ -684,7 +714,9 @@ function serviceArcade(a,open){
 }
 // A single concourse continues on either side of the city portals. Its
 // steps start behind the viaduct piers and lead up to recessed doors.
-function cityConcourse(s){
+const concourseBays=sceneryBays();
+function cityConcourse(s){concourseBays(s,0,concourseBay)}
+function concourseBay(){
  for(let a of signs)at(a*9.514,0,0,0,0,0,()=>{
   box(5.687,2.934,0,10.024,6.423,9.958,0x8f8371,6.1);
   box(3.401,5.896,0,9.872,.814,9.998,0xb9ad95,6.1);
