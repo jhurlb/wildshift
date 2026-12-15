@@ -1,13 +1,23 @@
 'use strict';
 // Wildshift / "Following the tide" — two tours on one clock.
-const audio=(()=>{
- let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
- const chords=[[50,57,61,64,66],[52,56,59,62,66],[49,56,59,64,68],[47,54,57,61,64],[50,54,57,64,69],[52,59,62,66,68],[54,57,61,64,69],[52,56,59,62,66]],
- melody=[0,,3,4,,3,,,2,,1,,,2,,1, 0,,,3,,4,,2,,,1,,2,,,4, 3,,,2,1,,0,,,3,,2,1,,,, 2,,3,,,4,,3,,1,,,0,,,];
- // Each ride has a resonator of its own. The stereo lane positions and
- // all nine recordings can be reused over the whole run.
- let coins=[],harmony=0,previousHarmony=0,changeAt=0,lastStrike=-1;
- const phrase=[2,0,1,3,2,4,3,5, 4,2,3,1,0,2,4,3];
+// The title worker can make all of these before the first gesture.
+// Defining sounds as PCM keeps the worker independent of Web Audio.
+const warningLengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79};
+const instrumentLengths={kick:.29,snare:.21,brush:.108,bass:.47,wood:.52,glass:.87,bow:1.89,reed:1.23,keys:.92,pearls:.47};
+const cueBank=new Map(),cueSpecs={};
+for(const [key,seconds] of Object.entries(instrumentLengths))cueSpecs[key]=[22050,seconds];
+for(let k=0;k<9;k++)cueSpecs['coin'+k]=[24000,.36];
+for(let k=0;k<3;k++){
+ cueSpecs['call'+k]=[32000,[.52,.63,.45][k]];
+ cueSpecs['horn'+k]=[32000,[1.19,.49,.74][k]]
+}
+for(const [key,seconds] of Object.entries(warningLengths))cueSpecs[key]=[32000,seconds];
+
+function cueSample(name,rate,duration){
+ const {PI,sin,cos,abs,exp,max,min,floor}=Math,TAU=PI*2;
+ const mix=(a,b,u)=>a+(b-a)*u;
+ function step(a,b,x){const u=max(0,min(1,(x-a)/(b-a)));return u*u*(3-2*u)}
+ const data=new Float32Array(Math.round(rate*duration));
  function mint(k){
   // Modes of the resonator, decay time, wind, upward pitch scoop.
   const [overtone,decay,air,bend]=[
@@ -16,8 +26,7 @@ const audio=(()=>{
    [1.997,.073,.029,.46], [2.583,.029,.031,.074], [3.011,.052,.024,.036],
    [2.378,.048,.054,.242]
   ][k];
-  const rate=24000,buffer=ctx.createBuffer(1,rate*.36,rate),data=buffer.getChannelData(0);
-  const omega=TAU*note(74);
+  const omega=TAU*440*2**(5/12);
   let rnd=4171,prev=0,soft=0;
   for(let i=0;i<data.length;i++){
    const t=i/rate,tail=max(0,t-.021),gate=(1-exp(-t*1500))*step(.36,.29,t);
@@ -39,26 +48,9 @@ const audio=(()=>{
      (.042*sin(omega*2.003*tail)+.022*sin(omega*3.014*tail));
    data[i]=gate*(contact+body+rim+flick+air*soft*exp(-t/.043))
   }
-  return buffer
- }
- function pickup(t,n,lane,accent=false){
-  const c=chords[t<changeAt?previousHarmony:harmony];
-  const tones=[c[1]+12,c[2]+12,c[0]+24,c[3]+12,c[4]+12,c[1]+24];
-  const midi=tones[accent?5:phrase[(n+2*harmony)%phrase.length]];
-  const fast=t-lastStrike<.148,src=ctx.createBufferSource(),env=ctx.createGain();
-  const k=section(D).id;
-  src.buffer=coins[k];
-  src.playbackRate.value=note(midi)/note(74);
-  const volume=(fast?.58:.88)*(n%4===0?1.08:.94);
-  env.gain.setValueAtTime(volume,t);
-  env.gain.exponentialRampToValueAtTime(.0001,t+(k===5?.96:fast?.37:.72));
-  src.connect(env);env.connect(effects[lane+1]);
-  if(accent||n%8===7)env.connect(echo);
-  src.start(t);lastStrike=t
  }
  // Bake the horns and exclamations once so they can share the game's
  // stereo mix, pause and mute controls on browsers without voice services.
- const calls=[],horns=[];
  // Five air bells share the same valve. The heavier reeds start later,
  // and the higher bells lose pressure first as the valve closes.
  function railHorn(data,rate,random){
@@ -97,8 +89,6 @@ const audio=(()=>{
   }
  }
  function streetSample(k,voice){
-  const rate=32000,duration=voice?[.52,.63,.45][k]:[1.19,.49,.74][k];
-  const buffer=ctx.createBuffer(1,Math.round(rate*duration),rate),data=buffer.getChannelData(0);
   let seed=441+k;
   const random=()=>{seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648};
   if(voice){
@@ -150,14 +140,10 @@ const audio=(()=>{
   for(let i=0;i<data.length;i++)peak=max(peak,abs(data[i]));
   const scale=(voice?.44:k===0?.293:.216)/peak;
   for(let i=0;i<data.length;i++)data[i]*=scale;
-  return buffer
  }
  // Short mono sources. Spatial gain, filtering and pitch are applied by
  // the same live pass model as the train, after synthesis.
- const encounters={},lengths={fog:1.37,gull:.69,prop:1.02,rival:.79,plume:.52,paddle:.61,glide:.79};
  function encounterSample(kind){
-  const rate=32000,duration=lengths[kind],buffer=ctx.createBuffer(1,Math.round(duration*rate),rate);
-  const data=buffer.getChannelData(0);
   let seed=883,phase=0,lo=0,hi=0,peak=0;
   const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return seed/2147483648};
   const bubbles=Array.from({length:kind==='plume'?17:8},()=>[(noise()+1)*duration*.36,510+(1+noise())*470]);
@@ -208,58 +194,9 @@ const audio=(()=>{
   }
   const gain=({fog:.312,gull:.16,prop:.262,rival:.21,glide:.235,paddle:.221,plume:.19})[kind]/peak;
   for(let i=0;i<data.length;i++)data[i]*=gain;
-  return buffer
  }
- // Each warning starts once, then follows its source even if the rider
- // dodges or the obstacle leaves the course's active list.
- const passing=new Set();
- function followSource(sound,now,initial=false){
-  const {h,src,gain,pan,filter,pitch}=sound;
-  const nose=obstacleS(h),dz=nose-D,dx=h.l*LANE-runner.x;
-  const distance=sqrt(dx*dx+dz*dz+2.25);
-  const forward=dz/distance,side=dx/distance;
-  // Differentiate the approach curve used by obstacleS. The lane change
-  // contributes to receiver velocity along the same line of sight.
-  const vehicle=closingSpeed(h,nose);
-  const listener=speed*forward+runner.lineV*side;
-  const wave=h.id===5?1480:343;
-  const doppler=clamp((wave+listener)/(wave-vehicle*forward),.78,1.24);
-  const level=(.84+.19*forward)/sqrt(1+.006*distance*distance);
-  const brightness=(h.id===5?.35:1)*(2850+4750*step(-1,.35,forward));
-  function target(param,value){
-   if(initial)param.setValueAtTime(value,now);
-   else param.setTargetAtTime(value,now,.021)
-  }
-  target(src.playbackRate,pitch*doppler);
-  target(gain.gain,level*(src.buffer===encounters.gull?.65:1));
-  target(filter.frequency,brightness);
-  if(pan)target(pan.pan,h.id===5?.89*dx/sqrt(dx*dx+2.25+.015*dz*dz):.94*side)
- }
- function playStreet(h,voice,kind){
-  const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
-  const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
-  src.buffer=encounters[kind]||(voice?calls[mod(floor(h.s/5),3)]:horns[h.id===0?0:h.bus?2:1]);
-  filter.type='lowpass';src.connect(filter);filter.connect(gain);
-  gain.connect(pan||mixBus);if(pan)pan.connect(mixBus);
-  const pitch=voice ? .92+.156*Math.random() : encounters[kind] ? .945+.016*(h.variant??3) : 1;
-  const sound={h,src,gain,pan,filter,pitch};
-  followSource(sound,ctx.currentTime,true);
-  passing.add(sound);src.onended=()=>passing.delete(sound);src.start()
- }
- function stopStreet(){
-  const now=ctx.currentTime;
-  for(const {src,gain} of passing){
-   gain.gain.setTargetAtTime(0,now,.009);src.stop(now+.054)
-  }
-  passing.clear()
- }
- // Short instruments get played hundreds of times per minute. Render each
- // one just once. A note then needs only a buffer source and a level.
- const kit={};
- const kitLength={kick:.29,snare:.21,brush:.108,bass:.47,wood:.52,glass:.87,bow:1.89,reed:1.23,keys:.92,pearls:.47};
  function instrument(key){
-  const rate=22050,len=kitLength[key];
-  const b=ctx.createBuffer(1,Math.round(rate*len),rate),y=b.getChannelData(0);
+  const len=duration,y=data;
   let seed=4351+y.length,air=0;
   const rand=()=>{seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648};
   for(let i=0;i<y.length;i++){
@@ -306,11 +243,93 @@ const audio=(()=>{
     }
    }
   }
+ }
+ if(name.startsWith('coin'))mint(+name.at(-1));
+ else if(name.startsWith('call')||name.startsWith('horn'))streetSample(+name.at(-1),name.startsWith('call'));
+ else if(rate===32000)encounterSample(name);
+ else instrument(name);
+ return data
+}
+
+const audio=(()=>{
+ let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
+ const chords=[[50,57,61,64,66],[52,56,59,62,66],[49,56,59,64,68],[47,54,57,61,64],[50,54,57,64,69],[52,59,62,66,68],[54,57,61,64,69],[52,56,59,62,66]],
+ melody=[0,,3,4,,3,,,2,,1,,,2,,1, 0,,,3,,4,,2,,,1,,2,,,4, 3,,,2,1,,0,,,3,,2,1,,,, 2,,3,,,4,,3,,1,,,0,,,];
+ // Each ride has a resonator of its own. The stereo lane positions and
+ // all nine recordings can be reused over the whole run.
+ let harmony=0,previousHarmony=0,changeAt=0,lastStrike=-1;
+ const phrase=[2,0,1,3,2,4,3,5, 4,2,3,1,0,2,4,3];
+ // Promote each prepared clip in place. If the player beats the worker
+ // to a sound, render only that one and retain it for the whole run.
+ function clip(name){
+  const ready=cueBank.get(name);
+  if(ready?.getChannelData)return ready;
+  const [rate,duration]=cueSpecs[name],pcm=ready||cueSample(name,rate,duration);
+  const b=ctx.createBuffer(1,pcm.length,rate);
+  b.getChannelData(0).set(pcm);cueBank.set(name,b);
   return b
+ }
+ function pickup(t,n,lane,accent=false){
+  const c=chords[t<changeAt?previousHarmony:harmony];
+  const tones=[c[1]+12,c[2]+12,c[0]+24,c[3]+12,c[4]+12,c[1]+24];
+  const midi=tones[accent?5:phrase[(n+2*harmony)%phrase.length]];
+  const fast=t-lastStrike<.148,src=ctx.createBufferSource(),env=ctx.createGain();
+  const k=section(D).id;
+  src.buffer=clip('coin'+k);
+  src.playbackRate.value=note(midi)/note(74);
+  const volume=(fast?.58:.88)*(n%4===0?1.08:.94);
+  env.gain.setValueAtTime(volume,t);
+  env.gain.exponentialRampToValueAtTime(.0001,t+(k===5?.96:fast?.37:.72));
+  src.connect(env);env.connect(effects[lane+1]);
+  if(accent||n%8===7)env.connect(echo);
+  src.start(t);lastStrike=t
+ }
+ // Each warning starts once, then follows its source even if the rider
+ // dodges or the obstacle leaves the course's active list.
+ const passing=new Set();
+ function followSource(sound,now,initial=false){
+  const {h,src,gain,pan,filter,pitch}=sound;
+  const nose=obstacleS(h),dz=nose-D,dx=h.l*LANE-runner.x;
+  const distance=sqrt(dx*dx+dz*dz+2.25);
+  const forward=dz/distance,side=dx/distance;
+  // Differentiate the approach curve used by obstacleS. The lane change
+  // contributes to receiver velocity along the same line of sight.
+  const vehicle=closingSpeed(h,nose);
+  const listener=speed*forward+runner.lineV*side;
+  const wave=h.id===5?1480:343;
+  const doppler=clamp((wave+listener)/(wave-vehicle*forward),.78,1.24);
+  const level=(.84+.19*forward)/sqrt(1+.006*distance*distance);
+  const brightness=(h.id===5?.35:1)*(2850+4750*step(-1,.35,forward));
+  function target(param,value){
+   if(initial)param.setValueAtTime(value,now);
+   else param.setTargetAtTime(value,now,.021)
+  }
+  target(src.playbackRate,pitch*doppler);
+  target(gain.gain,level*(sound.kind==='gull'?.65:1));
+  target(filter.frequency,brightness);
+  if(pan)target(pan.pan,h.id===5?.89*dx/sqrt(dx*dx+2.25+.015*dz*dz):.94*side)
+ }
+ function playStreet(h,voice,kind){
+  const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+  const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  src.buffer=clip(warningLengths[kind]?kind:voice?'call'+mod(floor(h.s/5),3):'horn'+(h.id===0?0:h.bus?2:1));
+  filter.type='lowpass';src.connect(filter);filter.connect(gain);
+  gain.connect(pan||mixBus);if(pan)pan.connect(mixBus);
+  const pitch=voice ? .92+.156*Math.random() : warningLengths[kind] ? .945+.016*(h.variant??3) : 1;
+  const sound={h,src,gain,pan,filter,pitch,kind};
+  followSource(sound,ctx.currentTime,true);
+  passing.add(sound);src.onended=()=>passing.delete(sound);src.start()
+ }
+ function stopStreet(){
+  const now=ctx.currentTime;
+  for(const {src,gain} of passing){
+   gain.gain.setTargetAtTime(0,now,.009);src.stop(now+.054)
+  }
+  passing.clear()
  }
  function playNote(t,key,level,pitch=1,side=0,send=false){
   const src=ctx.createBufferSource(),amp=ctx.createGain();
-  src.buffer=kit[key];src.playbackRate.value=pitch;
+  src.buffer=clip(key);src.playbackRate.value=pitch;
   amp.gain.value=level;src.connect(amp);
   amp.connect((music?band:effects)[side+1]);
   if(send)amp.connect(echo);
@@ -339,13 +358,8 @@ const audio=(()=>{
     echo=ctx.createDelay();echo.delayTime.value=.342;
     const fb=ctx.createGain();fb.gain.value=.226;
     echo.connect(fb);fb.connect(echo);fb.connect(effects[2]);
-    for(const key of Object.keys(kitLength))kit[key]=instrument(key);
+    for(const key of cueBank.keys())clip(key);
     noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
-    coins=routes.map((_,k)=>mint(k));
-    for(let k=0;k<3;k++){
-     calls[k]=streetSample(k,true);horns[k]=streetSample(k,false)
-    }
-    for(const name of Object.keys(lengths))encounters[name]=encounterSample(name);
     let w=ctx.createBufferSource();w.buffer=noise;w.loop=true;wind=ctx.createBiquadFilter();wind.type='lowpass';gust=ctx.createGain();gust.gain.value=0;
     w.connect(wind);wind.connect(gust);gust.connect(mixBus);w.start();
     surface=ctx.createBiquadFilter();surface.type='bandpass';
@@ -506,7 +520,7 @@ const audio=(()=>{
     tone(t,133,.45,.34,'sine',43);
     c.slice(1).forEach((v,i)=>tone(t+i*.059,note(v+12),.71,.104,'triangle',0,true,3110,.031))
    }
-  }else if(type==='horn'||type==='shout'||encounters[type]){
+  }else if(type==='horn'||type==='shout'||warningLengths[type]){
    playStreet(n,type==='shout',type)
   }else if(type==='coin'){
    pickup(t,n,lane)

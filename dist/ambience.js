@@ -193,10 +193,29 @@ function fieldSample(name,rate,seconds){
 const fieldBank=new Map();
 function prepareAmbience(){
  if(!window.AudioContext&&!window.webkitAudioContext)return;
- const bake=()=>{
-  for(const [key,seconds] of Object.entries(fieldLengths))
-   fieldBank.set(key,fieldSample(key,fieldRate,seconds))
- };
+ const jobs=[
+  ...Object.entries(cueSpecs).map(([key,[rate,len]])=>[key,rate,len]),
+  ...Object.entries(fieldLengths).map(([key,len])=>[key,fieldRate,len])
+ ];
+ function store(key,rate,data){
+  const bank=rate===fieldRate?fieldBank:cueBank;
+  if(!bank.has(key))bank.set(key,data)
+ }
+ function bake(){
+  // An offline page can disallow blob workers. Yield between clips when
+  // the browser has an idle scheduler, and keep a synchronous fallback.
+  let i=0;
+  function next(){
+   do{
+    const [key,rate,len]=jobs[i++],field=rate===fieldRate;
+    if(!(field?fieldBank:cueBank).has(key))store(key,rate,(field?fieldSample:cueSample)(key,rate,len));
+    if(i<jobs.length&&window.requestIdleCallback){
+     window.requestIdleCallback(next,{timeout:160});return
+    }
+   }while(i<jobs.length)
+  }
+  next()
+ }
  if(!window.Worker){bake();return}
  let url,worker;
  function done(){
@@ -204,14 +223,17 @@ function prepareAmbience(){
   if(url)URL.revokeObjectURL(url)
  }
  try{
-  const code=fieldSample.toString()+'\nonmessage=({data:[rate,lengths]})=>{'+
-    'const bank=Object.entries(lengths).map(([key,len])=>[key,fieldSample(key,rate,len)]);'+
-    'postMessage(bank,bank.map(([,a])=>a.buffer))}';
+  const code=cueSample.toString()+'\n'+fieldSample.toString()+'\n'+
+   'onmessage=({data:[jobs,fieldRate]})=>{'+
+    'for(const [key,rate,len] of jobs){'+
+     'const pcm=(rate===fieldRate?fieldSample:cueSample)(key,rate,len);'+
+     'postMessage([key,rate,pcm],[pcm.buffer])'+
+    '}postMessage(null)}';
   url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   worker=new Worker(url);
-  worker.onmessage=e=>{done();for(const [name,data] of e.data)fieldBank.set(name,data)};
+  worker.onmessage=e=>e.data?store(...e.data):done();
   worker.onerror=()=>{done();bake()};
-  worker.postMessage([fieldRate,fieldLengths])
+  worker.postMessage([jobs,fieldRate])
  }catch{done();bake()}
 }
 
