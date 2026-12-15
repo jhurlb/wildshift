@@ -40,7 +40,13 @@ function quayBase(s,sec,kart,cross,upper){
   }
  }else{
   if(cross){
-   box(0,-.36,-2.742,74,.72,4.516,0x3a4450,3.32);
+   // Only the side streets extend beyond the kerbs. One 74 m slab
+   // would put its corners outside the road bend, opening a wedge at
+   // the seam. Share the asphalt edges all the way to the sidewalk.
+   for(const a of signs){
+    box(a*7.6725,-.36,-2.742,5.767,.72,4.516,0x3a4450,3.32);
+    box(a*23.778,-.36,-2.742,26.444,.72,4.516,0x3a4450,3.32)
+   }
    if(open)for(let i=0;i<3;i++){
     const x=14.625+i*8.84;
     box(x,-1.727,-2.757,.868,3.037,3.978,cement,6.1)
@@ -101,9 +107,8 @@ function portRoad(s,sec){
   if(min(s-branch.from,branch.to-s)<80)return rampPavement(s,kart)
  }else quayBase(s,sec,kart,cross,false);
  if(!kart&&!branch)tramWay(s,sec,cross);
+ box(0,-.175,0,kart?10.26:9.578,.35,10,0x3a4450,3.32);
  if(cross){
-  // Match the two asphalt strips along their common seam.
-  box(0,-.363,2.258,9.579,.726,5.484,0x3a4450,3.32);
   for(let i=-6;i<=6;i++){
    if(abs(i)!==1)box(i*.725,.017,1.86,.466,.034,3.123,cream,3.335);
    else{
@@ -112,7 +117,7 @@ function portRoad(s,sec){
    }
   }
   box(0,.014,4.211,9.58,.026,.207,cream,3.335)
- }else box(0,-.175,0,kart?10.26:9.578,.35,10,0x3a4450,3.32);
+ }
  for(let a of signs){
   if(!cross){
    box(a*4.42,.012,0,.112,.024,10,kart?cream:yellow,3.335);
@@ -605,9 +610,10 @@ function highStreet(s,sec,upper=false){
      ()=>pedestrian(k,j===0?wave:0),.901+.057*cos(k))
    }
   }else if(!portal){
-   if(!upper&&i%2===0)at(0,walkTop,0,0,0,0,()=>avenueLight(a));
+   const site=reservedCurb(s,a,sec);
+   if(!upper&&i%2===0&&site?.fire!==s)at(0,walkTop,0,0,0,0,()=>avenueLight(a));
    // Keep pedestrians and street furniture outside the work site.
-   if(reservedCurb(s,a,sec))continue;
+   if(site)continue;
    if((!upper||branchHeight(s,sec)>6.51)&&(i+a)%3===0){
     at(0,walkTop-.074,1.727,0,0,0,()=>planter(a))
    }else if(!upper&&open&&i%3===0)at(a*7.234,walkTop,2.08,0,0,0,()=>palm(0,0,0,6.729,.27));

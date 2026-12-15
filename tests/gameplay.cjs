@@ -967,6 +967,17 @@ run(`{
   d=trip.finish+1;
   ready();hazards=[];tokens=[];generate(sec);
   const plan=line.forks.get(sec.start);
+  // The four asphalt corners of the through road must also be the
+  // ends of its neighbours on either side of the painted crossing.
+  if(!i){
+   const old=draw,spans=[];
+   draw=(o,x,y,z,w,h,l,c,g)=>{if(g===3.32)spans.push([x,z,w,l])};
+   const s=sec.start+265;
+   try{portRoad(s,section(s))}finally{draw=old}
+   const main=spans.find(([x,z,w,l])=>!x&&!z&&l===10);
+   if(!main||main[2]>10||!signs.every(a=>spans.some(([x,z,w])=>
+      a*x>0&&abs(a*x-w*.5-main[2]*.5)<.0001)))throw Error('Broken curved crossing seam')
+  }
   for(const h of hazards){
    const role=h.street;
    if(!Number.isFinite(streetLength[role])||h.bus!==(role==='bus')||
@@ -979,10 +990,19 @@ run(`{
    if(role==='tram'&&(h.l!==0||end>plan.from&&h.s<plan.to))throw Error('Tram off its conductor');
    if(role==='scaffold'&&(!h.l||h.l>0&&portPromenade(section(h.s))))throw Error('No adjacent storefront');
    if(h.type&&h.l&&!reservedCurb(h.s,h.l,sec))throw Error('Open work site');
+   const parked=role==='stop'||role==='fire';
+   if(parked&&(h.drive||!h.l||!reservedCurb(h.s,h.l,sec)||end>plan.from&&h.s<plan.to))
+    throw Error('Parked crew outside its reserved curb');
+   if(role==='fire'){
+    const bay=section(h.window);
+    if(bay.u%60===25||bay.u%300===195||h.l>0&&portPromenade(bay)||abs(h.window-h.s)>5)
+     throw Error('Fire without a window');
+   }
+   if((role==='pursuit'||role==='engine')&&!h.drive)throw Error('Stationary emergency response');
    if(h.drive&&h.type)throw Error('Moving roadworks')
   }
  }
- for(const role of ['bus','car','work','scaffold','tram'])
+ for(const role of Object.keys(streetLength))
   if(!streets.has(role))throw Error('Missing city encounter '+role);
  ready()
 }`)
@@ -1998,6 +2018,44 @@ console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary
  run('choose("audio");audio.update()')
  assert(playing().length)
  run('finish();ready()');assert(!playing().length)
+ {
+  const prior=streetSources.length
+  const drive=(gap,lane)=>run(`D=hazards[0].s-(${gap});time=elapsed=timeAt(D);speed=speedAt(D);
+   runner.x=${lane}*LANE;trafficTick();audio.update()`)
+  const alerts=()=>playing().filter(s=>label(s).startsWith('streetWarn'))
+  for(const [kind,bed,alarm] of [
+   ['tram','Tram','Tram'],['pursuit','Cruiser','Patrol'],['engine','Diesel','Fire'],
+   ['work','Drill'],['scaffold','Rig'],['stop','Stop'],['fire','Hose']
+  ]){
+   run(`{
+    muted=false;expedition=false;ready();play();tokens=[];
+    const s=courseAt(0).city+306;
+    hazards=[{s,l:1,id:7,type:0,street:'${kind}',variant:3}];
+    if(${!!alarm})hazards[0].drive={room:21,at:timeAt(s),speed:14};
+    runner.lineV=0;skyState.rain=skyState.submerged=0
+   }`)
+   drive(kind==='pursuit'?12:17,1)
+   drive(8,0)
+   const body=playing('street'+bed)[0]
+   assert(body&&body.loop&&pan(body)>.51,kind)
+   assert(!alerts().length&&run('hazards[0].beep===undefined'),kind+' off-lane or out of range')
+   drive(6,1)
+   if(!alarm){assert(!alerts().length&&run('hazards[0].beep===undefined'));continue}
+   const call=alerts()[0]
+   assert(call&&!call.loop&&label(call)==='streetWarn'+alarm)
+   const pitch=call.playbackRate.value
+   drive(-9,0)
+   assert(alerts().length===1&&alerts()[0]===call&&call.playbackRate.value<pitch,kind+' Doppler')
+   run('pause()');assert(!playing().length)
+   run('unpause();audio.update()')
+   assert(alerts()[0]?.offset>0,kind+' resumed at attack')
+   drive(-44,0);assert(!alerts().length)
+  }
+  assert.equal(streetSources.length,prior,'Duplicate car horn')
+  assert(run("!isCityScenario({street:'tram',id:7,chapter:0})&&signalFor({street:'bus',id:7,drive:{},type:0})==='horn'"))
+  run('finish();ready()')
+  console.log('High Street workers and parked crews, three gated warnings, cruiser spacing, Doppler and resume passed.')
+ }
  {
   run(`muted=false;expedition=false;ready(8);play();hazards=[];tokens=[];skyState.submerged=0;
     D=courseAt(0).circuit+7;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);

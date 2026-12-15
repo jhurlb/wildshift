@@ -436,7 +436,7 @@ function frame(dt){
   if(passed>.02&&h.type===2&&h.clearedUnder===undefined)h.clearedUnder=abs(h.l*LANE-runner.x)<1.54;
   let hide=h.clearedUnder?step(.03,1.73,passed):h.id===1&&!h.type?step(.2,3.4,passed):0;
   // A safe cut behind the tail can put the chase camera inside the cab.
-  if(h.drive||h.race||h.id===0&&!h.type){
+  if(h.drive||h.race||(h.id===0||h.street)&&!h.type){
    const behind=passed-obstacleDepth(h);
    hide=max(hide,step(-.25,2.1,behind)*step(2.42,1.3,abs(h.l*LANE-cam.x)))
   }

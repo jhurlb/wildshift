@@ -2,13 +2,15 @@
 // s is the meeting point. Reserve space for the complete vehicle up to the
 // next row of rewards, side street or handoff. Its nose reaches s on cue.
 function scheduleApproach(h,sec,next){
- if(h.type||h.id!==0&&h.id!==7)return;
+ if(h.type||h.id!==0&&h.id!==7||h.street==='fire'||h.street==='stop')return;
  const rail=h.id===0;
  let limit=next-max(3.7,.26*speedAt(next));
  if(!rail)limit=min(limit,h.s+mod(25-(h.s-sec.start),60)-4);
  const room=limit-h.s-obstacleDepth(h);
  if(room<6)return;
- h.drive={room,at:timeAt(h.s),speed:rail?14.8:h.street==='tram'?10.81:h.bus?10.4:13.5}
+ const pace=rail?14.8:h.bus?10.4:h.street==='tram'?10.81:
+   h.street==='pursuit'?19:h.street==='engine'?15.5:13.5;
+ h.drive={room,at:timeAt(h.s),speed:pace}
 }
 // The row coordinate is the meeting point. Positive approach speeds face
 // the player. Negative ones are being overtaken. Neighbouring swimmers and
@@ -91,6 +93,7 @@ function closingSpeed(h,s){
  return h.drive.speed*(1-fraction*fraction)
 }
 function signalFor(h){
+ if(isCityScenario(h))return citySignal(h);
  if(h.activity==='glider')return 'wingsail';
  if(h.activity==='flock')return 'raptor';
  if(h.id===9){
@@ -133,13 +136,14 @@ function trafficTick(){
   const sound=signalFor(h);
   if(!sound)continue;
   const range=sound==='shout'||sound==='surfer'?shoutRange:sound==='rival'?10:hornRange;
-  if(obstacleS(h)-D>range)continue;
-  const gap=sound==='shout'?2.24:sound==='surfer'?1.25:sound==='fog'||h.id===0?1.35:sound==='horn'?1.04:.56;
+  const scene=isCityScenario(h);
+  if(obstacleS(h)-D+(scene?cityCab(h):0)>range)continue;
+  const gap=sound==='shout'?2.24:sound==='surfer'?1.25:scene||sound==='fog'||h.id===0?1.35:sound==='horn'?1.04:.56;
   if(elapsed-(warningTimes.get(sound)??-10)<gap)continue;
   if(sound==='shout')h.call=elapsed;
   else h.beep=elapsed;
   warningTimes.set(sound,elapsed);
-  audio.fx(sound,h)
+  if(!scene)audio.fx(sound,h)
  }
 }
 

@@ -9,12 +9,12 @@ const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  kart11:1.41,kart34:1.46,kart46:1.51,kart58:1.56,kart64:1.61,kart73:1.66,kart86:1.71,kart91:1.76,kart27:1.81,
  grandstand:4.67,skid:1.42,
  hoist:2.347,vault:2.727,fumarole:3.187,plywood:1.971,
- motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53};
+ motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53,...cityLengths};
 function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
  const mix=(a,b,t)=>a+(b-a)*t;
  function step(a,b,x){const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
- const n=Math.round(seconds*rate),call=name==='whale'||name==='roar'||name==='fracture';
+ const n=Math.round(seconds*rate),call=name==='whale'||name==='roar'||name==='fracture'||name.startsWith('streetWarn');
  const overlap=call?0:Math.round(rate*.128);
  const raw=new Float32Array(n+overlap);
  let seed=73117+n,far=0,close=0;
@@ -33,7 +33,8 @@ function fieldSample(name,rate,seconds){
  const cycles=pipe?4*Math.round(pipe[0]*seconds/4):0;
  const throat=name==='roar'?[ [325,147,.561],[728,213,1.216],[1322,248,1.264],[2196,416,.91] ].map(
   ([frequency,width,gain])=>({frequency,gain,r:exp(-Math.PI*width/rate),a:0,b:0})):null;
- for(let i=0;i<raw.length;i++){
+ if(name.startsWith('street'))citySample(name,rate,raw);
+ else for(let i=0;i<raw.length;i++){
   const t=i/rate,x=rand();
   bass+=.014*(x-bass);low+=.074*(x-low);mid+=.29*(x-mid);high+=.69*(x-high);
   const rumble=low-bass,foam=mid-low,hiss=high-mid;
@@ -427,7 +428,7 @@ function prepareAmbience(){
   if(url)URL.revokeObjectURL(url)
  }
  try{
-  const code='const scoreLengths='+JSON.stringify(scoreLengths)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+cueSample.toString()+'\n'+fieldSample.toString()+'\n'+
+  const code='const scoreLengths='+JSON.stringify(scoreLengths)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+cueSample.toString()+'\n'+citySample.toString()+'\n'+fieldSample.toString()+'\n'+
    'onmessage=({data:[jobs,fieldRate]})=>{'+
     'for(const [key,rate,len] of jobs){'+
      'const pcm=(rate===fieldRate?fieldSample:cueSample)(key,rate,len);'+
@@ -447,7 +448,7 @@ function createAmbience(ctx,output){
  const bus=ctx.createGain(),buffers=new Map(),live=new Map(),mixList=[];
  bus.gain.value=0;bus.connect(output);
  let focus=1,green=-10,flag=-10,place=9;
- const foreground=q=>q.name==='roar'||q.name==='fracture';
+ const foreground=q=>q.name==='roar'||q.name==='fracture'||q.name.startsWith('streetWarn');
  function retire(v,now){
   v.gain.gain.setTargetAtTime(0,now,.026);
   v.source.stop(now+.18)
@@ -564,6 +565,7 @@ function createAmbience(ctx,output){
  function moving(h){
   if(h.hit)return;
   if(h.race)return kartPass(h);
+  if(isCityScenario(h)){focus=min(focus,cityPass(h,add));return}
   if(!h.drive||h.s-D>58)return;
   let name,amp,rate=1;
   const wet=h.id===5;
@@ -936,8 +938,9 @@ function createAmbience(ctx,output){
    const edge=i===10?sin(r.stroke):runner.edge;
    add('blade','ice',fade*r.grip*(.012+.051*edge*edge),.35*edge,i===10?1.19:.69,4510)
   }
+  focus=1;
   for(const h of hazards)if(sub<1||h.id===5)moving(h);
-  focus=1;landmarks(sec,line.forks.get(sec.start));
+  landmarks(sec,line.forks.get(sec.start));
   if(!wild&&(id===6||sec.next===6&&sec.end<56||id===7&&elapsed-flag<2.61))raceTrack(sec,surge);
   mixFrame(now,warning)
  }

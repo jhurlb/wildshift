@@ -2,7 +2,7 @@
 // The cross streets are always open. Each address reserves space for
 // the entire scene, including a second car behind the leading one.
 const streetLength={car:4.106,bus:7.877,tram:10.49,work:1.147,scaffold:1.825,
- pursuit:10.176,stop:9.619,engine:7.497,fire:7.497};
+ pursuit:10.176,stop:9.619,engine:7.568,fire:9.804};
 function planStreet(sec,row,group){
  const h=group[0],bay=mod(row+7*sec.round,32);
  const u=h.s-sec.start,at=u/sec.len;
@@ -24,6 +24,20 @@ function planStreet(sec,row,group){
  if(middle&&(at<.236||at>.737)&&bay%2===1)middle.street='tram';
  if(bay===0&&group.length>1)group[1].street='bus';
  if(bay===1&&middle)middle.street='car';
+ // Some addresses have a second story after the ordinary rush hour.
+ // A stopped crew always has a sidewalk and a genuine target window.
+ const streetLevel=at<.216||at>.753;
+ const curb=group.find(o=>o.l!==0);
+ if([4,31].includes(bay)&&streetLevel&&side){
+  const target=fireAddress(side,sec);
+  if(target){side.street='fire';side.window=target}
+ }else if((bay===6||bay===27)&&curb&&streetLevel){
+  curb.street='stop'
+ }else if([7,16,25].includes(bay)){
+  (middle||h).street='pursuit'
+ }else if([2,17,28].includes(bay)){
+  (curb||h).street='engine'
+ }
  for(const o of group){
   o.type=o.street==='work'?1:o.street==='scaffold'?2:0;
   o.bus=o.street==='bus'
@@ -150,6 +164,8 @@ function tram(o,detail){
 function streetEncounter(o,s){
  const detail=portDetail(s,62,33),travel=o.s-s;
  if(o.street==='tram')return tram(o,detail);
+ if(o.street==='engine'||o.street==='fire'||o.street==='pursuit'||o.street==='stop')
+  return cityResponse(o,s,detail);
  if(o.street==='work'||o.street==='scaffold')return streetWorks(o,s,detail);
  traffic(o.color,o.bus,travel,headlamps(o))
 }
@@ -282,11 +298,11 @@ function reserveCurbs(sec){
  const plan=line.forks.get(sec.start);
  if(!plan)return;
  plan.closed=hazards.filter(h=>h.street&&h.l&&h.s>=sec.start&&h.s<sec.finish&&
-   ['work','scaffold','stop','fire'].includes(h.street)).map(h=>({a:h.l,s:h.s,until:h.s+7}))
+   ['work','scaffold','stop','fire'].includes(h.street)).map(h=>({a:h.l,s:h.s,until:h.s+9,fire:h.window}))
 }
 function reservedCurb(s,a,sec){
  const list=line.forks.get(sec.start)?.closed;
- if(list)for(const zone of list)if(a===zone.a&&s>zone.s-5&&s<zone.until+5)return true;
+ if(list)for(const zone of list)if(a===zone.a&&s>zone.s-5&&s<zone.until+5)return zone;
  return false
 }
 function streetCrew(o,s,detail){
