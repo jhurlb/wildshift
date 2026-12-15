@@ -123,7 +123,8 @@ function generate(sec){
  transitionLine(finish,trail,dice()>.5?1:-1);
 }
 function extend(){
- while(through<D+max(170,speed*1.6)){let r=section(through);generate(r);through=r.finish}
+ // Build through the complete 1.79 s practice approach, including fast late entries.
+ while(through<D+max(170,speed*2.05)){let r=section(through);generate(r);through=r.finish}
  hazards=hazards.filter(h=>h.s>D||obstacleS(h)>D-10-obstacleDepth(h));tokens=tokens.filter(c=>c.s>D-10)
 }
 function ready(slot=null){

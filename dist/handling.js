@@ -59,12 +59,19 @@ function laneTransfer(p,o,dt,heading,arc,force,grip,wet){
  const yaw=coastSpring(r,'yaw','yawRate',direction,57+21*o.kart+9*o.inline-14*o.swim-6*wet,dt);
  return {steer,bank,yaw}
 }
+// Keep enough counter-steer and edge angle to read the push at high
+// speeds. Only the pose uses this response. The lane path and travel
+// still run at the full speed, even on later laps.
+function steeringSpeed(){
+ const extra=max(0,speed-48);
+ return min(speed,48)+extra/(1+extra*.051)
+}
 function rideTick(p,o,dt,oldV){
  const r=p.ride,wet=o.wild?.water?1:o.jet,quad=o.atv,wheels=o.skate+o.inline+o.kart;
  const grip=step(.16,.014,p.jump+o.hop);
  r.grip=grip;
- const speedOnSlope=speed/cos(tilt(D)),heading=-atan2(p.lineV,speedOnSlope);
- const arc=clamp(roadBend(D)*speed*speed*.026,-.49,.49);
+ const response=steeringSpeed(),speedOnSlope=response/cos(tilt(D)),heading=-atan2(p.lineV,speedOnSlope);
+ const arc=clamp(roadBend(D)*response*response*.026,-.49,.49);
  const force=clamp((p.lineV-oldV)/dt*.0078,-1,1);
  const load=clamp(force+.84*arc,-1,1);
  const air=o.fly+o.swim;

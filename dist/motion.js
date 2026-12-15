@@ -145,10 +145,10 @@ function steer(p,o,dt){
   p.edge=p.bearing=p.pressure=p.snowV=0;
   return
  }
- const slopeSpeed=speed/cos(tilt(D));
+ const response=steeringSpeed(),slopeSpeed=response/cos(tilt(D));
  const contact=step(.26,0,o.hop+p.jump);
  const bend=roadBend(D);
- const arc=clamp(bend*speed*speed*.034,-.46,.46);
+ const arc=clamp(bend*response*response*.034,-.46,.46);
  const steer=clamp((vx-p.snowV)/dt*.018,-1,1);
  const load=clamp(steer+arc-.31*sin(phase),-1,1);
  p.snowV=vx;

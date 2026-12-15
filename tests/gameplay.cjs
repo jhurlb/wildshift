@@ -405,6 +405,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
     if(mode!=='rides')choose('rides');choose('ride'+slot);
     const start=D,origin=best,course=courseAt(0),edge=course.edges[slot];
     if(mode!=='play'||slot!==practice?.slot||distance()||start>edge&&slot)throw Error('Wrong practice entry');
+    if(!line.forks.has(edge))throw Error('Practice route missing on entry');
     if(slot&&abs(timeAt(edge)-timeAt(start)-1.79)>1e-6)throw Error('Missing approach');
     while(D<edge+8&&mode==='play')tick(1/120);
     if(mode!=='play'||section(D).start!==edge)throw Error('Practice handoff');
@@ -1669,6 +1670,11 @@ const stats=run(`(()=>{
   tick(1/120);
   if(mode!=='play')throw Error('Lost the clear path at '+D);
   if(speed>=20&&first20===null)first20=elapsed;
+  if((j+1)%36000===0){
+   const minutes=(j+1)/7200;
+   if(abs(speed-(18.6+minutes*19.2))>1e-6||abs(D-positionAt(60*minutes))>1e-4)
+    throw Error('Five-minute pace or distance drift at '+minutes);
+  }
   if(section(D).id!==before.id){splits.push(elapsed-split);split=elapsed}
   if(speed<=peak||abs(speed-(startSpeed+elapsed*acceleration))>.000001)throw Error('Speed discontinuity');
   peak=max(peak,speed);
@@ -1781,8 +1787,10 @@ run(`{
    };
    distanceScenery();return cells
   }
-  const lake=courseAt(0).lake;
-  const a=shell(lake+535,-2.4,5.1,4.2),b=shell(lake+664,2.4,2.9,7.1);
+  // Stay in the same rain band. Crossing the storm edge legitimately
+  // changes the moon and star colours even with time held still.
+  const {lake,dive}=courseAt(0);
+  const a=shell(mix(lake,dive,.418),-2.4,5.1,4.2),b=shell(mix(lake,dive,.508),2.4,2.9,7.1);
   if(!a.some(p=>p.at(-1)===1.37)||!a.some(p=>p.at(-1)===-1.45)||
      JSON.stringify(a)!==JSON.stringify(b))throw Error('Horizon moved with camera')
  }finally{
@@ -2024,7 +2032,7 @@ console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary
  assert(level(rain[0])>light)
  run('skyState.rain=0;skyState.wet=1;audio.update()')
  assert(rain.every(s=>s.stopped),'Wet ground alone produced rain')
- run(`D=3300;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+ run(`D=courseAt(0).lake+260;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
   hazards=[{s:D+4,id:3,type:0,l:-1}];audio.update()`)
  assert.equal(playing('launch').length,0)
  run('hazards[0].drive={room:18,at:timeAt(D+4),speed:11};audio.update()')
@@ -2037,10 +2045,10 @@ console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary
  run('pause()');assert(!playing().length)
  run('unpause();audio.update()')
  assert(playing('whale')[0].offset>song.offset,'Whale restarted on resume')
- run(`D=4738;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);audio.update();
+ run(`D=courseAt(0).dive+48+62*5;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);audio.update();
   if(!skyState.submerged)throw Error('Reef location')`)
  assert.equal(playing('fin').length,1,'Missing shoal')
- run(`D=4707;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
+ run(`D=courseAt(0).dive+48+62*4.5;time=elapsed=timeAt(D);speed=speedAt(D);weather(D);
   hazards=[0,1,2].map((type,i)=>({id:5,type,l:i-1,s:D+2,drive:{room:9,at:timeAt(D+2),speed:i-1}}));
   audio.update()`)
  assert.equal(playing('fin').length,3)
@@ -2189,7 +2197,7 @@ run(`{
    }
   }
   expedition=false;ready();play();
-  D=courseAt(0).lake+585;elapsed=time=timeAt(D);speed=speedAt(D);extend();
+  D=mix(courseAt(0).lake,courseAt(0).dive,.497);elapsed=time=timeAt(D);speed=speedAt(D);extend();
   hazards=[];tokens=[];
   const f=line.forks.get(section(D).start);
   let count=0,showers=false;

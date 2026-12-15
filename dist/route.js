@@ -13,7 +13,7 @@ const routes=[
  {name:"COPPER STRAND",ride:"ATV",seconds:34,sky:0x487fae,fog:0xf4e1c3},
  {name:"TIDAL BORE",ride:"SURF",seconds:38,sky:0x507ba3,fog:0xffdfb9}
 ];
-const order=[0,1,2,3,5,9,8,4,6,7],startD=34,startSpeed=18.6,acceleration=.16;
+const order=[0,1,2,3,5,9,8,4,6,7],startD=34,startSpeed=18.6,acceleration=.32;
 const LANE=2.85,lanes=[-1,0,1],signs=[-1,1],mod=(x,n)=>((x%n)+n)%n;
 const positionAt=t=>startD+t*(startSpeed+acceleration*t*.5);
 const speedAt=d=>sqrt(startSpeed**2+2*acceleration*(d-startD));

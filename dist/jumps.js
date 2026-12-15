@@ -1,6 +1,6 @@
 'use strict';
-// Launches use a spare lane through a row. They never replace a pickup,
-// obstacle or checkpoint. Times are measured on the course clock.
+// A jump shares a row with the mandatory obstacle. Reserve the spare
+// lane before finalizing a double obstacle. Pickups and gates stay put.
 const kickerStyles={
  snow:{height:.964,surface:2.69,base:0xddeafa,edge:0x1975a3,dust:0xc8e4ff},
  sand:{height:.849,surface:7.11,base:0xdba56a,edge:0xac4a1e,dust:0xe7bc84},
@@ -17,9 +17,10 @@ function planKickers(sec,f){
  for(let i=1;i<rows.length-1;i++){
   const a=rows[i-1],row=rows[i],next=rows[i+1];
   if(special.includes(row)||special.includes(next))continue;
-  // A row's previous lane is blocked. Use the third lane only if open.
+  // The mandatory obstacle always blocks the previous lane, and the
+  // normal coin path uses row.l. Only the third lane can host a ramp.
   const l=-a.l-row.l;
-  if(hazards.some(h=>h.s===row.s&&h.l===l))continue;
+  const spare=hazards.find(h=>h.s===row.s&&h.l===l);
   const t=timeAt(row.s),v=speedAt(row.s);
   const exit=hazards.find(h=>h.s===next.s&&h.l===l);
   // A landing away from the next line needs time to change lanes
@@ -38,11 +39,16 @@ function planKickers(sec,f){
   if(hazards.some(h=>h.l===l&&h.s<row.s&&h.s+(h.drive?.speed>0?h.drive.room:0)+2.36>=from))continue;
   const h=style.height*clamp(len/(.203*v),.73,1);
   const priority=(!exit?4:0)+(l?2:0)+(abs(a.l-l)===1?1:0)+min(1,approach);
-  proposals.push({s,l,at,from,len,h,style,priority,row,coins:[.178,.319,.46].map(u=>({u,s:positionAt(at+u)}))})
+  proposals.push({spare,s,l,at,from,len,h,style,priority,row,coins:[.178,.319,.46].map(u=>({u,s:positionAt(at+u)}))})
  }
  f.kickers=[];
- for(const k of proposals.sort((a,b)=>b.priority-a.priority)){
+ // Prefer naturally open lanes. On dense laps a kicker can take the
+ // optional obstacle's place if there are fewer than two clear sites.
+ proposals.sort((a,b)=>!!a.spare-!!b.spare||b.priority-a.priority);
+ for(const {spare,...k} of proposals){
+  if(spare&&f.kickers.length>=2)break;
   if(f.kickers.some(p=>abs(k.at-p.at)<4.4))continue;
+  if(spare)hazards.splice(hazards.indexOf(spare),1);
   f.kickers.push(k);
   if(f.kickers.length===3)break
  }
