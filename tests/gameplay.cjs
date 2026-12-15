@@ -493,8 +493,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  run('expedition=false;ready();play()')
  console.log('Boost material, phase, mute, pause, transfer, restore and cut verified across all 22 rides.')
 }
-// The music runs on the physical clock. New subdivisions on long
-// runs must preserve the pulse instead of capping its acceleration.
+// The band has its own gentle climb. Even late boosts need room below 140 BPM.
 run(`{
  const themes=new Set,voices=new Set;
  for(const name of Object.keys(scoreLengths))
@@ -524,11 +523,13 @@ run(`{
   const peak=pcm.reduce((a,x)=>max(a,abs(x)),0);
   if(!(peak>.4&&peak<1&&abs(pcm[0])+abs(pcm.at(-1))<1e-6))throw Error('Bad mix on '+key)
  }
- const a=scoreTempo(startSpeed,0);
- for(let i=1;i<220;i++){
-  const beat=scoreTempo(startSpeed+i*3,0);
-  if(abs(beat-(a+i*(scoreTempo(startSpeed+3,0)-a)))>1e-7||
-     abs(scoreTempo(startSpeed+i*3,1)-beat*(1+boostGain))>1e-7)throw Error('Tempo drift')
+ let last=scoreTempo(startSpeed,0);
+ if(last!==110)throw Error('Unexpected opening tempo');
+ for(let i=1;i<=220;i++){
+  const x=startSpeed+i*3,beat=scoreTempo(x,0),push=scoreTempo(x,1);
+  if(!(last<beat&&beat<=130&&beat-last<1&&push<140&&abs(push-beat-8)<1e-8&&
+       abs(scoreTempo(x,.5)-beat-4)<1e-8))throw Error('Tempo drift at '+x);
+  last=beat
  }
 }`)
 console.log('Checked 22 synth arrangements, the kick grid, gated voices, cue names, sample peaks, acceleration and boost tempo.')
@@ -536,25 +537,25 @@ console.log('Checked 22 synth arrangements, the kick grid, gated voices, cue nam
 // Independent waves in each channel expose swaps and timing drift.
 run(`{
  const stems=stemBank.map(t=>atob(t.slice(0,160)));
- if(stems.length!==7||stems.some(t=>!t.startsWith('OggS')||!t.includes('OpusHead')))throw Error('Missing recorded part');
+ if(stems.length!==9||stems.some(t=>!t.startsWith('OggS')||!t.includes('OpusHead')))throw Error('Missing recorded part');
  const buffer=(n,rate)=>{const c=[new Float32Array(n),new Float32Array(n)];
   return {getChannelData:i=>c[i],length:n,duration:n/rate,sampleRate:rate}};
  const ctx={createBuffer:(channels,n,rate)=>buffer(n,rate)};
- const b=buffer(layerFrames*3,recordRate);
+ const b=buffer(max(...recordGrid.map(g=>g.frames))*3,recordRate);
  for(let a=0;a<2;a++){
   const pcm=b.getChannelData(a);
   for(let i=0;i<pcm.length;i++)pcm[i]=.21*sin((a?.019:.041)*i)+.11*cos((a?.097:.25)*i)
  }
  const cache={read:()=>b,load:()=>{},bad:new Set()};
  const seen=new Set(),plans=new Set();
- if(scoreTempo(startSpeed,0)!==138)throw Error('Unexpected opening tempo');
  for(let part=0;part<22;part++){
   const sec={end:5000,id:part,wild:part>=10,index:part-10};
   const music=createPerformance(ctx,cache);let sum=0,expected=0,prev=-1,take,spot;
   plans.add(recordSet[part][0]);
-  for(let phrase=0;phrase<6;phrase++){
+  if([...recordSet[part][0]].sort().join('')!=='012345678')throw Error('Incomplete set '+part);
+  for(let phrase=0;phrase<9;phrase++){
    for(const k of [0,9,21,31]){
-    const bpm=106.5+(part*27+k*9+phrase*3)%160;
+    const bpm=110+(part*27+k*9+phrase*3)%29;
     const time=60/bpm,frame=music.render((32*phrase+k)*4,sec,time);
     if(!k){
      take=frame.take;
@@ -562,6 +563,8 @@ run(`{
      prev=take;seen.add(take)
     }
     if(take!==frame.take||!recordChords[frame.chord])throw Error('Recording changed off the bar');
+    const {bpm:original,frames:layerFrames}=recordGrid[floor(take/3)],recordBeat=recordRate*60/original;
+    if(recordHead+Math.round(recordBeat*32)+144>layerFrames)throw Error('Insufficient guard interval');
     sum+=frame.span;expected+=time;
     if(abs(sum-expected)*recordRate>.501)throw Error('Recording drift');
     for(const side of [0,1]){
@@ -577,12 +580,12 @@ run(`{
    }
   }
   music.seek(spot);
-  const next=music.render(spot.tick+4,sec,.36);
+  const next=music.render(spot.tick+4,sec,60/138);
   if(next.take!==spot.take||next.tick!==spot.tick+4)throw Error('Lost the restored recording')
  }
- if(plans.size!==22||seen.size!==7)throw Error('Missing recorded variations')
+ if(plans.size!==22||seen.size!==9)throw Error('Missing recorded variations')
 }`)
-console.log('Verified seven packed takes, 22 mixes, stereo attacks, boost and long-lap timing, overlap and rewind.')
+console.log('Verified three volumes, nine packed takes, 22 mixes, stereo attacks, boost and long-lap timing, overlap and rewind.')
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
 assert.equal(rendered.length,10)
 assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)

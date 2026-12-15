@@ -332,7 +332,10 @@ const scoreParts=[
  [1,0,1,0],[0,3,2,2],[5,4,2,2],[3,2,1,1],[2,1,2,0],[6,0,0,1]
 ];
 function scoreTempo(v,thrust){
- return (138+.82*(max(startSpeed,v)-startSpeed))*(1+boostGain*thrust)
+ // Keep accelerating the ride at a constant rate. Give the groove
+ // its own headroom so even a very late boost can still be felt.
+ const climb=max(0,v-startSpeed);
+ return 110+20*(1-exp(-climb/62))+8*clamp(thrust)
 }
 function scorePart(sec){return sec.wild?10+sec.index:sec.id}
 function scoreHarmony(part,bar){

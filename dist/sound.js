@@ -352,7 +352,7 @@ const audio=(()=>{
  let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
  let chords=scoreChords,performanceTrack;
  const held=[];
- let bandDelay,pump,drums,division=1;
+ let bandDelay,pump,drums,scoreFilter;
  let tricks,pendingJump=false;
  // Each ride has a resonator of its own. The stereo lane positions and
  // all ten recordings can be reused over the whole run.
@@ -524,7 +524,7 @@ const audio=(()=>{
   held.length=0;when=ctx.currentTime+.019;
   if(anchor?.stereo&&performanceTrack){
    performanceTrack.seek(anchor);
-   tick=anchor.tick+4;division=anchor.division;
+   tick=anchor.tick+4;
    const offset=elapsed-anchor.start;
    if(offset<anchor.span)held.push({beat:anchor,offset});
    played.length=played.indexOf(anchor)+1;
@@ -584,7 +584,9 @@ const audio=(()=>{
     filter.connect(mixBus);
     tricks=createTrickAudio(ctx,filter,clip);
     drive=createDriveAudio(ctx,filter,clip);
-    musicBus=ctx.createGain();musicBus.connect(filter);
+    scoreFilter=ctx.createBiquadFilter();scoreFilter.type='lowpass';
+    scoreFilter.frequency.value=16800;scoreFilter.connect(mixBus);
+    musicBus=ctx.createGain();musicBus.connect(scoreFilter);
     pump=ctx.createGain();pump.connect(musicBus);
     band=spread(pump,.891);drums=spread(musicBus,.45);effects=spread(filter,.43);
     echo=ctx.createDelay();echo.delayTime.value=.342;
@@ -592,7 +594,7 @@ const audio=(()=>{
     echo.connect(fb);fb.connect(echo);fb.connect(effects[2]);
     // Keep the delay return on the music fader. A passing horn, pause or
     // rewind ducks the returns at the same time as the original notes.
-    bandDelay=ctx.createDelay();bandDelay.delayTime.value=45/138;
+    bandDelay=ctx.createDelay();bandDelay.delayTime.value=45/scoreTempo(startSpeed,0);
     const tape=ctx.createBiquadFilter(),back=ctx.createGain();
     tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
     bandDelay.connect(tape);tape.connect(back);back.connect(bandDelay);back.connect(band[2]);
@@ -621,10 +623,8 @@ const audio=(()=>{
   env.connect(filter);if(del)env.connect(echo);osc.start(t);osc.stop(t+d+.01)
  }
  function note(n){return 440*2**((n-69)/12)}
- // Scale the pulse directly with actual speed and the attack and release
- // of boost. On very late laps keep the original pulse as eighths and
- // count half-time, changing the subdivision only at a phrase boundary.
- function stepTime(){return 15*division/scoreTempo(speed,line.thrust)}
+ // The band stays on one continuous clock for the whole run.
+ function stepTime(){return 15/scoreTempo(speed,line.thrust)}
  function playBeat(beat,t,offset=0){
   const src=ctx.createBufferSource(),amp=ctx.createGain();
   src.buffer=beat.buffer;amp.gain.value=beat.level;
@@ -636,7 +636,7 @@ const audio=(()=>{
   src.beat=beat;src.at=t;src.offset=offset;
   if(reel.left){
    const previous=played.at(-1);
-   beat.division=division;beat.start=elapsed+t-ctx.currentTime-offset;
+   beat.start=elapsed+t-ctx.currentTime-offset;
    if(previous&&previous!==beat&&abs(beat.start-previous.start-previous.span)<.004)
     beat.start=previous.start+previous.span;
    beat.end=beat.start+beat.buffer.duration
@@ -655,7 +655,6 @@ const audio=(()=>{
     const {beat,offset}=held.shift();
     when+=playBeat(beat,when,offset);continue
    }
-   if(tick%128===0)while(scoreTempo(speed,0)/division>213)division*=2;
    const beat=performanceTrack.render(tick,sec,4*stepTime());
    if(!beat){
     // A first gesture can arrive before decoding finishes. If decoding
@@ -673,7 +672,6 @@ const audio=(()=>{
   }
  }
  function bar(t,i,sec){
-  if(i%64===0)while(scoreTempo(speed,0)/division>213)division*=2;
   const part=scorePart(sec),bar=floor(i/16);
   if(!(i%16)){
    previousHarmony=harmony;harmony=scoreHarmony(part,bar);changeAt=t
@@ -756,14 +754,14 @@ const audio=(()=>{
   const land=o.wild?.water?0:rumble;
   surfaceGain.gain.setTargetAtTime((1-sub)*(spray+land)*r.grip,now,.046);
   surface.frequency.setTargetAtTime(327+o.jet*(1410+1190*cut)+o.atv*(302+515*cut)+o.kart*(835+860*cut)+roll*(1271+536*cut),now,.052);
-  const release=sec.end/speed;
-  const breath=step(1.03,.22,release);
-  // Take the bright transients out of the entire playable mix, including
-  // pickup and delay tails. Water and animals have their own acoustics.
+  // Carry the beat at full volume through both sides of every transfer.
+  // Keep the underwater tone, with a gentler filter on the music so
+  // only the effects and their delay tails take the full dive.
   const cutoff=14800*((1710-643*depth)/14800)**sub*(k===9?1-.48*p.low:1);
   filter.frequency.setTargetAtTime(cutoff,now,.044);
-  const lift=step(.34,.043,now-lastLink);
-  musicBus.gain.setTargetAtTime(ambience.focus()*(1-.72*breath)*(passing.size?.76:1-.23*lift),now,.061);
+  scoreFilter.frequency.setTargetAtTime(16800*(.284-.087*depth)**sub,now,.154);
+  const alert=passing.size?.79:1-.36*(1-ambience.focus());
+  musicBus.gain.setTargetAtTime(alert,now,.061);
   if(performanceTrack)return recordedBar(now,sec);
   music=true;
   if(!tick&&!cueBank.has('floorKick'))when=now+.026;
@@ -940,7 +938,14 @@ const audio=(()=>{
    chords=performanceTrack?recordChords:scoreChords
   }
   active=b;prev=-1;if(b)when=ctx.currentTime+.045;
-  if(reset){division=1;tick=changeAt=0;harmony=previousHarmony=performanceTrack?0:scoreHarmony(scorePart(section(D)),0);lastLink=lastCompass=lastStrike=-1;filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022)}
+  if(reset){
+   tick=changeAt=0;
+   const part=scorePart(section(D));
+   harmony=previousHarmony=performanceTrack?+recordChanges[+recordSet[part][0][0]][0]:scoreHarmony(part,0);
+   lastLink=lastCompass=lastStrike=-1;
+   filter.frequency.setTargetAtTime(14800,ctx.currentTime,.022);
+   scoreFilter.frequency.setTargetAtTime(16800,ctx.currentTime,.022)
+  }
   surfaceGain.gain.setTargetAtTime(0,ctx.currentTime,.04);
   gust.gain.setTargetAtTime(0,ctx.currentTime,.08);
   volume()
