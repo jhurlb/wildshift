@@ -3,21 +3,21 @@
 // generator separate from the course, particles and musical phrasing.
 const fieldRate=16000;
 const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
- rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,
+ rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,fracture:4.09,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
  motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53};
 function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
  const mix=(a,b,t)=>a+(b-a)*t;
  function step(a,b,x){const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
- const n=Math.round(seconds*rate),call=name==='whale'||name==='roar';
+ const n=Math.round(seconds*rate),call=name==='whale'||name==='roar'||name==='fracture';
  const overlap=call?0:Math.round(rate*.128);
  const raw=new Float32Array(n+overlap);
  let seed=73117+n;
  function rand(){seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648}
  // Subtract neighbouring filter bands to separate wash, spray and hiss.
  let bass=0,low=0,mid=0,high=0,phase=0;
- const throat=name==='roar'?[ [364,132,1],[773,193,.89],[1461,256,.68],[2230,336,.37] ].map(
+ const throat=name==='roar'?[ [325,147,.561],[728,213,1.216],[1322,248,1.264],[2196,416,.91] ].map(
   ([frequency,width,gain])=>({frequency,gain,r:exp(-Math.PI*width/rate),a:0,b:0})):null;
  for(let i=0;i<raw.length;i++){
   const t=i/rate,x=rand();
@@ -124,24 +124,36 @@ function fieldSample(name,rate,seconds){
     y=.35*Math.tanh(.85*motor)+churn+.71*bass;break
    }
    case 'roar':{
-    // Unequal glottal pulses and turbulent air excite a widening vocal
-    // tract. The pitch crests just before the rider passes the snowbank.
-    const jaw=step(.04,.34,t)*step(1.38,.73,t);
-    const growl=step(.014,.21,t)*step(1.58,.86,t);
-    const pitch=49+44*step(.034,.31,t)-36*step(.34,1.22,t)+3.2*sin(22*t)+27*bass;
+    // Rough, irregular pulses and a noisy false fold excite four bands.
+    // The open vowel peaks at the same instant as the visible jaw.
+    const jaw=step(.004,.344,t)*step(1.275,.752,t);
+    const thrust=step(.002,.156,t)*step(1.317,.648,t);
+    const pitch=51+88*step(.008,.252,t)-72*step(.261,.963,t)+
+                8*sin(22*t)+4*sin(51*t)+126*bass+18*low;
     phase+=TAU*pitch/rate;
-    const pulse=max(0,sin(phase+.21*sin(.491*phase)))**5;
-    const air=(pulse-.166)*(.92+.41*sin(.5*phase))+.22*foam+.104*x;
-    let body=.168*sin(phase)+.083*sin(phase*.498);
+    const growl=sin(.479*phase+.49*sin(.079*phase));
+    const glottis=max(0,sin(phase+.658*growl+.291*sin(.376*phase)))**8-.137;
+    const rasp=glottis*(.965+.531*growl)+foam*(.623+.47*growl)+.376*rumble+.16*x;
+    let body=.183*sin(phase)+.195*growl+.092*foam;
     for(const b of throat){
-     const a=TAU*b.frequency*(.81+.211*jaw+.025*sin(17*t))/rate;
-     const v=air*(1-b.r)+2*b.r*cos(a)*b.a-b.r*b.r*b.b;
+     const a=TAU*b.frequency*(.667+.43*jaw+.034*sin(14*t)+.077*low)/rate;
+     const v=rasp*(1-b.r)+2*b.r*cos(a)*b.a-b.r*b.r*b.b;
      b.b=b.a;b.a=v;
      body+=v*b.gain
     }
-    y=growl*(.67+.3*jaw+.053*sin(t*49))*Math.tanh(1.95*body+.622*rumble);
-    y+=.23*(raw[i-3531]||0)+.121*(raw[i-5721]||0);
-    y*=step((n-1)/rate,1.55,t);break
+    y=thrust*(.58+.34*jaw+.051*sin(t*47)+.127*sin(t*22)+.073*sin(t*9)+.124*growl)*Math.tanh(1.18*body+1.27*rumble);
+    y+=.297*(raw[i-2161]||0)+.163*(raw[i-4961]||0);break
+   }
+   case 'fracture':{
+    const fall=step(.026,.689,t)*step(4.046,2.041,t);
+    const white=step(.67,1.957,t)*step(3.879,2.21,t);
+    const uneven=1+.119*sin(t*9.17+.81*cos(t*4.7))+.068*sin(t*21.61);
+    const body=4.47*bass+.975*rumble+.102*foam;
+    const powder=(.314*foam+.141*hiss+.32*rumble)*(.78+.248*cos(13*t));
+    const strain=step(0,.061,t)*step(.654,.209,t);
+    phase+=TAU*(341-165*step(0,.445,t)+374*low+610*bass)/rate;
+    const creak=.201*sin(phase)+.136*sin(1.903*phase)+.079*sin(3.213*phase);
+    y=(fall*body+white*powder)*uneven+strain*(creak+.175*foam+.67*rumble);break
    }
    case 'whale':{
     // A descending moan with an airy upper partial and a quieter reply.
@@ -212,6 +224,35 @@ function fieldSample(name,rate,seconds){
      raw[start+j]+=level*step(0,.002,u)*(metal*exp(-(rail?47:370)*u)+(rail?.93:1.39)*rand()*exp(-(rail?129:480)*u))
     }
    }
+  }
+ }
+ // A brittle crown tears first. Denser blocks break free over the rumble
+ // and the hollow reports reflect off the opposite wall.
+ if(name==='fracture'){
+  for(let j=0;j<103;j++){
+   const split=j<4,place=.5+.5*rand();
+   const at=split?[.093,.409,1.26,2.156][j]:j<44?.069+.622*place*place:.396+2.823*place;
+   let off=floor(at*rate),p=0,r=0;
+   const hz=(split?103:711)*(1+.61*rand()),life=split?.147:.019;
+   const strength=split?[.887,.47,.42,.31][j]:(j<44?.176:.135)*(1+.67*rand());
+   for(let i=0;i<rate*life*6&&off<n;i++,off++){
+    const t=i/rate,u=t/life;
+    const sharp=exp(-u*4),tap=rand();
+    r+=.148*(tap-r);p+=TAU*hz*(.59+sharp*.851)/rate;
+    const core=sin(p)+.47*sin(p*2.413)+.38*sin(p*4.19);
+    raw[off]+=strength*step(0,split?.008:.0013,t)*exp(-u)*(.277*core+1.14*r+(split?.433:1.96)*sharp*tap)
+   }
+  }
+  for(let i=0;i<n;i++){
+   const echoes=.298*(raw[i-2171]||0)-.173*(raw[i-5636]||0);
+   raw[i]=Math.tanh(1.221*(raw[i]+echoes))
+  }
+ }
+ if(name==='roar'||name==='fracture'){
+  let slow=0;
+  for(let i=0;i<n;i++){
+   slow+=.01*(raw[i]-slow);
+   raw[i]=(raw[i]-slow)*step(n-1,n-.411*rate,i)
   }
  }
  // Blend the tail through the start so the wrap is a continuous waveform.
@@ -286,6 +327,8 @@ function prepareAmbience(){
 function createAmbience(ctx,output){
  const bus=ctx.createGain(),buffers=new Map(),live=new Map(),mixList=[];
  bus.gain.value=0;bus.connect(output);
+ let focus=1;
+ const foreground=q=>q.name==='roar'||q.name==='fracture';
  function retire(v,now){
   v.gain.gain.setTargetAtTime(0,now,.026);
   v.source.stop(now+.18)
@@ -293,7 +336,7 @@ function createAmbience(ctx,output){
  function stop(){
   const now=ctx.currentTime;
   for(const voice of live.values())retire(voice,now);
-  live.clear();bus.gain.setTargetAtTime(0,now,.018)
+  live.clear();focus=1;bus.gain.setTargetAtTime(0,now,.018)
  }
  function add(key,name,level,pan=0,rate=1,cutoff=6100,offset=0){
   if(level<.0004)return;
@@ -308,11 +351,14 @@ function createAmbience(ctx,output){
   }
   const source=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
   const pan=ctx.createStereoPanner?.();
-  source.buffer=buffers.get(q.name);source.loop=q.name!=='whale'&&q.name!=='roar';
+  // Give the foreground its own headroom so the environment's
+  // eight-source limiter cannot bury the roar in the wind.
+  const destination=foreground(q)?output:bus;
+  source.buffer=buffers.get(q.name);source.loop=q.name!=='whale'&&!foreground(q);
   source.playbackRate.value=q.rate;gain.gain.value=0;
   filter.type='lowpass';filter.frequency.value=q.cutoff;
   source.connect(filter);filter.connect(gain);
-  if(pan){pan.pan.value=q.pan;gain.connect(pan);pan.connect(bus)}else gain.connect(bus);
+  if(pan){pan.pan.value=q.pan;gain.connect(pan);pan.connect(destination)}else gain.connect(destination);
   source.start(now,q.offset);
   const v={source,filter,gain,pan,rate:q.rate,cutoff:q.cutoff,bearing:q.pan};
   live.set(q.key,v);
@@ -330,7 +376,7 @@ function createAmbience(ctx,output){
    const v=live.get(q.key)||start(q,now);
    if(!v)continue;
    v.keep=true;
-   power+=q.level*q.level;
+   if(!foreground(q))power+=q.level*q.level;else if(warning)q.level*=.82;
    // Avoid queueing identical filter and position commands every frame.
    if(v.rate!==q.rate)v.source.playbackRate.setTargetAtTime(v.rate=q.rate,now,.041);
    if(v.cutoff!==q.cutoff)v.filter.frequency.setTargetAtTime(v.cutoff=q.cutoff,now,.061);
@@ -447,14 +493,30 @@ function createAmbience(ctx,output){
    const t=(D-edge)/speedAt(edge);
    add('metro','rail',.09*step(1.49,.11,abs(t)),.68*clamp(t,-1,1),1.1-.11*t,2900)
   }
-  if(f?.yeti){
-   const v=f.yeti,offset=yetiTime(v)+.52;
-   if(offset>=0&&offset<fieldLengths.roar){
-    const x=v.x-runner.x,z=v.s-D;
-    const pan=.87*x/Math.hypot(x,z,1.45);
-    const rear=step(1,-14,z);
-    const level=.149*step(112,32,z)*(1-.26*rear)/(1+.022*abs(x));
-    add(v,'roar',level,pan,1,3970-2290*rear,offset)
+  if(f?.yeti||f?.slides){
+   // Keep the calls and cracks aligned with their world positions,
+   // even after a pause, seek, or a change in boost speed.
+   const pace=speed*(1+boostGain*line.thrust)/speedAt(D);
+   if(f.yeti){
+    const v=f.yeti,offset=yetiTime(v)+.516;
+    if(offset>=0&&offset<fieldLengths.roar){
+     const x=v.x-runner.x,z=v.s-D;
+     const pan=.89*x/Math.hypot(x,z,1.45);
+     const rear=step(1,-14,z),level=.527*(1-.31*rear)/(1+.012*abs(x));
+     add(v,'roar',level,pan,pace,4680-2410*rear,offset);
+     focus=min(focus,1-.47*step(0,.153,offset)*step(1.511,.748,offset))
+    }
+   }
+   if(f.slides)for(const q of f.slides){
+    const front=(key,t,pitch)=>{
+     const offset=t*pitch;
+     if(offset<0||offset>=fieldLengths.fracture)return;
+     const peak=step(.13,1.932,t)*step(4.007,2.489,t);
+     add(key,'fracture',.393,q.a*(.336+.41*peak),pitch*pace,3770+1360*peak,offset);
+     focus=min(focus,1-(.29+.114*step(.705,.18,offset))*step(0,.067,offset)*step(3.894,2.341,offset))
+    };
+    front(q,timeAt(D)-q.at,q.a<0?1.031:.93);
+    if(q.echo)front(q.echo,timeAt(D)-q.echo,1.097)
    }
   }
   if(!f?.event.length)return;
@@ -472,7 +534,7 @@ function createAmbience(ctx,output){
    const side=ring%2?1:-1;
    add('school','fin',fx*(.025+.051*step(16,2,abs(z))),.63*side,1.22+.18*side,1800)
   }
-  if(k===2||k===8)add('squall','surf',.054*fx,.26*sin(2*t),index===4?1.48:.53,1800)
+  if(!f.slides&&(k===2||k===8))add('squall','surf',.054*fx,.26*sin(2*t),index===4?1.48:.53,1800)
  }
  // A bed of water pressure, a modulated screw and separate left and
  // right colonies deliberately run at incommensurate speeds. In Lost
@@ -596,8 +658,8 @@ function createAmbience(ctx,output){
    add('blade','ice',fade*r.grip*(.012+.051*edge*edge),.35*edge,i===10?1.19:.69,4510)
   }
   for(const h of hazards)if(sub<1||h.id===5)moving(h);
-  landmarks(sec,line.forks.get(sec.start));
+  focus=1;landmarks(sec,line.forks.get(sec.start));
   mixFrame(now,warning)
  }
- return {update,stop}
+ return {update,stop,focus:()=>focus}
 }

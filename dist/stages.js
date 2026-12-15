@@ -25,7 +25,7 @@ function stagePlan(sec,rows){
    sec.wild?.cycle||id===2||id===4||id===7||!id?'GRIND':'TUCK';
  const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
- if(!sec.wild&&id===2)plan.yeti=chooseYeti(sec,plan);
+ if(!sec.wild&&id===2){plan.yeti=chooseYeti(sec,plan);plan.slides=avalanchePlan(sec,event)}
  line.forks.set(start,plan);planKickers(sec,plan)
 }
 function stageAt(s){
@@ -156,12 +156,13 @@ function stageScene(){
  const sec=section(D),f=line.forks.get(sec.start);
  if(!f)return;
  if(f.yeti)drawYeti(f.yeti);
+ if(f.slides)avalancheScene(f.slides);
  pacedRider(f);featureModel(f);
  const y=cruisingHeight(sec.id);
  if(!f.choice)checkpoint(f.gate.s,f.gate.l,y,0);
  if(f.choice===1&&!f.stamp)checkpoint(f.mid.s,f.mid.l,y+1.61,2);
  for(let i=f.idx;i<f.event.length;i++)checkpoint(f.event[i].s,f.event[i].l,y,1);
- if(f.fx>.004)incidentScene(sec,f)
+ if(f.fx>.004&&!f.slides)incidentScene(sec,f)
 }
 // The fork rises or descends along an eased grade. Keep the same rail,
 // piste or channel surface on both sides of the join.

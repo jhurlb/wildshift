@@ -721,7 +721,7 @@ const audio=(()=>{
   const cutoff=14800*((1710-643*depth)/14800)**sub*(k===9?1-.48*p.low:1);
   filter.frequency.setTargetAtTime(cutoff,now,.044);
   const lift=step(.34,.043,now-lastLink);
-  musicBus.gain.setTargetAtTime((1-.72*breath)*(passing.size?.76:1-.23*lift),now,.061);
+  musicBus.gain.setTargetAtTime(ambience.focus()*(1-.72*breath)*(passing.size?.76:1-.23*lift),now,.061);
   music=true;
   while(when<now+.16){bar(when,tick++,k);when+=15/(128+min(12,D*.003))}
   music=false

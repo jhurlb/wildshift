@@ -12,6 +12,7 @@ function alpineBackdrop(s,sec){
  const valley=step(146,6,end),night=1-skyState.day;
  box(0,-9,0,26,15.4,10,0x83b7d2);
  for(const a of signs){
+  if(slideClearing(sec,s,a,8))continue;
   const plaza=lodge?.side===a&&abs(lodge.delta)<15;
   const clearing=yetiClearing(sec,s,a,27),treeLine=clearing?10.9:7.76;
   const open=step(.2,.79,cos(.031*u+a*1.55));
@@ -111,7 +112,7 @@ function mountainLodge(a,index,s){
 // move continuously round both ends, with their hangers outboard of the
 // central pylons. Reserve the taller Cedar Bowl trees on the side route.
 function gondola(s){
- if(stageAt(s)||stageAt(s-16)||stageAt(s+16))return;
+ if(stageAt(s)||stageAt(s-16)||stageAt(s+16)||slideClearing(section(s),s,0,19))return;
  const y=height(s)-trackY,span=13.26,radius=1.93,arc=PI*radius,leg=2*span+arc;
  const level=x=>10.07+.126*x+.927*(x/span)**2;
  function route(d){

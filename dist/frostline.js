@@ -62,7 +62,7 @@ function chooseYeti(sec,plan){
  const options=[],reserve=[];
  for(let j=2;j<plan.rows.length-1;j++){
   const prev=plan.rows[j],s=(prev.s+plan.rows[j+1].s)*.5,u=s-sec.start;
-  if(u<.106*sec.len||s>(plan.event[0]?.s??sec.finish)-2.32*speedAt(s))continue;
+  if(u<.106*sec.len||s>(plan.event[0]?.s??sec.finish)-4.11*speedAt(s))continue;
   if(abs(mod(u-62+48,96)-48)<13)continue;
   if([plan.gate,plan.mid,plan.skill].some(q=>abs(s-q.s)<speedAt(s)*1.22))continue;
   const lodge=lodgeSite(sec,u);
@@ -78,7 +78,7 @@ function chooseYeti(sec,plan){
 }
 function yetiClearing(sec,s,side,approach=10){
  const visitor=line?.forks.get(sec.start)?.yeti;
- return visitor?.side===side&&visitor.s-s<approach&&s-visitor.s<10
+ return visitor?.side===side&&visitor.s-s<approach&&s-visitor.s<10||slideClearing(sec,s,side,4)
 }
 // Shaggy upper coat with long, swept locks overlapping the shoulders.
 const yetiCoat=loft([[-.17,.13],[0,.54,.44],[.23,.606,.485],[.65,.774,.546],[1.05,.984,.638],
@@ -194,4 +194,223 @@ function drawYeti(v){
   });
  },1.084);
  occlusion=saved
+}
+
+// Two release zones and a sympathetic slide on the second face. Their
+// stations stay fixed while the clock advances, including through Boost.
+function avalanchePlan(sec,marks){
+ if(!marks.length)return;
+ const first=marks[0].s,mid=(marks[1]||marks[0]).s,last=marks.at(-1).s;
+ const split=max(first+46,(mid+first)*.5+15);
+ function chute(a,from,to,at,echo=0){
+  const count=Math.ceil((to-from)/9);
+  return {a,from,to,at,echo,count,span:(to-from)/count}
+ }
+ const out=[chute(-1,max(first-26,sec.start+sec.len*.69),split,timeAt(first)-2.19)];
+ if(marks.length>1)out.push(chute(1,split-11,min(sec.finish-68,last+34),timeAt(mid)-2.35,
+    last>mid?timeAt(last)-2.08:0));
+ return out
+}
+function slideClearing(sec,s,a=0,margin=0){
+ const slides=line?.forks.get(sec.start)?.slides;
+ if(!slides)return false;
+ for(const q of slides)if((!a||a===q.a)&&s>=q.from-margin&&s<=q.to+margin)return true;
+ return false
+}
+// All pieces share the same folded crown. The exposed blue face is
+// initially buried by the moving slab, down to the matching fracture.
+const chuteBank=(()=>{
+ const bed=[],flank=[],lip=[],cover=[],slab=[],face=[],crack=[];
+ const depth=x=>(x-6)*.814;
+ function row(z,k=0){
+  const j=6*(.5-z),f=j/6;
+  const x=sin(PI*f)*(1.62*(1-2*k)+.917*sin(j*3.7+2.41*k)+.446*cos(j*5.2+k));
+  const h=2.188+.356*sin(TAU*f)+.482*sin(PI*f)*cos(4*j+k);
+  const p=(u,y)=>[u,u*.814+y,z];
+  return {a:p(x-6.45,.073),b:p(x-5.99,1.5),c:p(x,h),d:p(7.1,-.09),
+   e:p(x,-.29),h:p(x-.14,h+.072),i:p(x+.53,h-.105)}
+ }
+ for(let j=0;j<4;j++){
+  const a=row(.5-j*.25),b=row(.5-(j+1)*.25);
+  const pt=(x,h=depth(x))=>[x,h,a.a[2]],pt2=(x,h=depth(x))=>[x,h,b.a[2]];
+  const cols=[[4.03,-.72],[5.28,-.04],[6.45,.316],[8.29],[16],[24],[33],[39,28],[52,13],[57,-8]];
+  for(let i=1;i<cols.length;i++){
+   const c=cols[i-1],d=cols[i];
+   quad(bed,pt(...c),pt(...d),pt2(...d),pt2(...c));
+   if(!j){
+    const u=pt(...c),v=pt(...d);
+    quad(flank,u,[u[0],-8,.79],[v[0],-8,.79],v)
+   }
+  }
+ }
+ // Interpolate the contours per section, sharing one draw per layer.
+ for(let k=0;k<2;k++){
+  const skin=[],plate=[],wall=[],seam=[],tear=[];
+  for(let j=0;j<6;j++){
+   const a=row(.5-j/6,k),b=row(.5-(j+1)/6,k);
+   quad(skin,a.c,a.d,b.d,b.c);
+   quad(wall,a.e,a.c,b.c,b.e);
+   quad(plate,a.a,a.b,b.b,b.a);quad(plate,a.b,a.c,b.c,b.b);
+   quad(plate,a.c,a.e,b.e,b.c);
+   if(!j)quad(plate,a.a,a.e,a.c,a.b);
+   if(j===5)quad(plate,b.b,b.c,b.e,b.a);
+   quad(seam,a.h,a.i,b.i,b.h);
+   // The crack branches across the weaker layer beneath the crown.
+   const fissure=(v,s)=>{
+    const x=.68*v.c[0]+s*(.42+.19*cos(v.c[0]*3.22));
+    return [x,x*.814+.066,v.c[2]]
+   };
+   quad(tear,fissure(a,0),fissure(a,1),fissure(b,1),fissure(b,0));
+   if(j===1||j===4){
+    const [x,y,z]=fissure(a,0);
+    tri(tear,[x+.13,y+.066,z],[x+.39,y+.23,z-.081],[x-1.61,y-1.31,z-.27])
+   }
+  }
+  cover.push(skin);slab.push(plate);face.push(wall);lip.push(seam);crack.push(tear)
+ }
+ return {bed:mesh(bed),flank:mesh(flank),lip:mesh(...lip),cover:mesh(...cover),
+  slab:mesh(...slab),face:mesh(...face),crack:mesh(...crack)}
+})();
+function avalancheScene(slides){
+ const before=occlusion,pass=layer,now=timeAt(D),fine=step(.21,.73,geomDetail);
+ for(const q of slides){
+  if(D<q.from-184||D>q.to+25)continue;
+  const {a,span}=q;
+  const high=min(q.count-1,floor((D+177-q.from)/span));
+  for(let j=high;j>=0;j--){
+   const s=q.from+span*(j+.5),d=s-D;
+   if(d< -24)break;
+   if(d>177)continue;
+   const f=(j+.5)/q.count,k=.5+.49*sin(j*2.46+a);
+   const crown=(a<0?20.74:22.184),depth=(crown-6)*.814;
+   const start=q.echo?mix(q.at,q.echo,step(.346,.692,f)):q.at;
+   const delay=.143+.396*abs(f-.394)+.171*sin(j*1.39)+.092*f;
+   // On later laps there is more slope between the same three gates.
+   // Let a longer face tear progressively along the rider's approach.
+   const roll=step(45,133,speed),exposed=timeAt(s)-1.63;
+   const age=now-mix(start,exposed,roll)-delay;
+   const u=clamp(age/1.921),fall=u*u;
+   const face=step(178,116,d),h=height(s)-trackY,slope=tilt(s);
+   occlusion=1-face;layer=pass;
+   // Local +X points uphill. The pieces move in tangent space down a
+   // continuous bed. A narrow seam opens in advance of each release.
+   at(0,h,-d,slope,0,0,()=>{
+    draw(chuteBank.bed,0,0,0,1,1,span,0xa8bed5,2.69);
+    draw(chuteBank.cover,crown,depth,0,1,1,span,0xdff4ff,2.69,k);
+    if(age>-.082)draw(chuteBank.face,crown,depth,0,1,1,span,0x20465c,2.69,k);
+    if(age>-.27&&age<1.38){
+     occlusion=1-face*step(-.27,.019,age)*step(1.38,.771,age);
+     draw(chuteBank.crack,12.81,5.544,0,1,1,span,0x2a495f,2.69,k);
+     occlusion=1-face
+    }
+    if(age>-.19){
+     occlusion=1-face*step(-.19,.041,age);
+     draw(chuteBank.lip,crown,depth,0,1,1,span,0x142b46,3.28,k);
+     occlusion=1-face
+    }
+    if(u<.92){
+     const x=(crown-11.8)*fall+1.264*step(-.084,.318,age);
+     draw(chuteBank.slab,crown-x,depth-x*.814-3.06*step(.58,.91,u),-.67*fall,1,1,span,0xe7f6ff,2.69,k)
+    }
+    draw(crag[0],36,23.86,0,12.3,14+5.63*sin(j*1.7),16.67,0x7d9ab3,2.43);
+    if(j%4===1)draw(crag[1],31.69,20.76,0,7.8,10.43+2.1*cos(j),10.3,0x5c7b92,2.43);
+    // Sheet ice builds up in scoops below the lip, broken by dark
+    // buttresses on either side of the runout and teeth of exposed rock.
+    const edge=j===0||j===q.count-1,cap=j? -1:1;
+    if(edge){
+     draw(chuteBank.flank,0,0,0,1,1,cap*span,0x687f93,2.43);
+     draw(crag[1],29.23,10.2,cap*span*.59,15.4,18.1,12.08,0x6e839a,2.43);
+     draw(crag[1],20.97,2.42,cap*span*.56,15.11,8.87,14.31,0x7d95a8,2.43);
+     draw(crag[1],12.46,.85,cap*span*.77,11.91,5.27,13.68,0x798693,2.43);
+     draw(crag[0],7.28,-.21,cap*span*.61,4.76,2.76,12.21,0xbfd5ec,2.69)
+    }
+    for(let i=0;i<4;i++){
+     const v=i*4.61+j*1.729,rock=i===0||i===3&&sin(j)>0;
+     const r=rock?9.4+2.1*cos(v):7.64+1.47*sin(v);
+     const y=(r-6)*.814-.37;
+     at(r,y,span*.46*sin(v*2),.039*sin(v),.19*sin(v),.62+.215*cos(v),()=>{
+      draw(crag[0],0,0,0,min(6.6+2.78*cos(v),2.14*(r-4.74)),1.74+1.14*cos(1.54*v),
+        3.74+1.52*sin(v*.6),rock?0x8297aa:0xbed8ec,rock?2.43:2.69)
+     })
+    }
+    // Chunks of wind-packed snow remain attached to the upper lip.
+    for(let i=0;i<3;i++){
+     const v=i*2.71+j*6.81,r=crown+2.304+1.279*cos(v*1.3);
+     const h=(r-6)*.814+1.39;
+     at(r,h,span*.426*sin(v),.11*sin(v),.12*cos(v),.758+.138*cos(v),()=>{
+      draw(crag[0],0,0,0,2.16+1.34*sin(v),1.24+.67*sin(v),3.2+1.36*cos(v),0xcbdced,2.69)
+     })
+    }
+    if(age<=0||d>134)return;
+    const lip=(crown-7.23)*fall,x=crown-lip,y=(x-6)*.814;
+    const momentum=step(.04,.88,u);
+    // Fault blocks separate into a tumbling lead, chips and settled snow.
+    for(let i=0;i<9;i++){
+     const theta=7.23*j+i*3.477,wave=sin(theta),pin=cos(theta*2.3);
+     const jump=clamp((age-.11*(i%4))/1.98);
+     if(!jump||i>5&&!fine)continue;
+     const size=(i<3?1.106+.417*wave:.496+.237*wave)*step(.014,.22,jump)*(i>5?fine:1)*step(134,99,d);
+     const end=i<3?5.59+.426*pin:4.61+.36*pin;
+     const flight=step(.04,.93,jump);
+     const startX=crown-3.173-2.677*pin;
+     const r=mix(startX,end,flight);
+     const spin=clamp(jump*1.17);
+     const bounce=abs(sin(PI*jump*(2+i%3)))*(1-jump)*(.84+.31*pin)*3.34;
+     const v=max(0,(r-6)*.814)+size*.149+bounce;
+     const z=wave*span*.49-flight*(5.12+1.78*pin);
+     at(r,v,z,spin*6.21,wave*spin*3.11,spin*(3.6+pin*5.27),()=>{
+      draw(i<3?crag[0]:pebble,0,0,0,size*1.63,size*.735,size*1.17,i%3?0xf1faff:0xb2d7eb,2.69)
+     })
+    }
+    const coast=clamp((age-1.8)*.7),crest=momentum*(1-.57*coast);
+    const rise=step(.061,.75,u)*step(4.47,2.18,age)*step(134,94,d);
+    if(rise>0){
+     layer=2;
+     if(j%2===0){
+      // Reserve the expensive volume integration for the rolling head.
+      const width=5.6+crest*6.47,ht=4.53+crest*(7.37+1.36*sin(j*1.74));
+      occlusion=1-rise*.94*step(129,69,d);
+      draw(cloudCell,x+2.65,y+2.74+crest*1.38,-fall*4.37,width,ht,span*2.87,
+        mod((j+5)*2298097,0xffffff),1.3)
+     }
+     for(let i=0;i<5;i++){
+      const puff=i<3?rise:rise*fine;
+      if(!puff)continue;
+      const theta=11.26*j+i*2.459,roll=age*3.16+theta;
+      const span0=2.02+crest*3.16+.98*sin(theta*1.4);
+      const px=max(3.965+span0*.49,x+1.98*sin(roll)+i*.334),py=.21+(1+cos(roll))*crest*1.43+.37*i;
+      const z=sin(theta)*4.3-fall*6.9;
+      occlusion=1-puff*(.47+.198*sin(theta*1.45));
+      draw(softPuff,px,y+py,z,span0,span0*.92,span0*1.71,0xc5e0f2,8.31);
+      const spritz=sin(roll*1.17);
+      occlusion=1-puff*.38;
+      draw(softPuff,max(x-2.74+spritz,4.61),y+1.024+spritz*.62,z-2.49,
+       2.41,1.35+spritz*.46,3.92,0xdcf5ff,8.31)
+     }
+     if(d<69){
+      const air=step(69,28,d)*rise*step(.49,.88,u);
+      for(let i=0;i<3;i++){
+       const swirl=mod(.94*age+j*2.116+i*.32,1);
+       occlusion=1-air*.39*sin(PI*swirl);
+       draw(softPuff,6.427-2.59*swirl,.174+sin(PI*swirl)*(.41+.18*i),
+        (i-1)*2.89-3.2*swirl,2.06,1.06,4.33,0xd1e5fd,8.31)
+      }
+     }
+     occlusion=1-face;layer=pass;
+     if(d<65){
+      const fade=rise*step(65,39,d);
+      for(let i=0;i<11;i++){
+       if(i>5&&!fine)break;
+       const seed=j*1.81+i*3.228,flight=mod(age*1.477+seed,1);
+       const size=(.085+.039*cos(seed*2.41))*fade*sin(PI*flight)*(i>5?fine:1);
+       const h0=(3.06+1.86*sin(seed))*4*flight*(1-flight);
+       const xx=max(3.75,x-3.41*flight+.46*cos(seed));
+       draw(pebble,xx,y*.86+h0,sin(seed*5.441)*4.25-fall*5.14,size*1.16,size*1.61,size,0xe5f5ff,1.805)
+      }
+     }
+    }
+   },a,1,1/cos(slope))
+  }
+ }
+ occlusion=before;layer=pass
 }
