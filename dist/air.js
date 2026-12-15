@@ -56,6 +56,7 @@ function trickFrame(p,o){
  if(o.wild?.cycle)return;
  const k=trickMotion(p,o);
  if(!k)return;
+ if(o.wild&&frontierTrickFrame(p,o,k))return;
  const {a,u,v,shape:w,force,push,open,ramp,late}=k;
  const vehicle=o.jet+o.atv+o.kart,fly=o.fly+o.swim;
  let x=0,y=0,z=0;

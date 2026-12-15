@@ -374,6 +374,16 @@ function camera(pose){
   cam.pitch-=.033*load;cam.fov+=.053*load
  }
  rampCamera();
+ // Keep mastheads, paddles and the outside wingtip below the HUD.
+ // Extend the boom parallel to the grade, including the recovery climb.
+ const glider=pose.wild?pose.fly:0;
+ const sail=pose.wild===frontier[5]?1-pose.cross:pose.other===frontier[5]?pose.cross:0;
+ const arc=step(0,.95,runner.jump);
+ const cabin=pose.kart+pose.jet,room=clamp(cabin+.33*pose.atv);
+ const pull=glider*(1.34+.24*arc+.29*portrait)+sail*.41+arc*(.18+.434*room+.29*sail);
+ cam.y+=arc*(.079+.183*room+.27*sail)+sail*.141-slope*pull;
+ cam.z+=pull;cam.fov+=.051*glider+.021*sail+arc*(.014+.018*room+.022*sail);
+ cam.pitch-=arc*(.006+.013*room+.026*sail);
  if(runner.fall){
   const release=step(0,.45,runner.fall);
   cam.z+=.7*release;cam.y-=slope*.7*release;cam.pitch-=.035*release

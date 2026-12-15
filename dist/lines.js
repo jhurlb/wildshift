@@ -31,7 +31,7 @@ journal.coat=mod(journal.coat,unlocked());
 const moves=['VAULT SPIN','BARREL ROLL','CORK 360','TAIL WHIP','KICKFLIP','CORKSCREW','KART WHIP','SAFETY 360','QUAD WHIP','AIR REVERSE'];
 let line;
 function resetLine(){
- line={style:0,personal:false,charge:0,surge:0,thrust:0,stream:[],chain:0,peak:0,until:0,flow:0,boost:0,roll:null,stamp:0,perfect:0,wins:0,
+ line={style:0,personal:false,charge:0,surge:0,thrust:0,stream:[],chain:0,peak:0,until:0,flow:0,boost:0,roll:null,lastSpin:0,stamp:0,perfect:0,wins:0,
   basic:0,lastBasic:-10,slidePaid:false,
   label:'',flash:0,last:-10,cut:-20,drift:0,lean:0,transfer:-1,accent:0,pass:0,
   catchAir:0,forks:new Map(),trialScore:0,wind:0,traction:0,grind:0,lift:0}
@@ -75,7 +75,13 @@ function startTrick(dir){
  if(t<.008||t>.44||l.roll||p.crouch||p.inv>0)return;
  const sec=section(D);
  if(min(sec.end,sec.u)<1.45*speed||!expedition&&sec.id===6&&t>.32)return;
- l.roll={start:time,direction:dir||p.lead,from:t,section:sec,land:false,early:t<.31};
+ // Take the impulse from the active turn. With a fixed riding stance
+ // and no directional input, trade sides on successive aerials.
+ const turn=p.shift<1?Math.sign(p.target*LANE-p.from):0;
+ const fixed=sec.wild||sec.id!==0&&sec.id!==7;
+ const direction=dir||turn||(fixed?-l.lastSpin:0)||p.lead;
+ l.lastSpin=direction;
+ l.roll={start:time,direction,from:t,section:sec,land:false,early:t<.31};
  audio.fx('spin')
 }
 function touchdown(){
@@ -112,7 +118,7 @@ function lineInput(a){
   if(a==='up'&&l.roll)return true
  }
  if(a==='trick'){
-  if(!p.airTime){action('up');if(p.airTime){p.airTime=.008;startTrick(p.lead)}}
+  if(!p.airTime){action('up');if(p.airTime){p.airTime=.008;startTrick()}}
   return true
  }
  return false

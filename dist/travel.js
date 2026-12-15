@@ -144,17 +144,23 @@ function oars(gear,r,turn,tuck,dock,raft){
   rod([x,.236,-1.204],[x,.461,-1.204],.034,alloy,1,7);
   round(x,.441,-1.204,.093,.049,.096,.018,graphite,6.51)
  }
- // Feather both blades low and forward to duck a branch.
- const y=1.079-.362*tuck+.029*c*c;
+ // Slide toward the working side. A steeper stroke keeps the short
+ // blade in the current while the shaft clears the inflated tube.
  const stroke=row*(1-.819*tuck);
- at(0,mix(.483,y,row),mix(-1.204,-.488-.126*q*q-.349*tuck+.093*tuck*q*q,row),0,
-    (.267*c+.056*turn)*stroke,(.614*q+.068*turn)*stroke,()=>{
-  rod([-1.68,0,0],[1.68,0,0],.042,graphite,1,14,6.29);
+ const y=1.048-.331*tuck-.123*q*q*(1-tuck)+.029*c*c;
+ const reach=-.427-.027*q*q-.41*tuck-.006*tuck*q*q;
+ const x=-.214*q*stroke;
+ const yaw=(.267*c+.056*turn)*stroke,bank=(.736*q+.009*turn)*stroke;
+ const blade=gear.air?.paddle;
+ const brace=(v,key)=>blade?mix(v,blade[key],blade.hold):v;
+ at(brace(x,'x'),brace(mix(.483,y,row),'y'),brace(mix(-1.204,reach,row),'z'),
+    blade?.feather||0,brace(yaw,'yaw'),brace(bank,'bank'),()=>{
+  rod([-1.148,0,0],[1.148,0,0],.042,graphite,1,14,6.29);
   for(let a of signs){
    rod([a*.297,0,0],[a*.534,0,0],.05,ink);
-   ball(a*1.589,0,0,.596,.308,.054,0xf58032,4.03)
+   ball(a*1.137,0,0,.475,.244,.054,0xf58032,4.03)
   }
-  gear.bars={frame:M,points:[[-.455,0,0],[.455,0,0]]}
+  gear.bars={frame:M,points:[[-.417,0,0],[.417,0,0]]}
  })
 }
 function waterRig(i,r,gear,turn,tuck,dock,fold,spin){
@@ -202,7 +208,7 @@ function waterRig(i,r,gear,turn,tuck,dock,fold,spin){
       box(0,.621,0,.119,.075,.072,orange)
      });
      ball(0,0,0,.304,.304,.317,ink,4.12);
-     for(const a of signs)at(a*.286,0,.16,0,-.424*turn,0,()=>{
+     for(const a of signs)at(a*.286,0,.16,0,-.424*(gear.air?.rudder??turn),0,()=>{
       round(0,0,0,.041,1.16,.179,.017,0x5a6865,6.18);
       box(0,0,.101,.039,1.121,.034,orange,6.18)
      })
@@ -210,7 +216,7 @@ function waterRig(i,r,gear,turn,tuck,dock,fold,spin){
   }));
   for(const a of signs)round(a*.364,.24,-.136,.182,.035,.289,.013,graphite,4.12);
   rod([0,.24,-.65],[0,1.106,-.562],.064,graphite);
-  grabBar(gear,1.146,-.47,.363,r.steer);
+  grabBar(gear,1.146,-.47,.363,gear.air?.pilotSteer??r.steer);
   gear.pegs={frame:M,points:signs.map(a=>[a*.364,.347,-.086])}
  }
 }
@@ -246,7 +252,9 @@ function sailCart(gear,turn,tuck,steer,dock){
  // mast bears against the reinforced bow socket, clear of the crew.
  let sail;
  const reef=mix(1-.656*tuck,.064,dock);
- const yaw=mix(.679+.216*steer+.147*turn+.037*sin(3.21*time),.933,tuck);
+ const sheet=gear.air?.sheet;
+ const slack=mix(.679+.216*steer+.147*turn+.037*sin(3.21*time),.933,tuck);
+ const yaw=sheet?mix(slack,sheet.angle,sheet.load):slack;
  at(0,.241,-.962,0,yaw,-.143*turn,()=>at(0,-.241,0,0,0,0,()=>{
   sail=M;
   rod([0,.241,0],[0,3.46,.051],.063,graphite,.72,14);
@@ -275,9 +283,11 @@ function snowSled(gear,steer){
  for(let j=0;j<10;j++)
   box(0,.047,.031+.112*mod(j-D*8.93,10),.551,.069,.042,ink,4.12);
  for(const a of signs){
-  rod([0,.52,-.63],[a*.471,.096,-.8],.067,graphite);
-  rod([a*.24,.551,-.514],[a*.471,.096,-.8],.049,alloy,1,10,6.52);
-  at(a*.47,.067,-.791,0,-.389*steer,0,()=>{
+  const droop=gear.air?.droop||0;
+  const ballJoint=[a*.471,.096-droop,-.8];
+  rod([0,.52,-.63],ballJoint,.067,graphite);
+  rod([a*.24,.551,-.514],ballJoint,.049,alloy,1,10,6.52);
+  at(a*.47,.067-droop,-.791,droop*1.16,-.389*steer,0,()=>{
    round(0,0,0,.151,.076,1.061,.033,ink);
    rod([0,0,-.474],[0,.143,-.648],.09,ink);
    rod([0,.143,-.648],[0,.093,-.353],.034,orange)
@@ -593,4 +603,5 @@ function frontierRidePose(m,p,o){
   m.crab=-.138*corner;
   m.yaw+=m.crab
  }
+ if(m.air&&!o.wild.cycle)frontierAirPose(m,p,o)
 }

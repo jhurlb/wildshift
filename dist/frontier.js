@@ -154,12 +154,18 @@ function wildHazard(h,s){
  const snow=i===9||i===10,water=i>=2&&i<=4;
  if(i===7){
   if(!type)balloon(0,-.32,0,.91);
-  else if(type===1)bird(1.02,time+s,1.09,0xae7f55);
+  else if(type===1){
+   // Flap on a stable clock. The bird dips under an approaching
+   // glider, but keeps its height when passing in another lane.
+   const near=step(4+.313*(speed+9),2.7,abs(s-D));
+   const dive=near*step(2.725,.79,abs(h.l*LANE-runner.x));
+   bird(.983-.389*dive,time+h.s,.966,0xae7f55)
+  }
   else at(0,2.54,0,0,0,.13*sin(time),()=>plane(liveries[h.variant]));
   return
  }
  if(type===2){
-  if(water)bird(2.31+.084*sin(s+time*2),time+s,1.24,0xf3eaca);
+  if(water)bird(2.31+.084*sin(h.s+time*2),time+h.s,.816,0xf3eaca);
   else if(snow||i===8||i===6){
    const y=frontier[i].cycle?2.084:1.886;
    for(const a of signs)rod([a*1.09,0,0],[a*1.03,y+.261,0],.22,0x705745,.76,8,3.03);
@@ -181,7 +187,7 @@ function wildHazard(h,s){
  if(water){
   if(i===2||i===4){
    boulder(0,.44,0,2.46,2.28,2.58,0x4b4a39);
-   if(i===2)palm(0,.71,0,4.73,1)
+   if(i===2)palm(0,1.034,0,6.186,.76*h.l)
   }else boat(h,s)
  }else if(i===1||i===11)traffic(h.color,false,h.s-s,headlamps(h));
  else if(i===8||i===9)pine(0,0,0,4.45,snow);
