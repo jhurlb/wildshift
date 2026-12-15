@@ -25,6 +25,8 @@ function scheduleActor(h,sec,prev,next,index){
   return
  }
  if(id===6&&!type){
+  h.variant=mod(index*5+sec.track.round,kartTeams.length);
+  h.color=kartTeams[h.variant].paint;
   // Start on the grid, then race at a fraction of player pace. Faster
   // laps scale the entire pack. Same-lane rivals keep their separation.
   h.race={pace:.56+l*.041,grid:sec.start+6+.124*(s-sec.start)};
