@@ -5,7 +5,8 @@ function roadBend(s){
  return turnScale()*(.004695*sin(s*.022)+.00590*sin(s*.041))
 }
 function newRide(){
- return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0,bite:0,rail:0,fin:0}
+ return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0,bite:0,rail:0,fin:0,
+  push:0,pushRate:0,effort:0,effortRate:0,transfer:0,transferRate:0,catch:0,catchRate:0,accent:0,bankRate:0,rackRate:0,yawRate:0}
 }
 function redirect(p,o,l){
  const span=abs(l-p.lineX/LANE),delta=l*LANE-p.lineX;
@@ -18,6 +19,45 @@ function redirect(p,o,l){
  if(o.wild)p.pace*=1+[.02,.06,.03,.115,.17,.078,.019,-.03,-.012,.056,.115,.038][o.index];
  const limit=delta*p.lineV>0?min(18,2.3*abs(delta)/p.pace):min(14,6.6*max(0,LANE-abs(p.lineX))/p.pace);
  p.startV=(1-o.run)*clamp(p.lineV,-limit,limit)
+}
+// The lane line remains authoritative for pickups and collision checks.
+// These cues carry the push, travel and catch through a rapid reversal.
+// Use a damped second-order response so a new command never snaps the
+// current attitude or restarts the stride at a different animation frame.
+function coastSpring(r,key,rate,target,k,dt){
+ const v=r[rate],x=r[key]-target,decay=exp(-k*dt),b=v+k*x;
+ r[rate]=(v-k*b*dt)*decay;
+ return target+(x+b*dt)*decay
+}
+function coastWeight(o){
+ if(o.wild||o.studio||o.neutral)return 0;
+ return step(.53,.034,o.hop)*step(.16,0,o.snow+(o.surf||0))
+}
+function laneTransfer(p,o,dt,heading,arc,force,grip,wet){
+ const r=p.ride,t=p.shift;
+ const move=clamp((p.target*LANE-p.from)*.64,-1,1);
+ const velocity=clamp(p.lineV*(.055+.009*(o.jet+o.swim+o.fly)),-1,1);
+ const drive=move*step(.002,.25,t)*step(.99,.534,t);
+ const shove=move*step(0,.172,t)*step(.718,.212,t);
+ const plant=move*step(.44,.879,t)*step(1,.901,t);
+ const air=o.fly+o.swim;
+ r.push=coastSpring(r,'push','pushRate',shove,46,dt);
+ r.transfer=coastSpring(r,'transfer','transferRate',.614*velocity+.386*drive,46,dt);
+ r.catch=coastSpring(r,'catch','catchRate',plant,44,dt);
+ r.accent=damp(r.accent,p.cut,24,dt);
+ const weight=clamp(.693*abs(shove)+.54*abs(velocity)+.668*abs(plant));
+ r.effort=coastSpring(r,'effort','effortRate',weight,49,dt);
+ const turn=clamp(.741*velocity+.254*drive+.162*shove-.117*plant+.122*line.wind+.518*arc,-1,1);
+ const gripBank=turn*(air+(1-air)*(.397+.603*grip));
+ const cue=clamp(.221*force+.734*(shove-.61*plant)+.316*velocity+.803*arc,-1,1);
+ const steering=cue*(.214+.786*grip);
+ const bankRate=36+19*o.kart+7*o.inline-4*o.swim-5*wet;
+ const rackRate=58+19*o.kart-15*wet-19*o.swim-8*o.fly;
+ const steer=coastSpring(r,'steer','rackRate',steering,rackRate,dt);
+ const bank=coastSpring(r,'bank','bankRate',gripBank,bankRate,dt);
+ const direction=heading-.34*line.lean-(.157*wet+.112*o.atv+.066*o.kart+.048*air)*bank;
+ const yaw=coastSpring(r,'yaw','yawRate',direction,57+21*o.kart+9*o.inline-14*o.swim-6*wet,dt);
+ return {steer,bank,yaw}
 }
 function rideTick(p,o,dt,oldV){
  const r=p.ride,wet=o.wild?.water?1:o.jet,quad=o.atv,wheels=o.skate+o.inline+o.kart;
@@ -35,9 +75,21 @@ function rideTick(p,o,dt,oldV){
  const turn=clamp(.14*line.wind+.57*p.roll+.23*p.cut+.53*load+.25*arc,-1,1);
  // The front wheels unwind before the body settles. Free flight rolls
  // into the arc and holds the bank longer than the short wheelbase kart.
- r.steer=damp(r.steer,load*(.24+.76*grip),29+10*o.kart,dt);
- r.bank=damp(r.bank,turn*(air+(1-air)*(.36+.64*grip)),16+9*o.kart-4*o.swim,dt);
- r.yaw=damp(r.yaw,heading-.34*line.lean-(.146*wet+.116*quad+.077*o.kart+.039*air)*r.bank,23+19*o.kart+6*wheels-6*o.swim,dt);
+ const blend=coastWeight(o);
+ const next=blend?laneTransfer(p,o,dt,heading,arc,force,grip,wet):null;
+ if(blend===1){
+  r.steer=next.steer;r.bank=next.bank;r.yaw=next.yaw
+ }else{
+  r.steer=damp(r.steer,load*(.24+.76*grip),29+10*o.kart,dt);
+  r.bank=damp(r.bank,turn*(air+(1-air)*(.36+.64*grip)),16+9*o.kart-4*o.swim,dt);
+  r.yaw=damp(r.yaw,heading-.34*line.lean-(.146*wet+.116*quad+.077*o.kart+.039*air)*r.bank,23+19*o.kart+6*wheels-6*o.swim,dt);
+  if(next){
+   r.steer=mix(r.steer,next.steer,blend);r.bank=mix(r.bank,next.bank,blend);r.yaw=mix(r.yaw,next.yaw,blend)
+  }else{
+   r.effort=r.effortRate=r.push=r.transfer=r.catch=r.pushRate=r.transferRate=r.catchRate=0;
+   r.rackRate=r.bankRate=r.yawRate=0;r.accent=p.cut
+  }
+ }
  r.load=damp(r.load,grip*clamp(.61*abs(load)+.55*abs(p.roll)+.22*p.low+3.51*max(0,p.land)),19,dt);
  r.camber=damp(r.camber,arc,7,dt);
  r.stroke=mod(r.stroke+dt*(4.79+min(2.27,speed*.026))*(1-.59*p.low)*(1-.74*p.jump),TAU);

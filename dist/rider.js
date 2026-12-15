@@ -578,7 +578,7 @@ function renderRider(p,pose){
     }
     at(0,.021*m.stepBeat*walking-.11*m.compressed,0,.035*m.stepBeat*walking,.045*p.chest,.044*p.bank,pack,.802);
     if(!pose.suitOnly)at(0,.874,-.042,-lean*.57+.37*(fly+pose.swim)-.117*m.tuck-.273*m.slide-brace+(m.neckLift||0),
-       -.58*board+.106*sin(time*1.3)*(1-p.age)+.36*(1-p.age)+.18*m.swing*walking-.23*p.cut-.22*p.chest,
+       -.58*board+.106*sin(time*1.3)*(1-p.age)+.36*(1-p.age)+.18*m.swing*walking-.23*m.cut-.22*p.chest,
        .094*turn+.034*m.swing*walking,()=>{head(time,step(.28,.92,max(pose.atv,pose.kart)));if(pose.swim>.05)diveMask(pose.swim)},.792)
    })
   })

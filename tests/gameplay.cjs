@@ -635,6 +635,24 @@ run('pause()');assert(trainSound.stopped)
 run('unpause()')
 console.log('Verified approach and retreat pitch, stereo pass, distance attenuation and pause.')
 
+// The run turns toward the new lane and settles into a planted step.
+run(`{
+ for(const a of signs){
+  ready();play();
+  D=161;elapsed=time=timeAt(D);speed=speedAt(D);extend();hazards=[];tokens=[];
+  const p=runner;
+  action(a>0?'right':'left');
+  let push=0,catchFoot=0;
+  for(let j=0;j<96;j++){
+   tick(1/120);const m=rigPose(p,posture(D));
+   push=max(push,m.push*a);catchFoot=max(catchFoot,m.plant*a);
+   if(j===12&&!(a*m.yaw<-.24&&a*m.roll<-.257&&m.effort>.61))throw Error('Runner turned away from the new lane')
+  }
+  if(push<.55||catchFoot<.51||p.x!==a*LANE||abs(p.ride.transfer)>.005)throw Error('Missing push or planted catch');
+ }
+ ready()
+}
+`)
 // A turn takes a different amount of time on each ride. Redirecting it
 // while loaded preserves momentum and resolves exactly on the new lane.
 run(`{

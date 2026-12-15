@@ -245,6 +245,10 @@ function traffic(c,bus,travel=0,flash=0){
 // A sand quad with independent steering, exposed half-shafts, suspension,
 // a rear rack and two low-pressure tires on each axle.
 function fourWheeler(turn,shock,wheelDistance,bank=0,gear=null){
+ // The tire contact patches stay on the sand. Both inner wishbone pins
+ // and the upper damper eye follow the sprung chassis through a turn.
+ const roll=.062*bank;
+ const sprung=jointFrame(M,0,shock,0,0,0,roll);
  for(let a of signs){
   for(let b of signs){
    const x=a*.656,z=b*.658;
@@ -262,12 +266,16 @@ function fourWheeler(turn,shock,wheelDistance,bank=0,gear=null){
      for(let j=0;j<6;j++)rod([a*.211,0,0],[a*.211,.154*cos(j*PI/3),.154*sin(j*PI/3)],.043,0xc4a272,1,6,6.52)
     })
    });
-   for(let k of signs)rod([a*.186,.455+.12*k+shock,z],[x,.371+.073*k,z],.059,carbon,1,8,6.52);
-   rod([a*.286,.764+shock,z+.038],[a*.49,.327,z],.082,alloy,1,10,6.52);
-   for(let i=0;i<7;i++)cyl(a*(.318+i*.02),.695+shock-.045*i,z+.039,.136,.028,oxide,.962,9,6.2)
+   for(let k of signs)rod(mount(sprung,a*.186,.455+.12*k,z),[x,.371+.073*k,z],.059,carbon,1,8,6.52);
+   const eye=mount(sprung,a*.271,.749,z+.038),hub=[a*.49,.327,z];
+   rod(eye,hub,.082,alloy,1,10,6.52);
+   for(let i=0;i<7;i++){
+    const u=.129+i*.105;
+    rod(mixPoint(eye,hub,u),mixPoint(eye,hub,u+.054),.136,oxide,.962,9,6.2)
+   }
   }
  }
- at(0,shock,0,0,0,.044*bank,()=>{
+ at(0,shock,0,0,0,roll,()=>{
   if(gear)gear.quad=M;
   round(0,.54,0,.653,.459,1.757,.149,graphite,4.33);
   round(0,.265,.015,.569,.143,1.491,.066,graphite,4.12);
