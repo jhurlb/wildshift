@@ -57,7 +57,7 @@ function flightSuit(gear,a,P,E,Q,fly){
  }
 }
 
-function handPose(Q,E,a,run,amount=1,neutral=false){
+function handPose(Q,E,a,run,amount=1,neutral=false,gait=null,trailing=false){
  if(neutral){
   // In the reference pose local Y points down the arm, +Z toward the palm.
   at(...Q,0,0,-half*a,()=>at(0,0,0,0,half*a,0,()=>{
@@ -80,13 +80,35 @@ function handPose(Q,E,a,run,amount=1,neutral=false){
  const yaw=atan2(d[0],d[2]);
  const angle=atan2(Math.hypot(d[0],d[2]),d[1]);
  at(...Q,angle,yaw,0,()=>{
-  const open=run*(1-.44*runner.age);
+  // Swing the relaxed hand with the forearm about the shortest arc,
+  // keeping the palm inward even as the wrist passes below the elbow.
+  const sprint=gait?.sprint||0,drive=gait?.run||0;
+  if(drive){
+   const [x,y,z]=unit3(d),k=(-.96*a*x-.276*y-.28*z)/max(.001,1+.28*a*x-.96*z);
+   const u=-.96*a-k*(x+.28*a),v=-.276-k*y,w=-.28-k*(z-.96);
+   const side=u*cos(yaw)-w*sin(yaw),palm=(u*sin(yaw)+w*cos(yaw))*cos(angle)-v*sin(angle);
+   const roll=atan2(drive*side,mix(1,palm,drive));
+   M=transform(0,0,0,0,roll,0)
+  }
+  if(trailing&&gait?.slide>.34){
+   // Turn the braking hand onto its palm before it touches the ground.
+   const t=step(.34,.958,gait.slide),track=gait.gear.track;
+   const f=axisOf(track,2),x=axisOf(track,0),n=axisOf(track,1);
+   const fingers=unit3(f.map((v,i)=>v+.47*a*x[i]-.224*n[i]));
+   const Y=unit3(mixPoint(unit3(axisOf(M,1)),fingers,t));
+   const palm=mixPoint(unit3(axisOf(M,2)),n.map(v=>-v),t);
+   const X=unit3(cross3(Y,palm)),Z=cross3(X,Y);
+   const scale=Math.hypot(...axisOf(M,1)),scaled=v=>v.map(q=>q*scale);
+   M=frameAxes(scaled(X),scaled(Y),scaled(Z),axisOf(M,3))
+  }
+  const curl=sprint*(.69+.26*step(-.32,.22,d[1]));
+  const open=run*(1-.44*runner.age)*(1-curl);
   draw(form.pad,0,.046,0,.112,.128,.075,skinTone,.071);
   for(let j=0;j<4;j++){
    const gap=j-1.5,x=gap*.023;
    const y=.123+.027*open-.011*abs(gap);
-   const b=[x,.08,0],p=[x*(1+.104*open),y,.013];
-   const q=[p[0],y+.026*open,.046-.014*open];
+   const b=[x,.08,0],p=[x*(1+.104*open),y-.015*curl,.013+.02*curl];
+   const q=[p[0],y+.026*open-.046*curl,.046-.014*open+.004*curl];
    rod(b,p,.025,skinTone,.944,8);
    rod(p,q,.023,skinTone,.892,7);
    ball(...q,.021,.022,.021,skinTone,.123)
@@ -663,7 +685,7 @@ function renderRider(p,pose){
      rod(cuff(.029),cuff(.23-.118*bare),.113,0x493621,1.12,16);
      rod(cuff(.191-.118*bare),cuff(.23-.118*bare),.129,alloy,1.01,14);
      const grip=gear.control?.t||0;
-     if(!pose.suitOnly&&grip<.985)handPose(Q,E,a,pose.run,1-grip,pose.neutral);
+     if(!pose.suitOnly&&grip<.985)handPose(Q,E,a,pose.run,1-grip,pose.neutral,pose.wild||pose.studio?null:m,a!==p.lead);
      if(grip>.01)closedGrip(Q,E,a,m)
     }
     at(0,.021*m.stepBeat*walking-.11*m.compressed,0,.035*m.stepBeat*walking,.045*p.chest,.044*p.bank,pack,.802);

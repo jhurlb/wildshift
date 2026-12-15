@@ -1129,6 +1129,36 @@ run(`{
  if(gearFrames.size!==5)throw Error('Missing equipment '+[...gearFrames]);
 }`)
 
+// Project all four wheels back onto the road, including the outside edge
+// as the axle banks. One loaded skate should support the entire stroke.
+run(`{
+ play();D=courseAt(0).city+173;elapsed=time=timeAt(D);runner.age=1;
+ const pose=posture(D),solve=solveLeg;
+ let contact,shared=0,spread=0,heel=0;
+ solveLeg=(m,o,a,track,p)=>{
+  const result=solve(m,o,a,track,p),shoe=result.shoe.sole;
+  const n=axisOf(track,1),normal=i=>dot3(n,axisOf(shoe,i));
+  const height=normal(3)-dot3(n,axisOf(track,3));
+  const side=normal(0),up=normal(1),along=normal(2);
+  const tire=height-.173*up-.047*Math.hypot(up,along)-.028*abs(side);
+  const back=tire+.108*along,front=tire-.183*along,gap=min(back,front);
+  if(!(gap>=-.0001))throw Error('Inline edge below road');
+  if(gap<.019)contact++;
+  heel=max(heel,back);spread=max(spread,abs(m.pelvis));
+  return result
+ };
+ for(let j=0;j<240;j++){
+  runner.ride.stroke=j*TAU/240;contact=0;
+  avatar(runner,pose);
+  if(!contact)throw Error('Inline lost support');
+  if(contact===2)shared++;
+  for(let o of items)o.i=0
+ }
+ if(shared>60||shared<8||spread<.14||heel<.22)throw Error('Inline push lost recovery');
+ solveLeg=solve
+}`)
+console.log('Verified rolling support, weight transfer and heel recovery across 240 inline poses.')
+
 // Measure the actual crossing consist against the 7.827 m rail head.
 // Covered cars enter at a fixed separation and stay above the girders.
 run(`(buffers=>{

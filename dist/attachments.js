@@ -32,6 +32,12 @@ function cuffFrame(sole,knee){
  const X=side.map((x,i)=>x-k*(old[i]+up[i]));
  return frameAxes(X,up,cross3(X,up),pos)
 }
+function inlineAngles(m,a){
+ const u=m.glide||0,p=u?m.blades[a>0?1:0]:null;
+ const yaw=p?mix(.145,p[4],u):.145;
+ const edge=p?p[5]*u*(1-.797*m.effort):0;
+ return [m.r.yaw-a*yaw*(1-m.duck),a*edge-.195*m.turn]
+}
 function soleFrame(m,o,a,B,C,angle,binding,seated,quad){
  const g=m.gear,air=o.swim+o.fly*(1-binding);
  const yaw=.057*m.turn+a*.03-m.sprint*(.36*m.drive+.115*m.push);
@@ -52,7 +58,7 @@ function soleFrame(m,o,a,B,C,angle,binding,seated,quad){
   Y=mixPoint(Y,unit3(axisOf(frame,1)),t)
  }
  if(air>0)align(jointFrame(M,0,0,0,angle,-a*.076,0),air);
- if(o.inline>0)align(jointFrame(g.track,0,0,0,angle,m.r.yaw-a*.145*(1-m.duck),-.195*m.turn),o.inline);
+ if(o.inline>0)align(jointFrame(g.track,0,0,0,angle,...inlineAngles(m,a)),o.inline);
  if(binding>0)align(jointFrame(g.deck,0,0,0,0,g.surfboard?surfFootYaw(a):bindingYaw(a,o.snow),0),binding);
  if(g.pegs)align(g.pegs.frame,g.lock);
  if(seated>0)align(g.jet,seated);
