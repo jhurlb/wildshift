@@ -31,9 +31,18 @@ function glyph(c){
  }
  return icons[c]
 }
+// Size labels by their actual mesh advances. Character counts understate a
+// wide M, a 2 or the space needed by a sheared final glyph.
+function textWidth(str,tracking=.032){
+ let w=0;
+ for(const ch of String(str))w+=glyphs[ch][0]/714+tracking;
+ return w
+}
+function fitText(str,x,y,z,h,width,color=white,italic=0,align=0){
+ return text3(str,x,y,z,min(h,width/(textWidth(str)+abs(italic)+.08)),color,italic,align)
+}
 function text3(str,x,y,z,h,col=white,italic=0,align=0,tint=0,tracking=.032){
- str=String(str);let w=0;
- for(let s of str)w+=(glyphs[s][0]/714+tracking)*h;
+ str=String(str);const w=textWidth(str,tracking)*h;
  x-=(align===0?w/2:align===1?w:0);
  let old=M;
  if(italic){M=old.slice();for(let i=0;i<12;i+=4)M[i+1]+=italic*old[i];x-=italic*y}
@@ -113,10 +122,30 @@ function startTips(layout,slide){
   },scale)
  }
 }
+// Symmetric margins keep the action centred, including in landscape when
+// the camera cutout may be at either edge. Read CSS only after a resize.
+let insetX=0,insetY=0,measureInsets=true;
+window.addEventListener('resize',()=>measureInsets=true);
 function hud(dt){
+ if(measureInsets&&window.getComputedStyle){
+  const css=getComputedStyle(ui);
+  insetX=max(parseFloat(css.paddingLeft)||0,parseFloat(css.paddingRight)||0);
+  insetY=max(parseFloat(css.paddingTop)||0,parseFloat(css.paddingBottom)||0);
+  measureInsets=false
+ }
+ drawHud(W-2*min(W*.16,insetX),H-2*min(H*.16,insetY));
+ flush(true)
+}
+function fpsBadge(x,y,k){
+ at(x,y,245,0,0,0,()=>{
+  round(0,0,0,100,30,3,4,hudInk);
+  fitText(displayFPS+' FPS',0,0,5,13,88,displayFPS>=59?turq:cream,.04)
+ },k)
+}
+function drawHud(W,H){
  seen.clear();
  let k=uiScale=hudScale(W,H),margin=max(9,24*k),r=26*k;
- let x=-W*.5+margin,y=H*.5-margin-r,mobile=W<620*k;
+ let x=-W*.5+margin,y=H*.5-margin-r;
  function topButtons(first){
   disc('audio',-x-r,y,r);disc(first,-x-r-64*k,y,r)
  }
@@ -143,45 +172,13 @@ function hud(dt){
    plate(0,0,0,144,52);
    box(-59,0,8,3,28,1,signal);
    text3('BEST',-47,10,10,10,0xb8c7ca,0,-1);
-   text3(best+' M',-47,-8,10,best>99999?14:17,white,0,-1)
+   fitText(best+' M',-47,-8,10,17,110,white,0,-1)
   },k);
   topButtons('help');
  }else if(mode==='play'||mode==='fall'){
-  at(x+76*k,y,10,0,0,0,()=>{
-   plate(0,0,0,152,55);
-   text3(distance()+' M',-61,8,10,distance()>9999?16:19,white,.08,-1);
-   coin(-52,-13,12,8,.26,true);
-   text3(score,-36,-13,12,12,0xe6bc7f,0,-1);
-   if(runner.shield)draw(bolt,54,-8,13,17,20,2,turq)
-  },k);
-  topButtons('pause');
-  let t=section(D),rte=t.wild||routes[t.id];
-  lineHud(k,x,y,mobile,t);
-  let w=min(W*.38,214*k,W-366*k);if(mobile)w=min(W*.42,214*k);
-  at(0,(mobile?y-62*k:y)+(1-step(.37,.95,elapsed))*154*k,8,0,0,0,()=>{
-   plate(0,0,0,w,36*k,15*k);
-   text3(rte.ride,0,4*k,12,min(12*k,(w-16*k)/rte.ride.length),white,.08);
-   round(0,-9*k,11,w-28*k,4*k,1,1.8*k,midInk);
-   let n=(w-28*k)*max(.025,t.u/t.len);
-   round(-w*.5+14*k+n*.5,-9*k,13,n,4*k,1,1.8*k,signal)
-  });
-  if(!usedControls&&elapsed>.6&&elapsed<4.4&&mode==='play'){
-   let m=step(.6,.95,elapsed)*step(4.4,4,elapsed);
-   if(m>0)at(0,-H*.391,32,0,0,0,()=>{
-    let touch=navigator.maxTouchPoints>0;
-    round(0,0,0,231,38,3,4,hudInk,.14);
-    text3(touch?'SWIPE TO MOVE':'USE ARROW KEYS',0,1,5,14,white,.056)
-   },m*k)
-  }
-  if(noteTime>0){
-   let a=step(0,.16,noteTime)*step(1.7,1.51,noteTime);
-   if(a>0)at(0,min(H*.293,y-(mobile?110:50)*k),27,0,0,0,()=>{
-    let w=note.length*14+38;
-    round(0,0,0,w,41,3,4,hudInk);text3(note,0,1,6,14,white,.04)
-   },a*k)
-  }
- }else if(mode==='log')journalPage();
- else if(mode==='shields')shieldPanel();
+  runHud(W,H)
+ }else if(mode==='log')journalPage(W,H);
+ else if(mode==='shields')shieldPanel(W,H);
  else{
   let help=mode==='help',dead=mode==='over',s=min(W/434,H/480,1.33);
   at(0,0,60,0,0,0,()=>{
@@ -198,10 +195,11 @@ function hud(dt){
     text3('DOWN ON THE CUE / PERFECT LANDING',0,-86,12,10,cream);
     text3('3 CLOSE CALLS OR TRICKS / X2 FLOW',0,-106,12,10,cream)
    }else{
-    text3(distance()+' M',0,70,15,distance()>9999?37:48,0xffd234,.1);
+    fitText(distance()+' M',0,70,15,47,340,0xffd234,.1);
     if(dead){
-     text3('CHAIN '+line.peak+'  /  PERFECT '+line.perfect+'  /  WINS '+line.wins,0,29,14,10,cream);
-     coin(-66,-2,22,14,.23,true);text3(score+' COINS',16,-2,18,16,cream);
+     fitText('CHAIN '+line.peak+'  /  PERFECT '+line.perfect+'  /  WINS '+line.wins,0,29,14,10,350,cream);
+     const coins=score+' COINS',size=min(16,280/textWidth(coins));
+     coin(-7-textWidth(coins)*size/2,-2,22,13,.23,true);text3(coins,14,-2,18,size,cream);
      text3(record?'NEW BEST!':'BEST   '+best+' M',0,-42,16,15,turq,.09);text3(failureTip,0,-68,13,11,0xc5dadb)
     }else{
      text3('LEFT / RIGHT   SWITCH LANES',0,16,13,12);
@@ -216,11 +214,5 @@ function hud(dt){
   }
  }
  for(let [id,b] of hot)if(!seen.has(id)){b.remove();hot.delete(id)}
- if(showFPS){
-  at(-W*.5+margin+50*k,fpsY,245,0,0,0,()=>{
-   round(0,0,0,100,30,3,10,hudInk);
-   text3(displayFPS+' FPS',0,0,5,13,displayFPS>=59?turq:cream,.04)
-  },k)
- }
- flush(true)
+ if(menu&&showFPS&&W/H>1.29&&fpsY<y-68*k)fpsBadge(x+50*k,fpsY,k)
 }

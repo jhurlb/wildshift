@@ -36,7 +36,7 @@ function shieldButton(y,s){
   draw(arrowhead,152,0,6,.58,.58,2,white)
  },q)
 }
-function shieldPanel(){
+function shieldPanel(W,H){
  const s=min(1.15,W/416,H/402),top=H*.5-45*s,bottom=-H*.5+42*s;
  at(0,top,16,0,0,0,()=>{
   plate(0,0,0,370,64);

@@ -83,6 +83,70 @@ run(`{
  }
 }`)
 console.log('Title, Flow and Kite tips leave room for the controls on phone, tablet and desktop.')
+// Measure real glyph advances and actual hit rectangles simultaneously.
+run(`{
+ const drawText=text3,shape=round,rawDraw=draw;
+ const vw=W,vh=H,oldFps=showFPS,oldBest=best;
+ let labels=[],panels=[],rects=[],controls=[],frames=0;
+ const rect=(x,y,w,h,name)=>[x-w/2,y-h/2,x+w/2,y+h/2,name];
+ const intersects=(a,b,pad=0)=>a[0]<b[2]+pad&&a[1]<b[3]+pad&&a[2]>b[0]-pad&&a[3]>b[1]-pad;
+ const inside=(a,b)=>a[0]>=b[0]-.1&&a[1]>=b[1]-.1&&a[2]<=b[2]+.1&&a[3]<=b[3]+.1;
+ const screenRect=(x,y,w,h,name)=>rect(M[0]*x+M[1]*y+M[3],M[4]*x+M[5]*y+M[7],
+   abs(M[0]*w)+abs(M[1]*h),abs(M[4]*w)+abs(M[5]*h),name);
+ text3=(str,x,y,z,h,c,it=0,align=0,shade,tr)=>{
+   const span=textWidth(str,tr)*h;
+   labels.push(screenRect(x-align*span*.5,y,span+h*abs(it),1.13*h,str));
+ };
+ round=(x,y,z,w,h,...q)=>{
+   if(w>=55&&h>=17&&z===0)panels.push(screenRect(x,y,w,h,'Panel'));
+ };
+ draw=(o,x,y,z,w,h,d,c,...q)=>{
+   if((o===cube&&h<=9&&w>2)||(o===bolt&&w>=10))rects.push(screenRect(x,y,w,h,'Meter'));
+ };
+ const frameCheck=()=>{
+  labels=[];panels=[];rects=[];controls=[];
+  drawHud(W,H);frames++;
+  const screen=rect(0,0,W,H,'Screen');
+  for(const [id,button] of hot){
+   const {left,top,width,height}=button.style;
+   const x=parseFloat(left),y=parseFloat(top),w=parseFloat(width),h=parseFloat(height);
+   controls.push(rect(x+(w-W)/2,(H-h)/2-y,w,h,id))
+  }
+  const fail=(kind,a,b='')=>{throw Error(mode+' '+W+'x'+H+' '+kind+' '+a+' / '+b)};
+  for(const group of [labels,controls,panels]){
+   for(let i=0;i<group.length;i++){
+    const a=group[i];
+    if(!inside(a,screen))fail('off screen',a);
+    for(const b of group.slice(i+1))if(intersects(a,b,.1)&&!(group===panels&&(inside(a,b)||inside(b,a))))fail('overlap',a,b)
+   }
+  }
+  for(const label of labels){
+   for(const p of panels)if(intersects(label,p)&&!inside(label,p))fail('clipped',label,p);
+   if(mode==='play')for(const p of rects)if(intersects(label,p))fail('over meter',label,p)
+  }
+ };
+ const widths=[280,320,360,375,390,414,430,480,518,620,768,844,912,980,1024,1218,1366,1920,2560,3440];
+ const heights=[266,320,360,390,430,512,568,620,736,780,844,896,960,1080,1176,1440,1920];
+ ready();play();
+ best=888888888;D=courseAt(D).bore+125;elapsed=time=timeAt(D);speed=speedAt(D);extend();
+ note='COMPASS BONUS';noteTime=1;runner.shield=true;score=999999999;
+ const l=line,f=l.forks.get(section(D).start);
+ Object.assign(l,{label:'PERFECT CORKSCREW  +12',flash:1,chain:112,flow:8,roll:{},trialScore:8});
+ Object.assign(f,{trial:1,goal:27});
+ for(const w of widths)for(const h of heights){
+  if(w/h>3.5||w/h<.34)continue;
+  W=w;H=h;mode='play';
+  showFPS=true;l.flow=8;frameCheck();
+  showFPS=false;l.flow=0;l.chain=2;frameCheck();
+  for(const name of ['pause','over','log','shields','help']){
+   mode=name;frameCheck()
+  }
+ }
+ console.log('Checked',frames,'HUD and menu layouts, label widths, button bounds and meter clearance.');
+ text3=drawText;draw=rawDraw;round=shape;
+ W=vw;H=vh;best=oldBest;showFPS=oldFps;ready()
+}
+`)
 assert.equal(bakedSize,4096)
 assert.equal(mipCount,13)
 expectMaterials()

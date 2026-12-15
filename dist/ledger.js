@@ -11,7 +11,7 @@ function tourButton(x,y,scale){
   draw(arrowhead,80,0,9,.82,.82,2,white)
  },q*scale)
 }
-function journalPage(){
+function journalPage(W,H){
  const s=min(W/469,H/608,1.32),count=stampCount(),open=unlocked();
  function entry(id,label,y,active){
   const q=hit(id,label,0,y*s,362*s,58*s);
@@ -45,29 +45,92 @@ function journalPage(){
   }
   text3(finishes[journal.coat][0]+' JACKET',0,-74,11,12,white);
   shieldButton(-118,s);
-  text3('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,0,-166,12,11,seaGlassUI)
+  fitText('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,0,-166,12,11,360,seaGlassUI)
  },s);
  playButton('close','DONE',0,-227*s,1.02*s)
 }
-function lineHud(k,x,y,mobile,t){
- const l=line,f=l.forks.get(t.start);
- if(elapsed<.56)return;
- const edge=y-(mobile?106:54)*k;
- at(x+76*k,edge,15,0,0,0,()=>{
-  const on=l.flow>0;
-  round(0,0,0,152,32,2,4,hudInk);
-  text3(on?'X2 FLOW':l.chain?'FLOW '+l.chain:'FLOW',-61,0,5,10,on?seaGlassUI:cream,0,-1);
-  if(l.chain&&!on){
-   const w=120*clamp((l.until-elapsed)/4.8);
-   if(w>.01)box(-60+w/2,-11,4,w,1.4,1,seaGlassUI)
-  }
-  for(let j=0;j<3;j++){
-   const x=7+27*j;
-   box(x,0,3,23,7,1,midInk);
-   const fill=on?clamp(l.flow/3-j):+(j<l.chain);
-   if(fill)box(x-11.5*(1-fill),0,4,23*fill,7,1,seaGlassUI)
-  }
+// The running display has three independent columns. No animated notice
+// can enter the score, the controls or their two meter tracks. Coordinates
+// below are in local units until the hit or drawing boundary.
+function runLayout(w,h){
+ const k=min(hudScale(w,h),w/470,h/412);
+ const gutter=clamp(12+(w/k-470)*.04,12,24);
+ const edge=w/(2*k)-gutter,r=clamp(21/k,26,31),controls=4*r+10;
+ const top=h/(2*k)-min(gutter,18),y=top-max(r,29);
+ const right=edge-controls-11,left=-edge+163;
+ const chip=min(212,right-left),mid=clamp(0,left+chip/2,right-chip/2);
+ const strip=y-61,lower=strip-43;
+ const bottom=-top+21;
+ return {k,edge,r,chip,mid,y,strip,lower,bottom,compact:w/h<1.26}
+}
+function runHud(w,h){
+ const layout=runLayout(w,h);
+ const {k,edge,r,chip,mid,y,strip,lower,bottom}=layout;
+ const t=section(D),route=t.wild||routes[t.id],l=line;
+ at((-edge+76)*k,y*k,10,0,0,0,()=>{
+  plate(0,0,0,152,55);
+  fitText(distance()+' M',-63,9,10,18.6,127,white,.08,-1);
+  coin(-55,-13,12,8,.26,true);
+  fitText(score,-39,-13,12,12.5,runner.shield?78:102,0xffca75,0,-1);
+  if(runner.shield)draw(bolt,54,-12,13,14,17,2,turq)
  },k);
+ if(mode==='play'){
+  disc('audio',(edge-r)*k,y*k,r*k);
+  disc('pause',(edge-3*r-10)*k,y*k,r*k)
+ }
+ const enter=step(.36,.82,elapsed);
+ at(mid*k,(y+(1-enter)*129)*k,8,0,0,0,()=>{
+  plate(0,0,0,chip,41);
+  fitText(route.ride,0,4.8,12,13,chip-18,white,.08);
+  const span=chip-26,n=span*max(.025,t.u/t.len);
+  round(0,-10,10,span,4,1,1.8,midInk);
+  round((n-span)*.5,-10,13,n,4,1,1.8,expedition?seaGlassUI:signal)
+ },k);
+ if(elapsed<.56||mode==='fall')return;
+ flowMeter(layout);
+ if(noteTime>0){
+  const scale=step(0,.16,noteTime)*step(1.7,1.51,noteTime);
+  const width=min(2*(edge-162),max(122,25+textWidth(note)*13));
+  if(scale>.001)badge(note,0,strip,width,34,white,13,k,scale)
+ }
+ if(l.flash>0&&l.label){
+  const width=min(228,edge-7,26+12*textWidth(l.label));
+  badge(l.label,-edge+width/2,lower,width,30,seaGlassUI,12,k)
+ }
+ lineHud(layout,t);
+ if(showFPS)fpsBadge((edge-50)*k,bottom*k,k)
+}
+function flowMeter({k,edge,strip}){
+ const l=line,active=l.flow>0;
+ at((-edge+76)*k,strip*k,15,0,0,0,()=>{
+  round(0,0,0,152,35,2,4,hudInk);
+  fitText(active?'FLOW 2X':'FLOW',-64,0,5,11,65,active?seaGlassUI:cream,0,-1);
+  for(let j=0;j<3;j++){
+   const x=17+20*j;
+   box(x,0,3,17,8,1,midInk);
+   const fill=active?clamp(l.flow/3-j):+(j<l.chain);
+   if(fill)box(x-8.5*(1-fill),0,4,17*fill,8,1,seaGlassUI)
+  }
+  if(l.chain&&!active){
+   const w=130*clamp((l.until-elapsed)/4.8);
+   if(w>.01)box(-65+w/2,-11,4,w,1.6,1,seaGlassUI)
+  }
+ },k)
+}
+function badge(label,x,y,width,height,color,size,k,scale=1){
+ at(x*k,y*k,33,0,0,0,()=>{
+  round(0,0,0,width,height,2,4,hudInk);
+  // A narrow phone can have just enough space for two short words.
+  // Split long notices before their capital height becomes unreadable.
+  const split=height===34&&textWidth(label)*11.8>width-18?label.indexOf(' '):-1;
+  if(split>0){
+   fitText(label.slice(0,split),0,7.6,5,11.4,width-13,color,.04);
+   fitText(label.slice(split+1),0,-7,5,11.4,width-13,color,.04)
+  }else fitText(label,0,.2,5,size,width-18,color,.04)
+ },k*scale)
+}
+function lineHud({k,edge,lower,bottom,compact},t){
+ const l=line,f=l.forks.get(t.start);
  let cue='',tone=seaGlassUI,wait=0;
  function timing(q,title,key,early,late,lead){
   const left=(q.s-D)/speed,dir=['LEFT','CENTRE','RIGHT'][q.l+1];
@@ -90,18 +153,26 @@ function lineHud(k,x,y,mobile,t){
   else if(f.choice===1&&brass<1.66&&brass>0){cue=timing(f.mid,'COMPASS','UP',.62,.12,1.66);tone=0xffca62}
   else if((f.skill.s-D)/speed<1.45&&(f.skill.s-D)/speed>-.08&&!f.bonus)
    cue=timing(f.skill,f.move,f.move==='LAUNCH'?'UP':'DOWN',f.move==='LAUNCH'?.34:.48,.04,1.45);
-  else if(f.trial===1)cue='KITE / COINS + STYLE   '+min(f.goal,floor(l.trialScore))+' / '+f.goal;
-  else if(f.started&&f.idx<f.event.length){cue='ORANGE GATES   '+f.won+' / '+f.event.length;tone=0xffb16d}
   else if(!t.start&&elapsed>10&&elapsed<13&&!l.peak)cue='UP TWICE TO TRICK'
  }
- if(!cue&&l.flash>0)cue=l.label;
- if(!usedControls&&elapsed<4.4)cue='';
+ // Race progress and move rewards remain visible even during an input
+ // window. A launch or landing takes priority over the tutorial hint.
+ if(f?.trial===1){
+  const progress=min(f.goal,floor(l.trialScore))+' / '+f.goal;
+  badge('KITE   '+progress,edge-76,lower,152,30,seaGlassUI,11.5,k)
+ }else if(f?.started&&f.idx<f.event.length){
+  badge('GATES   '+f.won+' / '+f.event.length,edge-76,lower,152,30,0xffb16d,11.5,k)
+ }
+ if(!cue&&!usedControls&&elapsed>.6&&elapsed<4.4){
+  cue=navigator.maxTouchPoints>0?'SWIPE TO MOVE':'USE ARROW KEYS';tone=white
+ }
  if(cue){
-  const width=max(144,16+cue.length*11.4),size=min(k,W/(width+20));
-  at(0,-H*.386,33,0,0,0,()=>{
-   round(0,0,0,width,35,2,5,hudInk);
-   text3(cue,0,.6,5,12,tone,.036);
-   if(wait>0)for(const a of signs)box(a*(width-6)*wait*.5,-15,5,(width-6)*wait*.5,2,1,seaGlassUI)
-  },size)
+  const width=min(264,max(142,31+textWidth(cue)*12.8));
+  const x=compact&&!showFPS?0:-edge+width/2;
+  at(x*k,bottom*k,33,0,0,0,()=>{
+   round(0,0,0,width,39,2,4,hudInk);
+   fitText(cue,0,.8,5,12.8,width-18,tone,.04);
+   if(wait>0)for(const a of signs)box(a*(width-8)*wait*.25,-15,5,(width-8)*wait*.5,2,1,seaGlassUI)
+  },k)
  }
 }
