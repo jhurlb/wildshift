@@ -8,7 +8,7 @@ function scheduleApproach(h,sec,next){
  if(!rail)limit=min(limit,h.s+mod(25-(h.s-sec.start),60)-4);
  const room=limit-h.s-obstacleDepth(h);
  if(room<6)return;
- h.drive={room,at:timeAt(h.s),speed:rail?14.8:h.bus?10.4:13.5}
+ h.drive={room,at:timeAt(h.s),speed:rail?14.8:h.street==='tram'?10.81:h.bus?10.4:13.5}
 }
 // The row coordinate is the meeting point. Positive approach speeds face
 // the player. Negative ones are being overtaken. Neighbouring swimmers and

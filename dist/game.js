@@ -27,6 +27,7 @@ function obstacleDepth(h){
  if(h.id===1)return h.type===2?1.72:h.type?.6:1.17;
  if(h.id===5)return h.type===2?1.64:1;
  if(h.id===3&&!h.type)return 2.04;
+ if(h.street)return streetLength[h.street];
  if(h.type)return .51;
  if(h.id===0)return h.coach?17.53:8.99;
  if(h.id===7)return h.bus?7.85:4.08;
@@ -96,9 +97,13 @@ function generate(sec){
    const stagger=circuit?.093*speedAt(base+u):0;
    put(base+u+stagger,alt,!sec.wild&&id===8&&row%3===1?0:second,id,color)
   }
-  for(const h of hazards.slice(pair?-2:-1)){
+  const blockRow=hazards.slice(pair?-2:-1);
+  if(!sec.wild&&id===7){
+   planStreet(section(base+u),row,blockRow);
+   type=blockRow[0].type
+  }
+  for(const h of blockRow){
    if(sec.wild)h.chapter=sec.index;
-   if(!sec.wild&&id===7&&!h.type)h.bus=row%3===0||row%5===2;
    scheduleActor(h,section(h.s),base+(rows[row-1]??8),base+(rows[row+1]??len-1.6*speedAt(finish)),counts[h.type]++)
   }
   const gap=max(2.7,speedAt(base+u)*.079);
@@ -113,6 +118,7 @@ function generate(sec){
   path.push({s:base+u,l:safe});trail=safe
  }
  stagePlan(sec,path);
+ if(!sec.wild&&id===7)reserveCurbs(sec);
  if(circuit)Object.assign(line.forks.get(base),{place:counts[0]+1,starters:counts[0]+1,passedAt:-10});
  transitionLine(finish,trail,dice()>.5?1:-1);
 }

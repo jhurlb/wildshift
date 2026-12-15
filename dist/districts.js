@@ -183,6 +183,7 @@ function newScenery(s,sec,near){
  if(sec.id===7)boulevard(s,sec,near)
 }
 function newHazard(o,s){
+ if(o.street)return streetEncounter(o,s);
  if(o.id===5){
   const t=time+o.s,i=o.variant%4;
   const yaw=(o.drive?.speed<0?PI:0)+.114*sin(2.18*t);

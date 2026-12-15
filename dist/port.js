@@ -100,10 +100,17 @@ function portRoad(s,sec){
   for(let a of signs)box(a*(kart?9.37:5.641),-.468,0,.38,1.034,10,graphite,6.29)
   if(min(s-branch.from,branch.to-s)<80)return rampPavement(s,kart)
  }else quayBase(s,sec,kart,cross,false);
+ if(!kart&&!branch)tramWay(s,sec,cross);
  if(cross){
   // Match the two asphalt strips along their common seam.
   box(0,-.363,2.258,9.579,.726,5.484,0x3a4450,3.32);
-  for(let i=-6;i<=6;i++)box(i*.725,.017,1.86,.466,.034,3.123,cream,3.335);
+  for(let i=-6;i<=6;i++){
+   if(abs(i)!==1)box(i*.725,.017,1.86,.466,.034,3.123,cream,3.335);
+   else{
+    box(i*.594,.017,1.86,.204,.034,3.123,cream,3.335);
+    box(i*.923,.017,1.86,.071,.034,3.123,cream,3.335)
+   }
+  }
   box(0,.014,4.211,9.58,.026,.207,cream,3.335)
  }else box(0,-.175,0,kart?10.26:9.578,.35,10,0x3a4450,3.32);
  for(let a of signs){
@@ -599,6 +606,8 @@ function highStreet(s,sec,upper=false){
    }
   }else if(!portal){
    if(!upper&&i%2===0)at(0,walkTop,0,0,0,0,()=>avenueLight(a));
+   // Keep pedestrians and street furniture outside the work site.
+   if(reservedCurb(s,a,sec))continue;
    if((!upper||branchHeight(s,sec)>6.51)&&(i+a)%3===0){
     at(0,walkTop-.074,1.727,0,0,0,()=>planter(a))
    }else if(!upper&&open&&i%3===0)at(a*7.234,walkTop,2.08,0,0,0,()=>palm(0,0,0,6.729,.27));

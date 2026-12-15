@@ -957,6 +957,37 @@ run(`{
 }`)
 console.log('Tidal Gardens waterline, lane animal contrast flags, scooter nozzles and trail reset passed.')
 
+// The oncoming line, overhead clearance, work sites and Sky Walk all
+// use the final lane schedule, including later, faster laps.
+run(`{
+ const streets=new Set();
+ let d=0;
+ for(let i=0;i<5;i++){
+  const trip=courseAt(d),sec=section(trip.city);
+  d=trip.finish+1;
+  ready();hazards=[];tokens=[];generate(sec);
+  const plan=line.forks.get(sec.start);
+  for(const h of hazards){
+   const role=h.street;
+   if(!Number.isFinite(streetLength[role])||h.bus!==(role==='bus')||
+    h.type!==(role==='work'?1:role==='scaffold'?2:0))throw Error('Wrong road collision class '+role);
+   streets.add(role);
+   const end=h.s+obstacleDepth(h)+(h.drive?.room||0);
+   const next=h.s+mod(25-(h.s-sec.start),60);
+   if(end>next-3.99||h.s<next-54.51)throw Error('Obstructed zebra crossing '+role);
+   if(!plan.rows.some(r=>r.s===h.s&&r.l!==h.l))throw Error('Obstructed city route');
+   if(role==='tram'&&(h.l!==0||end>plan.from&&h.s<plan.to))throw Error('Tram off its conductor');
+   if(role==='scaffold'&&(!h.l||h.l>0&&portPromenade(section(h.s))))throw Error('No adjacent storefront');
+   if(h.type&&h.l&&!reservedCurb(h.s,h.l,sec))throw Error('Open work site');
+   if(h.drive&&h.type)throw Error('Moving roadworks')
+  }
+ }
+ for(const role of ['bus','car','work','scaffold','tram'])
+  if(!streets.has(role))throw Error('Missing city encounter '+role);
+ ready()
+}`)
+console.log('Verified five city laps of curb closures, trams, work sites and intersection clearance.')
+
 // The meeting point is fixed, but both drawing and collision use the
 // moving nose. The cleared tail must be safe before the old static tail.
 run(`{
