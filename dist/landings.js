@@ -3,15 +3,23 @@
 // the exact chapter boundary. The pending event travels in the rewind reel.
 function arrival(o){
  const p=runner,b=line.landing;
- if(p.jump>.017)return;
+ if(p.jump>.017){
+  // A manual jump has its own touchdown. Leave earlier rewind frames intact.
+  if(b.entry&&!b.manual)line.landing={...b,manual:true};
+  return
+ }
  const air=o.id===1,dive=o.id===5;
  if(b.entry){
   if(o.wild){
    // Grip lock is almost complete when the pilot takes the weight.
-   if(o.dt<(air?.17:o.wild.water?.378:.457))return
+   // Skates stay on the boots until the first blade reaches the lake.
+   if(o.dt<(air?.17:o.wild.water?.378:o.index===10?.638:.457))return
   }else if(air?o.a<6.1:dive?o.dive<3.13:o.hop>.063)return
  }else if(o.hop>.119&&!air&&!dive)return;
  line.landing=null;
+ if(b.entry&&!b.manual&&!p.airTime){
+  audio.fx('mount',scorePart(o),b.perfect)
+ }
  const r=p.ride,i=o.index,jet=o.id===3,surf=o.id===9;
  const snow=o.id===2||i===9,frost=i===10;
  const strand=!o.wild&&o.id===8,clay=i===6||i===8,salt=i===5;

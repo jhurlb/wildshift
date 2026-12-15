@@ -250,6 +250,34 @@ function createTrickAudio(ctx,output,clip){
    case 20:hit(a,['tread',.106,1.33],-.16);break
   }
  }
+ // At a transfer the new ride is already rolling. The shoe loads
+ // the deck or pedal first, then the trucks or freehub take the weight.
+ function mount(id,perfect){
+  const level=perfect?.86:1;
+  if(id===4||id===21){
+   const long=id===21;
+   voice('deck',(long?.218:.199)*level,long?.76:1.14,.18);
+   voice('wheels',.209*level,long?.782:1.178,-.13,long?.026:.016)
+  }else if(id===10){
+   const side=cos(crankAngle(0))>0?1:-1;
+   voice('grip',.226*level,.91,.23*side);
+   voice('hub',.162*level,.949,.22,.024)
+  }else if(id===20){
+   const side=sin(runner.ride.stroke)>0?-1:1;
+   voice('blade',.187*level,1.02,.31*side);
+   voice('edge',.129*level,1.27,-.28*side,.065)
+  }else if(id===1||id===17){
+   voice('sail',.131*level,id===17?.73:1.14,.19)
+  }else if(id===5){
+   voice('eddy',.189*level,.76,-.17)
+  }else{
+   const [material,gain,pitch]=(id>=10?frontier[id-10]:coast[id]).contact;
+   voice(material,.72*gain*level,pitch,.09);
+   if(id===11||id===18)voice('hub',.12*level,id===11?1.26:.88,-.2,.038);
+   if(id===15)voice('sail',.109*level,1.04,-.24,.041);
+   if(id===14)voice('hull',.133*level,.814,-.15,.03)
+  }
+ }
  function update(warning){
   const t=line.roll,now=ctx.currentTime;
   if(warning!==quiet){
@@ -275,5 +303,5 @@ function createTrickAudio(ctx,output,clip){
   source.playbackRate.setTargetAtTime(p.rate*(1.071-.177*u+.107*turn),now,.044);
   if(side)side.pan.setTargetAtTime(-a.dir*a.arc*turn*(a.whip?lobe:1),now,.029)
  }
- return {start,land,update,stop}
+ return {start,land,mount,update,stop}
 }

@@ -634,7 +634,7 @@ console.log('Checked 22 synth arrangements, the kick grid, gated voices, cue nam
 // Independent waves in each channel expose swaps and timing drift.
 run(`{
  const stems=stemBank.map(t=>atob(t.slice(0,160)));
- if(stems.length!==9||stems.some(t=>!t.startsWith('OggS')||!t.includes('OpusHead')))throw Error('Missing recorded part');
+ if(stems.length!==13||stems.some(t=>!t.startsWith('OggS')||!t.includes('OpusHead')))throw Error('Missing recorded part');
  const buffer=(n,rate)=>{const c=[new Float32Array(n),new Float32Array(n)];
   return {getChannelData:i=>c[i],length:n,duration:n/rate,sampleRate:rate}};
  const ctx={createBuffer:(channels,n,rate)=>buffer(n,rate)};
@@ -644,33 +644,37 @@ run(`{
   for(let i=0;i<pcm.length;i++)pcm[i]=.21*sin((a?.019:.041)*i)+.11*cos((a?.097:.25)*i)
  }
  const cache={read:()=>b,load:()=>{},bad:new Set()};
- const seen=new Set(),plans=new Set();
+ const tune=[0,1,2,3,4,5,8,9,10,11,12,6,7],seen=new Set(),mixes=new Set();
+ if(recordOrder.join()!==tune.join()||introBeats!==8)throw Error('Missing musical bridge');
+ const segment=part=>({end:5000,id:part,wild:part>=10,index:part-10});
  for(let part=0;part<22;part++){
-  const sec={end:5000,id:part,wild:part>=10,index:part-10};
-  const music=createPerformance(ctx,cache);let sum=0,expected=0,prev=-1,take,spot;
-  plans.add(recordSet[part][0]);
-  if([...recordSet[part][0]].sort().join('')!=='012345678')throw Error('Incomplete set '+part);
-  for(let phrase=0;phrase<9;phrase++){
-   for(const k of [0,9,21,31]){
-    const bpm=110+(part*27+k*9+phrase*3)%29;
-    const time=60/bpm,frame=music.render((32*phrase+k)*4,sec,time);
-    if(!k){
-     take=frame.take;
-     if(take===prev||take!==+recordSet[part][0][phrase])throw Error('Wrong recorded take '+part);
-     prev=take;seen.add(take)
-    }
-    if(take!==frame.take||!recordChords[frame.chord])throw Error('Recording changed off the bar');
-    const {bpm:original,frames:layerFrames}=recordGrid[floor(take/3)],recordBeat=recordRate*60/original;
-    if(recordHead+Math.round(recordBeat*32)+144>layerFrames)throw Error('Insufficient guard interval');
+  const sec=segment(part),music=createPerformance(ctx,cache,part);
+  const start=tune.indexOf(recordSet[part][0]);
+  let sum=0,expected=0,spot;
+  mixes.add(recordSet[part].slice(1).join());
+  if(start<0)throw Error('Missing intro');
+  for(let phrase=0;phrase<=tune.length;phrase++){
+   const take=tune[(start+phrase)%tune.length];seen.add(take);
+   for(const k of phrase?[0,9,21,31]:[24,25,31]){
+    const bpm=110+(part*27+k*9+phrase*3)%29,i=32*phrase+k-24;
+    const time=60/bpm,frame=music.render(i*4,sec,time);
+    if(take!==frame.take||!recordChords[frame.chord]||frame.chord!==+recordChanges[take][k>>2])
+     throw Error('Recording or harmony changed off the bar');
+    const {bpm:original,frames:len}=recordGrid[recordVolume(take)],beat=recordRate*60/original;
+    if(recordHead+Math.round(beat*32)+144>len)throw Error('Insufficient guard interval');
     sum+=frame.span;expected+=time;
     if(abs(sum-expected)*recordRate>.501)throw Error('Recording drift');
     for(const side of [0,1]){
-     const samples=frame.buffer.getChannelData(side),n=Math.round(frame.span*recordRate);
-     if(samples[0]!==0||abs(samples.at(-1))>.0004||
-        !samples.every(Number.isFinite))throw Error('Bad overlap');
-     const j=recordHead+Math.round(k*recordBeat)+241,L=b.getChannelData(0),R=b.getChannelData(1),p=side?R:L;
-     const [kit,bass,riff,pad]=frame.levels;
-     if(abs(samples[241]-(L[j]*kit+R[j]*bass+p[j+layerFrames]*riff+p[j+layerFrames*2]*pad))>.00001)
+     const samples=frame.buffer.getChannelData(side);
+     if(samples[0]!==0||abs(samples.at(-1))>.0004||!samples.every(Number.isFinite))throw Error('Bad overlap');
+     // Position 241 falls after the two beat edges overlap and before
+     // the first stretch operation. Check all four channels separately.
+     const j=recordHead+Math.round(k*beat)+241,L=b.getChannelData(0),R=b.getChannelData(1),p=side?R:L;
+     const gains=recordTrim[recordPassage(take)];
+     const [kit,bass,riff,pad]=frame.faders.map((x,j)=>x*gains[j]);
+     const n=Math.round((k+1)*beat)-Math.round(k*beat);
+     const fade=i?1:.33+.67*step(0,n*.63,241);
+     if(abs(samples[241]-(L[j]*kit+R[j]*bass+fade*(p[j+len]*riff+p[j+2*len]*pad)))>.00001)
       throw Error('Shifted attack or stereo image')
     }
     if(k===9)spot=frame
@@ -680,9 +684,27 @@ run(`{
   const next=music.render(spot.tick+4,sec,60/138);
   if(next.take!==spot.take||next.tick!==spot.tick+4)throw Error('Lost the restored recording')
  }
- if(plans.size!==22||seen.size!==9)throw Error('Missing recorded variations')
+ if(mixes.size!==22||seen.size!==13)throw Error('Missing recorded variations');
+ // A different ride on every beat must not cut the song. Replaying a
+ // change of recording after a rewind must reproduce both channels.
+ const live=createPerformance(ctx,cache,0);
+ let anchor;
+ for(let j=0;j<9;j++){
+  const frame=live.render(4*j,segment((j*7)%22),60/118);
+  if(frame.take!==(j===8?0:7))throw Error('Transfer skipped the intro');
+  if(j===7)anchor=frame;
+  if(j===8){
+   live.seek(anchor);
+   const again=live.render(4*j,segment((j*7)%22),60/118);
+   for(const side of [0,1])if(!frame.buffer.getChannelData(side).every((n,k)=>n===again.buffer.getChannelData(side)[k]))
+    throw Error('Rewind failed at a phrase change')
+  }
+ }
+ const next=createPerformance(ctx,{...cache,bad:new Set([7,0,2])},0);
+ if(next.render(0,segment(0),.5).take!==1||next.render(32,segment(0),.5).take!==3)
+  throw Error('Skipping damaged recordings');
 }`)
-console.log('Verified three volumes, nine packed takes, 22 mixes, stereo attacks, boost and long-lap timing, overlap and rewind.')
+console.log('Verified three volumes, 104 bars, 22 continuous mixes, stereo attacks, timing, intro, rewind and skipped decodes.')
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
 assert.equal(rendered.length,10)
 assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)
