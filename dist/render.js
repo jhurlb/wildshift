@@ -1397,7 +1397,7 @@ function transform(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){
 function at(x,y,z,rx,ry,rz,fn,sx=1,sy=sx,sz=sx){let m=M;M=transform(x,y,z,rx,ry,rz,sx,sy,sz);fn();M=m}
 // Draw fading instances over the opaque scene in depth bands. Each mesh
 // reuses its existing VAO and streams only the visible instance records.
-const translucent=[[],[],[]];
+const translucent=[[],[],[],[]];
 let occlusion=0,layer=1,animalPass=0,suitLight=0;
 // A 24-slot ring covers the visible stretch, including projecting piers.
 // Store only the rigid fittings in each 10 m bay. The camera-relative
@@ -1670,6 +1670,8 @@ function flush(ui=false){
    // opaque fragments benefit from early depth rejection.
    for(const group of translucent){
     if(group===translucent[2])gl.depthMask(false);
+    // Draw the water between the submerged wake and the air-side spray.
+    if(group===translucent[3]&&seaGlass.i)submitInstances(seaGlass,seaGlass.i/seaGlass.stride);
     for(const batch of group){
      const o=batch.mesh;
      visibleInstances(o,batch,view,false);
@@ -1692,9 +1694,7 @@ function flush(ui=false){
     }
     group.length=0
    }
-   for(let o of [seaGlass,shieldGlass])if(o.i){
-    submitInstances(o,o.i/o.stride)
-   }
+   if(shieldGlass.i)submitInstances(shieldGlass,shieldGlass.i/shieldGlass.stride);
    gl.depthMask(true);gl.disable(gl.BLEND)
   }
  }

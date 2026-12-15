@@ -24,29 +24,6 @@ const waterfall=surface(28,19,(i,t)=>{
  const u=i/19,z=3.787*cos(t),lip=1.-sqrt(1.-u);
  return [.421*sin(t)+.89*lip+.177*cos(z*4.44+u)+.084*sin(z*7-u*3),12.61*u-.31,z]
 });
-function diveScene(t){
- const u=step(-1.64,.18,t),leap=sin(PI*u);
- // The whale breaches outside the route and returns to the bay under its own wake.
- if(u>0&&u<1){
-  at(10.83,-3.31+6.106*leap,7.81-u*12,.13,1.29,1.03*(u*2-1),()=>whale(0,0,0,0,1.16));
-  for(let j=0;j<68;j++){
-   let q=mod(time*.819+j*.081,1);
-   draw(gem,10.41+2.51*sin(j),leap*10*q*(1-q),7.25-u*12+3.96*cos(j),.13,.312,.151,ice,1.87)
-  }
- }
- for(let a of signs){
-  for(let i=0;i<5;i++){
-   let z=2.91*i-1.4,x=a*(6.72+.46*sin(i));
-   cyl(x,1.325,z,.334,3.56,oxide);
-   cyl(x,2.631,z,.375,.431,concrete);
-   ball(x,3.24,z,.235,.316,.235,0xffbc76,3.92)
-  }
-  for(let i=0;i<33;i++){
-   let q=mod(i*.21+time*.81,1);
-   draw(gem,a*(5.34+1.61*sin(i)),5.26*q*(1-q),sin(i*.87)*7,.153,.346,.134,ice,1.87)
-  }
- }
-}
 function crossings(){
  const current=section(D);
  const next=current.u<42&&current.start>0?section(current.start-1):current;

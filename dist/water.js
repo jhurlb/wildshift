@@ -88,7 +88,8 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  if(bore||breaker){
   vec3 face=normalize(normal);
   vec3 tilted=normalize(face+vec3(-slope.x,.0,-slope.y)*mix(.93,.338,close));
-  N=breaker?normalize(mix(N,tilted,smoothstep(.044,.29,local.y))):tilted;
+  float tilt=breaker?smoothstep(.044,.29,local.y):smoothstep(0.,8.,boreBounds.x-world.z);
+  N=normalize(mix(N,tilted,tilt));
  }
  vec3 r=reflect(dir,N);
  if(g>2.21&&immersed>.999){
@@ -101,9 +102,11 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  float inlet=beach?x-11.49:13.4-abs(x);
  float shallow=coast?0.:1.-smoothstep(.18,beach?8.2:10.9,inlet+fine.y*5.);
  vec3 deep=mix(vec3(.006,.317,.381),vec3(.039,.656,.569),shallow);
- if(bore){
-  float mist=smoothstep(.21,1.35,local.y);
-  deep=mix(vec3(.014,.238,.265),vec3(.048,.57,.493),.22+.42*mist+.22*shallow);
+ if(bore||g>2.21){
+  float mist=bore?smoothstep(.21,1.35,local.y):0.;
+  float ramp=bore?1.:1.-smoothstep(0.,36.,world.z+reefEnds.y);
+  vec3 channel=mix(vec3(.014,.238,.265),vec3(.048,.57,.493),.22+.42*mist+.22*shallow);
+  deep=mix(deep,channel,ramp);
  }
  if(coast)deep=vec3(.038,.187,.251);
  float ridge=.44*sin(phase.x)+.377*sin(phase.y)+.19*cos(phase.z);
@@ -162,9 +165,37 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   float surf=(1.-smoothstep(.021,.472,front))*(.33+.67*lace);
   water=mix(water,mix(hemi*vec3(.27,.769,.749),hemi+sunlight*.29,lace),surf*close*smoothstep(.12,.45,climate.z));
  }
- if(g>2.15&&g<2.17){
+// Disturbed plankton lights up on the steep sides of the flooded
+// caldera. The last bay tile and the reef skin share the same field.
+ if(g>2.15&&g<2.17||g>2.21||bore){
+  float entry=-world.z-reefEnds.x,shore=reefEnds.y+world.z;
+  float inlet=1.-smoothstep(12.,69.,abs(entry));
+  float outlet=1.-smoothstep(4.,36.,abs(shore));
+  if(inlet>.001||outlet>.001){
+   float crest=fine.x+.68*fine.y+.57*ridge;
+   float bank=abs(x+.43*crest+.29*sin(.346*z+t));
+   float swell=textureLod(vapour,vec3(.122*x,.073*z,t*.041),2.13).r;
+   float edge=bank+3.86*(swell-.5);
+   float flank=smoothstep(3.58,7.61,edge)*(1.-smoothstep(9.4,14.1,edge));
+   float stria=textureLod(vapour,vec3(p.xz*vec2(2.1,.651),.194*t),.93+2.3*(1.-close)).r;
+   float salt=smoothstep(.29,.72,.51*froth+.49*stria+.37*crest);
+   float foam=flank*(.08+.92*salt)*(.19+.84*smoothstep(.27,.78,swell+.23*crest));
+   float glints=smoothstep(.51,.75,.39*stria+.43*froth+.256*crest+.28*capillary);
+   vec3 live=vec3(.024,.849,.796)*(1.-.74*day);
+   water+=live*inlet*(.57*foam+.31*glints)*(.33+.67*close);
+   // Broken standing ripples arrive below the sill. Carry their
+   // whiteness into the existing crest without covering its shoulders.
+   float shear=abs(shore+1.73*sin(1.31*x+t)+1.18*crest-.89*abs(x));
+   float sill=1.-smoothstep(.21,2.39,shear);
+   float run=outlet*(.75*foam+(.106+.59*salt)*sill);
+   water=mix(water,hemi*.84+.36*sunlight,clamp(run,0.,.86));
+  }
+ }
+ if(g>2.15&&g<2.17||g>2.21){
   float wake=wash(p.xz,fine,froth);
-  water=mix(water,vec3(.78,.96,.994)*(.49+.494*hemi+.29*capillary),wake);
+  vec3 washColor=vec3(.78,.96,.994)*(.49+.494*hemi+.29*capillary);
+  float bloom=(1.-smoothstep(2.,63.,abs(world.z+reefEnds.x)))*(1.-day);
+  water=mix(water,washColor+vec3(.017,.312,.284)*bloom,wake);
  }
  if(bore){
   // Shear the foam along the river, tearing its perimeter into filaments.
@@ -180,7 +211,7 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   float currentTrail=(1.-smoothstep(.057,.126+.001*d,streak))*
     smoothstep(.424,.605,.46*churn+.54*froth+.193*sin(x*3.14+z*1.44+t));
   float wake=wash(p.xz,fine,froth);
-  foam=max(foam*close+currentTrail*.77,1.15*wake);
+  foam=max(foam*close+currentTrail*.77*smoothstep(0.,9.,boreBounds.x-world.z),1.15*wake);
   water=mix(water,surf,clamp(foam,0.,.961));
   // Turbid shallows over a submerged sand bar at the outlet.
   float land=boreBounds.y+world.z+1.97*fine.x+.65*sin(x*1.62+t*1.21);
@@ -202,7 +233,6 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
   float mouth=1.-smoothstep(2.,44.,shore);
   float swash=(1.-smoothstep(.29,2.34,depth))*(1.-below)*(1.-mouth);
   float scum=smoothstep(.246,.74,froth+.24*ridge+.26*sin(4.7*depth));
-  water=mix(water,mix(vec3(.014,.238,.265),vec3(.048,.57,.493),.22+.22*shallow)*(.75*lit+.28*hemi),.23*mouth);
   water=mix(water,hemi+sunlight*.114,swash*(.219+.764*scum));
   float cover=mix(1.,.42+.52*f,reveal);
   // Across the horizon the water reflects the sky almost completely.

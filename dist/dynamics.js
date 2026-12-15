@@ -142,6 +142,8 @@ function scooterWash(){
    if(weight<=0)continue;
    const x=mix(u.x,p.x,w)+a*.21*f;
    const y=mix(u.y,p.y,w)+f*.39+age*.55;
+   if((D-dive<44||bore-D<48)&&i%3===0&&s>=trail[0].s-.11)
+    surfaceFan(a,s,x,y,age,level,weight);
    const wet=step(-.076,.255,level-y);
    if(wet<=0)continue;
    for(let h=0;h<1+floor(1.25*geomDetail);h++){

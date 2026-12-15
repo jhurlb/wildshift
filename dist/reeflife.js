@@ -187,21 +187,20 @@ function reefFloor(s,sec){
  M=identity;
  at(0,(y0+y1)*.5-trackY,D-s,atan2(y1-y0,10),0,0,()=>{
   const span=Math.hypot(10,y1-y0);
-  if(sec.end<11)box(0,-1.247,0,28,2.494,span,0xe2bd87,7.11);
-  else draw(gardenBed,0,0,0,1,1,span*.1,0xd7b575,5.21);
+  draw(gardenBed,0,0,0,1,1,span*.1,0xd7b575,5.21);
   const detail=step(76,32,abs(s-D)/(.49+.51*geomDetail));
   for(let a of signs){
    // Lines of luminous shell fragments follow the bottom, including slopes.
    for(let i=-1;i<=1;i++){
     const x=a*LANE*.5,z=i*3.33;
-    draw(gem,x,.024+(sec.end<11?0:sandAt(x,z*10/span)),z,.142,.09,1.86,0x71f5de,1.92);
-    if(detail)draw(gem,x,.027+(sec.end<11?0:sandAt(x,(z+1.19)*10/span)),z+1.19,.111*detail,.087,.27,0xacffe9,1.86)
+    draw(gem,x,.024+sandAt(x,z*10/span),z,.142,.09,1.86,0x71f5de,1.92);
+    if(detail)draw(gem,x,.027+sandAt(x,(z+1.19)*10/span),z+1.19,.111*detail,.087,.27,0xacffe9,1.86)
    }
    if(!detail)continue;
    for(let i=0;i<10;i++){
     const x=a*(i<2?.57+rnd()*2.68:3.26+rnd()*1.53),z=rnd()*9.68-4.84;
     const w=detail*(.047+.239*rnd());
-    draw(pebble,x,.073*w+(sec.end<11?0:sandAt(x,z*10/span)),z,w,w*.53,w*.82,i%3?0xae9572:0xeeb379,5.11)
+    draw(pebble,x,.073*w+sandAt(x,z*10/span),z,w,w*.53,w*.82,i%3?0xae9572:0xeeb379,5.11)
    }
   }
  });

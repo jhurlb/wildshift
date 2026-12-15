@@ -32,6 +32,9 @@ function riverGrid(res){
 }
 const riverSkin=[riverGrid(6),riverGrid(16),riverGrid(32)];
 function boreSurface(s,sec){
+ // Continue the last reef tile underneath the sill. The chase camera
+ // can still see below the first few river tiles as the rider surfaces.
+ if(sec.u<31&&D<sec.start+5)draw(gardenBed,0,-1.37,0,1,1,1,0xd7b575,5.21);
  const n=s-D>46?0:s-D>19||geomDetail<.4?1:2;
  draw(riverSkin[n],0,-.5,0,1,1,1,0x147f80,2.20);
  if(sec.u<25||sec.end<22)return;
@@ -420,18 +423,4 @@ function boreSpray(o){
   }
  }
  layer=old
-}
-function boreMouth(t){
- // River and lagoon meet under a pair of partially submerged ribs.
- for(let a of signs){
-  for(let i=0;i<3;i++){
-   const x=a*(6.97+i*1.21),z=2.3+i*3.2;
-   at(x,-1.41,z,-.11*i,.7*a,.16*a,()=>boulder(0,0,0,3.46,3.67-i*.916,4.46,0x98704a));
-   for(let j=0;j<6;j++){
-    let v=mod(.7*j+time*1.23+i*.54,1);
-    let y=2.57*v*(1-v);
-    draw(gem,a*(5.483+.273*cos(j)),y,z+sin(j)+.46*v,.054,.173,.09,0xc5f8ed,1.86)
-   }
-  }
- }
 }

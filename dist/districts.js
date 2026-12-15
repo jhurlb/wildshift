@@ -173,6 +173,7 @@ function newSurface(s,sec){
 }
 function newScenery(s,sec,near){
  if(sec.id===5){
+  if(sec.u<134||sec.end<123)reefPassage(s,sec);
   if(sec.end<10)return;
   const drop=1.37*(1-step(0,45,min(sec.u,sec.end)));
   const depth=height(sec.start-5)-height(s)+drop;
