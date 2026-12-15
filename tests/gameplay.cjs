@@ -264,6 +264,32 @@ run(`{
 }`)
 console.log('Jet ski shield clearance, hull tracking and jump passed.')
 
+// Preview on the current ride without advancing the course, changing
+// equipment or giving the player protection. Cancel leaves the save intact.
+run(`{
+ ready();choose('log');choose('shields');const t=time,d=D;
+ for(let i=0;i<5;i++){
+  tick(.12);frame(.01);
+  if(!hot.has('shieldApply')||!hot.has('shieldCancel')||!hot.has('shieldPrev')||!hot.has('shieldNext'))throw Error('Missing shield controls');
+  if(shieldIndex()!==i||runner.shield||time!==t||D!==d||occlusion||suitLight)throw Error('Preview changed the run');
+  choose('shieldNext')
+ }
+ choose('shieldPrev');choose('shieldApply');
+ if(mode!=='log'||shieldStyle!==4||savedValue('shield')!=='4')throw Error('Preview did not save');
+ choose('close');play();pause();choose('shields');choose('shieldNext');tick(.07);frame(0);
+ choose('shieldCancel');
+ if(mode!=='pause'||shieldStyle!==4||runner.shield||savedValue('shield')!=='4')throw Error('Preview cancel');
+ choose('shields');choose('shieldNext');choose('shieldApply');unpause();
+ if(mode!=='play'||shieldStyle!==0)throw Error('Resume after shield preview');
+ for(let j=0;j<5;j++){
+  shieldStyle=j;runner.shield=true;runner.inv=0;hazards=[];tokens=[];
+  put(D,0,0,0,0);detect();frame(.01);
+  if(runner.shield||runner.inv<=0||!hazards[0].hit||mode!=='play')throw Error('Shield failed '+j)
+ }
+ shieldStyle=0;ready()
+}`)
+console.log('Five shield previews, save and cancel, single-hit protection, and return to play passed.')
+
 // The meeting point is fixed, but both drawing and collision use the
 // moving nose. The cleared tail must be safe before the old static tail.
 run(`{

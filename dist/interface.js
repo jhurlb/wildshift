@@ -147,6 +147,7 @@ function hud(dt){
    },a*k)
   }
  }else if(mode==='log')journalPage();
+ else if(mode==='shields')shieldPanel();
  else{
   let help=mode==='help',dead=mode==='over',s=min(W/434,H/480,1.33);
   at(0,0,60,0,0,0,()=>{
@@ -169,9 +170,9 @@ function hud(dt){
      coin(-66,-2,22,14,.23,true);text3(score+' COINS',16,-2,18,16,cream);
      text3(record?'NEW BEST!':'BEST   '+best+' M',0,-42,16,15,turq,.09);text3(failureTip,0,-68,13,11,0xc5dadb)
     }else{
-     text3('SWIPE OR USE ARROW KEYS',0,1,12,14,turq);
-     text3('LEFT / RIGHT   SWITCH LANES',0,-34,13,12);
-     text3('UP TWICE   TRICK      DOWN   DUCK',0,-61,14,11)
+     text3('LEFT / RIGHT   SWITCH LANES',0,16,13,12);
+     text3('UP TWICE   TRICK      DOWN   DUCK',0,-6,14,11);
+     shieldButton(-49,s)
     }
    }
   },s);

@@ -134,18 +134,26 @@ function shieldShape(p,o){
 }
 function fieldEffect(p,o){
  const {y,w,h,d,ski}=shieldShape(p,o);
- const full=p.shield,life=full?1:step(0,.47,p.inv);
- const pulse=full?1-step(0,.49,elapsed-p.charged):step(1.29,1.65,p.inv);
- const r=1+mix(.14,.032,ski)*pulse+.018*sin(time*5.2);
+ const preview=mode==='shields',full=preview||p.shield,life=full?1:step(0,.47,p.inv);
+ const clock=preview?shieldTime:time,style=shieldIndex();
+ const pulse=preview?0:full?1-step(0,.49,elapsed-p.charged):step(1.29,1.65,p.inv);
+ const r=1+mix(.14,.032,ski)*pulse+.018*sin(clock*5.2);
  const power=(full?1:.39+.11*cos(p.inv*18))*life;
- const color=(Math.round(power*255)<<16)+(Math.round(pulse*255)<<8)+(full?255:0);
- draw(shieldGlass,0,y,0,2*w*r,2*h*r,2*d*r,color,8.55+ski);
+ if(style){
+  styleShield(style,w,h,d,y,r,clock,pulse,power);
+  if(pulse<.01)return
+ }
+ // Keep the top arc clear of a prone rider's view.
+ const clear=max(ski,o.swim,.87*(o.wild?o.jet:0));
+ const color=(Math.round(power*(style?pulse:1)*255)<<16)+(Math.round(pulse*255)<<8)+(full?255:0);
+ draw(shieldGlass,0,y,0,2*w*r,2*h*r,2*d*r,color,8.55+clear);
+ if(style)return;
  for(let a of signs){
   for(let j=0;j<17;j++){
-   const t=time*(1.86+.31*cos(j*1.6))*a+j*2.39996;
-   const v=(.796-.24*ski)*sin(.87*t+j*.34)-.14*ski,q=sqrt(1-v*v);
+   const t=clock*(1.86+.31*cos(j*1.6))*a+j*2.39996;
+   const v=(.796-.24*clear)*sin(.87*t+j*.34)-.14*clear,q=sqrt(1-v*v);
    const x=w*q*r*cos(t),z=d*q*r*sin(t);
-   const size=(.025+.03*(.5+.5*sin(j*6.7+time*7.7)))*power;
+   const size=(.025+.03*(.5+.5*sin(j*6.7+clock*7.7)))*power;
    at(x,y+h*v*r,z,.22*t,-t,.4*t,()=>{
     draw(gem,0,0,0,size,size*1.47,size*2.41,j%4===0?cream:a===1?0x5ffff3:0x32baff,-.53)
    })
@@ -155,7 +163,7 @@ function fieldEffect(p,o){
 function shieldTrail(p,o,dt){
  const {y,w,h}=shieldShape(p,o);
  const burst=elapsed-p.charged<.24;
- let n=floor((burst?171:68)*dt+Math.random());
+ let n=floor((burst?171:shieldStyle?30:68)*dt+Math.random());
  while(n-->0){
   const a=signs[floor(Math.random()*2)],t=Math.random()*TAU;
   const r=.39+.57*Math.random();

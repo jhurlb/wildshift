@@ -123,7 +123,7 @@ out vec4 res;
 uniform vec3 sky,haze,eye,sunlight,flow,riderContact,solar,climate,hemi,groundLight,locals;
 uniform vec3 region,airData,frontBeam,backBeam;
 uniform highp int pass;
-uniform float shadowStep,immersed;
+uniform float shadowStep,immersed,fieldTime;
 uniform sampler2DShadow shadowMap;
 uniform sampler2D surfaceMap;
 uniform float hasMaterial;
@@ -244,7 +244,8 @@ ${volumeShader}
 ${waterShader}
 void main(){
  vec3 c=color.rgb;
- float g=color.a;
+ bool aura=color.a>26.;
+ float g=aura?color.a-32.:color.a;
  float opacity=1.-masked;
  if(pass==2){
    if(g< -3.){
@@ -280,6 +281,21 @@ void main(){
  if(g< -1.38){res=vec4(aerial(c,dir,dist),1.);return;}
  if(g>1.23&&g<1.45){res=cloudVolume(dir,dist,opacity,c);return;}
  vec3 n=normalize(normal);
+ if(g>8.01&&g<8.16){
+  float facing=abs(dot(n,dir));
+  vec3 highlight=vec3(.948,1.,.984);
+  if(g<8.09){
+   float streak=pow(.5+.5*cos(6.8*local.z-fieldTime*9.),3.);
+   float shine=(1.-facing)*.28+.39*streak;
+   res=vec4(mix(c,highlight,shine),opacity);return;
+  }
+  float rim=1.-smoothstep(.046,.45,abs(n.z));
+  float stripe=smoothstep(.32,.47,abs(local.x))+smoothstep(.29,.46,abs(local.y));
+  float glint=pow(.5+.5*sin(local.x*2.63-local.y*3.71+fieldTime*2.78),6.);
+  vec3 film=mix(c,vec3(.569,.369,1.),.718*(1.-facing));
+  film=mix(film,highlight,.675*rim+.311*glint);
+  res=vec4(film,opacity*min(.94,.118+rim*.63+stripe*.156+.162*glint));return;
+ }
  if(g>8.25&&g<8.5){
   float rim=dot(n,-dir);
   if(rim<=0.){res=vec4(0.);return;}
@@ -291,8 +307,8 @@ void main(){
   float facing=dot(n,-dir);
   if(facing<0.){res=vec4(0.);return;}
   float v=2.*local.y;
-  float t=flow.y;
-  float line=v+.19*sin(local.x*6.+t*2.35)+.109*local.z;
+  float t=fieldTime;
+  float line=v+.19*sin(local.x*6.+fieldTime*2.35)+.109*local.z;
   float curve=abs(fract(line*1.86-t*.48)-.5);
   float sweep=1.-smoothstep(.0,.025,curve);
   float rim=pow(1.-facing,2.2);
@@ -1050,6 +1066,13 @@ void main(){
  if(g< -1.1)fog*=.48;
  if(g<-.1)fog*=.76;
  V=V/(1.+max(V-.89,vec3(0.))*.69);
+ if(aura){
+  float f=1.-clamp(dot(n,-dir),0.,1.);
+  float shimmer=pow(.5+.5*cos(7.*world.y-3.44*fieldTime+world.z*2.61),4.);
+  vec3 halo=mix(vec3(.027,.912,.794),vec3(.664,.908,1.),shimmer);
+  float strength=smoothstep(.23,.96,f)*.87+.18*shimmer+.08;
+  V=mix(V,halo+.18*V,min(1.,strength)*riderContact.z);
+ }
  if(immersed>.001){
   vec3 wet=submerge(V,dir,dist,p,n);
   if(g>=6.8&&g<7.)wet=mix(wet,V,.65);
@@ -1248,7 +1271,7 @@ function at(x,y,z,rx,ry,rz,fn,sx=1,sy=sx,sz=sx){let m=M;M=transform(x,y,z,rx,ry,
 // Draw fading instances over the opaque scene in depth bands. Each mesh
 // reuses its existing VAO and streams only the visible instance records.
 const translucent=[[],[],[]];
-let occlusion=0,layer=1;
+let occlusion=0,layer=1,suitLight=0;
 function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
  if(!w||!h||!l||occlusion>=1)return;
  if(occlusion){
@@ -1264,7 +1287,7 @@ function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
   let u=m[j],v=m[j+1],r=m[j+2];
   a[p++]=u*w;a[p++]=v*h;a[p++]=r*l;a[p++]=u*x+v*y+r*z+m[j+3]
  }
- a[p++]=(c>>16)/255;a[p++]=((c>>8)&255)/255;a[p++]=(c&255)/255;a[p++]=g;a[p++]=occlusion;
+ a[p++]=(c>>16)/255;a[p++]=((c>>8)&255)/255;a[p++]=(c&255)/255;a[p++]=g+suitLight;a[p++]=occlusion;
  if(o.stride===18)a[p++]=collapse;
  if(o.stride===19){a[p++]=px;a[p++]=py}
  o.i=p
@@ -1364,6 +1387,7 @@ function flush(ui=false){
   gl.clear(gl.DEPTH_BUFFER_BIT|(pass===0?gl.COLOR_BUFFER_BIT:0));
   used=pass===1?depthShader:mainShader;gl.useProgram(used);
   if(pass===0)bindWash();
+  if(pass===0)uniform('fieldTime',mode==='shields'?shieldTime:time);
   uniform('mirrorMap',3);uniform('capture',[1/canvas.width,1/canvas.height,strength]);
   uniform('vapour',2);uniform('surfaceMap',1);uniform('hasMaterial',materialTexture?1:0);
   uniform('curve',[mod(D*.022,TAU),mod(D*.041,TAU),turnScale()]);
@@ -1376,7 +1400,7 @@ function flush(ui=false){
   uniform('region',skyState.region);uniform('airData',skyState.airData);
   if(pass===0)uniform('airOrigin',[cam.x+view.scale*(cam.z*view.slope-view.base),view.scale*view.slope,skyState.blackout||0]);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
-  uniform('flow',[D%64000,time,trackY%8192]);uniform('riderContact',[runner.x,1-clamp(runner.jump+posture(D).hop+posture(D).air),runner.shield?1:.3*step(0,.36,runner.inv)]);uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
+  uniform('flow',[D%64000,time,trackY%8192]);uniform('riderContact',[runner.x,1-clamp(runner.jump+posture(D).hop+posture(D).air),runner.shield||mode==='shields'?1:.3*step(0,.36,runner.inv)]);uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
   for(let o of active){
    if(o===seaGlass||o===shieldGlass)continue;
    let count=pass===1?o.casters:o.i;

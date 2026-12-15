@@ -118,6 +118,7 @@ function pause(){if(mode==='play'){mode='pause';audio.setLive(false)}}
 function unpause(){if(mode==='pause'){mode='play';audio.setLive(true)}}
 function choose(id){
  audio.open();
+ if(shieldControl(id))return;
  if(id==='audio'){
   muted=!muted;audio.volume();saveValue('mute',muted?'1':'0');
   if(!muted)audio.fx('coin')
@@ -215,6 +216,7 @@ function detect(){
  }
 }
 function tick(dt){
+ if(mode==='shields'){shieldTime+=dt;return}
  if(mode==='home'){time+=dt;return}
  if(mode==='fall'){
   runner.fall=clamp(runner.fall+dt*1.82);
@@ -359,6 +361,11 @@ window.addEventListener('keydown',e=>{
  audio.open();
  if(e.code==='KeyF')showFPS=!showFPS;
  else if(e.code==='KeyM')choose('audio');
+ else if(mode==='shields'){
+  if(e.code==='Escape'||e.code==='KeyP')choose('shieldCancel');
+  else if(e.code==='Space'||e.code==='Enter')choose('shieldApply');
+  else if(cmd==='left'||cmd==='right')choose(cmd==='left'?'shieldPrev':'shieldNext')
+ }
  else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='pause')unpause();else if(mode==='help'||mode==='log')ready();else pause()}
  else if(mode==='play'&&cmd)action(cmd);
  else if(e.code==='Space'||e.code==='Enter'){if(mode==='over'||mode==='home')play();else if(mode==='help'||mode==='log')ready();else unpause()}

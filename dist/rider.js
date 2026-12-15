@@ -410,7 +410,8 @@ function avatar(p,pose){
   M=transform(0,line.grind+line.lift*p.jump+.196*line.catchAir,0);
   trickFrame(p,pose)
  }
- renderRider(p,pose);M=saved
+ if(!pose.studio&&p===runner&&shieldIndex()===4&&(mode==='shields'||p.shield||p.inv>0))suitLight=32;
+ renderRider(p,pose);suitLight=0;M=saved
 }
 function renderRider(p,pose){
  let {s,fly,snow,jet:boatRide,skate,hop,air,id,a,b,c,e,f}=pose;
@@ -573,6 +574,7 @@ function renderRider(p,pose){
        .094*turn+.034*m.swing*walking,()=>{head(time,step(.28,.92,max(pose.atv,pose.kart)));if(pose.swim>.05)diveMask(pose.swim)},.792)
    })
   })
-  if(p.shield||p.inv>0)fieldEffect(p,pose)
+  suitLight=0;
+  if(p.shield||p.inv>0||mode==='shields'&&p===runner)fieldEffect(p,pose)
  })
 }

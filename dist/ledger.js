@@ -12,7 +12,7 @@ function tourButton(x,y,scale){
  },q*scale)
 }
 function journalPage(){
- const s=min(W/469,H/565,1.32),count=stampCount(),open=unlocked();
+ const s=min(W/469,H/608,1.32),count=stampCount(),open=unlocked();
  function entry(id,label,y,active){
   const q=hit(id,label,0,y*s,362*s,58*s);
   at(0,y,11,0,0,0,()=>{
@@ -28,25 +28,26 @@ function journalPage(){
   },q)
  }
  at(0,0,56,0,0,0,()=>{
-  plate(0,0,0,420,526);
-  text3('FIELD LOG',-181,215,12,29,white,.09,-1);
-  text3(count+' / 21',179,221,12,17,0xffbd5b,0,1);
-  text3('COMPASSES',179,199,12,9,cream,0,1);
-  entry('coast','COAST RUN',142,!expedition);
-  entry('frontier','FRONTIER',73,expedition);
-  text3('JUMP THROUGH TEAL GATES FOR SIDE ROUTES',0,10,12,10,seaGlassUI);
-  text3('JUMP FOR THE COMPASS TO EARN GEAR',0,-11,12,10,white);
+  plate(0,0,0,420,574);
+  text3('FIELD LOG',-181,243,12,29,white,.09,-1);
+  text3(count+' / 21',179,249,12,17,0xffbd5b,0,1);
+  text3('COMPASSES',179,227,12,9,cream,0,1);
+  entry('coast','COAST RUN',170,!expedition);
+  entry('frontier','FRONTIER',101,expedition);
+  text3('JUMP THROUGH TEAL GATES FOR SIDE ROUTES',0,38,12,10,seaGlassUI);
+  text3('JUMP FOR THE COMPASS TO EARN GEAR',0,17,12,10,white);
   for(let i=0;i<finishes.length;i++){
    const [name,c,price]=finishes[i],x=(i-3)*52;
-   if(i<open)hit('dye'+i,name+' jacket',s*x,-59*s,46*s,45*s);
-   if(i===journal.coat)round(x,-59,9,46,44,1,4,white);
-   round(x,-59,11,39,37,2,3,i>=open?fade(c,ink,.59):c);
-   if(i>=open)text3(price,x,-59,14,11,white)
+   if(i<open)hit('dye'+i,name+' jacket',s*x,-31*s,46*s,45*s);
+   if(i===journal.coat)round(x,-31,9,46,44,1,4,white);
+   round(x,-31,11,39,37,2,3,i>=open?fade(c,ink,.59):c);
+   if(i>=open)text3(price,x,-31,14,11,white)
   }
-  text3(finishes[journal.coat][0]+' JACKET',0,-103,11,12,white);
-  text3('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,0,-144,12,11,seaGlassUI)
+  text3(finishes[journal.coat][0]+' JACKET',0,-74,11,12,white);
+  shieldButton(-118,s);
+  text3('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,0,-166,12,11,seaGlassUI)
  },s);
- playButton('close','DONE',0,-206*s,1.02*s)
+ playButton('close','DONE',0,-227*s,1.02*s)
 }
 function lineHud(k,x,y,mobile,t){
  const l=line,f=l.forks.get(t.start);
