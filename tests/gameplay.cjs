@@ -32,12 +32,12 @@ let samples=0,rendered=[],ambient=[],streetSources=[],fieldSources=[]
 function param(){return {value:0,setValueAtTime(v,t){assert(Number.isFinite(v+t));this.value=v},exponentialRampToValueAtTime(v,t){assert(v>0&&Number.isFinite(v+t))},setTargetAtTime(v,t){assert(Number.isFinite(v+t));this.value=v}}}
 function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(t,offset=0){
  samples++;this.offset=offset
- if(this.buffer?.sampleRate===32000)streetSources.push(this)
+ if(this.buffer?.sampleRate===32000&&ambient.includes(this.buffer.getChannelData(0)))streetSources.push(this)
  if(this.buffer?.sampleRate===16000)fieldSources.push(this)
 },stop(){this.stopped=true}}}
 global.AudioContext=class {
 constructor(){this.currentTime=0;this.sampleRate=44100;this.createStereoPanner=this.createDynamicsCompressor=this.createOscillator=this.createGain=this.createBiquadFilter=this.createBufferSource=this.createDelay=source}
-createBuffer(channels,length,sampleRate){let data=new Float32Array(length);if(sampleRate===24000)rendered.push(data);if(sampleRate===32000)ambient.push(data);return {sampleRate,length,getChannelData:()=>data}}
+createBuffer(channels,length,sampleRate){let data=new Float32Array(length);if(sampleRate===24000)rendered.push(data);return {sampleRate,length,getChannelData:()=>data}}
 }
 // Exercise an upgrade with separate personal bests and an unlocked jacket.
 Object.assign(storage,{
@@ -420,6 +420,37 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  run("play()");expect("line.charge",0)
  console.log('Boost timing, extra distance, pause, collision, charge, touch button and Shift passed.')
 }
+// The music runs on the physical clock. New subdivisions on long
+// runs must preserve the pulse instead of capping its acceleration.
+run(`{
+ const themes=new Set,voices=new Set;
+ for(let p=0;p<scoreParts.length;p++){
+  const theme=[];
+  for(let j=0;j<256;j++){
+   const h=scoreHarmony(p,floor(j/16));
+   const play=(t,key,gain,rate=1,side=0,delay=false,gate=0)=>{
+    if(!(rockLengths[key]&&gain>0&&rate>.66&&rate<=1.8&&abs(side)<=1&&gate>=0&&Number.isFinite(t)))
+     throw Error('Invalid voice in arrangement '+p+' step '+j+' '+key);
+    voices.add(key);theme.push([j,key,rate,side,gate])
+   };
+   scoreStep(play,j*.117,j,.117,p,h,.91,1,j%19===0)
+  }
+  themes.add(JSON.stringify(theme))
+ }
+ if(themes.size!==22||voices.size!==Object.keys(rockLengths).length)throw Error('Missing score variations');
+ for(const key of voices){
+  const b=cueBank.get(key),pcm=b.getChannelData?b.getChannelData(0):b;
+  const peak=pcm.reduce((a,x)=>max(a,abs(x)),0);
+  if(!(peak>.4&&peak<1&&abs(pcm[0])+abs(pcm.at(-1))<1e-6))throw Error('Bad mix on '+key)
+ }
+ const a=scoreTempo(startSpeed,0);
+ for(let i=1;i<220;i++){
+  const beat=scoreTempo(startSpeed+i*3,0);
+  if(abs(beat-(a+i*(scoreTempo(startSpeed+3,0)-a)))>1e-7||
+     abs(scoreTempo(startSpeed+i*3,1)-beat*(1+boostGain))>1e-7)throw Error('Tempo drift')
+ }
+}`)
+console.log('Checked all 22 arrangements, gated voices, sample peaks, linear acceleration and boost tempo.')
 // The synthesized coin strikes must be unique, finite and free of clipped peaks.
 assert.equal(rendered.length,10)
 assert.equal(new Set(rendered.map(buf=>Buffer.from(buf.buffer).toString('base64'))).size,10)
@@ -741,6 +772,8 @@ run(`{
  if(events.length)throw Error('Warning from passed or inactive obstacle');
  audio.fx=report
 }`)
+// Instruments share the warning sample rate. Identify buffers by name.
+ambient=run("Object.keys(cueSpecs).filter(k=>cueSpecs[k][0]===32000&&!rockLengths[k]).map(k=>cueBank.get(k).getChannelData(0))")
 assert.equal(ambient.length,15)
 for(const a of ambient){
  const peak=a.reduce((s,x)=>Math.max(s,Math.abs(x)),0)
