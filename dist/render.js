@@ -1,6 +1,6 @@
 'use strict';
 const canvas=document.getElementById("game"), gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:"high-performance"});
-if(!gl){document.getElementById('msg').textContent='Skybreak needs WebGL 2. Enable graphics acceleration to play.';throw Error('WebGL2 unavailable')}
+if(!gl){document.getElementById('msg').textContent='Wildshift needs WebGL 2. Enable graphics acceleration to play.';throw Error('WebGL2 unavailable')}
 const {PI,sin,cos,abs,sqrt,max,min,floor,atan2,pow,exp}=Math, TAU=2*PI, half=PI/2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t),step=(a,b,x)=>ease(clamp((x-a)/(b-a))),damp=(a,b,k,dt)=>mix(a,b,1-exp(-k*dt));
 let seed=77; function rnd(){seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296}
 function pick(a){return a[floor(a.length*rnd())]}

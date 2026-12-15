@@ -50,7 +50,7 @@ function masthead(x,y,k){
   round(0,-2,0,330,64,3,3,hudInk);
   box(0,30,3,330,1.2,1,0xa9b3af);
   for(let i=0;i<3;i++)at(-139+i*10,0,6,0,0,-.3,()=>box(0,0,0,6,30,3,signal));
-  text3('SKYBREAK',20,0,8,31,white,.056)
+  text3('WILDSHIFT',22,0,8,29,white,.056)
  },k)
 }
 function plate(x,y,z,w,h,r=4){

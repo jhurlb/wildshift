@@ -1,5 +1,5 @@
 'use strict';
-// Skybreak / "Following the tide" — a nine-ride arrangement on one clock.
+// Wildshift / "Following the tide" — a nine-ride arrangement on one clock.
 const audio=(()=>{
  let ctx,mixBus,echo,noise,motor,motorGain,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
  const chords=[[50,57,61,64,66],[52,56,59,62,66],[49,56,59,64,68],[47,54,57,61,64],[50,54,57,64,69],[52,59,62,66,68],[54,57,61,64,69],[52,56,59,62,66]],
