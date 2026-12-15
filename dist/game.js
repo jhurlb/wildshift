@@ -118,7 +118,7 @@ function generate(sec){
   }
   if(special)money(base+u,safe,1.47,true);
   if(type===1&&row%2)for(let j=-2;j<=2;j++)money(base+u+j*gap*.92,block,(id===1||id===5?3.04:2.66)-.201*j*j);
-  path.push({s:base+u,l:safe});trail=safe
+  path.push({s:base+u,l:safe,ring:special});trail=safe
  }
  stagePlan(sec,path);
  if(!sec.wild&&id===7)reserveCurbs(sec);

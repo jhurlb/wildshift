@@ -64,9 +64,12 @@ function branchHeight(s,sec){
  const r=min(74,(f.to-f.from)*.38);
  return diff*step(f.from,f.from+r,s)*step(f.to,f.to-r,s)
 }
-function checkpoint(s,l,y,kind){
+function checkpoint(s,l,y,kind,ring=false){
  const z=D-s;
  if(z>2.2||z< -109)return;
+ // The Aura hoop turns through the gate. Keep the arrows outside
+ // its rim without moving the pickup, lane or jump window.
+ if(ring)y=1.47;
  if(!expedition&&section(s).id===9)y+=boreLevel(l*LANE,z);
  const before=occlusion;
  occlusion=1-(1-step(74,109,-z))*step(1.04,-.21,z);
@@ -88,13 +91,15 @@ function checkpoint(s,l,y,kind){
   }
   for(const a of signs){
    for(let j=0;j<2;j++){
-    const x=a*1.16;
-    girder([x,-.66+j*.56,0],[x-a*.204,-.31+j*.56,0],.081,.092,c,3.93);
-    girder([x-a*.204,-.31+j*.56,0],[x,.04+j*.56,0],.081,.092,c,3.93)
+    const x=a*(ring?1.37:1.16),tip=x-a*(ring?.106:.204);
+    girder([x,-.66+j*.56,0],[tip,-.31+j*.56,0],.081,.092,c,3.93);
+    girder([tip,-.31+j*.56,0],[x,.04+j*.56,0],.081,.092,c,3.93)
    }
   }
-  if(!kind)for(let j=0;j<2;j++)for(let a of signs)
-    girder([a*.44,.81+j*.29,0],[0,1.07+j*.29,0],.116,.094,0x8af9dd,3.93)
+  if(!kind)for(let j=0;j<2;j++){
+   const y=(ring?1.3:.81)+j*.29;
+   for(let a of signs)girder([a*.44,y,0],[0,y+.26,0],.116,.094,0x8af9dd,3.93)
+  }
  });
  occlusion=before
 }
@@ -205,9 +210,9 @@ function stageScene(){
  if(f.slides)avalancheScene(f.slides);
  pacedRider(f);featureModel(f);
  const y=cruisingHeight(sec.id);
- if(!f.choice)checkpoint(f.gate.s,f.gate.l,y,0);
+ if(!f.choice)checkpoint(f.gate.s,f.gate.l,y,0,f.gate.ring);
  if(f.choice===1&&!f.stamp)checkpoint(f.mid.s,f.mid.l,y+1.61,2);
- for(let i=f.idx;i<f.event.length;i++)checkpoint(f.event[i].s,f.event[i].l,y,1);
+ for(let i=f.idx;i<f.event.length;i++)checkpoint(f.event[i].s,f.event[i].l,y,1,f.event[i].ring);
  if(f.fx>.004&&!f.slides)incidentScene(sec,f)
 }
 // The fork rises or descends along an eased grade. Keep the same rail,
