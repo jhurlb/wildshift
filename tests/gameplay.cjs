@@ -1706,6 +1706,23 @@ run(`{
   if(height(s)>datum+.0001||abs(tilt(s))>.244)throw Error('Reef grade '+s)
  }
  if(abs(height(bore)-datum)>.001||datum-height((bore+dive)*.5)<11)throw Error('Reef basin');
+ // Sample from each waterline toward the bed at 60 Hz. A fixed-length
+ // chute can have a gentle grade yet traverse eight metres in a blink.
+ for(let lap=0,c=courseAt(0);lap<3;lap++,c=courseAt(c.finish+1)){
+  const level=height(c.dive-5);
+  if(abs(height(c.bore)-level)>.001)throw Error('Shifted estuary datum');
+  for(const edge of [c.dive,c.bore]){
+   const t=timeAt(edge),direction=edge===c.dive?1:-1;
+   let prior=level-height(edge),crossing=0;
+   for(let frame=1;frame<=60;frame++){
+    const depth=level-height(positionAt(t+direction*frame/60));
+    if(depth<prior-.0001||depth-prior>.38)throw Error('Abrupt reef grade on lap '+lap+' at '+edge);
+    if(depth>2&&depth<6)crossing++;
+    prior=depth
+   }
+   if(crossing<10||abs(prior-8)>.001)throw Error('Short reef passage on lap '+lap+' at '+edge)
+  }
+ }
  D=dive+250;speed=speedAt(D);elapsed=time=timeAt(D);trackY=height(D);extend();weather(D);
  const original=draw;
  let marked=0,other=0;

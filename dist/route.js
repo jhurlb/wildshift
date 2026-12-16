@@ -28,7 +28,11 @@ function makeCourse(){
  }
  const [,cliff,summit,lake,dive,bore,beach,pier,circuit,city,finish]=edges;
  const datum=last?last.datum+drop(base,last):0;
- courses.push({cliff,summit,lake,dive,bore,beach,pier,circuit,city,finish,base,edges,until:t,round:courses.length,datum})
+ // Preserve the first passage. On later laps an eight-metre dive
+ // still needs time for the camera and the rider to cross the surface.
+ // Use the design speed so engaging Boost cannot move the seabed.
+ const inletRate=min(1,93/speedAt(dive)),outletRate=min(1,93/speedAt(bore));
+ courses.push({cliff,summit,lake,dive,bore,beach,pier,circuit,city,finish,base,edges,until:t,round:courses.length,datum,inletRate,outletRate})
 }
 function courseAt(d){
  if(expedition)return frontierCourse(d);
@@ -45,21 +49,21 @@ function section(d){
  return {id:order[i],next:order[(i+1)%order.length],u:d-start,end:finish-d,len:finish-start,start,finish,round:track.round,track}
 }
 function curveInt(s,l){return s<=0?0:s>=l?s-l*.5:s*s*s/(l*l)*(1-s/(2*l))}
-function drop(d,{cliff,summit,lake,dive,bore}){
+function drop(d,{cliff,summit,lake,dive,bore,inletRate,outletRate}){
  // A long descent through the reef's central channel. Both joins have
  // zero slope, and the optical waterline stays at the harbour datum.
  const u=(d-dive)/(bore-dive);
  const channel=step(.166,.418,u)*step(.89,.628,u);
- const diveDepth=(8+3.24*channel)*step(dive-5,dive+51,d)*step(bore,bore-52,d);
+ const diveDepth=(8+3.24*channel)*step(0,56,(d-dive+5)*inletRate)*step(0,52,(bore-d)*outletRate);
  return -.47*curveInt(d-cliff,52)+.292*curveInt(d-summit+35,70)+.178*curveInt(d-lake+70,70)-diveDepth
 }
 function height(d){if(expedition)return wildHeight(d);const c=courseAt(d);return c.datum+drop(d,c)+(line?.forks.size?branchHeight(d,section(d)):0)}
 function tilt(d){return Math.atan((height(d+1)-height(d-1))*.5)}
 const skyState={};
-function weather(d){
+function weather(d,immersion){
  const sec=section(d),{id,end,u,next,track}=sec,a=routes[id],b=routes[next],t=step(98,0,end);
  const {cliff,summit,lake,dive,bore,circuit}=track;
- const submerged=step(dive-3,dive+23,d)*step(bore+2,bore-26,d);
+ const submerged=immersion??(expedition?0:step(2,28,(d-dive+5)*track.inletRate)*step(-2,26,(bore-d)*track.outletRate));
  const phase=.62+elapsed*TAU/(expedition?151:184);
  const elev=expedition?frontierEvent.elevation(sec,sin(phase)):sin(phase);
  const day=step(-.27,.29,elev),gold=1-step(.025,.46,abs(elev-.035));
@@ -67,6 +71,13 @@ function weather(d){
  if(expedition)frontierEvent.snow(sec,front);
  const {rain,snowfall,wet}=front;
  let blue=fade(a.sky,b.sky,t),pale=fade(a.fog,b.fog,t);
+ // Keep the surface atmosphere until the lens itself enters the water.
+ // A high portrait camera crosses a little later than the swimmer.
+ if(!expedition&&id===3){blue=a.sky;pale=a.fog}
+ if(!expedition&&id===5){
+  const shore=routes[u<end?3:9];
+  blue=fade(shore.sky,a.sky,submerged);pale=fade(shore.fog,a.fog,submerged)
+ }
  pal.sky=fade(fade(0x06102b,blue,day),0x876b81,gold*.56);
  pal.haze=fade(fade(0x32476c,pale,day),0xf5b37d,gold*.79);
  pal.sky=fade(pal.sky,fade(0x151d36,0x647d97,day),wet*.93);
@@ -445,6 +456,7 @@ function distanceScenery(){
   occlusion=step(158,234,s-D);
   at(0,height(s)-branchHeight(s,sec)-trackY,D-s,0,0,0,()=>{
    if(id===9)return estuaryVista(s,sec);
+   if(id===5)return outerCaldera(s,sec);
    mountains(s,sec);
    if(s<D-30&&id!==1)return;
    if(id===0||id===4){

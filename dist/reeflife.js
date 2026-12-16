@@ -548,7 +548,7 @@ function reefWhales(track){
 function bubbleVents(track){
  const old=occlusion,group=layer;
  layer=2;
- const first=track.dive+94;
+ const first=track.dive+94,level=height(track.dive-5)-trackY;
  for(let s=first+max(0,Math.ceil((D-first-10)/43))*43;s<min(D+54,track.bore-38);s+=43){
   if(gardenSpan(section(s)))continue;
   const x=(s-first)%86===0?-4.47:4.47,z=D-s;
@@ -557,7 +557,7 @@ function bubbleVents(track){
    const p=TAU*t+j,r=(.044+.107*rand)*(.72+.39*t);
    const y=height(s)-trackY+.116+t*5.419;
    const dx=.231*sin(p)+t*.116*sin(2*p),dz=.273*cos(p);
-   occlusion=1-(.26+.454*rand)*step(1,.76,t)*step(54,31,-z);
+   occlusion=1-(.26+.454*rand)*step(1,.76,t)*step(54,31,-z)*step(.129,.579,level-y);
    draw(softPuff,x+dx,y,z+dz,r,r*1.089,r,0x91dbeb,8.38)
   }
  }

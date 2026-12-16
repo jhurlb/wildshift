@@ -40,7 +40,7 @@ function reefPassage(s,sec){
     const d=Math.hypot(x,M[11])/(.49+.51*geomDetail);
     const color=fade(0x354c51,0x526459,.43+.41*cos(k));
     at(a*x,-.11,0,0,.22*cos(k),0,()=>{
-     drawLOD(calderaWall,step(76,28,d),0,0,0,a*w,h,19.2,color,3.45);
+     drawLOD(calderaWall,step(76,28,d),0,0,0,a*w,h,19.2,color,3.495);
      boreBrush(a*w*.126,h-.572,-1.67,w*.42,2.08,5.21,k);
      if(i<4&&mod(i+a,3)===1)palm(.108*w*a,h-.74,-1.41,4.53+.34*i,-a);
      // Jointed buttresses break the waterline but leave a deep gap
@@ -81,6 +81,29 @@ function reefPassage(s,sec){
    }
   }
  })
+}
+
+// The submerged cone continues offshore as two low arcs of basalt.
+// Keep a deep central channel open for the travelling whale. The far
+// end of the crescent follows the shelf length on faster laps.
+function outerCaldera(s,sec){
+ const u=sec.u-130,span=68+28/sec.track.inletRate;
+ if(u<0||u>=span||skyState.submerged>=.98)return;
+ const sea=height(sec.start-5)-height(s),old=occlusion;
+ occlusion=max(old,step(.59,.98,skyState.submerged));
+ for(const a of signs){
+  const j=u*.05+.613*a;
+  const x=33+11*cos(4.18*u/span)+2.34*sin(j*3.2);
+  const w=13.14+4.87*cos(j*2.83);
+  const top=(12.878+8.13*sin(2.084*j)+4.82*cos(j))*step(span+22,span*.28,u);
+  const h=max(2.24,top),bank=a*max(x,16+.57*w);
+  const color=fade(0x3a525a,0x687a73,.52+.34*cos(j));
+  at(bank,sea-.21,0,0,.281*sin(j*6.),0,()=>{
+   draw(calderaWall[0],0,0,0,a*w,h,27.6,color,3.495);
+   draw(calderaWall[0],.44*w*a,-.57,4.827,.84*w*a,h*.712,19.4,0x4e6664,3.495)
+  })
+ }
+ occlusion=old
 }
 
 // Ballistic spray. The low cloud touches the water at each launch site

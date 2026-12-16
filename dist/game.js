@@ -463,15 +463,16 @@ function sightRange(){
 const rewardTraffic=[[],[],[]];
 const animalContact=new Float32Array(6*3);
 function frame(dt){
- let pose=posture(D);trackY=height(D);weather(D);camera(pose);
+ let pose=posture(D),immersion;trackY=height(D);camera(pose);
  // Switch perspective at the chase camera, a few metres behind the dive.
  if(!expedition&&pose.swim>0){
   const {dive,bore}=courseAt(D);
   if(D>dive-8&&D<bore+8){
    const eyeDepth=height(dive-5)-trackY-cam.y;
-   skyState.submerged=step(-1.16,1.09,eyeDepth)
+   immersion=step(-1.16,1.09,eyeDepth)
   }
  }
+ weather(D,immersion);
  aimLights();
  world(true);
  for(const lane of rewardTraffic)lane.length=0;

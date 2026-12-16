@@ -659,6 +659,9 @@ void main(){
      float quartz=1.-smoothstep(.003,.023+fwidth(vein),vein);
      float cracks=1.-smoothstep(.0,.018+fwidth(chip),abs(chip-.31));
      float moss=smoothstep(.34,.8,n.y)*smoothstep(.48,.65,bed+.34*field.r);
+     // The upper caldera breaks clear of the salt mist. Leave its
+     // submerged roots and the low shelf in the denser layer.
+     if(abs(g-3.495)<.001)fog*=1.-.329*smoothstep(.42,9.,world.y-reefEnds.z);
      fac*=.714+.298*bed+.216*chip+micro*(.284*field.r-.21*cracks+.216*field.a);
      c+=vec3(.136,.134,.122)*quartz*micro;
      if(region.y<.8&&immersed<.1)c=mix(c,vec3(.228,.327,.186),.44*moss*(1.-region.y));

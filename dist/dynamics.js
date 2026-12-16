@@ -127,7 +127,8 @@ function nozzleTrace(){
  }
 }
 function scooterWash(){
- const {dive,bore}=courseAt(D);
+ const {dive,bore,inletRate,outletRate}=courseAt(D);
+ const inlet=(D-dive+5)*inletRate-5,outlet=(bore-D)*outletRate;
  const level=height(dive-5),oldLayer=layer,fade=occlusion;
  layer=2;
  for(const a of signs){
@@ -148,7 +149,7 @@ function scooterWash(){
    if(weight<=0)continue;
    const x=mix(u.x,p.x,w)+a*.21*f;
    const y=mix(u.y,p.y,w)+f*.39+age*.55;
-   if((D-dive<44||bore-D<48)&&i%3===0&&s>=trail[0].s-.11)
+   if((inlet<44||outlet<48)&&i%3===0&&s>=trail[0].s-.11)
     surfaceFan(a,s,x,y,age,level,weight);
    const wet=step(-.076,.255,level-y);
    if(wet<=0)continue;
@@ -169,8 +170,8 @@ function scooterWash(){
   }
  }
  // At the surface entrained air rises past the lens in a pair of plumes.
- const plunge=step(dive+5,dive+19,D)*step(dive+60,dive+27,D);
- const rise=step(bore-39,bore-18,D)*step(bore+5,bore-11,D);
+ const plunge=step(5,19,inlet)*step(60,27,inlet);
+ const rise=step(39,18,outlet)*step(-5,11,outlet);
  const strength=max(plunge,rise);
  if(strength>.001){
   for(let i=0;i<34+92*geomDetail;i++){

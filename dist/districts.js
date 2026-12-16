@@ -11,17 +11,23 @@ function rayFish(t=time,c=0x2763a0,sail=0){eagleRay(t,c,sail)}
 function jelly(t,c){jellyBell(t,c)}
 function oceanLife(k){
  const track=courseAt(D),{dive,bore}=track;
+ const sea=height(dive-5)-trackY,old=occlusion;
  seed=823388;
  for(let i=0;i<62+103*detail;i++){
   const x=rnd()*19-9.5,z=mod(D+53*rnd(),53)-47;
   const y=height(D-z)-trackY+mod(rnd()*7.64+time*(.43+.38*rnd()),7.64);
-  const r=k*(.012+rnd()*.036);
+  const r=k*(.012+rnd()*.036)*step(.048,.39,sea-y);
   draw(gem,x+.32*sin(y+i),y,z,r,r*1.263,r,0x95b5bd,1.86)
  }
- for(let s=dive+48;s<bore-48;s+=62){
-  if(s<D-10||s>D+80||!reefSchoolClear(s))continue;
+ // Only pass a high shoal over the lanes where the full school can
+ // clear the surface. A longer late-lap shelf is too shallow.
+ const first=dive+48;
+ for(let s=first+max(0,Math.ceil((D-first-10)/62))*62;s<min(bore-48,D+80);s+=62){
+  if(sea+trackY-height(s)<6.55||!reefSchoolClear(s))continue;
+  occlusion=1-(1-old)*step(80,56,s-D)*step(.14,.75,k);
   gardenShoal(s,track)
  }
+ occlusion=old;
  reefWhales(track);
  bubbleVents(track)
 }
