@@ -210,9 +210,10 @@ const ballastChips=[0,1,2].map(kind=>{
 });
 const ballastTones=[0x55504a,0x6d6864,0x4d5050,0x918a7d,0x737170];
 function railway(s,sec){
- if(sec.end<20)terminalBay(s,sec);
+ if(sec.end<20&&occlusion<1)terminalBay(s,sec);
  else{
-  box(0,-.21,0,10.65,.491,10,0x64615a,6.72);
+  coastBed(s,cube,0,-.21,10.65,.491,10,0x64615a,6.72);
+  if(occlusion===1)return;
   railFittings(s,sec);
   if(sec.end===25)at(0,0,-25,0,0,0,railEnds)
  }

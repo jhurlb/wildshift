@@ -183,7 +183,8 @@ const frontierSurface=`
  if(masked<-.5){
    opacity-=2.;
    float bed=1.-smoothstep(3.65,pavement?5.8:13.,abs(world.x));
-   float k=.5*bed*laneVisibility*smoothstep(41.,105.,dist);
+   float edge=laneVisibility.z<0.?1.:smoothstep(0.,78.,laneVisibility.z+world.z);
+   float k=.5*bed*laneVisibility.y*edge*smoothstep(41.,105.,dist);
    fog=mix(fog,min(fog,hazeAmount(approachDepth(dist))),k);
  }
  float ash=0.;

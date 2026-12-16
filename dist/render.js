@@ -191,7 +191,8 @@ out vec4 res;
 uniform vec3 sky,haze,eye,sunlight,flow,riderContact,contactPoint,solar,climate,hemi,groundLight,locals;
 uniform vec3 region,airData,frontBeam,backBeam,storm,cloudDeck;
 uniform highp int pass;
-uniform float shadowStep,immersed,fieldTime,approachLight,laneVisibility;
+uniform float shadowStep,immersed,fieldTime,approachLight;
+uniform vec3 laneVisibility;
 uniform vec3 backspin;
 uniform vec3 leftPipe,rightPipe;
 uniform float pipePower;
@@ -1457,7 +1458,7 @@ void main(){
  if(laneActor&&dist>32.){
   // Rain can turn even a fully opaque vehicle into the colour of
   // the sky. Compress only the distant part of its atmospheric path.
-  float k=laneVisibility*smoothstep(32.,85.,dist);
+  float k=laneVisibility.x*smoothstep(32.,85.,dist);
   fog=mix(fog,min(fog,hazeAmount(approachDepth(dist))),k);
  }
  if(aura){
@@ -1975,7 +1976,12 @@ function flush(ui=false){
   if(pass===0)bindAtmosphere(view.basis);
   uniform('climate',[skyState.day,skyState.wet,geomDetail]);
   uniform('storm',skyState.storm||[0,0,0]);
-  if(pass===0)uniform('laneVisibility',step(103,170,speed));
+  if(pass===0){
+   // Traffic keeps its full sightline. On the Coast the far deck can
+   // otherwise appear as a rectangle before its banks come into view.
+   const k=step(103,170,speed),sec=section(D);
+   uniform('laneVisibility',expedition?[k,k,-1]:[k,k*step(0,96,sec.u),sec.end])
+  }
   uniform('cloudDeck',skyState.deck||[0,0,1]);
   uniform('flow',[D%64000,time,trackY%8192]);
   const fall=runner.fall?tumbleContact:null,pose=posture(D);

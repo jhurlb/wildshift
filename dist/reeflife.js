@@ -187,7 +187,8 @@ function reefFloor(s,sec){
  M=identity;
  at(0,(y0+y1)*.5-trackY,D-s,atan2(y1-y0,10),0,0,()=>{
   const span=Math.hypot(10,y1-y0);
-  draw(gardenBed,0,0,0,1,1,span*.1,0xd7b575,5.21);
+  if(occlusion===1)return coastBed(s,cube,0,-.5,48,1,span,0xd7b575,5.21);
+  coastBed(s,gardenBed,0,0,1,1,span*.1,0xd7b575,5.21);
   const detail=step(76,32,abs(s-D)/(.49+.51*geomDetail));
   for(let a of signs){
    // Lines of luminous shell fragments follow the bottom, including slopes.

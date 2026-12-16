@@ -282,6 +282,29 @@ function pennants(s,h,w,colorful=true){
  }
 }
 const flag=prism([[0,-.5],[.5,.5],[-.5,.5]]);
+// Carry just the supporting surface to the same sight line as traffic
+// and pickups. Keep the old fade for furniture, foliage and buildings.
+function coastReach(){
+ if(speed<=103)return 110;
+ // At transfers the new surface first appears with its banks. Opening
+ // the lake early would leave a sliver of open water above the snow.
+ const sec=section(D);
+ // Actors fade at the nose. Carry the full train or tram on the deck.
+ const tail=sec.id===0?18:sec.id===7?11:3;
+ return max(110,min(sightRange()+tail,110+sec.u,sec.end-46))
+}
+function coastBed(s,model,x,y,w,h,length,c,g){
+ const fadeOut=occlusion,before=laneSubject;
+ if(speed>103&&s-D>21){
+  laneSubject=-2;
+  if(fadeOut){
+   const from=coastReach();
+   occlusion=step(from,from+46,s-D)
+  }
+ }
+ draw(model,x,y,0,w,h,length,c,g);
+ occlusion=fadeOut;laneSubject=before
+}
 function surf(s,sec){
  const {id,u,end}=sec;
  if(id===9)return boreSurface(s,sec);
@@ -289,11 +312,12 @@ function surf(s,sec){
  if(id>=5)return newSurface(s,sec);
  if(id===0)railway(s,sec);
  if(id===1){
-  if(end>10)skyMarkers(s,sec)
+  if(end>10&&occlusion<1)skyMarkers(s,sec)
  }
  if(id===2){
-  if(end<60)return snowTongue(s,sec);
-  box(0,-1.5,0,16,3,10,0xcfe8ff,2.6);
+  if(end<60&&occlusion<1)return snowTongue(s,sec);
+  coastBed(s,cube,0,-1.5,16,3,10,0xcfe8ff,2.6);
+  if(occlusion===1)return;
   // Lane dye is embedded in the snow material so cuts can pass over it.
   for(let a of signs){
    const clearing=u<14||yetiClearing(sec,s,a);
@@ -310,7 +334,8 @@ function surf(s,sec){
   for(let i=0;i<7;i++)draw(gem,rnd()*8-4,.015,rnd()*9-4.5,.06,.025,1.4,0xbddef9)
  }
  if(id===3){
-  draw(seaSurface[1],0,-.62,0,42,1.24,10,0x079cc8,2.16);
+  coastBed(s,occlusion===1?farWater[2]:seaSurface[1],0,-.62,42,1.24,10,0x079cc8,2.16);
+  if(occlusion===1)return;
   for(let a of signs)box(a*41.52,-.559,0,41.1,1,10,0x079cc8,2.105);
   for(let a of signs){
    for(let z of [-3,0,3])draw(gem,a*LANE*.5,.027+waveY(a*LANE*.5,s-z,time),z,.068,.033,1.56,ice);
@@ -442,18 +467,20 @@ function world(close){
  // A tile owns structures beyond its 10 m of track. In particular the
  // cantilever reaches 27 m ahead, and the projecting piers cast shadows.
  const start=max(5,floor((D-55)/10)*10+5);
- for(let s=start;s<D+156;s+=10){
+ const reach=close?61:coastReach()+46;
+ for(let s=start;s<D+reach;s+=10){
   const ahead=s-D;
   if((ahead<61)!==close)continue;
   const sec=section(s);
   occlusion=step(110,156,ahead);
   if(ahead>=-15){
-   seed=(s+44)*78431;
+   if(occlusion<1)seed=(s+44)*78431;
    // The rider starts descending five metres before the dive. Hold
    // the last bay tile level with the water above the reef.
    if(sec.id===3&&sec.end<10)at(0,height(sec.finish-5)-trackY,D-s,0,0,0,()=>surf(s,sec));
    else here(s,()=>surf(s,sec))
   }
+  if(occlusion===1)continue;
   const overhang=sec.id===0&&(sec.u%120===45||sec.u%100===15||sec.u%120===85);
   if(ahead< -(overhang?55:sec.id===0?35:45))continue;
   seed=(s+202)*45871;

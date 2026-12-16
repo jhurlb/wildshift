@@ -401,8 +401,9 @@ function wetShore(){
  at(12.826,-.642,0,0,0,-.083,()=>box(0,0,0,4.037,.938,10,0xc49769,7.12));
 }
 function strandSurface(s,sec){
- if(sec.u<10)return inletSurface();
- box(-4.112,-1.102,0,29.984,2.204,10,0xe2bd87,7.11);
+ if(sec.u<10&&occlusion<1)return inletSurface();
+ coastBed(s,cube,-4.112,-1.102,29.984,2.204,10,0xe2bd87,7.11);
+ if(occlusion===1)return;
  if(!stageAt(s))wetShore();
  footprints(floor(sec.u/10),s);
  const close=step(39,12,abs(D-s)/(.51+.49*geomDetail));

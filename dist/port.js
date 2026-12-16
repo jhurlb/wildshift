@@ -92,8 +92,13 @@ function rampPavement(s,kart){
  M=parent
 }
 
+function portAsphalt(s,kart){
+ coastBed(s,cube,0,-.175,kart?10.26:9.578,.35,10,0x3a4450,3.32)
+}
 function portRoad(s,sec){
- const kart=sec.id===6,branch=stageAt(s),cross=!kart&&!branch&&sec.u%60===25;
+ const kart=sec.id===6;
+ if(occlusion===1)return portAsphalt(s,kart);
+ const branch=stageAt(s),cross=!kart&&!branch&&sec.u%60===25;
  if(branch){
   // The road follows the incline. The sea and street-level foundations
   // keep their datum throughout the climb, even on the two eased ends.
@@ -110,7 +115,7 @@ function portRoad(s,sec){
    return rampPavement(s,kart)
  }else quayBase(s,sec,kart,cross,false);
  if(!kart&&!branch)tramWay(s,sec,cross);
- box(0,-.175,0,kart?10.26:9.578,.35,10,0x3a4450,3.32);
+ portAsphalt(s,kart);
  if(cross){
   for(let i=-6;i<=6;i++){
    if(abs(i)!==1)box(i*.725,.017,1.86,.466,.034,3.123,cream,3.335);

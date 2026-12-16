@@ -39,11 +39,13 @@ function pierEdge(s,sec,a){
  pierLamp(a*5.408,0,a,post)
 }
 function pierSurface(s,sec){
+ // The subdeck sits just below the board faces even after their fade.
+ coastBed(s,cube,0,-.394,10.519,.747,10,0x563a30,3.04);
+ if(occlusion===1)return;
  const near=step(33,14,abs(M[11])/(.55+.45*geomDetail));
  const rise=branchHeight(s,sec);
  pierGantry(s,sec);
  if(sec.u===25)pierEntry();
- box(0,-.557,0,10.519,.421,10,0x563a30,3.04);
  for(let i=0;i<14;i++){
   const z=(i-6.5)*10/14;
   box(0,-.192,z,10.53,.384,.702,pick([0x9b7155,0x996e4d,0xb8855d]),3.03);

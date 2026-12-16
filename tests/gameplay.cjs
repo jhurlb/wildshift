@@ -993,6 +993,30 @@ run(`{
 }`)
 console.log('Checked boosted late-tour doubles, far fade and opening visibility.')
 
+// Follow the actual road submissions through the end of the actor fade.
+// Neither the rail terminus nor the launch shelf may span the flight.
+run(`{
+ const submit=draw,bays=[];
+ const inspect=d=>{
+  D=d;time=elapsed=timeAt(D);speed=speedAt(D);
+  through=section(D).start;extend();bays.length=0;frame(0);
+  if(laneSubject||occlusion)throw Error('Leaked surface mask')
+ };
+ try{
+  draw=(...args)=>{if(laneSubject===-2&&occlusion<1)bays.push(D-M[11]);submit(...args)};
+  for(expedition of [false,true]){
+   ready();play();
+   for(let i=0,c=courseAt(courseAt(0).finish);i<2;i++,c=courseAt(c.finish)){
+    inspect(c.cliff-81);
+    if(bays.some(s=>s>c.cliff+(expedition?110:0)))throw Error('Road across flight');
+    inspect((c.city+c.finish)*.5);
+    const last=D+sightRange()+40+(expedition?0:streetLength.tram);
+    if(!bays.some(s=>abs(s-last)<=5))throw Error('Unsupported traffic at '+last)
+   }
+  }
+ }finally{draw=submit;expedition=false;ready();play()}
+}`)
+
 // The runner can clear a whole train in the time it takes the chase
 // camera to leave the centre lane. Check the opaque and faded passes.
 run(`{

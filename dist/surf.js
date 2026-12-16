@@ -64,13 +64,14 @@ function riverGrid(res,outlet=false){
  }
  return mesh(out)
 }
-const riverSkin=[riverGrid(6),riverGrid(16),riverGrid(32)];
+const riverSkin=[riverGrid(6),riverGrid(16),riverGrid(32)],farRiver=riverGrid(1);
 function boreSurface(s,sec){
  // Continue the last reef tile underneath the sill. The chase camera
  // can still see below the first few river tiles as the rider surfaces.
  if(sec.u<31&&D<sec.start+5)draw(gardenBed,0,-1.37,0,1,1,1,0xd7b575,5.21);
  const n=s-D>46?0:s-D>19||geomDetail<.4?1:2;
- draw(sec.end<10?inletWater:riverSkin[n],0,-.5,0,1,1,1,0x147f80,2.20);
+ coastBed(s,occlusion===1?farRiver:sec.end<10?inletWater:riverSkin[n],0,-.5,1,1,1,0x147f80,2.20);
+ if(occlusion===1)return;
  if(sec.end<80)inletSand(sec.end);
  if(sec.u<25||sec.end<22)return;
  // Moor each survey float on the sheltered bank. Choose that bank at
