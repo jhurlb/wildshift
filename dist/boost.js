@@ -123,25 +123,17 @@ function boostMeter({edge,strip,k}){
   if(saved>.001)round(-54*(1-saved),-16,6,108*saved,1.9,1,.89,ready?hudInk:warm)
  },k*press)
 }
-// Samples stay at fixed positions along the track so a turn leaves a curl
-// behind the rider. The two streamers start at the active contact rig.
+// Only the skateboard needs a separate path on Coast. Other rides
+// already record footfalls, carving edges, propellers or wheel ruts.
 function traceBoost(o){
- const l=line,p=runner,v=l.stream;
- if(!l.surge)return;
+ if(!line.surge)return;
  if(o.wild)return frontierBoostTrace();
- // The loaded feet, wing tips and board use their own contact frames.
- if(o.id===0||o.id===1||o.id===2||o.id===7)return;
- const last=v.at(-1);
+ if(o.id!==4)return;
+ const v=line.stream,last=v.at(-1);
  if(last&&D-last.s<.296)return;
- const r=p.ride,sea=o.surf?boreLevel(p.x,0)*o.surf:0;
- const bike=o.wild?.cycle?o.atv:0;
- const board=o.snow+o.skate+o.surf;
- const y=height(D)+.536+1.89*p.jump+1.04*o.air-.18*p.low+.065*o.atv-.16*bike
-       -.15*(o.kart+o.jet)-.34*board-.27*o.inline+o.hop+sea+(l.kickY||0)+l.grind+l.lift*p.jump;
- const w=.196+.648*o.fly+.196*o.swim+.29*o.jet+.419*(o.atv-bike)+.34*o.kart-.081*board;
- const angle=o.snow?p.bearing:r.yaw;
- const rear=(.664*o.jet+.589*o.atv+.55*o.kart+.32*o.skate+.463*o.swim+.431*o.snow+.556*o.surf);
- v.push({x:p.x+rear*sin(angle),y,s:D,w,bank:r.bank*w*.39,rear:rear*cos(angle)});
+ const r=runner.ride,yaw=r.yaw+.155*runner.low,truck=yaw+.204*r.steer;
+ // Centre and half-axle in the course frame, including the countersteer.
+ v.push({s:D,x:runner.x+.41*sin(yaw),rear:.41*cos(yaw),dx:.216*cos(truck),ds:.216*sin(truck)});
  while(v.length>19||D-v[0].s>6.2)v.shift()
 }
 function boostWake(o){

@@ -68,7 +68,8 @@ function waterBoostArms(m,o,a,hand,elbow){
 function waterBoostWake(o){
  if(o.wild||!(o.id===3||o.id===4||o.id===5||o.id===8||o.id===9))return false;
  const id=o.id,reef=id===5,pier=id===4;
- const power=waterBoostContact(o)*line.thrust*(reef?1:step(.326,.01,runner.jump));
+ const contact=runner.jump+(pier?line.grind+abs(line.kickY||0):0);
+ const power=waterBoostContact(o)*line.thrust*(reef?1:step(pier?.089:.326,.01,contact));
  if(power<.001)return true;
  const prior=occlusion,oldLayer=layer;
  layer=2;
@@ -100,15 +101,14 @@ function waterBoostWake(o){
     propellerBoost(a,x,y,z,d,k,phase,q,v);
     continue
    }
+   const surf=id===9,dx=surf?.19:mix(c.dx,b.dx,f),ds=surf?0:mix(c.ds,b.ds,f);
+   const side=x+a*dx,back=z-a*ds;
    if(pier){
-    const rear=mix(c.rear,b.rear,f)+.092;
-    const y=height(s-rear)-trackY;
-    prev=wheelBoost(a,x,y,z+rear,d,k,q,v,prev);
+    const tail=back+mix(c.rear,b.rear,f);
+    prev=wheelBoost(a,side,height(D-tail)-trackY,tail,d,k,q,v,prev);
     continue
    }
-   const surf=id===9,turn=surf?runner.ride.bank+.386*sin(7.77*(boostSeconds-line.surge)+.286)-.17:mix(c.turn,b.turn,f);
-   const dx=surf?.19:mix(c.dx,b.dx,f),ds=surf?0:mix(c.ds,b.ds,f);
-   const side=x+a*dx,back=z-a*ds;
+   const turn=surf?runner.ride.bank+.386*sin(7.77*(boostSeconds-line.surge)+.286)-.17:mix(c.turn,b.turn,f);
    if(id===8)tyreBoost(a,side,back,d,k,phase,q,v,turn);
    else planingBoost(a,side,back,d,k,phase,q,v,turn,surf)
   }
@@ -191,7 +191,7 @@ function tyreBoost(a,x,z,d,k,t,q,v,bank){
 // Low under-truck lights sweep past the board seams. Short reflections
 // break into droplets on a wet deck and kicked grit on a dry one.
 function wheelBoost(a,x,y,z,d,k,q,v,prev){
- const side=x+a*(.219+.034*d),wet=skyState.wet>.24;
+ const side=x+a*.034*d,wet=skyState.wet>.24;
  const point=[side,y+.043+.011*q,z];
  const c=wet?0x7dffff:0xffbc47;
  k*=step(2.831,.882,d);

@@ -660,6 +660,28 @@ run(`{
  draw=keep;solveLeg=leg;ready()
 }`)
 console.log('Verified loaded Boost contacts, takeoff and third-lap trail sampling at 30 Hz.')
+// Measure the actual rear contact patches through a countersteered turn.
+run(`{
+ expedition=false;ready();play();
+ D=courseAt(D).pier+95;runner.x=-.78;runner.low=.73;line.surge=2;
+ const r=runner.ride,submit=rod;
+ let count=0;
+ for(const a of signs)for(const b of signs){
+  r.yaw=.38*a;r.steer=.83*b;
+  line.stream.length=0;traceBoost(posture(D));
+  const q=line.stream[0];
+  rod=(from,to,w)=>{
+   if(w!==.161||M[11]<0)return;
+   const dir=Math.sign(from[0]),p=pointInFrame(M,mixPoint(from,to,.5));
+   if(abs(p[0]-q.x-dir*q.dx)>1e-6||abs(p[2]-q.rear+dir*q.ds)>1e-6)throw Error('Detached Boost trail');
+   count++
+  };
+  at(runner.x,0,0,0,r.yaw+.155*runner.low,0,()=>skateDeck(r,{}))
+ }
+ rod=submit;
+ if(count!==8)throw Error('Missing rear wheel');
+ ready()
+}`)
 // The band has its own gentle climb. Even late boosts need room below 140 BPM.
 run(`{
  const themes=new Set,voices=new Set;
@@ -1238,6 +1260,8 @@ run(`{
  runner.x=LANE;runner.shield=true;detect();
  check(line.impacts.length===2&&!line.impacts[1].spend&&runner.shield&&events.length===before+1,'duplicate pulse');
  pause();const t=elapsed;tick(.33);check(elapsed===t,'pause');unpause();
+ for(let i=0;i<72;i++)tick(1/120);
+ check(!line.impacts.length,'retained fragments');
  restoreFrame(reel.frames[1]);
  check(line.impacts.length===1&&line.impacts[0]===a&&!runner.shield&&hazards[0].hit,'rewind after');
  restoreFrame(reel.frames[0]);

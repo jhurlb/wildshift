@@ -154,6 +154,9 @@ function closePass(h,nose,front,back){
 }
 function lineTick(dt,o,last){
  const p=runner,l=line,s=section(D);
+ // Rewind samples keep their own reference to the fragments until
+ // they age out. Release this run's copy after the last impact fades.
+ if(l.impacts.length&&elapsed-l.impacts.at(-1).at>=contactLife)l.impacts=[];
  if(!p.airTime)l.lift=0;
  l.flash=max(0,l.flash-dt);l.accent=max(0,l.accent-dt*2.9);
  l.flow=max(0,l.flow-dt);
