@@ -214,13 +214,20 @@ function badge(label,x,y,width,height,color,size,k,scale=1){
 function movePrompt(t){
  const l=line,f=l.forks.get(t.start),p=runner;
  let cue='',tone=seaGlassUI,wait=0,width=184;
- function timing(q,title,key,early,late,lead,clearance=0){
+ function timing(q,title,key,early,late,lead,jumpGate=false){
   const left=(q.s-D)/speed,dir=['LEFT','CENTRE','RIGHT'][q.l+1];
   if(left<late)return '';
   width=217;
-  if(left>early){
+  // A gate can enter the countdown two occupied rows ahead.
+  // Reveal its lane only once a fresh lane change will clear the
+  // previous vehicle's tail, including moving and staggered traffic.
+  // A snowboard needs a longer carve before entering the next lane.
+  const previous=f.rows[f.rows.indexOf(q)-1],reach=D+speed*(t.id===2?.13:.08);
+  const blocked=previous&&(reach<previous.s||hazards.some(h=>!h.hit&&h.s>=previous.s&&h.s<q.s&&
+   (h.l-previous.l)*(h.l-q.l)<=0&&obstacleS(h,reach)+obstacleDepth(h)>reach));
+  if(left>early||blocked){
    wait=clamp((left-early)/(lead-early));tone=cream;
-   return dir+' / '+title
+   return blocked?title+' AHEAD':dir+' / '+title
   }
   // A wave launch checks lane contact at takeoff, unlike a gate
   // that can still be reached by steering during the jump.
@@ -228,11 +235,13 @@ function movePrompt(t){
    if(p.airTime)return '';
    if(!launchLane(q))return dir+' LANE'
   }
-  if(clearance&&p.airTime&&!p.crouch){
-   const phase=(p.airTime+left)/.865;
-   if(phase<1&&4*phase*(1-phase)>clearance)return p.target===q.l?'':dir+' LANE'
+  if(jumpGate&&p.airTime){
+   // A second Up starts a trick until the jump queue opens. Ask only
+   // if another takeoff after touchdown could clear this marker.
+   const canQueue=!p.crouch&&!p.buffer&&p.airTime>=landingWindow&&left>=.865-p.airTime+late;
+   if(!canQueue)return p.target===q.l?'':dir+' LANE'
   }
-  if(!clearance&&key==='DOWN'&&p.crouch>0&&p.target===q.l&&p.crouch>left+.14)return '';
+  if(!jumpGate&&key==='DOWN'&&p.crouch>0&&p.target===q.l&&p.crouch>left+.14)return '';
   return dir+' / '+key+' NOW'
  }
  const timeTo=t.end/speedAt(t.finish);
@@ -251,9 +260,9 @@ function movePrompt(t){
   if(p.airTime<landingWindow&&!l.roll.abort){tone=white;wait=clamp(1-p.airTime/landingWindow)}
  }else if(f){
   const ahead=(f.gate.s-D)/speed,brass=(f.mid.s-D)/speed,skill=(f.skill.s-D)/speed;
-  if(!f.choice&&ahead<1.8)cue=timing(f.gate,'SIDE ROUTE','UP',.69,.11,1.8,.35);
+  if(!f.choice&&ahead<1.8)cue=timing(f.gate,'SIDE ROUTE','UP',.69,.11,1.8,true);
   else if(f.choice===1&&!f.stamp&&brass<1.66&&brass>0){
-   cue=timing(f.mid,'COMPASS','UP',.62,.14,1.66,.48);tone=0xffca62
+   cue=timing(f.mid,'COMPASS','UP',.62,.14,1.66,true);tone=0xffca62
   }else if(!f.bonus&&skill<1.45&&skill>-.08){
    const lift=f.move==='LAUNCH';
    cue=timing(f.skill,f.move,lift?'UP':'DOWN',lift?.34:.48,lift?-.08:.052,1.45)

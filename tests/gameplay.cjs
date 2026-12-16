@@ -888,10 +888,19 @@ run(`{
     return movePrompt(section(D)).cue
    };
    line.pass=0;line.transfer=-1;
+   const previous=f.rows[f.rows.indexOf(f.gate)-1];
+   if(f.gate.s-previous.s<1.2*speedAt(f.gate.s)&&hazards.some(h=>h.s===previous.s&&h.l===f.gate.l)
+      &&command(f.gate.s,1.48)!=='SIDE ROUTE AHEAD')throw Error('Steering into an intervening obstacle');
    if(!command(f.gate.s,.4).endsWith('UP NOW'))throw Error('Missing side cue');
    runner.target=f.gate.l;runner.airTime=.2;
    if(command(f.gate.s,.23))throw Error('Redundant side jump');
-   runner.airTime=0;
+   runner.airTime=.30;
+   if(command(f.gate.s,.62))throw Error('Second Up would start a trick');
+   runner.airTime=.63;
+   if(!command(f.gate.s,.48).endsWith('UP NOW'))throw Error('Missed a viable queued jump');
+   runner.buffer='up';
+   if(command(f.gate.s,.48))throw Error('Repeated a queued jump');
+   runner.buffer=null;runner.airTime=0;
    if(command(f.gate.s,.055))throw Error('Expired gate hint');
    f.choice=1;
    if(!command(f.mid.s,.41).endsWith('UP NOW')||command(f.mid.s,.082))throw Error('Late compass hint');
