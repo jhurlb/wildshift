@@ -117,6 +117,48 @@ function pierMarketHazard(h){
   })
  }
 }
+// Closed crests peel away from the bow and a low churn trails the twin
+// outboards. All vertices share the channel's displacement. Keep local
+// Y positive and lower the keel of each crest into the water at draw time.
+const launchCrest=surface(10,28,(i,t)=>{
+ const u=i/28,edge=step(0,.054,u)*step(1,.83,u);
+ const bow=step(0,.064,u)*step(.39,.127,u);
+ const x=.545+.401*step(0,.107,u)+1.823*u+.037*edge*sin(34*u);
+ const w=.004+edge*(.129+.338*u+.134*bow);
+ const h=.002+edge*(.089-.041*u+.116*bow);
+ return [x+w*sin(t),.31+h*cos(t),1.604-8.852*u]
+});
+const propWash=surface(10,18,(i,t)=>{
+ const u=i/18,edge=step(0,.163,u)*step(1,.71,u);
+ return [(.003+edge*(.584+.506*u))*sin(t),.31+(.002+.118*edge)*cos(t),-1.863-5.72*u]
+});
+function launchWake(o,s,power){
+ const old=occlusion,group=layer,pass=animalPass;
+ const density=(1-old)*power*step(99,46,abs(M[11]));
+ if(!density)return;
+ layer=2;animalPass=0;
+ const near=step(51,18,abs(M[11])/(.7+.3*geomDetail));
+ occlusion=1-.78*density;
+ draw(propWash,0,-.31*power,0,1,power,1,0xabe2e9,2.167);
+ for(const a of signs){
+  occlusion=1-.959*density;
+  draw(launchCrest,0,-.31*power,0,a,power,1,0xc4ebef,2.167);
+  if(!near)continue;
+  // Short ballistic arcs over the pressure ridge, with a veil of spray.
+  for(let j=0;j<7;j++){
+   const f=mod(3.13*time+j*.391+a*.21,1),rise=4*f*(1-f);
+   const x=a*(.885+f*(.857+.148*sin(j*4.1))),z=1.51-2.464*f-.127*j;
+   const y=waveY(o.l*LANE+x,s-z,time)+power*(.116+rise*(.206+.082*cos(j*2.7)));
+   occlusion=1-density*near*rise*.683;
+   draw(gem,x,y,z,.042,.047,.076,ice,1.805);
+   if(j%2===0){
+    occlusion=1-density*near*rise*.289;
+    draw(softPuff,x,y-.086*rise,z,.387,.246,.729,ice,8.32)
+   }
+  }
+ }
+ occlusion=old;layer=group;animalPass=pass
+}
 // Bay launches have an open helm. Under way the pilot watches the bow.
 // At a mooring the fenders hang over the rail and the line dives under.
 function bayWheelhouse(o,loose){

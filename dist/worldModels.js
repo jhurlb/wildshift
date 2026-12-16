@@ -340,20 +340,30 @@ const cutSail=surface(14,12,(i,t)=>{
  const u=i/12,v=(1+cos(t))/2,w=(1-u)*v;
  return [.042+1.52*w,4.45*u+.082*w,.299*sin(v*PI)*(1-u)+sin(t)*.034*(1-u)]
 });
-function sloop(){
+function sloop(paint=vermilion,moored=false){
  at(0,.18,0,0,half,0,()=>drawSloopKeel());
  function drawSloopKeel(){
   at(0,0,0,half,0,0,()=>draw(launchHull,0,0,0,.745,.927,.793,linen,3.16));
-  at(0,.099,0,half,0,0,()=>draw(launchHull,0,0,0,.759,.933,.477,0x215871,3.13))
+  at(0,.099,0,half,0,0,()=>draw(launchHull,0,0,0,.759,.933,.477,moored?paint:0x215871,3.13))
  }
  cyl(0,2.937,0,.079,5.54,ink,.59,10);
  round(0,.604,0,1.681,.421,1.041,.202,linen);
  for(const a of signs){
   round(0,.676,a*.518,1.259,.193,.053,.024,0x293c46,6.33);
   rod([0,5.56,0],[a*1.59,.57,0],.023,alloy,1,5);
+  if(moored)continue;
   const h=a>0?.816:1;
-  draw(cutSail,0,1.074,0,a*.908,h,a,a>0?vermilion:linen,3.62);
+  draw(cutSail,0,1.074,0,a*.908,h,a,a>0?paint:linen,3.62);
   rod([0,1.074,0],[a*1.46,1.151,0],.049,graphite)
+ }
+ if(moored){
+  // Furl the headsail around the forestay. Lash the covered mainsail
+  // to the boom and leave a white all-round light on the mast.
+  rod([0,5.54,0],[1.563,.642,0],.075,linen,1.31,7,3.62);
+  rod([0,1.094,0],[-1.338,1.124,0],.085,alloy);
+  rod([0,1.174,0],[-1.321,1.19,0],.271,paint,.626,9,3.62);
+  for(let j=0;j<3;j++)rod([-.239-.416*j,1.174,0],[-.301-.416*j,1.174,0],.273-.035*j,linen);
+  cyl(0,5.738,0,.113,.148,cream,1,8,3.93)
  }
 }
 function buoy(){

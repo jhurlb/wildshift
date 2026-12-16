@@ -455,8 +455,7 @@ function distanceScenery(){
     airScape(s,u,end);
     valleyTraffic(s,u,end)
    }
-   if(id===3&&u===850)beacon(-12.7,0);
-   if(id===3&&u%480===190)airship(17,14,0);
+   if(id===3&&u===850&&!stageAt(s))beacon(-12.7,0);
    if(id===1&&end===50)glacierApproach(end);
 
   })
@@ -550,19 +549,7 @@ function boat(o,s,crewed=false,loose=false){
   cyl(.32,2.133,0,.078,.62,ink);ball(.32,2.47,0,.212,.192,.217,berry);
   if(!crewed&&o.variant%2)cyl(0,1.979,-.49,.459,.24,linen)
  });
- if(loose||power<.02)return;
- for(const a of signs){
-  let prev;
-  for(let j=0;j<19;j++){
-   const t=j/18,age=t*1.36;
-   const x=a*(.65+step(0,.17,t)*.46+t*1.63),z=1.45-age*6.3;
-   const spray=.045*sin(j*3.89+time*13+a);
-   const v=[x,waveY(o.l*LANE+x,s-z,time)+.063+power*(.22*sin(t*PI*4)*step(.33,0,t)+spray),z];
-   if(prev)rod(prev,v,power*(1-.78*t)*(.235+spray),0xc2edf0,1.05,6,1.805);
-   if(t<.55)draw(softPuff,...v,.38*power,(.176+spray)*power,.66*power,ice,1.805);
-   prev=v
-  }
- }
+ if(!loose&&power>.02)launchWake(o,s,power)
 }
 function hazard(o,s=obstacleS(o)){
  let {id,type,l}=o,x=actorX(o,s),offset=D-s;
@@ -628,6 +615,20 @@ function beacon(x,level){
   cyl(0,13.01,0,1.856,1.32,0xffd676,1,16,3.93);
   for(let j=0;j<8;j++)cyl(sin(j*PI/4),13.05,cos(j*PI/4),.093,1.35,ink);
   cyl(0,14.26,0,3.16,1.27,0xc33b1e,.05,24);
-  ball(0,14.97,0,.247,.247,.247,cream,3.93)
+  ball(0,14.97,0,.247,.247,.247,cream,3.93);
+  // Two opposing lenses sweep the spray. The shaft stays above the
+  // channel and turns with the tower clock, independent of the rider.
+  const old=occlusion,night=1-skyState.day;
+  if(night>0)for(const a of signs){
+   at(0,13.013,0,.041,.767*time+(a<0?PI:0),0,()=>{
+    cyl(0,0,.942,.446,.91,cream,1,12,3.94);
+    for(let j=0;j<3;j++){
+     const d=[3.84,10.58,22.83][j],w=.883+.173*d;
+     occlusion=1-(1-old)*night*(.42-.109*j);
+     draw(softPuff,0,0,d,w,w*.717,d*2.076,0xffefbd,8.32)
+    }
+   });
+   occlusion=old
+  }
  })
 }

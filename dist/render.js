@@ -449,6 +449,19 @@ void main(){
   res=vec4(shell,opacity*min(1.,.11+rim*.78+glint+.06*upper));return;
  }
  if(g>8.42&&g<8.48){res=releaseVolume(dir,opacity,c,g>8.45);return;}
+ if(g>2.164&&g<2.17){
+  // Keep the froth in the water's frame as the bow travels through it.
+  float lod=.54+2.9*smoothstep(8.,54.,dist);
+  vec3 eddy=vec3(world.x*.473,(world.z-flow.x)*.276,flow.y*.341);
+  float churn=textureLod(vapour,eddy,lod).r;
+  float bubbles=textureLod(vapour,eddy*7.74+churn*.211,lod+.12).r;
+  float crest=smoothstep(.311,.461,local.y);
+  float lace=smoothstep(.358,.681,.494*churn+.506*bubbles+.094*crest);
+  float age=1.-smoothstep(1.81,7.1,-local.z+1.526*(churn-.47));
+  float veil=smoothstep(.32,.401,local.y+.114*(bubbles-.47))*age*lace;
+  vec3 foam=mix(vec3(.137,.501,.562),c,.54*crest+.46*lace)*(.693+.198*climate.x+.398*bubbles);
+  res=vec4(foam,opacity*veil);return;
+ }
  if(g>8.26&&g<8.28){
   // Thin sheets of whitewater tear into spray at their upper edge.
   // Density travels with the expanding mesh, independent of the camera.

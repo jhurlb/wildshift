@@ -200,8 +200,8 @@ function bayShore(s,sec){
   const berthSide=(berth%2?-1:1)===a&&berth>=0&&end+delta>72;
   const mooring=berthSide&&abs(delta)<18&&!beacon&&(!crossing||a<0);
   const brook=u===165&&a===-1,tributary=a<0&&abs(u-165)<16;
-  const sloopBay=u>317&&end>71&&u%100===(a<0?45:85);
-  const flight=a>0&&abs(mod(u-190+240,480)-240)<16;
+  const inletId=floor(u/100);
+  const sloopBay=u>317&&end>71&&u%100===(a<0?45:85)&&mod(inletId+a,3)!==0;
 
   const cleft=.5+.5*sin(.033*u+1.57*a);
   const recess=(a>0&&end<30)||(a>0&&crossing);
@@ -214,24 +214,35 @@ function bayShore(s,sec){
    const tide=a*(x-(tributary?4.215:6.947));
    bayBank(tide,-1.07,1.9,5.11,3.62+1.61*k,10.88,base);
    bayBank(tide+.74*a,-.97,-3.141,5.67,3.52+.71*k,8.51,base);
-   if(!tributary&&!flight&&u<312){
+   if(!tributary&&u<312){
     for(let j=-1;j<2;j++)pine(a*(x+2.84*j),h-.961,1.76*sin(s+j),3.69+4.55*rnd(),false)
-   }else if(u>=312&&u%20===5&&!flight)palm(x*a,h-.459,-.71,5.72+rnd()*3,-a)
+   }else if(u>=312&&u%20===5)palm(x*a,h-.459,-.71,5.72+rnd()*3,-a)
   }
   if(mooring&&!delta&&!stageAt(s+13)&&!stageAt(s-13)){
    at(10*a,0,0,0,-a*half,0,()=>harbourLanding(a,s,berth,near))
   }
   if(brook)inlet(s);
   if(sloopBay&&!mooring&&!beacon&&!recess){
-   const x=a*8.12;
-   at(x,waveY(x,s,time),0,.043*sin(s+time*2),a*.69,.059*sin(1.52*time+x),sloop,.78)
+   const x=a*8.12,paint=liveries[mod(inletId*3+a,8)];
+   at(x,waveY(x,s,time),0,.043*sin(s+time*2),a*.69,.059*sin(1.52*time+x),()=>sloop(paint),.78)
   }
   if(u>40&&end>51&&u%50===15&&!mooring&&!beacon&&!recess&&!tributary){
    const light=a*(8.731+1.62*cleft);
    harbourMarker(light,a)
   }
  }
+ // Small clusters step up the cape behind the channel. Leave the opening
+ // gorge, the breach and the dive approach free of buildings.
+ if(u>280&&end>151&&gap>96&&u%160===5){
+  const i=floor(u/160);
+  at(0,0,0,0,0,0,()=>harbourBluff(i),i%2?1:-1,1,1)
+ }
  if(u===845&&end>80){
+  at(-20.423,1.413,-5,0,0,0,()=>{
+   box(2.943,-.883,0,7.732,1.749,9.719,0x7b7167,6.06);
+   harbourHouse(0,0,1,0xe2c59e,oxide,near,0);
+   harbourDoor(oxide)
+  },-1,1,1);
   box(-17.141,1.237,-5,5.02,.351,2.182,0x9e7a61,3.04);
   for(const a of signs){
    const z=-5+a*.96;
@@ -252,6 +263,19 @@ function bayShore(s,sec){
   occlusion=old
  }
 }
+function harbourBluff(i){
+ const tall=i%3===0;
+ for(const b of signs){
+  const x=29.68+b*(tall?1.38:.57),y=5.06+1.72*b+.76*cos(i);
+  at(x,y,5.317*b,0,0,0,()=>{
+   // The footing beds into a ledge with its toe below the waterline.
+   bayBank(3.241,-y-.59,0,17.316,1.732*y+1,18.922,0x8f725c);
+   box(3.154,-.5*y-.446,0,7.92,y+.72,9.49,0x896f59,6.06);
+   box(3.051,-.209,0,8.209,.423,9.796,limestone,6.08);
+   harbourHouse(0,0,tall||b<0?2:1,b<0?0xe6b67c:0xe3c399,0x285765,0,0)
+  })
+ }
+}
 // Starboard and port channel marks. Reflective bands stay readable
 // from the water, under each directional navigation strip.
 function harbourMarker(x,a){
@@ -263,19 +287,68 @@ function harbourMarker(x,a){
  for(const j of signs)box(x,3.152+.207*j,.228,.428,.304,.042,code,3.93);
  cyl(x,.952,0,.41,.092,code,1,8,3.92)
 }
+function harbourDoor(paint){
+ box(-.249,1.174,0,.175,2.466,1.744,linen,6.08);
+ box(-.367,1.11,0,.088,2.314,1.415,paint,3.04);
+ box(-.414,1.767,0,.065,.653,.991,0xffc27a,3.92);
+ box(-.342,2.561,0,.734,.139,2.314,paint,3.04)
+}
+// A short terraced quay with the northern port's shuttered houses
+// finished in the warm earth colours of the bay.
+function harbourTerrace(a,n,near){
+ box(0,-.393,-9.683,21.87,3.238,9.591,0x918270,6.06);
+ box(0,1.302,-9.683,22.02,.152,9.799,limestone,6.08);
+ for(let j=0;j<3;j++)box(0,.972+j*.08,-3.96-.33*j,3.669,.176+j*.16,.34,limestone,6.08);
+ for(const b of signs){
+  const wall=[0xe2b277,0xd0885d,0xf0d5a2,0xdca178][mod(n+b,4)];
+  const floors=2+(b*a<0?n%2:-1);
+  at(b*5.209,1.37,-7.263+.313*b,0,half,0,()=>{
+   const trim=b<0?0x28706a:0x394c5f;
+   harbourHouse(0,0,floors,wall,trim,near,near);
+   harbourDoor(trim)
+  },1,1,a);
+  for(let j=0;j<3;j++){
+   const x=b*(3.11+j*3.51);
+   cyl(x,.244,-4.78,.401,3.068,0x73503c,.871,8,3.04);
+   cyl(x,1.821,-4.78,.392,.127,linen,1,8,3.16)
+  }
+  box(b*6.618,1.74,-4.78,7.11,.095,.126,0x77583f,3.04)
+ }
+}
+// Dry storage. Both hulls sit on padded bunks under a shallow metal roof.
+function harbourSlip(roof){
+ for(const b of signs){
+  for(const z of [-3.42,-8.063]){
+   const top=3.951+.097*(z+5.713);
+   box(2.413*b,(top+.89)*.5,z,.228,top-.89,.228,0x654736,3.04);
+   if(b<0)box(0,top-.157,z,5.099,.207,.254,0x654736,3.04)
+  }
+  for(const z of [-4.847,-6.721])box(1.246*b,1.039,z,1.891,.273,.314,graphite);
+  at(1.246*b,1.568,-5.883,half,0,0,()=>{
+   draw(launchHull,0,0,0,.843,.888,.84,b<0?0xbd4b2f:0x327478,3.16);
+   draw(launchHull,0,0,-.138,.856,.89,.679,linen,3.16);
+   draw(launchHull,0,0,-.259,.767,.817,.51,0x2c4554,3.62)
+  });
+  round(1.246*b,2.221,-6.243,1.296,.521,1.283,.127,linen,3.16);
+  round(1.246*b,2.401,-6.197,1.351,.291,1.311,.087,0x263e51,3.86);
+  box(1.254*b,3.956,-3.303,1.14,.086,.096,0xffc57e,3.92)
+ }
+ at(0,3.951,-5.713,-.097,0,0,()=>box(0,0,0,5.858,.212,5.887,roof,3.16))
+}
 function harbourLanding(a,s,n,near){
  const roof=[0x25676b,0xa65436,0x295274][n%3];
- const deck=0x94654f,post=0x5a392e,hoist=n%3===1;
+ const deck=0x94654f,post=0x5a392e,style=(n+floor(n/4))%4;
  // Each wharf reaches land behind the shed. Driven piles on the two
  // outer edges continue beneath the water even at maximum trough.
  box(0,-1.05,-7.421,6.139,3.51,4.232,0x796763,3.45);
  box(0,.617,-4.34,5.61,.36,9.072,post,3.04);
  box(0,.839,-4.34,5.82,.13,9.124,deck,3.03);
  for(let b of signs){
-  for(let j=0;j<3;j++){
+  for(let j=0;j<(style===2?2:3);j++){
    const x=b*2.586,z=-j*3.031;
-   cyl(x,.014,z,.276,3.121,post,.89,8,3.04);
-   cyl(x,1.411,z,.311,.063,alloy,1,8,6.51);
+   const hidden=j===2&&style===0;
+   cyl(x,hidden?-.465:.014,z,.276,hidden?2.397:3.121,post,.89,8,3.04);
+   if(!hidden)cyl(x,1.411,z,.311,.063,alloy,1,8,6.51);
    if(j<2)rod([x,-.31,z],[x,.609,z-2.54],.153,post,1,6,3.04)
   }
   box(b*1.579,.604,.234,1.13,.205,.109,0x39333b,3.16);
@@ -283,7 +356,9 @@ function harbourLanding(a,s,n,near){
   box(b*2.621,.978,-1.602,.122,.194,2.956,deck,3.04);
   cyl(b*2.586,1.281,0,.282,.092,0xffb669,1,8,3.93)
  }
- if(hoist){
+ if(style===2)harbourTerrace(a,n,near);
+ else if(style===3)harbourSlip(roof);
+ else if(style===1){
   // A working winch keeps the net inside the piling line.
   cyl(-.86,2.66,-4.693,.56,3.761,roof,.79,10,3.16);
   rod([-.86,3.793,-4.693],[-.86,5.812,-1.41],.319,orange,.732,8,3.16);
@@ -291,7 +366,7 @@ function harbourLanding(a,s,n,near){
   box(-.86,5.714,-1.51,.44,.342,.516,ink);
   box(-.86,5.777,-1.252,.378,.105,.047,0xff845a,3.93);
   box(-.86,3.531,-4.261,.42,.269,.332,0xffbf7b,3.93);
-  const h=2.47+.41*sin(time*.86+s);
+  const h=2.593+.41*sin(time*.86+s);
   rod([-.86,5.71,-1.51],[-.86,h,-1.51],.039,ink);
   for(let b of signs)rod([-.86,h,-1.51],[-.86+.55*b,h-.49,-1.51],.039,linen);
   at(-.86,h-1.187,-1.51,0,.047*cos(time*.89+s),0,cargoBox,.58);
@@ -319,11 +394,12 @@ function harbourLanding(a,s,n,near){
   box(0,3.246,-2.997,2.862,.17,.189,linen);
   box(0,3.54,-2.969,1.41,.105,.37,0xffb363,3.92);
  }
+ at(1.433,.908,-1.057,0,half+.213*a,0,()=>wharfWorker(0,0,0,n));
  // Apply the same heave, pitch and roll to the tie points as to the
  // sloop. The other end of each line remains on its own bollard.
  const y=waveY(a*8.158,s,time),pitch=.035*sin(time*1.37+s),roll=.031*sin(2.41*time+s);
  const scale=.874;
- at(0,y,1.842,pitch,0,roll,sloop,scale);
+ at(0,y,1.842,pitch,0,roll,()=>sloop(liveries[(3*n+1)%8],true),scale);
  for(let b of signs){
   const x=b*1.59*scale,h=.57*scale;
   const p=[x*cos(roll)-h*cos(pitch)*sin(roll),y+x*sin(roll)+h*cos(pitch)*cos(roll),1.842+h*sin(pitch)];
