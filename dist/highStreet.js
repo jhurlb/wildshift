@@ -189,7 +189,16 @@ function trafficPylon(x,z,scale=1){
 }
 function worksBoard(y,z,down,width=2.353){
  const plate=down?.34:.354;
- round(0,y,z,width,plate,.084,.028,worksWhite,1.92);
+ // Only the facing sheet reflects the headlights. The reverse
+ // exposes an unlit ribbed moulding and the two mounting sockets.
+ round(0,y,z-.002,width,plate,.08,.028,0xbb4723,4.13);
+ round(0,y,z+.04,width-.04,plate-.008,.004,.024,worksWhite,1.92);
+ for(const a of signs){
+  box(0,y+a*.109,z-.048,width-.154,.022,.015,0x8f391d,4.13);
+  round(a*.824,y,z-.045,.119,.276,.012,.017,graphite,6.29);
+  for(const b of signs)
+   rod([a*.824,y+.081*b,z-.048],[a*.824,y+.081*b,z-.064],.047,alloy,1,6,6.51)
+ }
  // Painted stripes are separate shallow solids on a rigid plank.
  for(let j=-4;j<=4;j++){
   if(down&&abs(j)<2)continue;
@@ -205,7 +214,9 @@ function worksBoard(y,z,down,width=2.353){
 }
 function streetWorks(o,s,detail){
  const v=o.variant,j=o.l;
- if(j&&detail&&!stageAt(s))streetCrew(o,s,detail);
+ if(j&&detail&&!stageAt(s)){
+  modelPart(13);streetCrew(o,s,detail);modelPart(0)
+ }
  if(o.street==='scaffold'){
   // Only the curb lanes carry scaffolding. A steel cradle and a
   // walkable deck support the load above a clear skating passage.
@@ -227,22 +238,34 @@ function streetWorks(o,s,detail){
   for(const z of [.027,-1.634]){
    box(0,2.067,z,2.586,.338,.205,0xd69823,6.18);
    box(0,1.903,z,2.553,.062,.251,graphite,6.29);
-   for(const dy of [.657,1.122])rod([-1.27,roof+dy,z],[1.27,roof+dy,z],.062,alloy,1,8,6.53)
+   for(const dy of [.657,1.122]){
+    if(z<0&&v%2)modelPart(dy<1?10:11);
+    rod([-1.27,roof+dy,z],[1.27,roof+dy,z],.062,alloy,1,8,6.53)
+   }
+   modelPart(0)
   }
   for(let i=0;i<6;i++)box(0,2.261,.159-.164-.283*i,2.676,.111,.28,0xaa7446,3.04);
+  modelPart(1);
   worksBoard(2.058,.192,true);
   for(const a of signs){
+   modelPart(a<0?2:3);
    box(a*1.037,2.291,.134,.174,.1,.146,graphite,6.29);
    cyl(a*1.037,2.394,.134,.116,.132,amberLight(o,a),.89,10,3.94)
   }
   if(v%2===0){
-   at(.141*j,2.317,-.817,0,half*j+.406,0,()=>pedestrian(7+v,.179,null,true),.887);
+   modelPart(0);
+   at(.141*j,2.317,-.817,0,half*j+.406,0,()=>pedestrian(7+v,.179,null,true,6),.887);
+   modelPart(4);
    round(-.684*j,2.483,-.846,.425,.332,.68,.035,0xcd4723,4.02);
+   modelPart(5);
    box(-.684*j,2.633,-.846,.45,.071,.692,graphite,4.13)
   }else{
    for(let b of signs){
+    modelPart(b<0?4:5);
     rod([-1,2.484,-.81+.283*b],[1,2.484,-.81+.283*b],.317,graphite,1,12,6.29);
+    modelPart(b<0?6:7);
     rod([-1,2.782,-.81+.246*b],[1,2.782,-.81+.246*b],.286,0xc8803c,1,12,6.11);
+    modelPart(b<0?8:9);
     box(b*.567,2.951,-.81,.079,.047,.976,worksOrange);
     box(b*.567,2.626,-.347,.079,.636,.043,worksOrange)
    }
@@ -255,8 +278,12 @@ function streetWorks(o,s,detail){
  box(0,.031,-.368,2.389,.062,1.374,0x2b2c30,3.36);
  const job=v%4;
  if(job===0){
-  for(let a of signs)trafficPylon(a*.991,-.131,1.058);
+  for(let a of signs){
+   modelPart(a<0?11:12);
+   trafficPylon(a*.991,-.131,1.058)
+  }
   for(let i=-3;i<=3;i++){
+   modelPart(i+7);
    const x=i*.215;
    box(x,.261,-.56,.197,.411,.704,0x817364,6.17);
    box(x,.527,-.581,.196,.093,.182,0x52453b,6.19)
@@ -265,33 +292,44 @@ function streetWorks(o,s,detail){
   for(let a of signs)for(let b of signs)
    box(.762*a,.118,-.484+.346*b,.154,.106,.287,0xa17346,3.04);
   for(let k=0;k<2;k++)for(let i=0;i<3-k;i++){
+   modelPart(4+i+3*k);
    const y=.288+k*.256,z=-.179-i*.31-k*.155;
    rod([-1.115,y,z],[1.115,y,z],.292,0x8f5c35,1,14,6.55);
    for(let a of signs)rod([a*1.114,y,z],[a*1.137,y,z],.221,carbon,1,10)
   }
-  for(let a of signs)box(a*.583,.691,-.511,.128,.042,.724,0xfca527,6.23)
+  for(let a of signs){
+   modelPart(a<0?9:10);
+   box(a*.583,.691,-.511,.128,.042,.724,0xfca527,6.23)
+  }
  }else if(job===2){
   for(let j=-1;j<=1;j++)at(j*.764,top,-.44,0,0,0,()=>{
+   modelPart(j+5);
    cyl(0,.329,0,.607,.658,worksOrange,1,16,4.03);
    for(const y of [.211,.47])cyl(0,y,0,.617,.132,worksWhite,1,16,6.23);
+   modelPart(j+8);
    cyl(0,.668,0,.626,.049,graphite,1,16,4.12);
    cyl(.081,.695,.182,.143,.015,alloy,1,8,6.53)
   })
  }else{
   for(const a of signs){
    const x=.961*a;
+   modelPart(a<0?4:5);
    trafficPylon(x,-.455,1.029);
+   modelPart(a<0?6:7);
    box(a*.46,.263,-.512,.611,.395,.848,0xd59125,4.03);
+   modelPart(a<0?8:9);
    box(a*.46,.493,-.512,.623,.089,.839,graphite,4.12)
   }
  }
  for(let a of signs){
+  modelPart(a<0?2:3);
   const x=a*.824;
   box(x,.356,.169,.083,.597,.083,graphite,6.29);
   box(x,.114,.169,.268,.098,.272,ink,4.13);
   box(x,.733,.158,.118,.166,.097,ink,4.12);
   ball(x,.78,.233,.117,.102,.076,amberLight(o,a),3.94)
  }
+ modelPart(1);
  worksBoard(.568,.256,false)
 }
 function amberLight(o,a){
@@ -333,7 +371,7 @@ function streetCrew(o,s,detail){
   for(let j=-3;j<=3;j++)box(.151*a+.095*j,.483,-.009,.05,.262,.035,graphite,4.12);
   box(.148*a,.754,-.729,.872,.066,.91,graphite,4.12);
   for(const x of [-.296,.602])box(x*a,.116,-.712,.113,.232,1.117,carbon,4.13);
-  at(.191*a,0,.764,0,a*1.177,0,()=>pedestrian(19+v,.205+.176*sin(2*time+v),null,true),.962)
+  at(.191*a,0,.764,0,a*1.177,0,()=>pedestrian(19+v,.205+.176*sin(2*time+v),null,true,14),.962)
  });
  occlusion=old
 }

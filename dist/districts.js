@@ -113,7 +113,7 @@ function crossingSignal(a,occupied){
  }
 }
 function boulevard(s,sec){highStreet(s,sec)}
-function pedestrian(j,react,stride=null,crew=false){
+function pedestrian(j,react,stride=null,crew=false,torso=0){
  const c=[0xbf823d,0xbf5b42,0x4684a4,0x764153,0xccc8a7,0x354144][mod(j,6)];
  const skin=beachSkins[mod(j+4,6)],trousers=j%3?0x293039:0x5e6061;
  const walking=stride!==null,phase=walking?stride*TAU:0;
@@ -138,6 +138,7 @@ function pedestrian(j,react,stride=null,crew=false){
   else box(.127*a,.057+lift,z-.036,.127,.114,.266,carbon,3.61)
  }
  if(detail)draw(shortsWaist,0,hip,0,detail,1,detail,trousers,3.61);
+ if(torso)modelPart(torso);
  at(0,hip,0,-.052,shift,shift-.082*react,()=>{
   draw(shirt,0,.264,0,.497,.674,.363,crew?0xe9681d:c,3.63);
   if(crew&&detail){
@@ -160,7 +161,8 @@ function pedestrian(j,react,stride=null,crew=false){
   }
   at(0,.743,0,.046-.16*react,PI-.32*react+.142*sin(time*.89+j),0,
    ()=>guestHead(0,0,skin,j%2?0x29202a:0x4d3429,null,near,crew))
- })
+ });
+ if(torso)modelPart(0)
 }
 // A seated crowd. Reuse a coarse outline at long range and reveal the
 // legs, folded arms and caps as the stands come into view.

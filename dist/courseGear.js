@@ -87,12 +87,16 @@ function trackCrew(h,style,near){
   box(x,1.886,0,.198,.163,.72,graphite,6.51);
   box(x,2.969,0,.177,.134,.716,carbon,6.52)
  }
+ modelPart(1);
  serviceStrip(2.007,.342,true,near);
  box(0,1.942,-.046,2.221,.17,.613,graphite,6.29);
+ modelPart(2);
  if(style===1){
   for(let i=0;i<3;i++)box(0,2.227+i*.323,.25,2.187,.063,.132,coat,6.22);
   for(const a of signs){
+   modelPart(2);
    box(a*.648,2.546,.244,.061,1.039,.107,coat,6.22);
+   modelPart(a<0?3:4);
    round(a*.529,2.174,-.062,.701,.317,.438,.04,a>0?graphite:yellow,6.53)
   }
  }else{
@@ -100,13 +104,16 @@ function trackCrew(h,style,near){
   box(0,2.822,0,2.237,.058,.466,graphite,6.51);
   if(style===2){
    // The axle hangs in a pair of bearing straps, with a winch alongside.
+   modelPart(3);
    for(const a of signs)box(.337,2.619,-.026+.407*a,.121,.436,.042,graphite,6.29);
    cableReel(.337,2.409,-.026,.754,near);
+   modelPart(4);
    round(-.579,2.304,-.041,.731,.569,.59,.078,0xd8861d,6.22);
    draw(serviceGrille,-.58,2.397,.269,1,1,1,carbon,6.29);
    for(const a of signs)rod([-.754+a*.09,2.524,.01],[-.754+a*.09,2.826,.01],.048,alloy,1,8,6.51)
   }else{
    for(const a of signs){
+    modelPart(a<0?3:4);
     box(a*.497,2.414,-.094,.439,.844,.236,graphite,6.5);
     round(a*.497,2.419,0,.83,.672,.533,.068,coat,6.22);
     round(a*.497,2.417,.261,.676,.512,.043,.043,graphite,6.29);
@@ -122,7 +129,8 @@ function trackCrew(h,style,near){
 // points at their poles, including the fabric on the back of the gate.
 const raceBanner=(()=>{
  function weave(wind){
-  const colour=[],stitch=[];
+  // The two sewn halves share their centre seam until it parts.
+  const cloth=[[],[],[],[]];
   const seam=(i,j,side)=>{
    const u=i/9,hang=1-u*u;
    const v=[0,.047,.093,.149+.433*abs(u),.351+.433*abs(u),.936,1][j];
@@ -132,7 +140,7 @@ const raceBanner=(()=>{
     hang*belly+.012*side]
   };
   for(let i=-9;i<9;i++)for(let j=0;j<6;j++){
-   const out=j===1||j===3||j===5?stitch:colour;
+   const out=cloth[(i<0?0:2)+(j%2)];
    const a=seam(i,j,1),b=seam(i+1,j,1),c=seam(i+1,j+1,1),d=seam(i,j+1,1);
    const e=seam(i,j,-1),f=seam(i+1,j,-1),g=seam(i+1,j+1,-1),h=seam(i,j+1,-1);
    quad(out,a,b,c,d);quad(out,f,e,h,g);
@@ -141,7 +149,7 @@ const raceBanner=(()=>{
    if(i===-9)quad(out,e,a,d,h);
    if(i===8)quad(out,b,f,g,c)
   }
-  return [colour,stitch]
+  return cloth
  }
  const loose=weave(-1),tight=weave(1);
  return loose.map((data,i)=>mesh(data,tight[i]))
@@ -165,18 +173,32 @@ function pisteGate(h,style,near){
  }
  if(!timber){
   const flex=.5+(.197+.137*wind)*sin(3.5*time+h.s)+.129*sin(7.73*time+.613*h.s);
-  for(let j=0;j<2;j++)draw(raceBanner[j],0,0,0,1,1,1,j?0xfff4db:coat,j?1.93:3.68,flex)
+  for(let j=0;j<4;j++){
+   modelPart(j<2?1:2);
+   draw(raceBanner[j],0,0,0,1,1,1,j%2?0xfff4db:coat,j%2?1.93:3.68,flex)
+  }
  }else{
-  for(let j=0;j<4;j++)round(0,1.874+.238*j,.118,2.562,.233,.132,.022,
-   [0x875039,0x7f432a,0x996040,0x603a26][j],3.04);
+  for(let j=0;j<4;j++){
+   modelPart(j+1);
+   round(0,1.874+.238*j,.118,2.562,.233,.132,.022,[0x875039,0x7f432a,0x996040,0x603a26][j],3.04);
+  }
+  modelPart(1);
   round(0,1.811,.117,2.554,.121,.157,.033,0x543627,3.04);
+  modelPart(4);
   round(0,2.711,.092,2.62,.141,.321,.054,0x433637,6.29);
+  modelPart(5);
   for(let j=-2;j<=2;j++)draw(softPuff,j*.479,2.779,.098,.748,.196+.039*cos(j+h.s),.424,0xe3f4ff,2.69);
+  modelPart(6);
   round(0,2.236,.204,1.045,.802,.07,.08,0xa43b1a,6.24);
   for(const a of signs){
+   modelPart(6);
    draw(routeChevron,0,2.219+a*.146,.254,.814,.76,1,cream,1.92);
+   modelPart(a<0?7:8);
    for(let j=0;j<2;j++)cyl(a*(.837+.192*j),2.554,.244,.062,(.233+.16*j)*near,ice,.14,6,2.69);
-   if(near)for(const y of [1.916,2.499])rod([1.199*a,y,.166],[1.199*a,y,.225],.058*near,alloy,1,8,6.51)
+   if(near)for(const y of [1.916,2.499]){
+    modelPart(y<2?1:4);
+    rod([1.199*a,y,.166],[1.199*a,y,.225],.058*near,alloy,1,8,6.51)
+   }
   }
  }
 }

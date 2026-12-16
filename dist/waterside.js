@@ -18,7 +18,9 @@ function pierMarketHazard(h){
    rod([x,2.432,-.434],[x,2.436,.316],.099,wood,1,7,3.04);
    beam([x,2.261,-.026],[a*1.067,2.426,-.026],.066,brass)
   }
+  modelPart(2);
   box(0,2.424,.041,2.641,.102,.193,wood,3.03);
+  modelPart(1);
   box(0,2.172,.139,2.558,.633,.103,paint,3.62);
   round(0,2.159,.205,1.523,.569,.069,.116,ink,6.28);
   for(const a of signs){
@@ -99,6 +101,7 @@ function pierMarketHazard(h){
  if(!gate&&!stall)return;
  // The canvas panels meet at the ridge. Narrow hanging scallops flutter
  // about the front rail while the solid arch keeps a stable lower edge.
+ if(gate)modelPart(0);
  const span=gate?2.79:2.31,z=-.027;
  for(const a of signs){
   const x=a*(gate?1.302:.973);
@@ -106,6 +109,7 @@ function pierMarketHazard(h){
  }
  for(let j=-4;j<=4;j++){
   const c=j%2?linen:paint;
+  if(gate)modelPart(7+j);
   const x=j*span/9;
   for(let a of signs)at(x,2.578,z+a*.232,.419*a,0,0,()=>box(0,0,0,span/9,.105,.512,c,3.62));
   at(x,2.497,.383,.066*sin(h.s+time*3+j*.53),0,0,()=>{

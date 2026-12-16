@@ -55,6 +55,7 @@ const contactSounds={
 const contactLife=1.2;
 const roadContact=new Set(['kart','car','tram','engine','bus','pursuit','stop','fire']);
 const beachProps=new Set(['cart','stall','castle','board','cooler','tubes']);
+const gateProps=new Set(['work','scaffold','sign','gantry','awning','snowGate','timber','iceGate']);
 const breakable=new Set([
  'snowman','pallet','reels','pipes','salt','basalt','ice','snowBank','castle','planks',
  'board','cooler','tubes','stall','cart','work','scaffold','gantry','steam','snowGate',
@@ -86,7 +87,7 @@ function drawDeflections(){
   if(roadContact.has(q.kind))trafficDeflection(q,t);
   else if(q.kind==='balloon')balloonDeflection(q,t);
   else if(q.kind==='train')railDeflection(q,t);
-  else if(q.kind==='snowman'||beachProps.has(q.kind))rigidDeflection(q,t);
+  else if(q.kind==='snowman'||beachProps.has(q.kind)||gateProps.has(q.kind))rigidDeflection(q,t);
   else if(!livingDeflection(q,t))collisionBody(q,t);
   if(t<.57)impactWake(q,t);
   if(q.spend)impactSpray(q,t)
@@ -195,15 +196,7 @@ function fractureGroup(q,mesh,x,y,z){
    return x<-.36?1:x>.36?2:y<.94&&!q.h.type?3:4;
   case 'snowBank':case 'planks':
    return 1+(x<-.21?0:x>.21?1:2)+(y>.34?3:0);
-  case 'work':
-   if(abs(x)>1.51||y<.05)return 0;
-   return z>.192?1:x<-.46?2:x>.46?3:4;
-  case 'scaffold':
-   return abs(x)<1.273&&z>.153&&y<2.287?1:0;
-  case 'gantry':case 'steam':case 'snowGate':case 'timber':case 'iceGate':case 'awning':
-   if(q.kind==='snowGate'&&raceBanner.includes(mesh))return 1;
-   return y>=1.61?1:0;
-  case 'sign':return y>.183?1:0;
+  case 'steam':return y>=1.61?1:0;
   default:return 1
  }
 }
@@ -272,11 +265,9 @@ function breakApart(q,t,push,hit){
     py=j===1?.756:1.752;
     toss(j===1?.85:1.55,j===1?-a*1.96:a*2.23,j===1?.61:.82);
     rx*=.49;rz*=.58;break;
-   case 'gantry':case 'steam':case 'snowGate':case 'timber':case 'iceGate':case 'awning':case 'scaffold':case 'sign':
-    py=k==='sign'?.26:k==='scaffold'?2.209:2.414;
-    rx=(k==='sign'?-1.62:1.63)*hit;rz=a*.142*hit;
-    y=hit*(k==='sign'?.18:k==='scaffold'?.16:.91);z=.43*hit;
-    break;
+   case 'steam':
+    py=2.414;rx=1.63*hit;rz=a*.142*hit;
+    y=hit*.91;z=.43*hit;break;
    case 'log':case 'driftwood':case 'pipes':case 'feeder':case 'sleepers':case 'sled':
     py=k==='feeder'||k==='sleepers'?.71:.39;
     toss(k==='sled'?.51:.784,a*(j===2?-1:1)*1.735,.82);

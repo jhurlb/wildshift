@@ -457,6 +457,7 @@ function barrier(low=true,wood=false){
   box(a*1.05,.17,0,.39,.28,.74,ink);
   if(!low)box(a*1.05,1.15,.03,.16,.27,.26,yellow)
  }
+ modelPart(1);
  const y=low?.81:2.29,h=low?.73:1.31;
  const trim=wood?0x744125:graphite;
  round(0,y,0,2.54,h,.31,.068,wood?0xcf9251:cream,wood?3.03:1.92);
@@ -466,7 +467,9 @@ function barrier(low=true,wood=false){
   box(a*1.139,y,-.176,.091,h,.061,trim);
   beam([0,y+h*.391,-.183],[a*1.108,y-h*.379,-.183],.079,trim,cube,.061,wood?3.03:6.53);
   for(const b of signs){
+   modelPart(0);
    beam([a*1.051,.463,0],[a*1.051,.155,b*.302],.073,trim);
+   modelPart(1);
    rod([a*1.187,y+b*h*.351,.156],[a*1.187,y+b*h*.351,.207],.067,alloy,1,8,6.51)
   }
   if(!low)beam([0,y-.22,.213],[a*.38,y+.152,.213],.123,ink)

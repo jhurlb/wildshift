@@ -78,11 +78,13 @@ const wildHazard=(()=>{
    beam([a*1.115,1.613,0],[a*.727,2.27,0],.115,c);
    box(a*1.115,1.384,.105,.159+extra,.134,.028,linen,1.88)
   }
+  modelPart(1);
   box(0,2.412,0,2.597,.361,.288,c,4.2);
   for(let a of signs)for(let j=0;j<3;j++)at(a*(.633+.217*j),2.414,.144,0,0,a*.396,()=>{
    box(0,0,0,.098,.274,.026,0x292a29,4.12)
   });
   for(let j of signs)box(0,2.414+.158*j,0,2.604,.061,.412,graphite,6.19);
+  modelPart(2);
   const x=.188*sin(v*3.92);
   round(x,2.179,0,.649,.451,.496,.074,brass,4.24);
   for(const j of signs){
@@ -94,17 +96,21 @@ const wildHazard=(()=>{
   // Weighted temporary delineators around a road maintenance bay.
   const y=high?2.153:.448,post=high?1.231:1.082,c=v%2?0xd34822:0xc75627,extra=high?postGauge():0;
   for(const a of signs){
+   modelPart(a<0?2:3);
    shoe(a,post,high?.301:.361,.734,graphite);
    cyl(a*post,y*.5+.14,0,.115+extra,y+.11,0x596163,1,8,6.27);
    if(high)for(let j=0;j<3;j++)cyl(a*post,.641+j*.311,0,.131+extra,.161,j===1?cream:c,1,8,1.88)
   }
+  modelPart(1);
   box(0,y,0,2.474,.496,.206,linen,4.31);
   for(let j=-2;j<=2;j++)at(.467*j,y,.115,0,0,j<0?.647:-.647,()=>box(0,0,0,.194,.493,.042,c,1.9));
   for(const a of signs){
    box(0,y+.241*a,0,2.496,.066,.231,graphite);
    if(high){
+    modelPart(a<0?4:5);
     round(post*a,y+.319,0,.232,.172,.198,.052,ink);
-    round(post*a,y+.412,0,.171,.116,.153,.047,brass,1.87)
+    round(post*a,y+.412,0,.171,.116,.153,.047,brass,1.87);
+    modelPart(1)
    }
    if(detail)box(.568*a,y+.241,.12,.244*detail,.049,.019,0xbfcbd0,4.23)
   }
@@ -136,13 +142,20 @@ const wildHazard=(()=>{
    for(const b of signs)rod([a*1.254,.12,b*.366],[a*1.254,2.138-.086*b,b*.42],.087+extra,cedar,1,7,3.04);
    if(detail)beam([1.254*a,1.178,.363],[1.254*a,1.956,-.398],.049*detail,cedar)
   }
-  for(const b of signs)rod([-1.31,2.122-.087*b,b*.441],[1.31,2.122-.087*b,b*.441],.111,cedar,1,8,3.03);
+  for(const b of signs){
+   modelPart(b<0?2:1);
+   rod([-1.31,2.122-.087*b,b*.441],[1.31,2.122-.087*b,b*.441],.111,cedar,1,8,3.03)
+  }
   for(let j=-4;j<=4;j++){
+   modelPart(j+7);
    const x=j*.301,color=j%2?linen:c;
    at(x,2.213,0,.193,0,0,()=>box(0,0,0,.3,.089,1.164,color,3.63));
    round(x,1.948,.552,.301,.328+.027*cos(v+2*j),.061,.112,color,3.63)
   }
-  for(let a of signs)round(.283*a,1.724,.555,.123,.303,.061,.059,c,3.63)
+  for(let a of signs){
+   modelPart(7+a);
+   round(.283*a,1.724,.555,.123,.303,.061,.059,c,3.63)
+  }
  }
  // A cross-current seam gathers against the obstruction. Use the
  // actual wave surface, including the drop through the spillway.
@@ -342,7 +355,9 @@ const wildHazard=(()=>{
    if(detail)for(const b of signs)rod([x,.183,b*.348],[x,1.094,0],.034*detail,ink)
   }
   // Instrument cups turn above the wire, clear of a reefed sail.
+  modelPart(2);
   rod([-1.28,2.147,0],[1.28,2.147,0],.086,graphite);
+  modelPart(3);
   const post=v%2?-1.275:1.275;
   at(post,2.559,0,0,4.319*time+v,0,()=>{
    for(let j=0;j<3;j++){
@@ -350,9 +365,14 @@ const wildHazard=(()=>{
     rod([0,0,0],p,.026,graphite);draw(fleck,...p,.083,.114,.084,ink)
    }
   });
+  modelPart(1);
   round(0,1.998,0,2.278,.374,.189,.061,0x194b60,4.25);
   box(0,1.823,0,2.227,.041,.241,brass,1.88);
-  for(let j=-2;j<=2;j++)round(.436*j,1.998,.118,.386,.224,.069,.037,0x26384a,3.84);
+  for(let j=-2;j<=2;j++){
+   modelPart(j+6);
+   round(.436*j,1.998,.118,.386,.224,.069,.037,0x26384a,3.84)
+  }
+  modelPart(1);
   for(let a of signs){
    box(a*1.249,1.672,0,.124,.283,.134,safety,1.88);
    if(detail)for(let j=0;j<3;j++)
@@ -455,10 +475,15 @@ const wildHazard=(()=>{
    cyl(a*1.122,1.219,0,.106+extra,2.581,c);
    for(let j=0;j<3;j++)cyl(1.122*a,.698+j*.359,0,.113+extra,.136,cream)
   }
-  for(const j of signs)rod([-1.121,2.101+.248*j,0],[1.121,2.101+.248*j,0],.061,graphite);
+  for(const j of signs){
+   modelPart(j<0?2:3);
+   rod([-1.121,2.101+.248*j,0],[1.121,2.101+.248*j,0],.061,graphite)
+  }
+  modelPart(1);
   round(0,2.103,.012,2.257,.52,.097,.057,c,3.63);
   for(const a of signs)for(let j=0;j<2;j++)
    beam([a*(.22+.416*j),2.219,.062],[a*(.027+.416*j),1.996,.062],.025,linen,cube,.102,3.63);
+  modelPart(4);
   if(detail)draw(pebble,-.239,2.382,0,1.713,.102*detail,.196,0xe7f3fa,2.6)
  }
  function iceSurvey(detail){
@@ -470,9 +495,15 @@ const wildHazard=(()=>{
    beam([1.124*a,1.337,0],[.693*a,2.041,0],.094,ink);
    if(detail)for(let j=0;j<3;j++)cyl(1.124*a,.544+j*.293,0,.128+extra,.079*detail,ink)
   }
-  for(let y of [1.887,2.166])rod([-1.194,y,0],[1.194,y,0],.127,0x356578);
-  for(let j=-4;j<=4;j++)
-   beam([.231*j,1.894,0],[.231*j+(j%2?.223:-.221),2.167,0],.071,cream);
+  for(let y of [1.887,2.166]){
+   modelPart(y<2?1:2);
+   rod([-1.194,y,0],[1.194,y,0],.127,0x356578)
+  }
+  for(let j=-4;j<=4;j++){
+   modelPart(8+j);
+   beam([.231*j,1.894,0],[.231*j+(j%2?.223:-.221),2.167,0],.071,cream)
+  }
+  modelPart(3);
   round(0,2.013,.026,.559,.511,.277,.113,oxide);
   cyl(0,2.276,0,.279,.116,alloy);
   box(0,2.011,.163,.346,.091,.041,0xb4faf9,1.86)
@@ -481,8 +512,12 @@ const wildHazard=(()=>{
   const extra=postGauge();
   for(let a of signs)for(let b of signs)
    rod([a*1.114,-.063,.469*b],[a*1.114,2.279,-.105*b],.107+extra,cedar,.883,7,3.03);
-  rod([-1.286,2.083,0],[1.286,2.083,0],.179,0x9f6f4a,1,8,3.03);
+  for(const a of signs){
+   modelPart(a<0?1:2);
+   rod([0,2.083,0],[a*1.286,2.083,0],.179,0x9f6f4a,1,8,3.03)
+  }
   for(let j=-4;j<=4;j++){
+   modelPart(7+j);
    const x=j*.217;
    at(x,2.08,0,.041+.129*sin(time*2+j),.406*sin(v+j),.077*cos(v+j*3),()=>{
     rod([0,.024,0],[0,-.149,0],.024,rope);
@@ -499,17 +534,22 @@ const wildHazard=(()=>{
    rod([a*1.062,1.548,-.067],[a*1.069,2.369,.418],.141,0x705038,.772,7,3.04);
    draw(pebble,a*1.079,.069,-.024,.54,.651,.751,0x525e39,3.45)
   }
+  if(high)modelPart(1);
   at(0,y,high?.128:0,0,.068*cos(v),.046*sin(v),()=>{
    rod([-1.292,0,0],[1.26,0,0],.612,0x926142,.872,11,3.03);
    // Pale exposed wood on the torn face catches the light under the firs.
    rod([-.493,.021,.268],[.509,.062,.236],.116,0xd2a068,.567,7,3.04);
    for(const a of signs){
+    if(high)modelPart(1);
     rod([a*1.216,0,0],[a*1.305,0,0],.466,0xbc8550,1,9,3.04);
+    if(high)modelPart(a<0?2:3);
     rod([a*.533,.09,.031],[a*.724,.34,0],.166,cedar,.83,7,3.03);
     if(high){
+     modelPart(a<0?4:5);
      rod([a*.741,.011,0],[a*.846,0,0],a<0?.623:.579,0xc76a29,1,11,1.88)
     }
     if(detail){
+     if(high)modelPart(a<0?2:3);
      draw(pebble,a*.359,.267,.065,.611,.199*detail,.409,0x5f702c,3.51);
      draw(broadLeaves,a*.524,.272,.099,.712,.224*detail,.494,0x788742,3.51)
     }
