@@ -83,6 +83,64 @@ function propPlane(c){
   ball(0,0,.063,.237,.237,.334,alloy,4.2)
  })
 }
+// A rescue crew holds station above the snow line. The bubble, skid
+// gear and tail all rock under the same rotor mast as the pilot banks.
+const rescueBody=hullMesh([[-2.25,0,0,.26],[-1.71,.402,.433,.202],[-1.13,.71,.636,.064],
+ [-.51,.832,.794,0],[.58,.841,.764,-.031],[1.44,.711,.488,-.176],
+ [2.023,.385,.291,-.207],[2.156,0,0,-.182]],18,2,.81);
+const rescueGlass=hullMesh([[.134,0,0,.152],[.181,.761,.438,.212],[.759,.869,.551,.232],
+ [1.223,.828,.511,.219],[1.734,.736,.446,.123],[2.119,.376,.29,.036],[2.18,0,0,-.024]],18,2,.815);
+const rescueArch=loft([[.695,.855,.535,-.226],[.717,.889,.575,-.226],
+ [.795,.891,.574,-.231],[.821,.864,.539,-.231]],18,0,.815);
+// Trace the mullion along the actual crown of the windscreen. Straight
+// struts between the upper rail and the nose sink under the glazing.
+const rescueMullion=surface(8,9,(i,a)=>{
+ const [,z,y]=rescueGlass.grid[(3+i)*18+9];
+ return [-.041*sin(a),z+.033*cos(a),y-.035*cos(a)]
+});
+function alpineRescue(red=0xd4351e,trim=0xf4e6c3){
+ const glass=0x203449;
+ hull(rescueBody,red);
+ hull(rescueGlass,glass,3.86);
+ hull(rescueArch,trim);hull(rescueMullion,trim);
+ round(0,.741,-.441,1.024,.562,1.879,.223,trim,4.02);
+ for(const a of signs){
+  rod([a*.286,.767,-1.27],[a*.286,.776,-1.776],.326,alloy,.819,12,6.52);
+  rod([a*.286,.776,-1.74],[a*.286,.776,-1.794],.221,ink);
+  at(a*.771,.184,-.372,0,a*half,0,()=>{
+   round(0,0,0,.964,.704,.182,.136,trim,4.02);
+   round(0,0,.085,.85,.59,.049,.101,glass,3.86);
+   box(.279,-.418,.073,.215,.056,.061,graphite)
+  });
+  rod([a*.748,-.312,-.747],[a*.796,-.326,.626],.096,trim);
+  for(const z of [-.781,.899])rod([a*.479,-.553,z],[a*.926,-1.145,z],.099,graphite);
+  rod([a*.926,-1.145,-1.72],[a*.926,-1.145,1.52],.124,graphite);
+  rod([a*.926,-1.145,1.49],[a*.926,-1.037,1.797],.124,graphite,.692);
+  round(a*1.112,.383,-4.053,.12,.121,.182,.039,a>0?0xff3a23:0x2fe497,3.94)
+ }
+ rod([0,.015,2.197],[0,-.207,2.145],.08,trim);
+ ball(0,-.554,1.68,.451,.412,.466,graphite);
+ ball(0,-.64,1.836,.28,.236,.19,cream,3.94);
+ // Leave the swept tip of the fin outside the main rotor disk.
+ rod([0,.124,-1.232],[0,.383,-5.715],.812,red,.287,12,4.02);
+ rod([0,.31,-4.46],[0,.338,-4.858],.451,trim,.913,12,4.02);
+ beam([0,-.25,-5.364],[0,1.822,-5.936],.143,red,cube,.534,4.02);
+ round(0,.383,-4.053,2.241,.084,.443,.041,trim,4.02);
+ round(0,1.835,-5.959,.145,.15,.326,.063,trim,3.94);
+ rod([-.111,.777,-5.711],[.236,.777,-5.711],.209,alloy);
+ at(.234,.777,-5.711,time*39,0,0,()=>{
+  box(0,0,0,.056,1.69,.123,graphite);
+  for(const a of signs)box(0,a*.842,0,.059,.1,.121,trim)
+ });
+ cyl(0,1.246,-.183,.18,.732,alloy,1,10,6.52);
+ cyl(0,1.316,-.183,.394,.096,alloy,1,10,6.52);
+ cyl(0,1.571,-.183,.495,.191,graphite,.83);
+ for(let j=0;j<3;j++)at(0,1.589,-.183,0,time*24+j*TAU/3,0,()=>{
+  rod([.157,-.263,0],[.462,0,0],.053,alloy);
+  box(2.421,0,0,4.478,.058,.232,graphite);
+  box(4.754,0,0,.188,.059,.232,0xffb325)
+ })
+}
 function envelopePanel(cut){
  const rings=[[1.796,.297],[2.144,.398],[2.727,.866],[3.283,1.165],[3.924,1.257],[4.424,1.204],[4.91,.924],[5.24,.45],[5.293,.198],[5.301,0]];
  const o=[];

@@ -1085,8 +1085,18 @@ void main(){
     emission+=vec3(.046,.061,.096)*(.45+.55*snow);
     gloss=snow*.31;
    }else{
-    c=mix(vec3(.081,.267,.244),vec3(.37,.52,.319),clamp(.5+.66*localY,0.,1.));
-    if(g>2.485)c=vec3(.32,.701,.837);
+    // The valley floor is seen through breaks in the clouds. Anchor
+    // patches of forest and exposed gravel to the same grade as the river.
+    float grove=textureLod(vapour,p*vec3(.022,.014,.019),2.24).r;
+    if(g>2.485){
+     c=mix(vec3(.063,.382,.377),vec3(.32,.753,.817),smoothstep(.18,.71,grove+.22*field.a));
+     gloss=.26;
+    }else{
+     float leaf=textureLod(vapour,p*.173,1.42).r;
+     float sunbreak=smoothstep(.31,.698,grove+.345*(leaf-.49));
+     c=mix(vec3(.042,.176,.117),vec3(.431,.561,.228),sunbreak)*(.57+.8*leaf);
+     c=mix(vec3(.647,.549,.361),c,smoothstep(.003,.034,localY+.009*(leaf-.5)));
+    }
    }
    fog=min(.97,1.-exp2(-dist*(.0074+.004*wet)));
  }

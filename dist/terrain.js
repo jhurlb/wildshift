@@ -76,7 +76,10 @@ function valleyMesh(cols,rows,fine=false){
   const z=i/rows,a=z*TAU;
   let center=.13*sin(a)+.065*sin(a*2+.48)+.02*sin(a*5+.5);
   for(let j=0;j<=cols;j++){
-   const x=j/cols-.5,r=abs(x-center);
+   // Follow the bend with the central columns. A uniform grid cut the
+   // narrow river into triangles or even dammed it at the lower LOD.
+   const q=j/cols-.5,x=q+center*step(.5,.074,abs(q));
+   const r=abs(x-center)*(.913+.168*sin(3*a-.71)+.066*cos(7*a));
    const h=.31+.15*sin(a*2+x*29)+.107*sin(x*69-a*4)+.054*cos(x*95+a*9);
    let y=(.62+1.13*r)*step(.013,.234,r)*h+.096*step(.001,.057,r)-.041;
    vs.push([x,y,z-.5])
@@ -103,11 +106,10 @@ function valleyMesh(cols,rows,fine=false){
   quad(data,foot(grid[0]),foot(grid[cols]),foot(grid.at(-1)),foot(grid.at(-stride)));
   return data
  }
- // The coarse grid shares every second sample. Morph only elevation,
- // using the same diagonal as each lower-resolution triangle.
+ // Collapse the meander and the elevation to the same coarse diagonal.
  const parent=fine?vs.map(([x,y,z],i)=>{
   const k=i%(cols+1)%2-(cols+1)*(floor(i/(cols+1))%2);
-  return [x,.5*(vs[i-k][1]+vs[i+k][1]),z]
+  return [.5*(vs[i-k][0]+vs[i+k][0]),.5*(vs[i-k][1]+vs[i+k][1]),z]
  }):null;
  return mesh(shell(vs),parent&&shell(parent))
 }
@@ -115,7 +117,7 @@ const basin=[valleyMesh(38,30),valleyMesh(76,60,true)];
 function underflight(){
  const {cliff,summit}=courseAt(D);
  if(D<cliff-179||D>summit+18)return;
- const datum=height(cliff),pitch=Math.atan(-.47);
+ const datum=height(cliff),pitch=Math.atan(-.47),length=190/cos(pitch);
  const fade=max(step(cliff-108,cliff-179,D),step(summit-28,summit+18,D));
  // Adjacent slabs share the same grade at both ends, even under a
  // raised line or the last metres of the landing flare. Fade the far
@@ -125,8 +127,8 @@ function underflight(){
   const y=datum-.47*(s-cliff-26)-trackY-86;
   occlusion=max(fade,step(224,306,s-D),step(-79,-114,s-D));
   at(0,y,D-s,pitch,0,0,()=>{
-   drawLOD(basin,step(.129,.38,geomDetail),0,0,0,298,68,209.941,0x62927b,2.48);
-   box(0,-.9,0,292,1.8,210,0x64ceea,2.49)
+   drawLOD(basin,step(.129,.38,geomDetail),0,0,0,298,68,length,0x62927b,2.48);
+   box(0,-.9,0,292,1.8,length,0x64ceea,2.49)
   })
  }
  occlusion=0

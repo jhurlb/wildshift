@@ -61,9 +61,13 @@ function wickerBasket(v,t,detail){
 }
 function balloonRig(o,detail,t=0,a=1){
  const v=o?.variant??0,desert=o?.chapter===7,phase=time+(o?.s||0);
- const colour=desert?[0xbf4628,0xd48321,0x396d86,0x953a35][v%4]:0xb84620;
- const bob=desert?-.32+.139*sin(time*1.8+v):-.34+.16*sin(time*1.8);
- const yaw=desert?.164*sin(.733*phase):0,roll=desert?.036*sin(phase):.05*sin(time);
+ // Warm envelopes mark the flight line. Only the high sightseeing
+ // baskets use blue. Keep a craft's paint and sway when its rig breaks.
+ const colour=desert?[0xbf4628,0xd48321,0x396d86,0x953a35][v%4]:
+  o?[0xb84620,0xcb7719,0xb82d38,0xa12e58][v%4]:0x2d758a;
+ const bob=desert?-.32+.139*sin(time*1.8+v):-.34+.16*sin(time*1.8+v);
+ const yaw=desert?.164*sin(.733*phase):.101*cos(.94*phase);
+ const roll=desert?.036*sin(phase):.05*sin(phase);
  const u=max(0,t-.093);
  const bump=(desert?.96:1.242)*(1-exp(-19*t));
  // Let the basket sweep underneath the much wider hang-glider wing.

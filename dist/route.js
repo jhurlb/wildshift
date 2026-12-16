@@ -306,8 +306,12 @@ function backdrop(s,sec,near){
  }else if(id===1){
   if(end<141)return glacierBanks(s,sec);
   if(bridgeApproach(u)<.1)mountainCrossing(s,sec);
+  const flyby=valleyEncounter(u,sec.len,45);
   for(let a of signs){
-   let x=a*(27+rnd()*22);
+   // Recess the ledges on the side of a flyby. Later laps have longer
+   // valleys, so a craft can pass any one of the seeded outcrops.
+   const room=flyby&&a===(flyby===2?-1:1);
+   const x=a*(room?37+12*rnd():27+22*rnd());
    if(bridgeApproach(u)<22)continue;
    if(u>101&&end>70&&(a===1?u%30===5:u%40===25)){
     summitMesh(s,x,-99,0,58,104,55,end<330);
@@ -343,7 +347,32 @@ function airship(x,y,z){
    rod([1.469*a,-2.39,.51],[1.469*a,-2.39,1.15],.368,carbon,.56);
    at(1.469*a,-2.39,1.12,0,0,time*19,()=>box(0,0,0,.136,1.434,.095,graphite))
   }
+  ball(0,0,7.751,.174,.179,.182,0xff6748,3.94)
  })
+}
+// Map every encounter to one scenery tile. The sky bridges and wind
+// markers own the space directly over the lanes.
+const valleyStations=[.08,.224,.411,.792];
+function valleyEncounter(u,len,range=0){
+ for(let i=0;i<valleyStations.length;i++){
+  const at=20*floor(valleyStations[i]*len/20)+10;
+  if(abs(u-at)<=range&&bridgeApproach(at)>34)return i+1
+ }
+ return 0
+}
+function valleyTraffic(s,u,end){
+ const flyby=valleyEncounter(u,u+end);
+ if(flyby===1)balloon(14.4,1.1,0,1.38);
+ if(flyby===2)airship(-14.57,5.98,0);
+ if(flyby===3&&!stageAt(s)){
+  balloon(13.17,-.66,0,1.17);
+  balloon(16.68,3.19,6.46,1.23)
+ }
+ if(flyby===4){
+  const t=time*.73;
+  at(13.3+.54*sin(t),3.93+.531*cos(t),.86*cos(.8*t),
+    .043*cos(t),-.683+.124*sin(t*.63),-.046*sin(t),alpineRescue)
+ }
 }
 function whale(x,y,z,t,scale){
  at(x,y+1.4*sin(t),z,.06*sin(t),-.33,.08*cos(t),()=>{
@@ -423,8 +452,7 @@ function distanceScenery(){
    }
    if(id===1){
     airScape(s,u,end);
-    if((u%260===70&&u>90||u===130)&&end>165)airship(-15,7,0);
-    if((u%160===50&&u>90||u===110)&&end>165)balloon(u===210?21:14,1,0,1.48)
+    valleyTraffic(s,u,end)
    }
    if(id===3&&u===850)beacon(-12.7,0);
    if(id===3&&u%480===190)airship(17,14,0);
