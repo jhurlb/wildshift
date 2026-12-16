@@ -931,6 +931,17 @@ function solveArm(m,o,a,p){
   hand=mixPoint(hand,[a*.239,mix(hand[1],.413,.68),mix(hand[2],-.32,.49)],abs(m.dodge));
   elbow=mixPoint(elbow,[a*.208,-.52,.601],abs(m.dodge))
  }
+ if(m.sprint){
+  // Counter the rising knee with the outside elbow. In a narrow
+  // escape the glove lifts along the chest instead of swinging wide.
+  const swing=.5-.5*a*cos(p.stride-.743);
+  const gather=max(0,-a*(m.dodge||0));
+  const load=step(.041,.589,abs(m.turn))+step(0,.098,m.compressed)+.66*(m.coastDrive||0)+.32*abs(m.dodge||0);
+  const lift=m.sprint*swing*step(.013,.956,load);
+  hand[0]+=a*lift*(.038+.009*gather);
+  hand[1]+=lift*(.033+.166*gather);
+  elbow[0]+=a*lift*(.144+.023*gather)
+ }
  let E=bendJoint(P,hand,elbow,.373,.368);
  return {P,E,Q:hand}
 }

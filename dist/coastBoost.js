@@ -106,8 +106,11 @@ function coastDrivePose(m,p,o){
  if(!load)return;
  if(run){
   const press=.5+.5*cos(p.stride*2-1.38);
-  m.hips-=load*(.019+.018*press);
-  m.lean-=load*(.142+.041*press);
+  // The knees already compress on landing. Recover the sprint lean
+  // as the planted leg straightens, keeping the chest off the thigh.
+  const land=step(.011,.19,m.compressed);
+  m.hips-=load*(.019+.018*press)*(1-land);
+  m.lean-=load*(.142+.041*press)*(1-.63*land);
   m.shoulder-=.109*load*m.swing;
   m.neckLift=.072*load
  }else if(wing){

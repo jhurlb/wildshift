@@ -2408,6 +2408,34 @@ run(`{
  }
  solveLeg=solve;
 }`)
+// Check the soft sleeve as well as the elbow as the chest dips over a
+// high knee. The last lane out of a train's path uses a narrower swing.
+run(`{
+ const leg=solveLeg,arm=solveArm,paint=draw,knees={};
+ play();D=374;speed=speedAt(D);elapsed=time=timeAt(D);runner.age=1;
+ draw=()=>{};
+ solveLeg=(m,o,a,t,p)=>{
+  const z=leg(m,o,a,t,p);
+  knees[a]=pointInFrame(M,z.B);
+  return z
+ };
+ solveArm=(m,o,a,p)=>{
+  const z=arm(m,o,a,p),elbow=pointInFrame(M,z.E),glove=pointInFrame(M,z.Q);
+  const v=glove.map((x,i)=>x-elbow[i]),u=knees[a].map((x,i)=>x-elbow[i]);
+  const t=clamp(dot3(u,v)/dot3(v,v));
+  if(Math.hypot(...u.map((x,i)=>x-t*v[i]))<.181-.02*t)throw Error('Sleeve through knee');
+  return z
+ };
+ try{
+  const pose=posture(D);
+  for(const press of [0,.113,.2])for(const turn of [0,-1,1]){
+   runner.roll=turn*.91;runner.bank=turn*.72;runner.cut=.719*turn;
+   runner.land=press;runner.ride.pass=turn===1?turn:0;
+   line.thrust=1;line.surge=boostSeconds-.183;
+   for(let j=0;j<96;j++){runner.stride=j*TAU/96;avatar(runner,pose)}
+  }
+ }finally{solveLeg=leg;solveArm=arm;draw=paint;ready()}
+}`)
 for(let [type,jump,low,expected] of [[0,1,0,'fall'],[0,0,1,'fall'],[1,.8,0,'play'],[2,0,.9,'play'],[2,0,0,'fall']]){
  run('play();D=courseAt(0).beach+130;hazards=[{id:8,l:0,s:D,type:'+type+'}];runner.jump='+jump+';runner.low='+low+';detect()')
  expect('mode',expected)
