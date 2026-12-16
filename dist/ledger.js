@@ -268,8 +268,13 @@ function movePrompt(t){
    cue=timing(f.skill,f.move,lift?'UP':'DOWN',lift?.34:.48,lift?-.08:.052,1.45)
   }else if(!t.start&&elapsed>10&&elapsed<13&&!l.peak)cue='UP TWICE TO TRICK'
  }
- if(!cue&&!usedControls&&elapsed>.6&&elapsed<4.4){
-  cue=globalThis.navigator?.maxTouchPoints>0?'SWIPE TO MOVE':'USE ARROW KEYS';tone=white
+ // Teach one safe lane change as the opening coin trail branches.
+ if(!cue&&!t.start&&!usedControls&&!practice&&reel.left===rewindLimit&&!best&&!topPoints(false)&&!topPoints(true)){
+  const row=f?.rows[0],ahead=row&&(row.s-D)/speed;
+  if(ahead>.24&&ahead<1.48&&row.l!==p.target){
+   const dir=row.l>p.target?'RIGHT':'LEFT';
+   cue=globalThis.navigator?.maxTouchPoints>0?'SWIPE '+dir:dir+' ARROW';tone=white
+  }
  }
  return {cue,tone,wait,width}
 }

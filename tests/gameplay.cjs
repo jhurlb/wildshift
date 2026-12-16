@@ -873,6 +873,26 @@ run(`{
 expect('score',32)
 console.log('Checked all ten pickup sounds and the 17-of-22 transition bonus.')
 
+// The first interaction points to the first open trail, as its
+// coins branch away from the centre. Leave returning riders alone.
+run(`{
+ const saved=best,boards=bestRuns.slice();
+ best=0;bestRuns[0]=[];bestRuns[1]=[];
+ for(expedition of [false,true]){
+  ready();play();
+  const r=line.forks.get(0).rows[0];
+  if(movePrompt(section(D)).cue)throw Error('Hint before the opening line');
+  D=r.s-speedAt(r.s);time=elapsed=timeAt(D);speed=speedAt(D);
+  const cue=()=>movePrompt(section(D)).cue;
+  if(!cue().includes(r.l===1?'RIGHT':'LEFT'))throw Error('Unsafe first gesture');
+  reel.left--;
+  if(cue())throw Error('Hint repeated after rewind');
+  reel.left++;action('right');
+  if(cue())throw Error('First hint survived input')
+ }
+ bestRuns[0]=boards[0];bestRuns[1]=boards[1];best=saved;expedition=false;ready()
+}`)
+
 // Keep the cue in sync with the actual handoff input window. Once
 // airborne on the correct line, another Up would start a trick.
 run(`{
