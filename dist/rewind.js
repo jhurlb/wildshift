@@ -100,6 +100,10 @@ function rewindTick(dt){
  const f=v[reel.index],g=v[reel.index+1]||f;
  restoreFrame(f);
  runner.fall=reel.from*step(.161,0,reel.age);
+ // The tape starts moving at 120 ms, just before the fall finishes
+ // unwinding. Keep its original contact through the last few frames
+ // so the snowman reassembles and light debris returns to its source.
+ if(runner.fall)runner.collision=b.player.collision;
  if(reel.age<rewindDuration){
   // The camera follows a continuous path even on 144 Hz displays.
   const u=clamp((clock-f.elapsed)/max(1e-7,g.elapsed-f.elapsed));

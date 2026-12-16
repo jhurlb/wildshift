@@ -1360,11 +1360,18 @@ run(`{
   const edge=courseAt(0).edges[id];
   D=edge+183;time=elapsed=timeAt(D);trackY=height(D);weather(D);
   put(D,0,id===2?0:1,id,0);hazards[0].variant=0;
-  recordFrame(true);detect();tick(.232);
+  const at=elapsed;
+  time=elapsed=at-.49;D=positionAt(elapsed);recordFrame(true);
+  time=elapsed=at;D=positionAt(elapsed);detect();tick(.232);
   check(mode==='fall'&&runner.collision?.kind===(id===2?'snowman':'bird'),'crash tag');
   check(visual()>0&&!line.impacts.length,'wipeout spray');
   tick(.688);check(!visual(),'stale wipeout');
-  restoreFrame(reel.frames[0]);check(!runner.collision&&!visual(),'stale rewind');
+  const collision=runner.collision;
+  rewindRun();tick(.13);
+  check(mode==='rewind'&&runner.fall>0&&elapsed<at&&runner.collision===collision&&visual()>0,'early cut on rewind');
+  tick(.04);
+  check(!runner.fall&&!runner.collision&&!visual(),'stale rewind');
+  tick(rewindDuration);check(mode==='play'&&!runner.collision&&!visual(),'stale resume');
   ready();check(!runner.collision&&!visual(),'stale restart')
  }
  audio.fx=fx;ready()
