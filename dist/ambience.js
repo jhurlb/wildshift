@@ -664,8 +664,8 @@ function createAmbience(ctx,output){
     }
    }
    const dive=(D-track.dive)/speedAt(track.dive);
-   // The breach peaks 0.73 s before submersion. Let the quieter answer
-   // carry on below the surface instead of cutting it at the handoff.
+   // The last whale sounds at the cut. Its quieter reply travels
+   // with the diver below the surface.
    whale('dive',dive+1.74,.57,.131,.86);
    add('splash','water',.113*step(-.73,.05,dive)*step(1.4,.32,dive),.56,.88,3600-2220*skyState.submerged);
    const rise=track.bore??track.beach;
@@ -747,8 +747,16 @@ function createAmbience(ctx,output){
   const k=sec.wild?.incident??id,mark=f.event[1]||f.event[0];
   const t=(D-mark.s)/speedAt(mark.s),fx=f.fx||0;
   if(k===3){
-   whale('breach',t+1.36,.49,.081,index===3?.92:1.03);
-   add('breachFoam','water',.061*step(-.2,.61,t)*step(1.6,.66,t),.58,1.16)
+   // Follow the blow, then the impact. The estuary sits farther up
+   // its channel, so time the two washes to the local water contact.
+   const age=sec.wild?timeAt(D)-timeAt(mark.s)+.416:crossingAge(f);
+   const fall=age-(sec.wild?.303:.418);
+   const pan=.354+.412*step(-1.19,.521,age);
+   const spout=step(-1.32,-.891,age)*step(-.265,-.763,age);
+   const wash=step(-.032,.164,fall)*step(1.27,.334,fall);
+   whale('breach',age+1.547,pan,.104,sec.wild?.918:1.133);
+   add('spout','water',.058*spout,pan,1.418,5100,.297);
+   add('breachFoam','breakers',.138*wash,pan,.765+.173*step(.226,.841,fall),3910,1.17)
   }
   if(!fx)return;
   if(k===0)add('express','rail',.086*fx*step(1.86,.15,abs(t)),.56*clamp(t,-1,1),1-.08*t,3100);

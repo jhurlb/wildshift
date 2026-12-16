@@ -449,6 +449,18 @@ void main(){
   res=vec4(shell,opacity*min(1.,.11+rim*.78+glint+.06*upper));return;
  }
  if(g>8.42&&g<8.48){res=releaseVolume(dir,opacity,c,g>8.45);return;}
+ if(g>8.26&&g<8.28){
+  // Thin sheets of whitewater tear into spray at their upper edge.
+  // Density travels with the expanding mesh, independent of the camera.
+  float y=max(0.,local.y);
+  vec3 eddy=local*vec3(2.231,1.136,2.231)-vec3(0.,fieldTime*.847,0.);
+  float curl=textureLod(vapour,eddy,.96).r;
+  float flecks=textureLod(vapour,eddy*3.517+curl*.23,.21).r;
+  float field=.56*curl+.44*flecks;
+  float veil=(1.-smoothstep(.024,.92,y+(field-.49)*1.319))*.83;
+  vec3 foam=c*(.569+.291*climate.x+.464*field);
+  res=vec4(foam,opacity*veil*smoothstep(.226,.63,field+.103*(1.-y)));return;
+ }
  if(g>8.25&&g<8.5){
   float rim=dot(n,-dir);
   if(rim<=0.){res=vec4(0.);return;}
@@ -790,11 +802,28 @@ void main(){
    float a=atan(local.x,local.z);
    float veins=pow(abs(cos(a*6.+local.y*.21)),24.);
    emission+=c*(.14+.33*sq(1.-ndv)+.23*life*veins);
-  }else if(g<5.515){
-   c*=.866+.32*noise(local*vec3(4.,1.31,4.))+.252*grain;
   }else if(g<5.525){
-   float u=(local.x+.1*local.z)*101.;
-   c*=.873+.121*sin(u)*(1.-smoothstep(1.,3.,fwidth(u)));
+    // The humpback hull's Y axis is its length. Pleats fan out from
+    // the chin and narrow into the mottling behind the pectoral fins.
+    float patchy=noise(local*vec3(3.88,1.27,3.88));
+    if(g<5.515){
+      float throat=1.-smoothstep(-1.24,2.24,local.y);
+      float ventral=smoothstep(.15,.29,local.z+.083*patchy+.021*grain);
+      float angle=atan(local.x,max(.054,local.z));
+      float groove=angle*(31.-smoothstep(-5.,-2.,local.y)*5.);
+      float flute=pow(.5+.5*cos(groove),2.)*(1.-smoothstep(1.4,3.,fwidth(groove)));
+      vec3 pale=vec3(.884,.905,.866)*(.974-.251*flute+.11*grain);
+      c=mix(c,pale,ventral*throat);
+    }else if(g>5.522){
+      // A broken ivory band along the trailing edge of each fluke.
+      float trailing=local.z-.149*sq(max(0.,local.y-.239));
+      float pale=smoothstep(.203,.487,trailing+.273*(patchy-.416)+.144*grain);
+      c=mix(c,vec3(.863,.914,.879),pale);
+    }
+    c*=.857+.32*patchy+.181*grain;
+    float sheen=.368*sq(1.-ndv)+.161*smoothstep(.38,.965,reflection.y);
+    emission+=vec3(.41,.72,.93)*sheen+(1.-day)*c*.295;
+
   }else{
    vec2 uv=local.xy*vec2(46.,28.);
    float fibre=sin(uv.x*3.14+1.17*sin(uv.y*3.14))*cos(uv.y*3.14);

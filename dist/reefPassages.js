@@ -21,7 +21,7 @@ const calderaWall=(()=>{
 // Each pair has a different height and a break in a different direction.
 // The first two eastern stacks fall back from the whale's landing pool.
 const calderaSpurs=[
- [15,10,9,21,17,6],[19,12,23,22,16,14],[26,20,29,17,11,24],
+ [15,10,9,26,17,6],[19,12,23,25,16,14],[26,20,29,17,11,24],
  [23,14,11,16,9,16],[21,14,16,21,13,19],[25,19,25,28,17,34],
  [29,17,17,33,18,26],[31,15,32,37,19,17],[35,18,28,34,17,31],
  [39,22,34,42,21,29],[37,18,18,47,24,20],[47,22,21,54,27,31],[50,24,28,61,27,19]
@@ -89,7 +89,7 @@ function reefSplash(x,z,t,r,crest,sea,river=false){
  if(t<0||t>1.54)return;
  const alpha=occlusion,group=layer,level=sea+(river?boreLevel(x,M[11]+z):waveY(x,D-M[11]-z,time));
  const n=(river?13:31)+(river?29:69)*geomDetail;
- const tint=fade(0x70ced8,0xe2fafa,skyState.day);
+ const tint=fade(river?0x70ced8:0xafcbd8,0xe2fafa,skyState.day);
  layer=2;
  for(let j=0;j<n;j++){
   const a=j*2.3998,v=.5+.5*cos(5.718*j+.54);
@@ -98,35 +98,99 @@ function reefSplash(x,z,t,r,crest,sea,river=false){
   const height=4*q*(1-q),spread=(.31+.791*q)*r*(.57+.57*v);
   const u=x+spread*cos(a),w=z+spread*sin(a)*1.41;
   const y=level+height*crest*(.214+.788*v);
-  const width=(river?.067:.101)*(.41+.79*v)*height;
+  const width=(river?.067:.134)*(.41+.79*v)*height;
   if(j%4===0){
    const mist=r*(.27+.39*q);
    occlusion=1-(1-alpha)*.67*height;
    draw(softPuff,u,level+.31*(y-level),w,mist,mist*.747,mist,tint,8.32)
   }
   occlusion=1-(1-alpha)*.83*height;
-  draw(gem,u,y,w,width,width*(1.22+2.14*abs(2*q-1)),width,tint,1.805)
+  draw(gem,u,y,w,width,width*(1.22+2.14*abs(2*q-1)),width,tint,river?1.805:1.817)
  }
  occlusion=alpha;layer=group
 }
+// A broken crown of water with a rolled lip. Expand the base as the
+// sheet collapses, leaving a wash below the last falling droplets.
+const breachLip=surface(108,7,(j,a)=>{
+ const [r,h]=[[.68,-.31],[.69,.086],[.954,.757],[1.101,.968],
+  [1.167,1],[1.165,.921],[1.015,.537],[1.09,-.288]][j];
+ const rim=1.073+.136*sin(7*a)+.078*cos(13*a)+.084*sin(22*a)+.023*sin(39*a);
+ const l=r*(1+.064*cos(8*a)+.109*sin(3*a)+.049*h*sin(15*a));
+ return [l*sin(a),h*rim,l*cos(a)]
+});
+function breachWash(x,z,t,r,h,sea){
+ if(t<0||t>1.43)return;
+ const level=sea+waveY(x,D-z,time),alpha=occlusion,group=layer;
+ const q=clamp(t/.728),height=4*q*(1-q),width=r*(.378+.782*t);
+ layer=2;
+ occlusion=1-(1-alpha)*step(0,.127,t)*step(1.408,.503,t)*.95;
+ draw(breachLip,x,level-.092,z,width,.478+h*height,width*1.115,0xc3e1eb,8.27);
+ if(height){
+  for(let j=0;j<17;j++){
+   const a=j*2.39996,b=(.794+.148*sin(17*a))*width,m=.909+.337*sin(14*a);
+   occlusion=1-(1-alpha)*.78*height;
+   const size=1.133+1.452*height*m;
+   draw(softPuff,x+b*cos(a),level+.489*height*m,z+b*sin(a),size,size*.837,size,0xc1e1f2,8.32)
+  }
+ }
+ occlusion=alpha;layer=group
+}
+// A lateral breach on the far side of the channel. Stage the roll
+// before the rider is alongside so the pale throat clears the boats.
+// All distances, including the cut in the bank, share one world station.
+function crossingStation(f){return (f.event[1]||f.event[0]).s+43}
+function crossingAge(f){
+ const s=crossingStation(f);
+ return timeAt(D)-timeAt(s-66)
+}
+function whaleCrossing(f){
+ const s=crossingStation(f),ahead=s-D;
+ if(ahead>153||ahead< -16)return;
+ const sea=height(s)-trackY,alpha=occlusion;
+ const age=crossingAge(f);
+ const x=13.82-2.179*age,y=4.34-4.905*age*age,z=-ahead+3.19*age;
+ occlusion=1-(1-alpha)*step(153,111,ahead);
+ if(abs(age)<1.68){
+  // Hold the chin high up to the crest, then lead the flukes back
+  // to the surface with the far pectoral fin.
+  const pitch=atan2(9.81*(age-.143),5.18);
+  const roll=-.26-1.769*step(-.83,.622,age);
+  at(x,sea+y,z,0,.594,0,()=>{
+   at(0,0,0,roll,0,pitch,()=>{
+    cetacean(age*2.446+.7);
+    blowhole(age-.384,sea)
+   },1.256)
+  })
+ }
+ breachWash(16.113,-ahead-3.28,age+1.324,3.1,2.862,sea);
+ reefSplash(15.61,-ahead-3.37,age+1.412,4.316,6.66,sea);
+ reefSplash(16.23,-ahead-3.91,age+.811,2.547,4.88,sea);
+ breachWash(10.276,-ahead+3.467,age-.364,4.047,3.327,sea);
+ reefSplash(10.16,-ahead+3.343,age-.312,4.26,6.81,sea);
+ occlusion=alpha
+}
+
+
 function diveScene(t){
  const {dive}=courseAt(D);
  const sea=height(dive-5)-height(dive);
- // Rise and pitch with the arc. A half-turn shows the long pale
- // pectoral fin, then the side slap throws spray into the flooded cut.
- const age=t+.73,seaY=M[7]+sea;
- if(abs(age)<1.63){
-  const x=11.71-1.583*age,z=10.71-3.047*age;
-  const pitch=atan2(-9.81*age,5.96);
-  at(x,sea+3.126-4.905*age*age,z,0,-.85,0,()=>{
-   at(0,0,0,-.753-.584*age,0,-pitch,()=>{
-    cetacean(age*1.87);
-    blowhole(t,seaY)
-   },1.143)
+ // A second member of the pod sounds at the flooded pass. The back
+ // arches first. The flukes turn towards the rider and disappear just
+ // as the rider dives. Keep the full sweep inside the deeper east cut.
+ if(t> -2.741&&t<.42){
+  const sink=step(-1.19,.234,t),bend=step(-1.395,-.397,t);
+  const y=sea-.563-11.954*sink*sink;
+  const x=9.502-.145*(t+1),z=3.214+4.21*(t+1);
+  at(x,y,z,0,half+.051*(1-bend),0,()=>{
+   at(0,0,0,-.088+.283*bend,0,.077+1.334*bend,()=>{
+    cetacean(t*1.817-.419);
+    blowhole(t,sea+height(dive)-trackY)
+   },1.138)
   })
  }
- reefSplash(12.977,13.148,t+1.56,2.581,3.45,sea);
- reefSplash(10.448,8.269,t+.257,3.41,4.38,sea);
+ reefSplash(9.473,5.307,t+1.137,2.583,1.79,sea);
+ breachWash(9.252,-2.115,t+.37,2.568,1.554,sea);
+ reefSplash(9.542,-2.047,t+.378,3.34,3.07,sea);
 }
 function boreMouth(t){
  const {bore}=courseAt(D),start=M[11];

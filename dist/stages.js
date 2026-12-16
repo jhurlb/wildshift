@@ -297,6 +297,8 @@ function incidentScene(sec,f){
     for(let a of signs)rod([a,.86,0],[a*1.57,3.2,0],.03,ink)
    })
   }
+ }else if(k===3&&!sec.wild){
+  whaleCrossing(f)
  }else if(k===3){
   const y=6.7*sin(clamp(phase)*PI)-4;
   if(z<28)at(10.7+phase,sea+y,z-18,.27,-.41,1.28*(phase-.54),()=>cetacean(t),1.11);

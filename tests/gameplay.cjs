@@ -2902,6 +2902,41 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
  assert.equal(playing('launch').length,0)
  run('hazards[0].drive={room:18,at:timeAt(D+4),speed:11};audio.update()')
  assert(pan(playing('launch')[0])<0)
+ run(`{
+  extend();hazards=[];
+  const f=line.forks.get(courseAt(0).lake);
+  D=crossingStation(f)-66;speed=speedAt(D);time=elapsed=timeAt(D);weather(D);audio.update();
+  if(abs(crossingAge(f))>.001)throw Error('The whale missed its channel');
+  // Sweep both animations against the reserved channels. The flukes
+  // are much wider than the back once the tail is vertical.
+  const saveDraw=draw,eye=trackY,mark=D;
+  let n=0;
+  try{
+   trackY=height(D);
+   for(const dive of [false,true]){
+    const outer=dive?16.1:24.5,sea=dive?height(courseAt(D).dive-5):height(D);
+    draw=(o,x,y,z,w,h,d)=>{
+     if(o!==whaleBack&&o!==whaleFluke&&o!==whaleArm)return;
+     for(const point of o.grid){
+      const p=pointInFrame(M,point);
+      if(p[1]+trackY<sea-.31)continue;
+      if(p[0]<5.5||p[0]>outer)throw Error('Whale outside clear water '+p);
+      n++
+     }
+    };
+    for(let i=-45;i<23;i++){
+     if(dive)at(0,height(courseAt(D).dive)-trackY,0,0,0,0,()=>diveScene(i/20));
+     else{D=positionAt(timeAt(mark)+i/20);whaleCrossing(f)}
+    }
+    if(n<1000)throw Error('No whale surfaced');
+    n=0
+   }
+  }finally{D=mark;draw=saveDraw;trackY=eye}
+ }`)
+ const call=playing('whale')[0]
+ assert(call&&!call.loop&&pan(call)>.51&&!playing('breakers').length)
+ run('D=positionAt(timeAt(D)+.612);speed=speedAt(D);time=elapsed=timeAt(D);weather(D);audio.update()')
+ assert(playing('whale')[0]===call&&playing('breakers').some(s=>pan(s)>.62&&level(s)>.104),'Breach wash out of sync')
  run(`D=courseAt(0).dive-24;time=elapsed=timeAt(D);speed=speedAt(D);hazards=[];weather(D);audio.update()`)
  const song=playing('whale')[0]
  assert(song&&!song.loop&&song.offset>0)

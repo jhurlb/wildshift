@@ -192,8 +192,9 @@ function bayShore(s,sec){
  const {u,end}=sec,near=step(84,35,abs(s-D)/(.65+.35*geomDetail));
  const berth=Math.round((u-95)/160),delta=u-95-160*berth;
  const k=step(414,31,u),headland=abs(u-850)<29;
- const visitor=line.forks.get(sec.start)?.event[1];
- const crossing=visitor&&abs(s-visitor.s-18)<35;
+ const visitor=line.forks.get(sec.start);
+ const gap=visitor?.event.length?abs(s-crossingStation(visitor)):Infinity;
+ const crossing=gap<36;
  for(const a of signs){
   const beacon=a<0&&headland;
   const berthSide=(berth%2?-1:1)===a&&berth>=0&&end+delta>72;
@@ -204,7 +205,7 @@ function bayShore(s,sec){
 
   const cleft=.5+.5*sin(.033*u+1.57*a);
   const recess=(a>0&&end<30)||(a>0&&crossing);
-  const x=mooring?24.21:beacon?23.65:recess?25.6:tributary?20.071:sloopBay?22.041:17.49+cleft*3.81;
+  const x=mooring?24.21:beacon?23.65:recess?25.6+(a>0?8.9*step(36,16,gap):0):tributary?20.071:sloopBay?22.041:17.49+cleft*3.81;
   const h=mooring?.672:beacon?.71:tributary?7.74:1.44+1.21*cleft+k*(2.71+7.69*cleft);
   const base=u<316?0x68778c:0xc28758;
   bayBank(a*x,-1.66,0,16,3.45+2*h,17.2,base);
