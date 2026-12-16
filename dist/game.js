@@ -404,6 +404,11 @@ function camera(pose){
  // Bring the action closer between handoffs. Keep more headroom on
  // portrait displays and widen smoothly for each transfer.
  const follow=(1-.86*reveal)*(1-.69*portrait)*intro;
+ // Keep the next lanes visible above a fully extended skater as the
+ // pace rises. Hold the same framing through jumps and boosts, easing
+ // back to the shared view at transfers. Portrait already has room.
+ const skateView=pose.inline*(1-reveal)*step(.68,1.25,wide)*step(128,218,speed);
+ back+=.4*skateView;
  // Keep both tour selectors clear of the jacket on compact displays.
  back+=(1-intro)*step(1.45,.86,wide)*step(.39,.82,wide)*2.62;
  back-=follow*(1.41*fly+.48*pose.swim+.61*pose.jet+.89*pose.atv+.98*pose.kart+.63*pose.skate+.56*pose.inline);
@@ -412,6 +417,7 @@ function camera(pose){
  cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+followJump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
  cam.pitch=mix(.054,.196,intro)-t-.181*fly-.092*pose.swim+.027*bonus-.022*followJump-.048*pose.snow;
  cam.y-=follow*(.179*fly+.335*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
+ cam.y+=.47*skateView;
  cam.pitch-=follow*(-.005*fly-.002*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
  cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067);
  if(!pose.wild&&pose.a<56&&pose.a> -25){

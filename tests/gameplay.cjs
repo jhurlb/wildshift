@@ -3097,6 +3097,30 @@ run(`{
 }`)
 console.log('Checked boosted sightlines on Sky Walk and Upper Deck through three laps.')
 
+// At the apex of a gate jump, trace the next lane's warning lights
+// over the skater's hair using the actual head transform.
+run(`{
+ const original=head,state=[expedition,W,H];
+ try{
+  W=1600;H=900;
+  for(expedition of [false,true]){
+   ready();play();line.thrust=1;
+   const c=courseAt(courseAt(0).finish),i=expedition?frontierOrder.indexOf(10):order.indexOf(7);
+   D=mix(c.edges[i],c.edges[i+1],.55);time=elapsed=timeAt(D);speed=speedAt(D);
+   runner.age=runner.jump=1;runner.airTime=.34;
+   const pose=posture(D);trackY=height(D);weather(D);camera(pose);
+   let clear;
+   head=()=>{
+    const span=cam.z+.65*speed*(1+boostGain);
+    clear=cam.y-(cam.y-.35)*(cam.z-M[11])/span>M[7]+.22
+   };
+   avatar(runner,pose);
+   if(!clear)throw Error('Skater hides the next lane at '+D)
+  }
+ }finally{head=original;[expedition,W,H]=state;ready()}
+}`)
+console.log('Checked the view over both skaters at the apex of a late boosted jump.')
+
 // New mechanics use the same input queue, collision system and clock as
 // the main game. Keep these after the original five-lap regression run.
 run(`{
