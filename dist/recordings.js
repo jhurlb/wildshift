@@ -60,7 +60,7 @@ const recordings=(()=>{
  // At most three decoded takes, usually the playing take, its neighbour
  // and the next one. The compact source works offline, even on file URLs.
  let decoder,first,failed=false;
- const ready=new Map(),busy=new Map(),bad=new Set();
+ const ready=new Map(),busy=new Map(),bad=new Set(),starts=[];
  function read(id){
   const b=ready.get(id);
   if(b){ready.delete(id);ready.set(id,b)}
@@ -94,27 +94,28 @@ const recordings=(()=>{
   busy.set(id,pending);
   return pending
  }
+ function warm(part){
+  if(mode!=='home'||!ready.has(recordSet[part][0]))return;
+  // Mix the opening beat while the title is visible. Leave the three
+  // decoded slots free for the two starts and the next take in play.
+  const sec=part?{wild:true,index:0}:{id:0};
+  const music=createPerformance(decoder,{read,bad,load(){}},part);
+  starts[part]=music.render(0,sec,60/scoreTempo(startSpeed+acceleration/60,0))
+ }
  function prepare(){
   if(first||failed)return first;
   try{
    decoder=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,1,recordRate);
    if(!decoder.decodeAudioData||typeof stemBank==='undefined')throw Error('No recording decoder')
   }catch(e){failed=true;return}
-  const coast=recordSet[0][0];
-  first=load(coast).then(()=>{
-   if(!failed){warmStretch(read(coast),coast);return load(recordSet[10][0])}
-  });
+  first=load(recordSet[0][0]).then(()=>{
+   if(!failed){warm(0);return load(recordSet[10][0])}
+  }).then(()=>warm(10));
   return first
  }
- return {prepare,read,load,bad,get enabled(){return !!decoder&&!failed}}
+ return {prepare,read,load,bad,starts,get enabled(){return !!decoder&&!failed}}
 })();
 const stretchWork={};
-function warmStretch(clip,id){
- if(!clip)return;
- const n=Math.ceil(recordRate*60/recordGrid[recordVolume(id)].bpm),l=new Float32Array(n-547),r=new Float32Array(n-547);
- const left=clip.getChannelData(0),right=clip.getChannelData(1);
- for(let i=0;i<2;i++)stretchBeat(left,right,recordHead,n,l,r,stretchWork)
-}
 function createPerformance(ctx,cache=recordings,opening){
  // Size the shared work buffers for the longest source beat (108 BPM).
  const size=Math.ceil(recordRate*60/min(...recordGrid.map(q=>q.bpm))),tail=144;
@@ -130,6 +131,16 @@ function createPerformance(ctx,cache=recordings,opening){
   // Open on the last two bars of a section. They contain the recorded
   // pickup to the first solo, including its original guitar attack.
   const part=scorePart(sec),k=(32-introBeats+i/4)%32;
+  const start=!i&&take<0&&cache.starts?.[part];
+  if(start&&(opening??part)===part&&!line.thrust&&!line.boost&&!line.flow&&!cache.bad.has(start.take)){
+   // Reuse PCM only for an exact frame-count match. Carry the true
+   // fractional sample into beat two, and give every play its own times.
+   const exact=recordRate*seconds,n=Math.round(exact);
+   if(n+tail===start.buffer.length&&cache.read(start.take)){
+    const beat={...start,carry:exact-n};
+    seek(beat);return beat
+   }
+  }
   if(!k||take<0){
    let id=take<0?recordSet[opening??part][0]:next;
    // Skip a corrupt source and keep the current audio running while

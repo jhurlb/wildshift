@@ -653,4 +653,4 @@ function animate(now){
  if(dt>0){let n=Math.ceil(dt*max(120,speed/.61)*(line.surge?1+boostGain:1));for(let j=0;j<n;j++)tick(dt/n)}
  frame(dt);audio.update();requestAnimationFrame(animate)
 }
-prepareAmbience();ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);
+prepareAmbience();audio.prime();ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);

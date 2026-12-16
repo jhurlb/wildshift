@@ -649,10 +649,29 @@ const audio=(()=>{
    p.pan.value=amount*side;p.connect(bus);return p
   })
  }
+ let waiting=null;
+ function windNoise(device){
+  const b=device.createBuffer(1,2*device.sampleRate,device.sampleRate),n=b.getChannelData(0);
+  for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
+  return b
+ }
+ // The first device query can hold the browser for several refreshes.
+ // Ask during loading. Leave the context silent until a real gesture,
+ // and retry there if the browser requires a gesture for construction.
+ function prime(){
+  const Device=window.AudioContext||window.webkitAudioContext;
+  if(!Device||waiting||ctx)return;
+  try{
+   waiting=new Device();
+   if(waiting.state==='running')waiting.suspend().catch(()=>{});
+   noise=windNoise(waiting)
+  }catch{}
+ }
  function open(){
   try{
    if(!ctx){
-    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    ctx=waiting&&waiting.state!=='closed'?waiting:new (window.AudioContext||window.webkitAudioContext)();
+    waiting=null;
     // Reserve the master for exceptional sums. The ordinary kick,
     // warning and impact peaks stay below the start of the knee.
     const master=ctx.createDynamicsCompressor();
@@ -676,7 +695,7 @@ const audio=(()=>{
     tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
     bandDelay.connect(tape);tape.connect(back);back.connect(bandDelay);back.connect(band[2]);
     for(const key of cueBank.keys())if(!scoreLengths[key]&&!key.startsWith('fall')&&!key.startsWith('move')&&!key.startsWith('drive'))clip(key);
-    noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);let n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
+    if(noise?.sampleRate!==ctx.sampleRate)noise=windNoise(ctx);
     let w=ctx.createBufferSource();w.buffer=noise;w.loop=true;wind=ctx.createBiquadFilter();wind.type='lowpass';gust=ctx.createGain();gust.gain.value=0;
     w.connect(wind);wind.connect(gust);gust.connect(mixBus);w.start();
     surface=ctx.createBiquadFilter();surface.type='bandpass';
@@ -1082,5 +1101,5 @@ const audio=(()=>{
   }
   mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.5:.31,ctx.currentTime,.027)
  }
- return {open,fx,setLive,volume,update}
+ return {prime,open,fx,setLive,volume,update}
 })();

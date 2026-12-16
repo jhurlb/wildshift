@@ -50,7 +50,9 @@ Object.assign(storage,{
  'skybreak.log':JSON.stringify({stamps:1,coat:1,duels:2,flow:4})
 })
 let run=s=>vm.runInThisContext(s)
+const openingSources=samples;
 for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
+assert.equal(samples,openingSources,'Preparing audio must leave the title silent')
 assert.equal(run('best'),14)
 assert.equal(run('shieldStyle'),4,'Aura should replace pre-update styles')
 assert.equal(run('muted'),true)
@@ -811,6 +813,29 @@ run(`{
  const tune=[0,1,2,3,4,5,8,9,10,11,12,6,7],seen=new Set(),mixes=new Set();
  if(recordOrder.join()!==tune.join()||introBeats!==8)throw Error('Missing musical bridge');
  const segment=part=>({end:5000,id:part,wild:part>=10,index:part-10});
+ // The first beat can be ready at the title. Test both opening tracks
+ // against live renders, including the samples carried into beat two.
+ const state=[line.thrust,line.boost,line.flow];
+ line.thrust=line.boost=line.flow=0;
+ for(const part of [0,10]){
+  const sec=segment(part),span=60/scoreTempo(startSpeed+acceleration/60,0);
+  const first=createPerformance(ctx,cache,part).render(0,sec,span);
+  const primed={...cache,starts:{[part]:first}};
+  const hot=createPerformance(ctx,primed,part),cold=createPerformance(ctx,cache,part);
+  for(let j=0;j<4;j++){
+   const duration=60/scoreTempo(startSpeed+acceleration*(1/90+j*span),0);
+   const a=hot.render(j*4,sec,duration),b=cold.render(j*4,sec,duration);
+   if(!j&&(a===first||a.buffer!==first.buffer))throw Error('Beat reused timing or missed the prepared buffer');
+   if(a.span!==b.span||a.carry!==b.carry||a.take!==b.take)throw Error('First beat changed the music clock');
+   for(let ch=0;ch<2;ch++){
+    const y=b.buffer.getChannelData(ch);
+    if(a.buffer.getChannelData(ch).some((v,k)=>v!==y[k]))throw Error('Prepared beat changed stereo samples')
+   }
+  }
+  const quick=createPerformance(ctx,primed,part).render(0,sec,.48);
+  if(quick.buffer===first.buffer||quick.span!==.48)throw Error('Wrong tempo used a prepared beat')
+ }
+ [line.thrust,line.boost,line.flow]=state;
  for(let part=0;part<22;part++){
   const sec=segment(part),music=createPerformance(ctx,cache,part);
   const start=tune.indexOf(recordSet[part][0]);
