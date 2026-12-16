@@ -1145,6 +1145,26 @@ run(`{
 }`)
 console.log('Tidal Gardens waterline, lane animal contrast flags, scooter nozzles and trail reset passed.')
 
+// Check the visible model, since some Frontier rides share controls
+// with a different vehicle on Coast.
+run(`{
+ expedition=true;ready();
+ for(const i of [1,7,10,11]){
+  const sec=section(courseAt(0).edges[frontierOrder.indexOf(i)]);
+  hazards=[];tokens=[];generate(sec);
+  const subjects=hazards.filter(h=>h.type===(i===7?1:0));
+  if(!subjects.length)throw Error('No Frontier fixture '+i);
+  for(const h of subjects){
+   if(i===10&&(h.drive||signalFor(h)||obstacleDepth(h)!==1.12||obstacleS(h,h.s-10)!==h.s))throw Error('Mobile ice');
+   if(i===11&&(h.drive||signalFor(h)||obstacleDepth(h)!==4.08))throw Error('Rain Steps parking');
+   if(i===1&&(!h.drive||signalFor(h)!=='horn'||obstacleDepth(h)!==4.08))throw Error('Azure traffic');
+   if(i===7&&signalFor(h)!=='raptor')throw Error('Canyon hawk')
+  }
+ }
+ expedition=false;ready()
+}`)
+console.log('Verified fixed fjord ice, Rain Steps bumpers, Azure traffic and the canyon hawk.')
+
 // The oncoming line, overhead clearance, work sites and Sky Walk all
 // use the final lane schedule, including later, faster laps.
 run(`{

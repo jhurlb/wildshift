@@ -19,7 +19,10 @@ function transitionLine(edge,lane,side){
  }
 }
 function obstacleDepth(h){
- if(h.chapter!==undefined&&h.id!==7&&h.id!==3&&h.id!==1)return h.type?.65:1.12;
+ // Rain Steps has full-size parked cars. Only Azure Coast uses the
+ // road family's moving vehicles. Still Fjord has much shorter ice.
+ if(h.chapter===11&&!h.type)return 4.08;
+ if(h.chapter!==undefined&&h.chapter!==1&&h.id!==3&&h.id!==1)return h.type?.65:1.12;
  if(h.id===9)return h.activity==='log'?.57:h.activity==='planks'?.66:h.type===2?.75:1.25;
  if(h.id===8)return h.type? .77 : 1.08;
  if(h.activity==='flock')return 2.86;
@@ -465,7 +468,7 @@ function frame(dt){
   if(passed>.02&&h.type===2&&h.clearedUnder===undefined)h.clearedUnder=abs(h.l*LANE-runner.x)<1.54;
   let hide=h.clearedUnder?step(.03,1.73,passed):h.id===1&&!h.type?step(.2,3.4,passed):0;
   // A safe cut behind the tail can put the chase camera inside the cab.
-  if(h.drive||h.race||(h.id===0||h.street)&&!h.type){
+  if(h.drive||h.race||(h.id===0||h.street||h.chapter===11)&&!h.type){
    const behind=passed-obstacleDepth(h);
    hide=max(hide,step(-.25,2.1,behind)*step(2.42,1.3,abs(h.l*LANE-cam.x)))
   }

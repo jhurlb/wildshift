@@ -20,7 +20,9 @@ function scheduleActor(h,sec,prev,next,index){
  const {id,type,s,l}=h;
  const variant=mod(index*7+floor(s*.619)+l,8);
  h.variant=variant;
- if(sec.wild&&(id===8||id===6||!type&&(sec.index===2||sec.index===4)))return;
+ // Still Fjord shares the inline handling family. Its ice spires
+ // are fixed to the lake and must never acquire a car's drive or horn.
+ if(sec.wild&&(id===8||id===6||sec.index===10||!type&&(sec.index===2||sec.index===4)))return;
  if(!type&&(id===0||id===3||id===6||id===7))h.color=liveries[variant];
  if(id===0||id===7){
   if(id===7||index%4!==2)scheduleApproach(h,sec,next);
@@ -103,7 +105,7 @@ function passDoppler(wave,ahead,side,vehicle){
 function signalFor(h){
  if(isCityScenario(h))return citySignal(h);
  if(h.activity==='glider')return 'wingsail';
- if(h.activity==='flock')return 'raptor';
+ if(h.activity==='flock'||h.chapter===7&&h.type===1)return 'raptor';
  if(h.id===9){
   if(h.activity==='paddler'||h.activity==='lineup')return 'surfer';
   if(h.activity==='gull'||h.activity==='porpoise')return h.activity;
