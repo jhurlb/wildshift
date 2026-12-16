@@ -463,6 +463,36 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  run("play()");expect("line.charge",0)
  console.log('Boost timing, extra distance, pause, collision, charge, touch button and Shift passed.')
 }
+// An active Boost carries its camera across each transfer with no
+// extra roll or pitch, even on a steep grade and at lap boundaries.
+run(`{
+ const profiles=new Set(),slope=-.47;
+ function lens(d,thrust,portrait){
+  D=d;line.thrust=thrust;Object.assign(cam,{y:0,z:0,fov:0,pitch:0,roll:0});
+  boostCamera(section(D),slope,portrait);
+  if(cam.pitch||cam.roll||abs(cam.y-(.4-slope)*cam.z)>1e-8)throw Error('Boost moved horizon');
+  return [cam.z,cam.fov]
+ }
+ for(expedition of [false,true]){
+  ready();
+  for(const edge of courseAt(0).edges.slice(1)){
+   const sec=section(edge-.1);
+   profiles.add(scorePart(sec));
+   for(const portrait of [0,1]){
+    let back=-1,width=-1;
+    for(let j=0;j<=10;j++){
+     const [z,f]=lens((sec.start+edge)/2,j/10,portrait);
+     if(!(z>back&&f>width&&f<=.12&&z<=.4))throw Error('Reversing Boost');
+     back=z;width=f
+    }
+    const before=lens(edge-.0001,.49,portrait),after=lens(edge+.0001,.49,portrait);
+    if(before.some((n,i)=>abs(n-after[i])>1e-5))throw Error('Boost cut at '+edge)
+   }
+  }
+ }
+ if(profiles.size!==22)throw Error('Missing Boost ride');
+ expedition=false;ready()
+}`)
 // A rare Boost ring replaces a grounded coin in an already safe lane. No
 // extra RNG calls, hazard edits, trial coins or overlapping rewards.
 run(`{

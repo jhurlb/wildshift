@@ -56,6 +56,51 @@ function boostStep(dt){
  if(line.surge<1e-8){line.surge=0;line.thrust=0;line.stream.length=0}
  return dt+boostGain*(boostIntegral(b)-boostIntegral(a))
 }
+// Width in radians, camera travel in metres and response to thrust.
+// A propeller or a carving edge takes longer to load than a race engine.
+const boostViews=[
+ [.086,.213,-.11], // run
+ [.108,.224,-.49], // wingsuit
+ [.093,.274,-.32], // snowboard
+ [.107,.345, .24], // jet ski
+ [.087,.242, .02], // skateboard
+ [.072,.176,-.56], // sea scooter
+ [.110,.356, .44], // kart
+ [.082,.216,-.14], // inline
+ [.101,.349, .31], // ATV
+ [.091,.265,-.39], // surf
+ [.095,.274, .17], // BMX
+ [.088,.246,-.06], // road bike
+ [.102,.321, .07], // airboat
+ [.074,.193,-.34], // kayak
+ [.081,.231,-.23], // raft
+ [.099,.282,-.57], // land yacht
+ [.109,.344, .39], // motocross
+ [.103,.220,-.52], // hang glider
+ [.096,.293, .05], // downhill bike
+ [.105,.344, .21], // snowmobile
+ [.079,.197,-.27], // ice skates
+ [.093,.256,-.08]  // longboard
+];
+function boostCamera(sec,slope,portrait){
+ const t=line.thrust;
+ if(!t)return;
+ let [width,back,response]=boostViews[scorePart(sec)];
+ const edge=sec.u<sec.end?sec.start:sec.finish;
+ const cross=edge?step(.72,-.72,abs(D-edge)/speedAt(edge)):0;
+ if(cross){
+  const other=boostViews[scorePart(section(D<edge?edge:edge-1))];
+  width=mix(width,other[0],cross);back=mix(back,other[1],cross);
+  response=mix(response,other[2],cross)
+ }
+ // The lens leads the pull. Both meet the same endpoints in either
+ // direction, so easing out or rewinding needs no extra camera history.
+ const ease=t*(1-t),gain=(1-.14*portrait)*(1-.13*line.boost);
+ const drive=mix(response,.4,.8*t);
+ const pull=back*gain*(t+ease*(drive-.1));
+ cam.z+=pull;cam.y+=pull*(.40-slope);
+ cam.fov+=width*gain*(t+ease*(drive+.1))
+}
 function boostMeter({edge,strip,k}){
  const active=line.surge>0,full=line.charge===boostCost,ready=full&&!active;
  const width=132,x=(edge-width/2)*k,y=strip*k;

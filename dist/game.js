@@ -417,7 +417,7 @@ function camera(pose){
   const release=step(0,.45,runner.fall);
   cam.z+=.7*release;cam.y-=slope*.7*release;cam.pitch-=.035*release
  }
- cam.fov+=.132*line.thrust;cam.z+=.296*line.thrust;cam.pitch-=.012*line.thrust;
+ boostCamera(boundary,slope,portrait);
  if(mode==='rewind'){
   const w=rewindPower();
   cam.z+=1.81*w;cam.y+=w*(.847-1.81*slope);
