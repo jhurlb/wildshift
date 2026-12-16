@@ -881,12 +881,14 @@ const audio=(()=>{
    // A lane change can start a warning and spend an Aura before
    // the next mixer update. Continue only this actor's live call.
    // The towel always springs right as the open parasol peels left.
-   const side=name==='parasol'?1:lane;
+   // Outer water actors turn back into the open channel.
+   const inward=actor?.l&&(name==='boat'||name==='surfer'||name==='porpoise');
+   const side=name==='parasol'?1:inward?-lane:lane;
    let called=false;
    for(const sound of passing)if(sound.h===actor){
     sound.departure??={at:t,side};called=true
    }
-   return tricks.deflect(n,side,name,actor?.s??D,called)
+   return tricks.deflect(n,side,name,actor?.s??D,called,lane)
   }
   if(type==='mount')return tricks.mount(n,lane);
   if(type==='land'){

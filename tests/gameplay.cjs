@@ -1302,7 +1302,7 @@ run(`{
  const expected={
   train:{carriage:0,buck:.08,wheels:.174},
   balloon:{rigging:.055,sail:.094,shriek:.13,holler:.23},
-  boat:{foam:.815},floats:{paddle:.51},surfer:{plunge:.69},porpoise:{plunge:.74},
+  boat:{foam:.565},floats:{paddle:.493},surfer:{plunge:.594},porpoise:{plunge:.62},
   kart:{tyre:.5},ray:{eddy:.19},jelly:{plunge:.12},rescue:{yelp:.17}
  };
  for(const side of [-1,1])for(const k in expected){
@@ -1329,6 +1329,24 @@ run(`{
   cast.add(pair.map(x=>x.key).join(' '));mixer.stop()
  }
  if(cast.size!==4)throw Error('Repeated passenger pair')
+ // Check contact identity at one fixed speed, position and shoulder.
+ const props=('feeder sleepers reels gantry pallet pipes snowman snowFir snowBank snowGate sled ice iceGate '+
+  'basalt salt fir log timber pier snag planks steam well driftwood tubes board castle cooler awning stall cart sign scaffold work').split(' ');
+ for(const side of [-1,1]){
+  const combinations=new Set();
+  for(const k of props){
+   played.length=0;mixer.deflect(contactSounds[k]||'metal',side,k,28);
+   if(played.length>6||played.filter(x=>x.key==='aura').length!==1)throw Error('Prop layers '+k);
+   combinations.add(played.map(x=>x.key+x.t).join(' '));
+   if(k==='feeder'&&!played.some(x=>x.key==='arc'&&x.t===.055))throw Error('Arc timing');
+   if(k==='tubes'||k==='board'||k==='cooler')for(const t of [.415,.715]){
+    const b=played.find(x=>x.key==='pock'&&x.t===t);
+    if(!b||Math.sign(b.src.output.output.pan.value)!==(k==='tubes'?-1:1))throw Error('Ball contact '+k)
+   }
+   mixer.stop()
+  }
+  if(combinations.size!==props.length)throw Error('Repeated prop reaction')
+ }
 }`)
 console.log('Verified Aura sample levels, voice counts, two basket voices, timed impacts and stopping scheduled tails.')
 run(`{

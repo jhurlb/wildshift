@@ -8,7 +8,8 @@ const trickClips={
  air:1.417,wash:1.563,eddy:.361,
  aura:.216,brake:.411,metal:.273,ice:.319,rock:.328,wood:.301,produce:.336,wing:.308,
  carriage:.782,buck:.431,scatter:.259,rigging:.192,shriek:.837,holler:.747,
- whoop:.776,bawl:.72,yelp:.338,skid:.548,buffet:.443,plunge:.506
+ whoop:.776,bawl:.72,yelp:.338,skid:.548,buffet:.443,plunge:.506,
+ arc:.216,cable:.463,sear:.397,shards:.376,pock:.181,clatter:.31
 };
 // This whole function also runs inside the sample worker.
 function trickSample(name,rate,duration){
@@ -71,6 +72,40 @@ function trickSample(name,rate,duration){
   const sink=1-exp(-98*t);
   let y;
   switch(name){
+   case 'arc':{
+    // A pair of contacts open under load. The current breaks and
+    // re-strikes before the field collapses.
+    const slit=ramp(.068,.071,t)*ramp(.113,.092,t);
+    const field=sin(60*a+1.64*low+.76*sin(911*t));
+    const snap=exp(-132*t)+.81*exp(-248*abs(t-.076))+.58*exp(-217*abs(t-.137));
+    y=snap*(1.33*grain+air)+ramp(0,.006,t)*ramp(.188,.128,t)*(1-.91*slit)*
+     (.103*Math.tanh(17*field)+(.136+.757*abs(field))*(.824*grain+.69*air));break
+   }
+   case 'cable':{
+    // Turns slap the rim of the drum as the last length pays out.
+    const tooth=(.5+.5*cos(a*(43-36*t)+1.38*sin(33*t)+2*low))**7;
+    const drag=ramp(0,.033,t)*ramp(.462,.17,t);
+    y=drag*((.26+tooth)*(1.39*body+.66*grain+.153*air)+.103*sin((172-102*t)*a+3.46*low));
+    y+=.39*(data[i-(29+Math.floor(59*t))]||0);break
+   }
+   case 'sear':{
+    const spit=ramp(0,.009,t)*ramp(.39,.13,t)*(.76+.28*sin(31*t+4.87*bass));
+    y=spit*(.182*body+.71*grain+.77*air)*(.64+1.63*abs(low))+.31*exp(-22*t)*sin(82*a+6*sink);
+    break
+   }
+   case 'shards':
+    y=exp(-35*t)*(.55*air+1.21*grain+.44*sin(638*a+2.61*low));break;
+   case 'pock':{
+    // Thin plastic gives, then the air in the shell pushes back.
+    const shell=sin(224*a+6.87*sink)+.44*sin(381*a+9.67*sink+1.61*low);
+    y=exp(-34*t)*(.59*shell+.43*body)+exp(-96*t)*(.819*grain+.43*air+.273*sin(779*a+6.42*sink));
+    y-=.32*(data[i-129]||0);break
+   }
+   case 'clatter':{
+    const tap=exp(-72*t)+.63*exp(-88*abs(t-.059))+.52*exp(-67*abs(t-.153));
+    y=tap*(.83*grain+.37*air+.18*sin(263*a+4.1*low));
+    y+=.43*(data[i-59]||0)-.34*(data[i-102]||0);break
+   }
    case 'buck':{
     // A short pressure front in the underframe, followed by a
     // hollow return. Keep enough upper body for a phone speaker.
@@ -240,7 +275,7 @@ function trickSample(name,rate,duration){
  }
  // Irregular clumps break away from the contact. Higher, smaller
  // fragments ring for less time. Fruit gives with a damp, soft thud.
- const chips={ice:[21,1692,.056],rock:[11,341,.104],
+ const chips={shards:[31,2371,.042],sear:[15,1278,.023],ice:[21,1692,.056],rock:[11,341,.104],
   wood:[8,633,.062],produce:[15,191,.069]}[name];
  if(chips){
   const [count,hz,life]=chips;
@@ -434,7 +469,38 @@ function createTrickAudio(ctx,output,clip){
   sand:['dirt',.183,.87,'cloth',.173,.97],splash:['foam',.221,1.18,'paddle',.143,1.07],
   underwater:['eddy',.209,.9,'paddle',.127,.71]
  };
- function deflect(material,sign,kind,place=D,called=false){
+ // Release, flight and secondary contacts. The last two entries in a
+ // layer are the playback rate and the direction of the moving part.
+ const breakup={
+  feeder:[['arc',.055,.247,1,-.61],['metal',.197,.127,.82]],
+  reels:[['cable',.046,.185,1.08,-.57],['wheels',.083,.134,.82],['rigging',.327,.128,.87]],
+  pipes:[['clatter',.056,.212,.798],['clatter',.179,.137,1.169,-.72]],
+  sleepers:[['deck',.061,.186,.83,-.69],['wood',.145,.164,1.14],['deck',.244,.121,.72]],
+  gantry:[['strut',.045,.196,.82,-.47],['metal',.177,.166,.729]],
+  pallet:[['rigging',.048,.149,1.24,-1],['deck',.133,.183,.79],['ply',.239,.121,.94,-.66]],
+  timber:[['rigging',.051,.18,.71,-1],['deck',.167,.202,.633]],
+  log:[['hull',.077,.169,.817],['wood',.219,.121,1.22,-.67]],
+  sled:[['blade',.071,.19,1.028,-.63],['strut',.218,.158,1.084]],
+  snowman:[['powder',.124,.146,1.24,-1],['cloth',.183,.133,.89]],
+  snowBank:[['powder',.109,.177,.79,-1]],
+  snowGate:[['sail',.064,.18,1.14,-1],['ply',.164,.117,1.261]],
+  ice:[['shards',.062,.203,.91,-.76],['ice',.199,.134,1.24]],
+  iceGate:[['blade',.042,.157,.863],['shards',.124,.186,1.13,-1]],
+  salt:[['dirt',.103,.163,.88,-.71],['shards',.172,.118,.54]],
+  basalt:[['sear',.056,.147,.81,-.68],['rock',.152,.174,.747]],
+  sign:[['ply',.052,.148,1.14],['metal',.144,.188,1.19,-.96]],
+  scaffold:[['clatter',.035,.214,.918,-1],['metal',.143,.172,.74],['clatter',.219,.133,1.234,.67]],
+  work:[['hull',.071,.174,.874,-.74],['pock',.192,.14,.764]],
+  pier:[['wood',.04,.192,.779,-.79],['deck',.133,.167,.688],['plunge',.36,.15,.871,-.51]],
+  snag:[['rigging',.044,.167,.717,-.79],['wood',.114,.164,.891],['plunge',.319,.132,.946]],
+  planks:[['ply',.043,.154,.795,-.79],['deck',.161,.159,.891],['paddle',.304,.147,1.21,-.57]],
+  driftwood:[['wood',.04,.159,1.1,-.79],['paddle',.23,.144,1.11],['plunge',.36,.124,.98,-.51]],
+  awning:[['sail',.064,.208,.869,-1],['rigging',.137,.116,1.15]],
+  stall:[['wood',.051,.146,.82,-1],['sail',.111,.145,1.169],['produce',.211,.119,1.26,-.61]],
+  cart:[['wheels',.062,.166,.796],['produce',.179,.147,.941,-.66],['pock',.271,.111,.802]],
+  castle:[['pock',.067,.196,1.296,-1],['dirt',.192,.194,.812],['pock',.173,.19,1.014]]
+ };
+ function deflect(material,sign,kind,place=D,called=false,shoulder=sign){
   // A live warning already ducks the movement bus. Leave room for
   // the passing engine or voice when the object changes direction.
   const sub=material==='underwater',pace=clamp(speed/132),pan=Math.sign(sign)||0;
@@ -445,7 +511,8 @@ function createTrickAudio(ctx,output,clip){
   // The audio clock keeps secondary beats separate even on a slow frame.
   // Paired parts have their own release order. The skid always
   // follows the vehicle that threw them.
-  const split=kind==='rescue'||kind==='floats'||kind==='car'||kind==='bus'||kind==='engine';
+  const ball=kind==='tubes'||kind==='cooler'||kind==='board';
+  const split=ball||kind==='castle'||kind==='rescue'||kind==='floats'||kind==='car'||kind==='bus'||kind==='engine';
   function away(name,delay,level,rate=1,side=1,drop=.13,turn=.047,seat=0){
    const axis=split&&name!=='skid'?1:pan;
    const at=now+delay,v=voice(name,level*weight,rate,.143*side*axis+seat,delay,0,now);
@@ -478,8 +545,9 @@ function createTrickAudio(ctx,output,clip){
   if(kind==='fire'||kind==='well'||kind==='steam'){
    const vapor=kind==='steam';
    away('metal',.011,.183,.93);
-   away(vapor?'brake':'foam',kind==='fire'?.04:.06,.189,.79,-.63);
-   away(vapor?'edge':'plunge',.192,.171,vapor?.69:1.07);return
+   away(vapor?'sear':'foam',kind==='fire'?.04:.06,.189,.79,-.63);
+   if(kind==='well')away('hull',.097,.147,.841);
+   away(vapor?'brake':'plunge',.192,.171,vapor?1.318:1.07);return
   }
   if(kind==='jelly'||kind==='ray'||kind==='turtle'){
    const ray=kind==='ray',jet=kind==='jelly';
@@ -495,6 +563,17 @@ function createTrickAudio(ctx,output,clip){
   tail.side?.pan.setTargetAtTime(.72*pan,now+.018,.068);
   tail.source.playbackRate.setTargetAtTime(pitch*rate*(.95-.075*pace),now+.021,.084);
   if(extra)voice(extra,amount*gain,pitch*shift,.46*pan,.049-.021*pace,0,now);
+  if(ball){
+   const tube=kind==='tubes',box=kind==='cooler',side=tube?-1:1;
+   away(tube?'tyre':box?'pock':'deck',.091,.217,box?.787:1.18,-side);
+   away('pock',.415,.181,box?.92:1.084,side);
+   away('pock',.715,.112,box?1.01:1.17,side);return
+  }
+  const layers=breakup[kind];
+  if(Array.isArray(layers)){
+   for(const [sample,at,level,rate,side] of layers)away(sample,at,level,rate*pitch,side);
+   return
+  }
   switch(kind){
    case 'plane':away('wing',.203,.175,.88,1,-.47);away('wing',.45,.149,1.32,1,.44);break;
    case 'bird':
@@ -507,14 +586,11 @@ function createTrickAudio(ctx,output,clip){
    case 'guest':case 'parasol':case 'surfer':
     if(!called)away('yelp',.075,.171,pitch*(kind==='guest'?.94:1.09));
     if(kind==='parasol')away('sail',.09,.197,.94,-1);
-    if(kind==='surfer'){away('deck',.06,.118,.83,-1);away('plunge',.69,.199,1.17)}
+    if(kind==='surfer'){away('deck',.06,.118,.83,-shoulder*pan);away('plunge',.594,.199,1.17)}
     break;
-   case 'boat':away('hull',.048,.209,.72);away('tyre',.097,.108,1.46,-1);away('foam',.815,.223,1.32);break;
-   case 'porpoise':away('eddy',.08,.161,1.34);away('plunge',.74,.206,1.2);break;
-   case 'floats':away('rigging',.045,.127,1.31,.34*pan);away('paddle',.51,.177,1.27,-1);away('paddle',.66,.154,.97);break;
-   case 'pier':case 'snag':case 'planks':case 'driftwood':
-    away('wood',.04,.159,kind==='pier'?.79:1.1,-.79);
-    away('paddle',.23,.144,1.11);away('plunge',.36,.124,.98,-.51);break;
+   case 'boat':away('hull',.048,.209,.72);away('tyre',.097,.108,1.46,-1);away('foam',.565,.223,1.32);break;
+   case 'porpoise':away('eddy',.08,.161,1.34);away('plunge',.62,.206,1.2);break;
+   case 'floats':away('rigging',.045,.127,1.31,.34*pan);away('paddle',.493,.177,1.27,-1);away('paddle',.567,.154,.97);break;
    case 'car':case 'engine':case 'pursuit':case 'bus':case 'kart':{
     const kart=kind==='kart',bus=kind==='bus',engine=kind==='engine';
     away('skid',.013,.147,kart?1.33:bus?.76:1);
@@ -527,25 +603,11 @@ function createTrickAudio(ctx,output,clip){
     }
     break
    }
-   case 'stop':away('cloth',.07,.148,1.46,-.72);away('buffet',.22,.144,1.44);break;
+   case 'stop':
+    away('cloth',.07,.148,1.46,-.72);away('strut',.105,.147,.93,-.72);away('buffet',.22,.144,1.44);break;
    case 'fir':case 'snowFir':
     away('rigging',.045,.197,.69,-.61);
     away(kind==='fir'?'buffet':'powder',.14,.17,.78);away('deck',.35,.14,.61);break;
-   case 'snowman':case 'snowBank':case 'castle':
-    away(kind==='castle'?'dirt':'powder',.124,.146,1.24,-1);
-    if(kind==='snowman')away('cloth',.183,.133,.89);break;
-   case 'ice':case 'iceGate':case 'salt':case 'basalt':
-    away(kind==='salt'?'dirt':name,.152,.138,pitch*1.24,-1);break;
-   case 'cart':case 'stall':
-    away('wood',.051,.146,.82,-1);away('produce',.211,.119,1.26,-.61);break;
-   case 'awning':case 'snowGate':away('sail',.064,.18,1.14,-1);break;
-   case 'tubes':case 'cooler':case 'board':
-    away(kind==='tubes'?'tyre':kind==='cooler'?'hull':'deck',.052,.169,1.27,-.75);
-    away(kind==='tubes'?'tyre':'ply',.278,.112,.99);break;
-   case 'reels':case 'pipes':case 'sled':away('wheels',.094,.161,.92,-1);break;
-   case 'pallet':case 'sleepers':case 'log':case 'timber':away('deck',.137,.159,.77,-1);break;
-   case 'feeder':case 'work':case 'sign':case 'scaffold':case 'gantry':
-    away('metal',.129,.154,pitch*.79,-1);break
   }
  }
  function update(warning){
