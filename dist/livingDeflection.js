@@ -28,7 +28,7 @@ function livingDeflection(q,t){
  const s=q.nose+advance;
  occlusion=max(fade,step(.826,1.147,t),brake?step(cam.z-4.063,cam.z-1.883,D-s):0);
  if(occlusion<1){
-  animalPass=play===beachDeflection||q.h.chapter!==undefined?0:16;
+  animalPass=play===beachDeflection||q.h.chapter!==undefined&&q.kind!=='boat'?0:16;
   impactLocal(q,advance,()=>play(q,t,s,sweep,reach,land))
  }
  animalPass=pass;occlusion=fade;
@@ -356,7 +356,7 @@ function flightDeflection(q,t,s,sweep,reach){
      ()=>cliffKite(accel+.717*b,0x2a2025,0xbd7134,1),.448)
    }
   }else if(h.chapter!==undefined){
-   const y=hawk?1.398:h.chapter===2?1.916:1.778;
+   const y=frontierBirdHeight(h.chapter);
    // Stay in the open span under the estuary and sandstone bridges.
    const x=(a*3.09-q.x)*reach+a*.311*bank;
    at(x,y+1.372*rise+1.227*reach,0,-.577*bank,a*PI*rise,-a*1.03*bank,()=>{

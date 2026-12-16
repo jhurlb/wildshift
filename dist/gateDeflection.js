@@ -152,8 +152,8 @@ function gateDeflection(q,t,cast){
   }else{
    fly(1,18.77,{py:2.153,y:1.474*lift,ry:side*4.4*turn,rx:4.63*t});
    for(const a of signs){
-    part(a<0?2:3,{fade:leave,px:1.231*a,py:.129,rx:.577*brace});
-    fly(a<0?4:5,15.92+a,{px:1.231*a,py:2.512,x:a*.318*kick,y:2.04*lift,rz:13.41*t*a})
+    part(a<0?2:3,{fade:leave,px:roadGatePost*a,py:.129,rx:.577*brace});
+    fly(a<0?4:5,15.92+a,{px:roadGatePost*a,py:2.512,x:a*.318*kick,y:2.04*lift,rz:13.41*t*a})
    }
   }
   return
