@@ -34,7 +34,9 @@ You can steer in midair and swipe down to cut a jump short. Select **?** on the 
 | Turquoise lightning ring | Gives you an **Aura** that deflects one hit. A second ring while protected pays 15 coins. |
 | Orange double chevrons | Banks a full **Boost** and keeps your existing charge. The thin bar under the meter shows the reserve. |
 
-The orange ring appears every two or three rides. You can store two full Boosts. A third pays 15 coins. On an Aura save, loose cargo scatters, animals veer away and the rider clears a path through larger obstacles. You have 1.65 seconds to recover without spending another Aura.
+The orange ring appears every two or three rides. You can store two full Boosts. A third pays 15 coins.
+
+An Aura carries over when you change rides. A hit spends it and gives you 1.65 seconds to recover. You can steer immediately, and any Aura you collect during that window stays yours.
 
 Choose **Protection** in **Gear + Log** or **Pause** to preview the five styles on your current ride. **Use Aura** saves the look. **Cancel** or Escape keeps your previous choice. Every style has the same protection.
 
@@ -120,6 +122,8 @@ Change lanes to dodge snowmen. Jump low boulders and duck beneath the striped ga
 
 The Wildshift wordmark uses beveled 3D letters. Coast Run opens with orange railway ties beside the tagline. Switch to Frontier to see turquoise BMX tread marks. Both title screens use the same camera as the start of the run.
 
+An Aura can launch a train out over the water on an open stretch of track. Under a low bridge, the carriage breaks apart. Hit a snowman and a few clumps of powder stick to the edges of the view. Feathers tumble past the camera, water sprays from broken fittings and bubbles rise around a startled jellyfish. Rewind runs those movements backward with the rider.
+
 The coastal architecture pairs ivory cast concrete with oxidized orange panels and polished steel. The WebGL 2 renderer builds characters, vehicles, scenery, weather, effects and visible controls from geometry. Empty HTML buttons supply accessible input targets. The game loads no images.
 
 Original hand-keyed motion, two-bone inverse kinematics and springs control the rider's gait, balance and landing compression. The knees follow the track axis through the pelvis twist. A slide loads the knees, leads with one heel and plants the other foot to get back up. Pack straps use distance constraints. The wingsuit inflates along flexible ribs. Wind and wetness affect the fabric.
@@ -136,7 +140,7 @@ In the game, train wheels roll over paired joints and engine pitch follows the p
 
 The music keeps its pulse underwater as depth softens the high notes. Motor resonance, bubbles and whale calls replace open-air wind. A jellyfish makes a soft pulse, a turtle beats its flippers twice and a ray sweeps past. The mix changes with depth and opens up as you break the surface.
 
-The environmental mix follows up to eight sources at a time. It leaves extra room for nearby warnings. Pause and mute fade out those sources, and resuming partway through a whale call picks up the phrase in progress.
+The environmental mix follows up to eight sources at a time and gives nearby warnings priority. Impact sounds follow the parts as they move. Warnings and Aura saves leave the music level alone. A limiter catches unusually loud peaks. Pause and mute fade out the scene, and resuming partway through a whale call picks up the phrase in progress.
 
 The soundtrack draws on all 15 stems of Wildshift Volumes 1, 2 and 3. A continuous 104-bar arrangement blends the drums, bass, guitar and synths across rides. The music starts near 110 BPM and approaches 130 as speed builds. Even with Boost it stays below 140 BPM. The recordings are built into the offline copy. A synthesized score covers playback if decoding fails.
 
@@ -162,7 +166,7 @@ A second automated rider completes both tours with and without Boost, skips all 
 
 The Frostline tests check snowman collisions, randomized sightings, lane clearance and the timing and direction of the roar. The audio tests check loop seams, passing trains, rainfall, launches, marine life, whale calls across a pause, the number of simultaneous sources, warning priority and mute.
 
-The Coast Run contact checks sample 1,470 planted soles, 1,176 hand positions and 294 fin poses. The suite also checks the overhead train at the return to the rails.
+The Coast Run contact checks sample 1,764 foot contacts, 1,176 hand positions and 294 fin poses. The suite also checks the overhead train at the return to the rails.
 
 Run `node tests/gameplay.cjs --profile` for average draw calls, instances and triangles across 100 frames of each of the 22 rides at both quality extremes. These are command counts. Measure actual FPS with **F** on the target hardware.
 
