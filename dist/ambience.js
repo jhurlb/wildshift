@@ -6,6 +6,7 @@ const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,fracture:4.09,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
  thunder:6.41,sleet:3.73,torrent:5.123,
+ bowWave:3.327,scour:3.563,talus:1.527,relay:.563,
  kart11:1.41,kart34:1.46,kart46:1.51,kart58:1.56,kart64:1.61,kart73:1.66,kart86:1.71,kart91:1.76,kart27:1.81,
  grandstand:4.67,skid:1.42,rotor:3.1416,
  hoist:2.347,vault:2.727,fumarole:3.187,plywood:1.971,
@@ -14,7 +15,7 @@ function fieldSample(name,rate,seconds){
  const {sin,cos,abs,exp,sqrt,max,min,floor}=Math,TAU=Math.PI*2;
  const mix=(a,b,t)=>a+(b-a)*t;
  function step(a,b,x){const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
- const n=Math.round(seconds*rate),call=name==='whale'||name==='roar'||name==='fracture'||name.startsWith('streetWarn');
+ const n=Math.round(seconds*rate),call=name==='whale'||name==='roar'||name==='fracture'||name==='talus'||name==='relay'||name.startsWith('streetWarn');
  const overlap=call?0:Math.round(rate*.128);
  const raw=new Float32Array(n+overlap);
  let seed=73117+n,far=0,close=0;
@@ -61,6 +62,44 @@ function fieldSample(name,rate,seconds){
       +(.281*foam+.113*hiss)*(.79+.21*sin(13.7*t+8.31*low));
     y+=.234*(raw[i-1607]||0)+.17*(raw[i-3351]||0);
     break
+   }
+   case 'bowWave':{
+    // Water separates from a hull in sheets. Irregular packets of
+    // spray break up over the lower pressure pulse at the chine.
+    const surge=.55+.219*sin(12.7*t+1.47*sin(4*t))+.19*cos(19.3*t);
+    const spray=.77+.15*cos(64*t+1.13*sin(23*t))+.09*sin(119*t);
+    const bow=1.28*bass+rumble*(.43+.72*surge);
+    y=bow+spray*(.411+.51*surge)*(foam+.49*hiss);
+    y+=.231*(raw[i-476]||0)+.176*(raw[i-951]||0);break
+   }
+   case 'scour':{
+    // A crosswind tensions the sail, lifting a lighter ribbon of
+    // grains off the salt. Slow pressure changes lead the whistle.
+    far+=.022*(low-far);
+    const gust=.49+.338*sin(2.08*t+.68*sin(4.71*t))+.124*cos(12.33*t);
+    phase+=TAU*(266+134*gust+74*bass+27*low)/rate;
+    y=(2.68*far+.79*rumble)*(.48+.53*gust)
+     +gust*(.109*sin(phase)+.019*sin(phase*2.034)+.232*foam+.122*hiss);
+    y+=.147*(raw[i-631]||0);break
+   }
+   case 'relay':{
+    // A short buzz breaks into sputtering contact, then the line
+    // drops away and a single mechanical clack returns from the wall.
+    const live=step(0,.007,t)*step(.193,.031,t);
+    const spark=(.5+.5*sin(t*TAU*94+2.4*sin(253*t)+3*low))**3;
+    const coil=TAU*(131-56*t)*t;
+    const pop=step(.102,.108,t)*exp(-max(0,t-.108)*17);
+    const off=step(.026,.113,t)*step(.523,.157,t);
+    phase+=TAU*(148+252*exp(-6.73*t))/rate;
+    y=live*(.231*sin(coil)+.106*sin(3*coil)+(.144+.774*spark)*(foam+.88*hiss))
+      +off*(.083*sin(phase)+.041*sin(phase*2.053)+.141*rumble)
+      +pop*(.344*sin(691*t)+.19*sin(1812*t)+1.12*rumble+.47*foam);
+    y+=.214*(raw[i-907]||0)+.108*(raw[i-1601]||0);
+    y=Math.tanh(2.49*y)*step(.559,.411,t);break
+   }
+   case 'talus':{
+    const fall=step(0,.227,t)*step(1.493,.549,t);
+    y=fall*(3.14*bass+.72*rumble+.168*foam);break
    }
    case 'rain':
     y=(.61*foam+.28*hiss+.78*rumble+.3*bass)*(.9+.07*sin(t*4.13)+.06*sin(t*8.12));break;
@@ -266,6 +305,26 @@ function fieldSample(name,rate,seconds){
   }
   raw[i]=y
  }
+ if(name==='talus'){
+  // Slabs strike the cutting in a cluster. The first hits are deep,
+  // then lighter gravel rolls down and rattles the fence.
+  for(let j=0;j<68;j++){
+   const heavy=j<4,a=.5+.5*rand();
+   const at=heavy?[.212,.291,.538,.591][j]:.114+1.172*a;
+   const hz=heavy?72+29*rand():529+354*rand(),life=heavy?.174:.026;
+   let p=0;
+   for(let i=0,k=floor(at*rate);i<life*rate*5&&k<n;i++,k++){
+    const u=i/rate,h=exp(-u/life);
+    p+=TAU*hz*(.71+.56*h)/rate;
+    const strike=.3*sin(p)+.16*sin(1.61*p)+.07*sin(3.38*p)+.72*rand()*h*h*h;
+    raw[k]+=step(0,.0031,u)*h*(heavy?1.169-.111*j:.292)*strike
+   }
+  }
+  for(let i=0;i<n;i++){
+   const reflected=.29*(raw[i-1401]||0)+.157*(raw[i-2820]||0);
+   raw[i]=Math.tanh(1.27*(raw[i]+reflected))*step(n-1,n-.34*rate,i)
+  }
+ }
  // Dispersed shell snaps and gravel impacts excite different resonances.
  if(name==='coral'||name==='grit'){
   const shell=name==='coral';
@@ -325,6 +384,18 @@ function fieldSample(name,rate,seconds){
     const t=j/rate,v=t/life;
     const tone=sin(TAU*hz*t*(1+(rain?-.057:.14)*v));
     raw[start+j]+=amp*step(0,.12,v)*exp(-v)*(rain?.78*rand()+.56*tone:tone+.21*rand())
+   }
+  }
+ }
+ if(name==='bowWave'){
+  // A scattering of beads breaks up the close spray. Keep the longer
+  // bubble pitches underwater, where they are cues for the vents.
+  for(let i=0;i<155;i++){
+   const start=floor((1+rand())*.5*raw.length),hz=905+568*rand(),life=.016+.008*rand();
+   const weight=.106+.06*rand();
+   for(let j=0;j<rate*life*4&&j+start<raw.length;j++){
+    const t=j/rate,x=t/life;
+    raw[start+j]+=weight*step(0,.19,x)*exp(-x)*(sin(TAU*hz*t*(1-.17*x))+.62*rand())
    }
   }
  }
@@ -527,7 +598,7 @@ function createAmbience(ctx,output){
   // Give the foreground its own headroom so the environment's
   // eight-source limiter cannot bury the roar in the wind.
   const destination=foreground(q)?output:bus;
-  source.buffer=buffers.get(q.name);source.loop=q.name!=='whale'&&!foreground(q);
+  source.buffer=buffers.get(q.name);source.loop=q.name!=='whale'&&q.name!=='relay'&&q.name!=='talus'&&!foreground(q);
   source.playbackRate.value=q.rate;gain.gain.value=0;
   filter.type='lowpass';filter.frequency.value=q.cutoff;
   source.connect(filter);filter.connect(gain);
@@ -553,7 +624,7 @@ function createAmbience(ctx,output){
    // Avoid queueing identical filter and position commands every frame.
    if(v.rate!==q.rate)v.source.playbackRate.setTargetAtTime(v.rate=q.rate,now,.041);
    if(v.cutoff!==q.cutoff)v.filter.frequency.setTargetAtTime(v.cutoff=q.cutoff,now,.061);
-   if(v.level!==q.level)v.gain.gain.setTargetAtTime(v.level=q.level,now,foreground(q)?.009:.048);
+   if(v.level!==q.level)v.gain.gain.setTargetAtTime(v.level=q.level,now,v.source.loop||q.name==='whale'?.048:.009);
    if(v.pan&&v.bearing!==q.pan)v.pan.pan.setTargetAtTime(v.bearing=q.pan,now,.035)
   }
   for(const [key,v] of live){
@@ -712,7 +783,7 @@ function createAmbience(ctx,output){
     const middle=(track.dive+rise)*.5;
     whale('deep',(D-middle)/speedAt(middle),-.67,.126,.81);
     const school=track.dive+48+62*Math.round((D-track.dive-48)/62);
-    if(school>=track.dive+48&&school<rise-48&&(typeof reefSchoolClear!=='function'||reefSchoolClear(school))){
+    if(school>=track.dive+48&&school<rise-48&&height(track.dive-5)-height(school)>=6.55&&(typeof reefSchoolClear!=='function'||reefSchoolClear(school))){
      const x=((school-track.dive)%124===48?2:-2)+2.55*sin(time*.7+school);
      add('shoal','fin',.064*step(24,1,abs(D-school)),clamp((x-runner.x)*.17,-.84,.84),1.71,2300,mod(school*.37,fieldLengths.fin))
     }
@@ -787,6 +858,16 @@ function createAmbience(ctx,output){
    add('spout','water',.058*spout,pan,1.418,5100,.297);
    add('breachFoam','breakers',.138*wash,pan,.765+.173*step(.226,.841,fall),3910,1.17)
   }
+  if(f.feeder||index===11){
+   const at=f.feeder||frontierEvent.switchStation(f.event[0]);
+   const age=timeAt(D)-timeAt(at)+(f.feeder?.353:.416);
+   const pitch=f.feeder?1:.914,offset=age*pitch;
+   if(offset>=0&&offset<fieldLengths.relay){
+    const x=(f.feeder?4.13:6.53)-runner.x;
+    const pace=speed*(1+boostGain*line.thrust)/speedAt(D);
+    add('trip','relay',.104,.765*x/Math.hypot(x,3,.136*(at-D)),pitch*pace,4670,offset)
+   }
+  }
   if(!fx)return;
   if(k===0)add('express','rail',.086*fx*step(1.86,.15,abs(t)),.56*clamp(t,-1,1),1-.08*t,3100);
   if(index===7){
@@ -809,7 +890,24 @@ function createAmbience(ctx,output){
    const side=ring%2?1:-1;
    add('school','fin',fx*(.025+.051*step(16,2,abs(z))),.63*side,1.22+.18*side,1800)
   }
-  if(!f.slides&&(k===2||k===8))add('squall','surf',.054*fx,.26*sin(2*t),index===4?1.48:.53,1800)
+  if(index===8){
+   const pace=speed*(1+boostGain*line.thrust)/speedAt(D);
+   for(let i=0;i<f.event.length;i++){
+    const s=frontierEvent.rockStation(f.event[i]),age=timeAt(D)-timeAt(s)+.631;
+    const pitch=.957+.052*i,offset=age*pitch;
+    if(offset<0||offset>=fieldLengths.talus)continue;
+    const x=(i%2?-7:7)-runner.x;
+    add('scree'+i,'talus',.123*fx,.88*x/Math.hypot(x,3,.11*(s-D)),pitch*pace,3490,offset)
+   }
+  }else if(index===2||index===5||index===9){
+   const sea=index===2,snow=index===9;
+   add('gust','scour',fx*(sea?.064:.094),.589*sin(t*1.44),sea?.68:snow?.76:1.083,snow?1170:2310);
+   if(sea)add('boughs','leaves',fx*.058,.66*cos(t*2.341),1.59,3380);
+   else add('grains','sleet',fx*(snow?.04:.028),-.68,snow?.71:1.647,snow?1760:4220)
+  }else if(index===6){
+   add('ash','fumarole',fx*.096,-.51,.841,2230);
+   add('embers','grit',fx*.029,.68*sin(t*3.16),1.571,4290,.871)
+  }
  }
  // Use one world-space source for each landmark as the two vehicles
  // fade. Keep its voice across the boundary, including at lap end.
@@ -957,10 +1055,24 @@ function createAmbience(ctx,output){
   if(wild?.water||(!wild&&id===3)){
    const fan=i===2,rapids=i===4,planing=!wild||fan;
    const chop=clamp(.53*load+.74*r.impact+.19*abs(bank));
-   add('wake','water',contact*(planing?.048:rapids?.069:.029)*(1+chop),-.44*bank,
+   add('wake','bowWave',contact*(planing?.048:rapids?.069:.029)*(1+chop),-.44*bank,
      (planing?1.22:.96)+.25*chop+.17*surge,1590+1940*chop,1.57);
    if(fan)add('fan','prop',.041*fade,.11,1.48+.21*drive+.13*load,1600);
-   if(rapids)add('lock','surf',.06*fade*(.35+.65*step(20,0,abs(mod(u+5,40)-20))),.59,1.83,3020);
+   if(rapids){
+    const flood=line.forks.get(sec.start)?.fx||0;
+    for(const a of signs){
+     // Sample the same open mouths as the two spillway walls. The
+     // left bank skips every other outlet for its overhead gates.
+     let near=0;
+     for(let k=floor(u/10)-3;k<=floor(u/10)+3;k++){
+      const s=sec.start+k*10+5;
+      if(k<0||!spillOutlet(k,a,stageAt(s),sec.finish-s))continue;
+      near=max(near,step(29,4,abs(D-s-2.132)))
+     }
+     add('lock'+a,'torrent',fade*near*(.049+.068*flood),a*.734,
+      1.086+.059*a+.212*flood,2540+1730*flood,1.86+.72*a)
+    }
+   }
    if(i===3)add('jetty','hull',.019*fade,-.61,.94,1450)
   }
   if(id===1||i===5){
@@ -1024,7 +1136,7 @@ function createAmbience(ctx,output){
   }
   if(i===3||i===4){
    const blade=sin(r.stroke);
-   add('oars','water',fade*r.grip*(.012+.072*blade**4),-.57*blade,1.17,4080)
+   add('oars','bowWave',fade*r.grip*(.012+.072*blade**4),-.57*blade,1.17,4080)
   }
   if(i===10||!wild&&id===2){
    const edge=i===10?sin(r.stroke):runner.edge;

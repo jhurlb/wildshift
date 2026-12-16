@@ -260,12 +260,13 @@ const frontierEvent=(()=>{
 
  // Keep both the fall and its runout in the cutting behind the catch
  // fence. Slabs start seated in the wall and tumble end over end.
+ function rockStation(mark){return floor((mark.s+17)/10)*10+5}
  function rockFace(s,sec,a,v,near){
   const marks=line.forks.get(sec.start)?.event;
   if(!marks)return false;
   for(let n=0;n<marks.length;n++){
    if(a!==(n%2?-1:1))continue;
-   const center=floor((marks[n].s+17)/10)*10+5;
+   const center=rockStation(marks[n]);
    const tile=(s-center)/10;
    if(abs(tile)>2)continue;
    const phase=.077*s+1.41*a;
@@ -360,9 +361,10 @@ const frontierEvent=(()=>{
 
  // One service bay loses power just before the first gate. The ceramic
  // cutout drops clear of the line and the arc extinguishes with it.
+ function switchStation(mark){return floor((mark.s-1.18*speedAt(mark.s))/10)*10+5}
  function switchgear(s,sec){
   const mark=line.forks.get(sec.start)?.event[0];
-  if(!mark||s!==floor((mark.s-1.18*speedAt(mark.s))/10)*10+5)return false;
+  if(!mark||s!==switchStation(mark))return false;
   const age=timeAt(D)-timeAt(s)+.416;
   const x=6.753,h=4.468;
   plumb(()=>{
@@ -413,5 +415,5 @@ const frontierEvent=(()=>{
   }
   occlusion=prev;layer=pass
  }
- return {elevation,snow,light,sluice,rockFace,yard,switchgear,flight,liftStation,draw:incident}
+ return {elevation,snow,light,sluice,rockFace,yard,switchgear,switchStation,rockStation,flight,liftStation,draw:incident}
 })();

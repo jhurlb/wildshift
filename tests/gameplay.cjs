@@ -3358,6 +3358,36 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
   assert(playing('kart27')[0].playbackRate.value>1.09,'Missed green while muted')
   run("finish();ready()")
  }
+ // Listen at the actual source, then seek beyond the level change.
+ // Relay snaps and rocks are one-shots. Surface wakes replace the
+ // underwater bubbles until the sea scooter submerges.
+ for(const [slot,expected] of [[-9,'relay'],[11,'relay'],[10,'talus'],[2,'torrent'],
+   [4,'scour'],[5,'scour'],[6,'fumarole'],[8,'scour']]){
+  run(`{
+   expedition=${slot>0};ready();play();D=courseAt(0).edges[${Math.abs(slot)}]+11;
+   speed=speedAt(D);extend();hazards=[];tokens=[];
+   const sec=section(D),f=line.forks.get(sec.start);
+   const mark=f.event[1].s;
+   D=f.feeder??(sec.index===11?frontierEvent.switchStation(f.event[0]):
+    sec.index===8?frontierEvent.rockStation(f.event[1]):mark);
+   if(sec.index===4)D=sec.start+80*floor((D-sec.start)/80)+37;
+   // The listener is directly beside the source. Both short sounds
+   // must still be in progress and play from their current offset.
+   time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
+   f.fx=1;weather(D);audio.update()
+  }`)
+  const cue=playing(expected).sort((a,b)=>level(b)-level(a))[0];
+  assert(cue&&level(cue)>.046,'Missing '+expected+' in ride '+slot+' '+playing().map(q=>label(q)+' '+level(q)))
+  if(slot===2)assert(pan(cue)>.64&&level(cue)>.109,'Wrong outlet bank')
+  if(slot===2||slot===4)assert(playing('bowWave').length&&!playing('water').length)
+  if(expected==='talus'||expected==='relay'){
+   assert(!cue.loop&&cue.offset>=0&&cue.offset<names[expected])
+   assert((expected==='relay'?1:-1)*pan(cue)>.55,expected+' bearing '+pan(cue)+' on '+slot)
+   run('pause();unpause();audio.update()')
+   assert(cue.stopped&&Math.abs(playing(expected)[0].offset-cue.offset)<.001)
+  }
+  run('finish();expedition=false;ready()')
+ }
  // Sample the true air-traffic passes. A rescue helicopter stays
  // to the right and recedes. The air show splits across the stereo field.
  for(const slot of [-1,7,1]){

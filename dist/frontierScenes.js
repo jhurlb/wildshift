@@ -645,8 +645,11 @@ function estuaryQuay(s,sec,k,a,v,near,fine,branch){
    box(8.262,1.133,j*1.217+2.614,1.24,.83*near,1.149,0x845337,3.03)
  }
 }
+function spillOutlet(k,a,branch,end){
+ if(end<=73||(branch?k%3===2:k%8===1))return false;
+ return mod(k+(a>0?2:0),4)===1||branch&&k%2===0
+}
 function spillway(s,k,a,v,near,fine,branch,u,end,release){
- const outlet=mod(k+(a>0?2:0),4)===1;
  const h=7.12+2.63*sin(.04*s)+1.71*step(86,0,u);
  const gates=branch?k%3===2:k%8===1&&end>69;
  const parapet=max(8.54,h)*(.129+.871*step(0,109,end));
@@ -674,7 +677,7 @@ function spillway(s,k,a,v,near,fine,branch,u,end,release){
    box(2.161,11.202,0,4.921,.226,2.777,alloy,6.29)
   }
  }
- if(!gates&&end>73&&(outlet||branch&&k%2===0)){
+ if(spillOutlet(k,a,branch,end)){
   // Lip sits inside the fall's head. The toe throws a low wake into the
   // channel without crossing the player's clear strip between the buoys.
   const y=3.481+(v%3)*.509;
