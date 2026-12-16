@@ -114,6 +114,58 @@ function valleyMesh(cols,rows,fine=false){
  return mesh(shell(vs),parent&&shell(parent))
 }
 const basin=[valleyMesh(38,30),valleyMesh(76,60,true)];
+// Cross sections of a limestone rib in the Lens. Each station gives the
+// inner and outer edge in metres and the half-depth. Carry the same skin
+// up one flank, across the opening and down the other to the valley floor.
+function lensStone(arch){
+ const rings=[
+  [58,-145,58,-145,0],[35,-133,78,-132,18],[30,-96,69,-98,21],
+  [25,-72,57,-69,17],[21,-49,47,-52,15],[17,-33,42,-32,13],
+  [16,-28,41,-29,14],[13,-23,38,-22,11],[12,-16,36,-15,12],
+  [10,-9,31,-8,10],[10.6,-6,29,-6,9],[9.4,-1,28,-1,8],
+  [9.8,2,24,2,8.3],[9.5,6,23,6,7.8]
+ ];
+ if(arch)rings.push([9.2,8,22,10,8],[8.8,9.6,20,14,7.6],
+  [7.6,11,17,16.9,6],[6.2,11.7,15.3,18.7,6.4],[4.2,12.8,10.7,21.5,5.7],
+  [2.6,13.4,6.8,19.5,5],[1.5,14.1,3.2,18.6,5.6],[0,14.2,0,18.9,4.8]);
+ else rings.push([11,9,22,10,7],[13.1,10,20,11,6.8],[12.9,13,19,14,5],
+  [14.6,15,18.9,17,3.2],[16,17,18,18,2],[17.6,18.4,17.6,18.4,0]);
+ const n=rings.length-1;
+ return surface(26,arch?2*n:n,(i,t)=>{
+  const j=i>n?2*n-i:i;
+  const [x,y,u,v,d]=rings[j],side=i>n?1:-1;
+  const a=sin(t),b=cos(t),corner=pow(a**4+b**4,-.25);
+  const bed=sin(3*t+.29*i)+.64*cos(7*t-.43*i)+.38*sin(13*t+1.37*i);
+  const cut=pow(.5+.5*cos(5*t+.28*i+sin(3*t)),6);
+  const r=corner*(1+.071*bed-.22*cut);
+  const f=.5-.5*a*r,z=d*(r*b+.113*sin(.58*i));
+  const chip=d?(.42*bed-.48*cut)*min(1,d*.4):0;
+  const brow=arch?.14*side*u*step(6,14,v):0;
+  return [side*mix(x,u,f),(mix(y,v+brow,f)+chip+.116*z)/128,z]
+ })
+}
+const lensArch=lensStone(true),lensSpur=lensStone(false);
+function lensPass(s,sec){
+ const {from,to}=line.forks.get(sec.start);
+ const i=floor((s-from)/10),count=(to-from)/10;
+ // Keep the crossings separated in time on long laps. Between them,
+ // stagger the outcrops to frame the river and leave open sky on turns.
+ const bridge=i===floor(.048*count)||i===floor(.418*count)||i===floor(.734*count);
+ if(!bridge&&i%2)return;
+ plumb(()=>{
+  const phase=.123*s;
+  if(bridge){
+   const side=i>count*.25&&i<count*.6?-1:1;
+   draw(lensArch,0,0,0,side*(1.14+.128*cos(phase)),143+15*sin(phase),1+.131*sin(phase),0x677471,2.41);
+   // A broken fin on the high shoulder continues down into the same bed.
+   draw(lensSpur,5.14*side,8.4,4.65,-side,129,.77,0x677471,2.41)
+  }else{
+   const side=i%4?-1:1,x=8+6.5*sin(phase),y=-9+15*sin(.673*phase);
+   draw(lensSpur,x*side,y,0,-side*(1.12+.25*cos(.74*phase)),128,1.18+.37*cos(phase),0x677471,2.41);
+   if(i%6===2)draw(lensSpur,(x+7)*side,y-5,-7,-side,140,.83,0x677471,2.41)
+  }
+ })
+}
 function underflight(){
  const {cliff,summit}=courseAt(D);
  if(D<cliff-179||D>summit+18)return;

@@ -264,6 +264,7 @@ function stageScene(){
 // piste or channel surface on both sides of the join.
 function sideRoute(s,sec){
  const {id,u}=sec,alt=sec.wild?.branch??id;
+ if(!sec.wild&&alt===1)return lensPass(s,sec);
  if(alt===9)return estuaryBank(s,sec,step(104,62,s-D));
  if(alt===5)return lostHull(s,sec);
  if(!sec.wild&&alt===6)return pitRoad(s,sec);
