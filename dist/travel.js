@@ -631,6 +631,21 @@ function frontierRidePose(m,p,o){
   m.neckLift=(.095+.224*fold)*pass;
   m.shoulder=mix(m.shoulder,-.045*r.steer-(moto?.088:road?.053:.064)*corner,pass);
   m.turn=mix(m.turn,corner,pass);
+  if(p===runner&&!o.studio&&line.wheelie>.0001&&(bmx||moto||rig===8)){
+   // Keep pedalling as the chest comes up and the hips settle back.
+   const pull=line.wheelie;
+   m.wheelie=pull*(moto?.362:bmx?.457:.385);
+   m.rearHub=tire+radius*cos(roll);
+   m.rearOffset=-radius*sin(roll);
+   // Turn the raised wheel inwards and shift the rider across to balance.
+   const turn=pull*(line.forks.get(section(o.s).start)?.skill?.l||1);
+   m.balance=turn*(moto?.48:.41);
+   m.steering-=1.18*turn;
+   m.roll-=.20*turn;
+   m.pelvis+=.043*turn;
+   m.cycleBack+=pull*(moto?.031:.057);
+   m.lean+=pull*(moto?.245:.36)
+  }
   if(m.air)cycleAir(m,rig)
  }else if(o.wild.water){
   const fan=rig===2,raft=rig===4;

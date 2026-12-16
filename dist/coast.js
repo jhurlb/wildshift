@@ -301,25 +301,18 @@ function operatorCab(){
   }
  })
 }
-// The steel is straight between the two ends of each ten-metre bay.
-// A tangent to the mathematical curve at the nose can leave the last
-// axle a handspan above the rails as a carriage enters Low Station.
-function railLevel(s){
- const a=10*floor(s/10);
- return mix(height(a),height(a+10),(s-a)*.1)
-}
 function trainFrame(s){
  const f=line.forks.get(section(s).start);
  if(f?.choice!==1||s+9<=f.from||s>=f.to+1)return;
  // Include the last partial bay beyond either end of the incline.
  if(s>=f.from+f.ramp+10&&s+9<=f.to-f.ramp-10)return;
- const first=railLevel(s+1.36),last=railLevel(s+7.45);
+ const first=bayLevel(s+1.36),last=bayLevel(s+7.45);
  const grade=(last-first)/6.09,pitch=Math.atan(grade),c=cos(pitch);
  const y=first-1.36*grade,axles=[];
  // Let each wheelset travel on its suspension when spanning a joint.
  for(let i=0;i<4;i++){
   const d=(1.36+i*2.03)*c;
-  axles.push(.613+(railLevel(s+d)-y-d*grade)/c)
+  axles.push(.613+(bayLevel(s+d)-y-d*grade)/c)
  }
  return {y,pitch,axles}
 }

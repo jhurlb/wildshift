@@ -154,6 +154,12 @@ function heavens(){
 }
 const ink=0x202a30,cream=0xe7e0cd,ice=0xb9d6e6,yellow=0xda9926,orange=0xca5023,turq=0x48bcb9,sea=0x286982,berry=0xad452e;
 let D=0,time=0,trackY=0;
+// Match the straight chords between the ends of the ten-metre bays.
+// A tangent at one end can leave the other end well above the track.
+function bayLevel(s){
+ const a=10*floor(s/10);
+ return mix(height(a),height(a+10),(s-a)*.1)
+}
 function here(s,fn){let grade=(height(s+5)-height(s-5))*.1;at(0,(height(s+5)+height(s-5))*.5-trackY,D-s,Math.atan(grade),0,0,fn,1,1,sqrt(1+grade*grade))}
 function starShape(n,r=.46){let p=[],t=[];for(let i=0;i<2*n;i++){let a=PI*i/n,k=i%2?.5*r:.5;p.push([-sin(a)*k,cos(a)*k])}
  for(let j=1;j<2*n;j+=2){let q=(j+2)%(2*n);t.push([j,(j+1)%(2*n),q]);if(j>1&&q>1)t.push([1,j,q])}

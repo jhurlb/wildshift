@@ -907,6 +907,53 @@ run(`{
 }`)
 console.log('Checked jump, compass and transfer instructions across all rides.')
 
+// Follow the optional move in its marked lane, then pass through without
+// taking it. An aerial or a duck should still be read by the normal input
+// path, and no bike should lift both tires onto a board rail.
+run(`{
+ const all=new Set();
+ for(const alt of [false,true]){
+  expedition=alt;
+  const expected=alt?
+   'WHEELIE TUCK LAUNCH LAUNCH LAUNCH TUCK WHEELIE SKIM TUCK GLIDE WHEELIE GRIND':
+   'SLIDE SKIM GRIND LAUNCH SKIM LAUNCH TUCK GRIND TUCK GRIND';
+  const order=expected.split(' ');
+  for(const take of [false,true])for(const [slot,name] of order.entries()){
+   ready();play();
+   const sec=section(courseAt(0).edges[slot]);
+   generate(sec);
+   const f=line.forks.get(sec.start),q=f.skill;
+   if(f.move!==name)throw Error('Feature suited to wrong ride '+name);
+   all.add(f.move);f.choice=1;
+   hazards=[];tokens=[];through=sec.finish;
+   elapsed=time=timeAt(q.s)-.31;D=positionAt(time);speed=speedAt(D);
+   runner.x=runner.lineX=runner.from=q.l*LANE;runner.target=q.l;
+   if(take)action(name==='LAUNCH'?'up':'down');
+   let lift=0,wheel=0;
+   for(let n=0;n<102;n++){
+    tick(1/120);
+    lift=max(lift,line.grind);wheel=max(wheel,line.wheelie);
+    if(n===29){
+     const prior=M;
+     trackY=height(D);buildingBay=new Map();
+     try{
+      featureModel(f);
+      if(!buildingBay.size||prior!==M||laneSubject||occlusion)throw Error('Missing or leaking '+name);
+      for(const batch of buildingBay.values())if(!batch.u.every(Number.isFinite))throw Error('Invalid bonus marker')
+     }finally{buildingBay=null}
+    }
+   }
+   if(!!f.bonus!==take||line.chain!==+take)throw Error('Missed or duplicated '+name);
+   if((name==='GRIND')!==(lift>.162)||line.grind)throw Error('Coping height '+name);
+   if((take&&name==='WHEELIE')!==(wheel>.92)||line.wheelie>.002)throw Error('Wheel contact '+name)
+  }
+ }
+ if(all.size!==7)throw Error('Missing feature');
+ expedition=false;ready()
+}`)
+console.log('Rode and bypassed each marked line, including wheelies, slides, glides and grinds.')
+
+
 // Observe the real obstacle submission pass. A late double should be
 // fully visible at least 0.57 s before contact even at boost speed.
 run(`{

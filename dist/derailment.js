@@ -52,14 +52,14 @@ function railWheels(q,t){
   const x=.799*a,hub=wheels.find(v=>abs(v.m[v.p+3]-x)<.001);
   const [,y,z]=pieceCenter(hub||wheels[0]);
   const station=q.nose-b*y-c*z;
-  const seat=height(q.nose)+c*y-b*z-railLevel(station);
+  const seat=height(q.nose)+c*y-b*z-bayLevel(station);
   const pace=1-exp(-6.34*age);
   const spread=clamp(q.x+x+a*(2.965+.28*i+.71*scatter)*pace,-4.39,4.39);
   const s=station+(D-q.d)*exp(-(.81+.14*scatter)*age)+(2.17+.764*scatter)*pace;
   const near=D-s;
   occlusion=max(step(.422,.617,t),step(cam.z-3.59,cam.z-.76,near));
   if(occlusion>=1)continue;
-  at(q.x,railLevel(s)-trackY,near,0,0,0,()=>{
+  at(q.x,bayLevel(s)-trackY,near,0,0,0,()=>{
    at(spread-q.x,seat+h,0,pitch-24*age,a*(1.2*pace+3.57*gap),a*.482*sin(17*gap),()=>{
     at(-x,-y,-z,0,0,0,()=>drawPieces(wheels));
     // The bright machined face is on the inboard side of the wheel.

@@ -364,11 +364,11 @@ function iceCuts(u,v,w){
 }
 function trailTick(o,dt){
  const p=runner,r=p.ride;
- if(p.jump>=.03||o.hop>=.11)return;
+ if(p.jump>=.03||o.hop>=.11||line.grind>.006)return;
  if(o.surf>.91){boreTrace(p,dt);return}
  if(o.snow>.93&&o.id===2){snowTrace(p,dt);return}
  if(o.index===10)return; // The ice blade itself records each edge.
- if(o.wild&&(line.grind>.006||abs(line.kickY||0)>.012))return;
+ if(o.wild&&abs(line.kickY||0)>.012)return;
  if(o.wild?.cycle){cycleTrace(o.index,p,dt);return}
  const turn=o.wild?frontierSteering(p,o):null;
  if(o.index===9){snowTrace(p,dt,turn);return}

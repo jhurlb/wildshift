@@ -8,6 +8,15 @@ const linesByRide=[
  ['PIT ROAD','NIGHT GRID'],['SKY WALK','BLACKOUT'],
  ['GREEN CUT',null],['OYSTER CUT','CROSS SWELL']
 ];
+// A handling family can share a jump without sharing a contact surface.
+function featureMove({id,wild,index}){
+ if(id===3||id===9)return 'LAUNCH';
+ if(id===1||id===5)return 'SKIM';
+ if(wild?.cycle)return index===1?'TUCK':'WHEELIE';
+ if(wild&&index===10)return 'GLIDE';
+ if(!id)return 'SLIDE';
+ return id===2||id===4||id===7?'GRIND':'TUCK'
+}
 function stagePlan(sec,rows){
  const {start,id,len}=sec;
  const gate=rows[floor(rows.length*.245)],mid=rows[floor(rows.length*.568)];
@@ -28,8 +37,7 @@ function stagePlan(sec,rows){
  const title=sec.wild?.path||linesByRide[id][0];
  const incident=sec.wild?.event||linesByRide[id][1];
  const skill=rows[floor(rows.length*.434)];
- const move=sec.wild?.water||id===3||id===9?'LAUNCH':id===1||id===5?'SKIM':
-   sec.wild?.cycle||id===2||id===4||id===7||!id?'GRIND':'TUCK';
+ const move=featureMove(sec);
  const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,rise,ramp,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
  if(!sec.wild&&id===7&&event.length){
@@ -342,8 +350,13 @@ function incidentScene(sec,f){
 function rideFeature(f,dt){
  const q=f.skill,u=(D-q.s)/speedAt(q.s),x=abs(runner.x-q.l*LANE);
  const grind=f.move==='GRIND';
- const height=grind?.17*step(.29,.108,abs(u))*step(.98,.23,x):0;
+ const height=grind?grindRise(u)*step(.98,.23,x):0;
  line.grind=height*(1-runner.jump);
+ if(f.move==='WHEELIE'){
+  const pull=step(-.32,-.104,u)*step(.208,.038,u)*step(1.13,.206,x);
+  const weight=pull*step(.021,.815,runner.low)*step(.42,0,runner.jump);
+  line.wheelie=coastSpring(line,'wheelie','wheelRate',weight,36,dt)
+ }
  if(f.move!=='LAUNCH'&&abs(u)<.28&&x<.88&&runner.low>.49&&!runner.jump&&!runner.inv&&!f.bonus){
   f.contact+=dt;
   if(f.contact>.185){link(f.move,4);f.bonus=true}
@@ -351,25 +364,88 @@ function rideFeature(f,dt){
  if(grind&&line.grind>.1&&runner.low>.5&&Math.random()<dt*39)
   puff(runner.x,.23,D,0xffbf5d,1,.74)
 }
-function featureModel(f){
- const q=f.skill,z=D-q.s,v=speedAt(q.s);
- const range=sightRange(),length=f.move==='GRIND'?.29*v:0;
- if(z>length+6||z< -range-41-length)return;
- const x=q.l*LANE,old=occlusion,subject=laneSubject;
- laneSubject=range>96?2:0;
- occlusion=step(range,range+41,-z-length);
- const p=(dx,dy,d)=>[x+dx,height(q.s+d)-trackY+dy,z-d];
- if(f.move==='GRIND'){
-  for(const a of signs){
-   const points=[p(.124*a,.014,-length),p(.124*a,.124,-length*.48),p(.124*a,.129,length*.48),p(.124*a,.014,length)];
-   for(let i=0;i<3;i++)rod(points[i],points[i+1],.089,0x66bece,1,8,6.52)
-  }
- }else{
-  const low=f.move!=='LAUNCH';
-  for(let j=-1;j<=1;j++)for(const a of signs){
-   const y=low?.71:.2;
-   girder(p(a*.52,y,1.54*j),p(0,y+(low?-.31:.29),1.54*j),.083,.06,0xe7b064,3.93)
+// Match the rider to the lip of the coping rather than lifting the
+// board onto a flat bar. The shoulders return to grade on both ends.
+const grindRise=u=>.17*step(.29,.108,abs(u));
+function featureLane(f,v,range){
+ const {s,l}=f.skill,x=l*LANE;
+ const rail=f.move==='GRIND',slide=f.move==='SLIDE',ice=f.move==='GLIDE';
+ const edge=rail?.29:slide?.249:.176;
+ const size=edge*v,arm=slide?.42:rail?.816:1.109;
+ const cap=rail?0xfcc666:ice?0xc6ffff:0x6bf3db;
+ // Short spans follow curved streets. Share the grade between the
+ // backing and trim, even when a rail runs over a side-route crest.
+ if(rail||slide||ice){
+  const spans=rail?max(14,Math.ceil(2*size/3.3)):max(6,Math.ceil(2*size/3.7));
+  const width=2*size/spans;
+  const level=d=>bayLevel(s+d)+(rail?grindRise(d/v):0);
+  for(let i=0;i<spans;i++){
+   const a=i*width-size,b=a+width,near=s+a-D;
+   if(near>range+41||near+width< -9)continue;
+   occlusion=step(range,range+41,near);
+   const y=level(a),top=level(b);
+   at(x,(y+top)*.5-trackY,-near-width*.5,0,0,0,()=>{
+    M[6]=(y-top)/width;
+    if(rail){
+     box(0,-.098,0,.516,.191,width,0x145364,4.21);
+     box(0,-.011,0,.542,.026,width,0xa6bdc6,6.51);
+     for(const side of signs){
+      box(side*.256,-.011,0,.046,.042,width,0xfbd194,6.82);
+      box(side*.263,-.066,0,.021,.037,width*.93,i%4?turq:cream,1.831)
+     }
+    }else if(slide){
+     // Service plates fit inside the rail clips. Leave the outer running
+     // faces free so the steel remains continuous through the site.
+     box(0,.108,0,1.104,.076,width-.017,0x344a56,6.29);
+     for(const side of signs)box(side*.519,.146,0,.044,.021,width-.023,0xe6ae5b,6.51)
+    }else for(const side of signs){
+     const k=.181*side;
+     box(k,.006,0,.037,.011,width,0xb6ecff,3.94);
+     box(k+side*.051,.005,0,.018,.008,width,0xcce8f8,2.643)
+    }
+   })
   }
  }
+ // A pair of low, inward-facing tabs on either side of the intended
+ // line. The two halves stay outside the riding surface of the rail.
+ const width=slide?.105:.175,bar=slide?.238:.391;
+ const stride=.578+1.16*step(37,184,v);
+ for(let j=-2;j<=2;j++){
+  const d=s+j*size*.417,z=D-d;
+  if(z>7||-z>range+41)continue;
+  occlusion=step(range,range+41,-z);
+  at(x,bayLevel(d)-trackY+(slide?.149:.012),z,tilt(d),0,0,()=>{
+   for(const side of signs){
+    const tip=side*(arm-bar),c=j?cap:cream;
+    const a=[side*arm,0,stride],b=[tip,0,-stride];
+    girder(a,b,width+.126,.029,0x153240,4.12);
+    girder([a[0],.021,a[2]],[b[0],.021,b[2]],width,.022,c,3.93);
+    if(!slide)box(side*(arm+.11),0,-stride*.49,.081,.064,stride,rail?0xea8245:0x276567,4.12)
+   }
+  })
+ }
+}
+function featureModel(f){
+ const q=f.skill,z=D-q.s,v=speedAt(q.s);
+ const range=sightRange(),length=.29*v;
+ if(z>length+10||z< -range-41-length)return;
+ const old=occlusion,subject=laneSubject;
+ laneSubject=range>96?2:0;
+ if(f.move==='LAUNCH'||f.move==='SKIM')featureCurrent(f,v,range);
+ else featureLane(f,v,range);
  occlusion=old;laneSubject=subject
+}
+
+
+function featureCurrent(f,v,range){
+ const q=f.skill,z=D-q.s;
+ if(z>6||z< -range-41)return;
+ const x=q.l*LANE;
+ occlusion=step(range,range+41,-z);
+ const p=(dx,dy,d)=>[x+dx,height(q.s+d)-trackY+dy,z-d];
+ const low=f.move!=='LAUNCH';
+ for(let j=-1;j<=1;j++)for(const a of signs){
+  const y=low?.71:.2;
+  girder(p(a*.52,y,1.54*j),p(0,y+(low?-.31:.29),1.54*j),.083,.06,0xe7b064,3.93)
+ }
 }

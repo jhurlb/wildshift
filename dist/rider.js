@@ -593,6 +593,14 @@ function renderRider(p,source){
  const free=(1-seated)*(1-.47*board-.57*m.slide-.42*pose.inline);
  const kick=impact*free,fall=crash*free,r=p.ride,worldSpace=M;
  at(p.x,0,0,tilt(D),0,0,()=>{
+  if(m.wheelie){
+   // Carry the rig and both pairs of contacts around the rear axle.
+   // Steering is around the course normal, even on the downhill trail.
+   const yaw=m.cycleYaw,span=pose.index===6?.714:.59;
+   const x=m.rearOffset;
+   M=transform(x*cos(yaw)+span*sin(yaw),m.rearHub,span*cos(yaw)-x*sin(yaw),m.wheelie,yaw+m.balance);
+   M=transform(-x,-m.rearHub,-span,0,-yaw)
+  }
   const track=M;gear.track=track;gear.echo=p.echo;
   if(pose.released)pose.released(p,pose,m,worldSpace);
   else if(pose.wild)wildGear(p,pose,m);
