@@ -969,6 +969,11 @@ run(`{
    if(look(h,4.72))throw Error('Faded a clear sightline');
    cam.x=.56
   }
+  // A portrait camera can cross out through the side of the coach.
+  // Keep the same object until the tail clears, like the actual run.
+  look({id:0,coach:true},4.72);
+  D+=4;cam.x=2.17;seen.length=0;frame(0);
+  if(seen.some(([lane])=>lane===0))throw Error('Train reappeared through the side window')
  }finally{hazard=saved;ready()}
 }`)
 console.log('Verified the chase camera at a late train, bus, tram and tree dodge.')

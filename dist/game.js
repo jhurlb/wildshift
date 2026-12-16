@@ -504,6 +504,10 @@ function frame(dt){
    // Also cover a cut back into the lane directly behind the tail.
    if(h.drive||h.race||(h.id===0||h.street||h.chapter===11)&&!h.type)
     hide=max(hide,step(-.25,2.1,passed-obstacleDepth(h))*step(2.42,1.3,gap))
+   // The camera can leave the side of a coach before its tail goes
+   // by. Never bring the side back into view during the same pass.
+   if(h.lens)hide=max(hide,h.lens);
+   if(hide&&mode==='play')h.lens=hide
   }
   // Clear the stationary contact from the tumble, then bring it
   // back with the first frames of a rewind.
