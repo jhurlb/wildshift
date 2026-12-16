@@ -347,6 +347,13 @@ void main(){
     vec3 enamel=mix(c*vec3(.9,.81,.78),c*1.04+vec3(.04),h);
     res=vec4(mix(edge,enamel,face)+glint*glint*.18,1.);return;
    }
+   // In the pickup models g is a material number, not a gradient.
+   // Give the raised faces and rims a fixed light from the upper left.
+   if(g>1.){
+    vec3 n=normalize(normal);
+    float bevel=.72+.29*n.z+.19*n.y-.085*n.x;
+    res=vec4(c*bevel+vec3(.083*max(0.,n.y)),1.);return;
+   }
    float f=clamp(localY+.5,0.,1.);
    c*=1.+g*(f-.45);if(g>.24)c.r+=.26*(1.-f);
    res=vec4(c,1.);return;

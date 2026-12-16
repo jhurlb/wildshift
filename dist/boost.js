@@ -113,7 +113,7 @@ function boostMeter({edge,strip,k}){
   const color=ready?hudInk:active?0xffdd8d:white;
   round(0,0,0,width,39,2,4,ready?fade(warm,0xffdf98,glow*.73):hudInk);
   boostMark(-47+glow,3,7,11.9+glow,ready);
-  const status=active?(full?'NEXT READY':'BOOST +1'):
+  const status=active?(full?'NEXT READY':'+1 PER COIN'):
    ready&&line.reserve===boostCost?'2 BOOSTS':
    ready&&!touch?'SHIFT / GO':'BOOST';
   fitText(status,10,3,4,12,89,color,.062);

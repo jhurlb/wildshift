@@ -187,6 +187,42 @@ function fpsBadge(x,y,k){
   fitText(displayFPS+' FPS',0,0,5,13,88,displayFPS>=59?turq:cream,.04)
  },k)
 }
+// Use the same 3D pickups as the course. Split the controls and the
+// pickup guide on a wide display so short screens can keep large type.
+function helpPanel(w,h){
+ const wide=w/h>1.29,dx=wide?179:0;
+ const width=wide?736:376,height=wide?376:566;
+ const k=min(w/(width+24),h/(height+24),1.4);
+ at(0,0,60,0,0,0,()=>{
+  plate(0,0,0,width,height);
+  text3('HOW TO PLAY',0,height/2-36,12,29,white,.124);
+  if(wide)box(0,4,9,1.4,202,1,midInk);
+  const keys=height/2-78,items=wide?keys:-19;
+  text3('SWIPE OR USE ARROW KEYS',-dx,keys,12,12,seaGlassUI);
+  const actions=[['LEFT / RIGHT','SWITCH LANES'],['UP','JUMP / CLIMB'],['DOWN','DUCK / DIVE'],
+   ['UP TWICE OR X','TRICK'],['DOWN ON CUE','PERFECT LANDING']];
+  for(const [i,[key,label]] of actions.entries()){
+   const y=keys-36*(i+1);
+   round(-dx-88,y,10,145,29,2,5,midInk);
+   fitText(key,-dx-88,y,13,12,130);
+   fitText(label,-dx,y,12,12.4,166,white,0,-1)
+  }
+  text3('PICKUPS',dx,items,12,12,seaGlassUI);
+  const pickups=[['COIN','5 PTS + BOOST CHARGE',0xffcf68],['AURA','ABSORBS ONE HIT',seaGlassUI],
+   ['BOOST','BANKS A FULL BOOST',0xff9953]];
+  for(const [i,[name,info,col]] of pickups.entries()){
+   const x=dx-146,y=items-36*(i+1);
+   if(i===0)coin(x,y,16,12,.26,true);
+   if(i===1)auraRing(x,y,16,13.6,0,true);
+   if(i===2)boostPickup(x,y,16,13.6,0,true);
+   fitText(name,dx-122,y,13,12.7,66,col,.05,-1);
+   fitText(info,dx-45,y,13,11.9,209,white,0,-1)
+  }
+  fitText('SHIFT OR TAP FULL METER / 3S BOOST',dx,items-144,12,11.3,328,0xffca75);
+  fitText('R OR TAP REWIND AFTER A HIT / 2 PER RUN',dx,items-(wide?180:167),12,11.3,328,seaGlassUI)
+ },k);
+ playButton('close','GOT IT',0,(44-height/2)*k,.88*k)
+}
 function drawHud(W,H){
  seen.clear();
  let k=uiScale=hudScale(W,H),margin=max(9,24*k),r=26*k;
@@ -216,50 +252,35 @@ function drawHud(W,H){
  else if(mode==='rides')ridePicker(W,H);
  else if(mode==='dev')developerPanel(W,H);
  else if(mode==='shields')shieldPanel(W,H);
+ else if(mode==='help')helpPanel(W,H);
  else{
-  let help=mode==='help',dead=mode==='over',s=min(W/434,H/480,1.33);
+  const dead=mode==='over',s=min(W/434,H/480,1.33);
   at(0,0,60,0,0,0,()=>{
    plate(0,0,0,386,416,33);
    at(0,181,15,0,0,0,wordmark,.245);
-   text3(help?'HOW TO PLAY':dead?'RUN OVER':'PAUSED',0,141,10,30,white,.124);
-   if(help){
-    text3('SWIPE OR USE ARROW KEYS',0,98,10,13,turq);
-    for(let [i,key,cmd] of [[0,'LEFT / RIGHT','SWITCH LANES'],[1,'UP','JUMP / CLIMB'],[2,'DOWN','DUCK / DIVE']]){
-     round(-83,61-i*39,10,141,30,2,9,midInk);
-     text3(key,-83,61-i*39,13,12);text3(cmd,1,61-i*39,12,13,white,0,-1)
-    }
-    text3('DOUBLE UP OR X / TRICK',0,-50,12,12,seaGlassUI);
-    text3('DOWN ON THE CUE / PERFECT LANDING',0,-70,12,10,cream);
-    boostMark(-85,-88,13,10.1);
-    text3('BANKS A FULL BOOST',6,-88,12,10,0xffca75);
-    text3('SHIFT OR TAP FULL METER TO BOOST',0,-106,12,10,0xffca75);
-    text3('R OR TAP REWIND AFTER A HIT / TWO PER RUN',0,-126,12,9.5,seaGlassUI)
-   }else{
-    if(dead)resultDetails();
-    else{
-     fitText(distance()+' M',0,70,15,47,340,0xffd234,.1);
-     text3('LEFT / RIGHT   SWITCH LANES',0,16,13,12);
-     text3('UP TWICE TO TRICK / DOWN TO DUCK',0,-4,14,10.5);
-     text3('SHIFT OR TAP FULL METER TO BOOST',0,-22,14,9.6,0xffca75);
-     shieldButton(-55,s)
-    }
+   text3(dead?'RUN OVER':'PAUSED',0,141,10,30,white,.124);
+   if(dead)resultDetails();
+   else{
+    fitText(distance()+' M',0,70,15,47,340,0xffd234,.1);
+    text3('LEFT / RIGHT   SWITCH LANES',0,16,13,12);
+    text3('UP TWICE TO TRICK / DOWN TO DUCK',0,-4,14,10.5);
+    text3('SHIFT OR TAP FULL METER TO BOOST',0,-22,14,9.6,0xffca75);
+    shieldButton(-55,s)
    }
   },s);
   if(dead&&canRewind()){
    rewindButton(-91*s,-118*s,.96*s);
    playButton('retry','TRY AGAIN',92*s,-118*s,.739*s)
-  }else playButton(help?'close':dead?'retry':'resume',help?'GOT IT':dead?'TRY AGAIN':'RESUME',0,-(help?165:117)*s,.88*s);
-  if(!help){
-   const x=practice||dead?88*s:0;
-   const q=hit('home','Main menu',x,-176*s,156*s,41*s);
-   text3('MAIN MENU',x,-176*s,125,s*q*13,0xd1d9d8);
-   if(practice){
-    const v=hit('rides','Change practice ride',-x,-176*s,167*s,41*s);
-    text3('TRY A RIDE',-x,-176*s,125,s*v*13,seaGlassUI)
-   }else if(dead){
-    const v=hit('scores','Best runs',-x,-176*s,164*s,41*s);
-    text3('BEST RUNS',-x,-176*s,125,s*v*13,seaGlassUI)
-   }
+  }else playButton(dead?'retry':'resume',dead?'TRY AGAIN':'RESUME',0,-117*s,.88*s);
+  const x=practice||dead?88*s:0;
+  const q=hit('home','Main menu',x,-176*s,156*s,41*s);
+  text3('MAIN MENU',x,-176*s,125,s*q*13,0xd1d9d8);
+  if(practice){
+   const v=hit('rides','Change practice ride',-x,-176*s,167*s,41*s);
+   text3('TRY A RIDE',-x,-176*s,125,s*v*13,seaGlassUI)
+  }else if(dead){
+   const v=hit('scores','Best runs',-x,-176*s,164*s,41*s);
+   text3('BEST RUNS',-x,-176*s,125,s*v*13,seaGlassUI)
   }
  }
  for(let [id,b] of hot)if(!seen.has(id)){b.remove();hot.delete(id)}

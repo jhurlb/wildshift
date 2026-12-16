@@ -31,18 +31,18 @@ function pickupHoop(color,width){
   if(j%4===2)rod(point(j-.19),point(j+.19),.159,alloy,1,10,6.51)
  }
 }
-function auraRing(x,y,z,r,rot=0){
+function auraRing(x,y,z,r,rot=0,ui=false){
  at(x,y,z,0,.1*sin(time),rot,()=>{
-  pickupHoop(0x03f7ca,.117);
+  pickupHoop(0x03f7ca,ui?.172:.117);
   draw(bolt,0,0,0,.76,.77,.19,0x00ffbc,-.45)
  },r)
 }
 // Only the outer hoop turns. The pair of forward marks stays legible
 // from either side and echoes the smaller mark on the Boost meter.
-function boostPickup(x,y,z,r,rot=0){
+function boostPickup(x,y,z,r,rot=0,ui=false){
  const fire=0xff6415;
  at(x,y,z,0,.17*sin(rot),0,()=>{
-  at(0,0,0,0,0,-rot,()=>pickupHoop(fire,.132));
+  at(0,0,0,0,0,-rot,()=>pickupHoop(fire,ui?.184:.132));
   const slide=.035*sin(rot*5);
   for(const a of signs){
    const dx=a*.29+slide;
