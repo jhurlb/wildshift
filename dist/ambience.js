@@ -394,20 +394,52 @@ function fieldSample(name,rate,seconds){
 // Work ahead while the title scene is open. The worker needs neither
 // audio permission nor a network request, even on a local file URL.
 const fieldBank=new Map();
+const fieldWarning=name=>name==='roar'||name==='fracture'||name.startsWith('streetWarn');
+function audioJobs(recorded=recordings.enabled){
+ // The opening coin, train and first wipeout can be reached while
+ // longer loops are still baking. Any missing cue would be made
+ // synchronously at contact, so finish the short reactions first.
+ const opening=['coin0','horn0','fall0','moveaura','movecarriage','movebrake','movebuck','movewheels','fall10'];
+ const clips=Object.keys(cueSpecs).filter(k=>!opening.includes(k));
+ const short=clips.filter(k=>!k.startsWith('drive')&&!k.startsWith('fall'));
+ // Put warnings first, followed by impacts and pickups. Keep the
+ // sequencer first if the recorded songs cannot play.
+ const priority=k=>warningLengths[k]?2:(k.startsWith('move')||k.startsWith('coin'))?1:0;
+ if(recorded)short.sort((a,b)=>priority(b)-priority(a));
+ const fields=Object.keys(fieldLengths);
+ const clipJob=k=>[k,...cueSpecs[k]],fieldJob=k=>[k,fieldRate,fieldLengths[k]];
+ // Short calls must be available before a fast approach. Otherwise
+ // the source could finish before the ambient bed even starts.
+ return [
+  ...opening.map(clipJob),
+  ...fields.filter(fieldWarning).sort((a,b)=>fieldLengths[a]-fieldLengths[b]).map(fieldJob),
+  ...short.map(clipJob),
+  ...clips.filter(k=>k.startsWith('fall')).map(clipJob),
+  ...fields.filter(k=>!fieldWarning(k)).map(fieldJob),
+  ...clips.filter(k=>k.startsWith('drive')).map(clipJob)
+ ];
+}
+// On multi-core machines the movement and crash samples can run
+// alongside the warning calls, then finish the longer Boost sounds.
+function audioQueues(jobs,parallel){
+ if(!parallel)return [jobs];
+ const calls=[],motion=[];
+ for(const job of jobs){
+  const k=job[0];
+  if(k.startsWith('move')||k.startsWith('fall')||k.startsWith('drive'))motion.push(job);
+  else calls.push(job)
+ }
+ return [calls,motion]
+}
 function prepareAmbience(){
  if(!window.AudioContext&&!window.webkitAudioContext)return;
  recordings.prepare();
- const jobs=[
-  ...Object.entries(cueSpecs).filter(([key])=>!key.startsWith('move')&&!key.startsWith('drive')).map(([key,[rate,len]])=>[key,rate,len]),
-  ...Object.entries(fieldLengths).map(([key,len])=>[key,fieldRate,len]),
-  ...Object.keys(trickClips).map(k=>['move'+k,...cueSpecs['move'+k]]),
-  ...Object.entries(cueSpecs).filter(([key])=>key.startsWith('drive')).map(([key,[rate,len]])=>[key,rate,len])
- ];
+ const jobs=audioJobs();
  function store(key,rate,data){
   const bank=rate===fieldRate?fieldBank:cueBank;
   if(!bank.has(key))bank.set(key,data)
  }
- function bake(){
+ function bake(jobs){
   // An offline page can disallow blob workers. Yield between clips when
   // the browser has an idle scheduler, and keep a synchronous fallback.
   let i=0;
@@ -422,25 +454,31 @@ function prepareAmbience(){
   }
   next()
  }
- if(!window.Worker){bake();return}
- let url,worker;
- function done(){
-  if(worker)worker.terminate();
-  if(url)URL.revokeObjectURL(url)
+ if(!window.Worker){bake(jobs);return}
+ const code='const scoreLengths='+JSON.stringify(scoreLengths)+',kartSpits='+JSON.stringify(kartSpits)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+driveSample.toString()+'\n'+cueSample.toString()+'\n'+citySample.toString()+'\n'+fieldSample.toString()+'\n'+
+  'onmessage=({data:[jobs,fieldRate]})=>{'+
+   'for(const [key,rate,len] of jobs){'+
+    'const pcm=(rate===fieldRate?fieldSample:cueSample)(key,rate,len);'+
+    'postMessage([key,rate,pcm],[pcm.buffer])'+
+   '}postMessage(null)}';
+ function launch(queue){
+  let url,worker;
+  function done(){
+   if(worker)worker.terminate();
+   if(url)URL.revokeObjectURL(url)
+  }
+  function fallback(){
+   done();bake(queue)
+  }
+  try{
+   url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+   worker=new Worker(url);
+   worker.onmessage=e=>e.data?store(...e.data):done();
+   worker.onerror=fallback;
+   worker.postMessage([queue,fieldRate])
+  }catch{fallback()}
  }
- try{
-  const code='const scoreLengths='+JSON.stringify(scoreLengths)+',kartSpits='+JSON.stringify(kartSpits)+';\n'+synthSample.toString()+'\n'+fallSample.toString()+'\n'+trickSample.toString()+'\n'+driveSample.toString()+'\n'+cueSample.toString()+'\n'+citySample.toString()+'\n'+fieldSample.toString()+'\n'+
-   'onmessage=({data:[jobs,fieldRate]})=>{'+
-    'for(const [key,rate,len] of jobs){'+
-     'const pcm=(rate===fieldRate?fieldSample:cueSample)(key,rate,len);'+
-     'postMessage([key,rate,pcm],[pcm.buffer])'+
-    '}postMessage(null)}';
-  url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-  worker=new Worker(url);
-  worker.onmessage=e=>e.data?store(...e.data):done();
-  worker.onerror=()=>{done();bake()};
-  worker.postMessage([jobs,fieldRate])
- }catch{done();bake()}
+ for(const queue of audioQueues(jobs,window.navigator?.hardwareConcurrency>=6))launch(queue)
 }
 
 // The game clock chooses what to hear. The audio clock smooths the
@@ -450,7 +488,7 @@ function createAmbience(ctx,output){
  bus.gain.value=0;bus.connect(output);
  const calls=new Set();
  let grid=-10,green=-10,flag=-10,place=9;
- const foreground=q=>q.name==='roar'||q.name==='fracture'||q.name.startsWith('streetWarn');
+ const foreground=q=>fieldWarning(q.name);
  function retire(v,now){
   v.gain.gain.setTargetAtTime(0,now,.026);
   v.source.stop(now+.18)

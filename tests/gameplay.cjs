@@ -1377,6 +1377,30 @@ run(`{
  audio.fx=fx;ready()
 }`)
 console.log('Verified Aura reactions, finite part transforms, material sounds, immunity, pause, expiry and rewind.')
+// A collision with the first carriage can occur a fifth of a second
+// into play. Give that whole sequence a head start over the long loops.
+run(`for(const recorded of [true,false]){
+ const jobs=audioJobs(recorded);
+ const keys=new Set(jobs.map(([name,rate])=>rate+'/'+name));
+ if(keys.size!==jobs.length||keys.size!==Object.keys(cueSpecs).length+Object.keys(fieldLengths).length)throw Error('Missing or duplicate audio job');
+ const [calls,motion]=audioQueues(jobs,true);
+ if(audioQueues(jobs,false)[0]!==jobs||calls.length+motion.length!==jobs.length||
+    new Set([...calls,...motion]).size!==jobs.length||!calls.some(([k])=>k==='streetWarnFire')||
+    !motion.some(([k])=>k==='movecarriage'))throw Error('Audio worker split lost a cue');
+ const first=jobs.slice(0,10).map(([name])=>name);
+ for(const k of ['coin0','horn0','fall0','fall10','moveaura','movecarriage','movebrake','movebuck','movewheels'])
+  if(!first.includes(k))throw Error('Late opening sound '+k);
+ const order=key=>jobs.findIndex(([name])=>name===key);
+ if(recorded&&order('raptor')>order('movewing'))throw Error('Late airborne warning');
+ if((order('moveshriek')<order('floorKick'))!==recorded)throw Error('Wrong score priority');
+ const urgent=jobs.slice(0,15).filter(([,rate])=>rate===fieldRate).map(([name])=>name);
+ for(const k of ['streetWarnFire','streetWarnPatrol','streetWarnTram','roar','fracture'])
+  if(!urgent.includes(k))throw Error('Warning queued behind ambient loops '+k);
+ for(const [key,rate,len] of jobs){
+  const [hz,duration]=rate===fieldRate?[fieldRate,fieldLengths[key]]:cueSpecs[key];
+  if(hz!==rate||duration!==len)throw Error('Bad worker job '+key)
+ }
+}`)
 // Check actual audio scheduling independently of drawing the props.
 run(`{
  const ctx=new AudioContext(),played=[];
