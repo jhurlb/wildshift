@@ -3140,6 +3140,40 @@ if(process.argv.includes('--profile')){
  }
 }
 
+// Daylight on the approaches may vary, but the named events should
+// still be visible at the gates. Catch lights leaking into other rides.
+run(`{
+ const saved=expedition;
+ for(const wild of [false,true]){
+  expedition=wild;ready();play();
+  for(let lap=0,d=0;lap<3;lap++){
+   const edges=courseAt(d).edges;
+   for(const s of edges.slice(0,-1)){
+    D=s||startD;speed=speedAt(D);extend();
+    const sec=section(D),f=line.forks.get(sec.start);
+    if(!f?.incident)continue;
+    f.fx=1;D=f.event[1].s;trackY=height(D);time=elapsed=timeAt(D);
+    weather(D);
+    const w=skyState,i=sec.index;
+    if(wild&&i===10&&(w.day>.01||w.snowfall<=.1||w.deck[2]<.2))throw Error('Polar lights hidden');
+    if(wild&&i===9&&w.snowfall<.91)throw Error('No snow in whiteout');
+    if(wild&&i===0&&w.lamps[0]<.9)throw Error('Yard lights failed');
+    if((wild?i===11:sec.id===7)&&(w.lamps[0]||w.blackout!==1))throw Error('Lamp pools during outage');
+    // Leave no unsubmitted geometry in the weather test's cover grid.
+    const frame=M,mask=occlusion,pass=layer,emit=draw;
+    draw=()=>{};
+    try{if(!f.slides)incidentScene(sec,f)}finally{draw=emit}
+    if(M!==frame||occlusion!==mask||layer!==pass)throw Error('Leaked event state '+f.incident);
+    f.fx=0;weather(D);
+    if(w.blackout)throw Error('Power did not recover')
+   }
+   d=edges.at(-1)+1
+  }
+ }
+ expedition=saved;ready()
+}`)
+console.log('Checked lamp outages, weather cues and event state on both tours across three laps.')
+
 // Keep rain local to a front and to the uncovered part of the course.
 run(`{
  const saved=[expedition,quality,detail,geomDetail,draw,weatherBand.shower];

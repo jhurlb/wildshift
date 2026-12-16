@@ -98,12 +98,12 @@ const rescueMullion=surface(8,9,(i,a)=>{
  const [,z,y]=rescueGlass.grid[(3+i)*18+9];
  return [-.041*sin(a),z+.033*cos(a),y-.035*cos(a)]
 });
-function alpineRescue(red=0xd4351e,trim=0xf4e6c3){
+function alpineRescue(red=0xd4351e,trim=0xf4e6c3,winch=false){
  const glass=0x203449;
- hull(rescueBody,red);
+ hull(rescueBody,red,winch?1.857:4.03);
  hull(rescueGlass,glass,3.86);
  hull(rescueArch,trim);hull(rescueMullion,trim);
- round(0,.741,-.441,1.024,.562,1.879,.223,trim,4.02);
+ round(0,.741,-.441,1.024,.562,1.879,.223,trim,winch?1.86:4.02);
  for(const a of signs){
   rod([a*.286,.767,-1.27],[a*.286,.776,-1.776],.326,alloy,.819,12,6.52);
   rod([a*.286,.776,-1.74],[a*.286,.776,-1.794],.221,ink);

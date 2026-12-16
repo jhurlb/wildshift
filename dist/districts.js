@@ -89,7 +89,7 @@ function streetLamp(a){
  cyl(x,.497,0,.271,.775,graphite,.72);
  rod([x,5.022,0],[a*4.59,5.611,0],.081,ink);
  round(a*4.972,5.711,0,1.063,.183,.396,.084,ink);
- box(a*4.879,5.611,0,.789,.052,.287,0xffdc9c,3.93)
+ box(a*4.879,5.611,0,.789,.052,.287,fade(0xffdc9c,0x171d22,skyState.blackout),3.93)
 }
 function planter(a){
  const x=a*6.79;

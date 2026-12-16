@@ -278,50 +278,22 @@ function sideRoute(s,sec){
 }
 const sqJS=x=>x*x;
 function incidentScene(sec,f){
- const k=sec.wild?.incident??sec.id;
+ if(sec.wild)return frontierEvent.draw(sec,f);
+ const k=sec.id;
  if(k===9)return; // The event drives the actual wave and the spray.
  const t=(D-f.event[0].s)/speed;
- const phase=(D-f.event[0].s)/(f.event.at(-1).s-f.event[0].s||1);
- const pivot=f.event[1]||f.event[0],z=D-pivot.s,sea=height(pivot.s)-trackY;
+ const pivot=f.event[1]||f.event[0];
  const v=f.fx;
  const old=occlusion;
  occlusion=1-v;
  if(k===0){
   passingExpress(pivot)
- }else if(k===1&&sec.wild){
-  at(8*sin(phase*3.5),8.1,clamp(42*(phase-.77),-63,14),.08,PI,-.14,()=>plane(orange),1.84);
-  for(let i=0;i<3;i++){
-   const d=phase*2-i*.34;
-   if(d>0&&d<1)at((i%2?1:-1)*(8+4*d),10-19*d*d,-27+12*d,.06,.4,.1*sin(t),()=>{
-    cargoBox();ball(0,3.39,0,3.84,1.24,3.84,linen,3.62);
-    for(let a of signs)rod([a,.86,0],[a*1.57,3.2,0],.03,ink)
-   })
-  }
- }else if(k===3&&!sec.wild){
-  whaleCrossing(f)
  }else if(k===3){
-  const y=6.7*sin(clamp(phase)*PI)-4;
-  if(z<28)at(10.7+phase,sea+y,z-18,.27,-.41,1.28*(phase-.54),()=>cetacean(t),1.11);
-  for(let i=0;i<41;i++){
-   const a=2.4*i,h=mod(t*1.6+i*.217,1);
-   draw(gem,10.7+sin(a)*(3+h),sea+max(0,1-abs(phase-.52))*10*h*(1-h),z-18+cos(a)*3,.105,.61,.1,ice,1.805)
-  }
- }else if(k===4&&!sec.wild){
+  whaleCrossing(f)
+ }else if(k===4){
   lightShow(sec,f)
  }else if(k===5){
   baitBall(f)
- }else if(k===2||k===8){
-  const sand=k===8&&sec.index!==2&&sec.index!==6;
-  const mist=sec.index===6?1.25:sand?1.27:1.3;
-  // World-anchored banks close in from both sides. Keep a clear
-  // central channel for the directional warnings on the next gate.
-  const base=floor((D-26)/21)*21;
-  for(let i=0;i<6;i++)for(let a of signs){
-   const s=base+i*21,z=D-s;
-   occlusion=1-v*.84*step(7,-11,z)*step(-76,-51,z);
-   draw(cloudCell,a*(14.2+sin(s*.446)),height(s)-trackY+.71,z,
-       24,11+2*cos(s),32,mod(s*837043,0xffffff),mist)
-  }
  }else{
   for(const a of signs)for(let i=0;i<24;i++){
    const u=mod(t*.76+i*.145,1);

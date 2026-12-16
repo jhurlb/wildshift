@@ -89,6 +89,11 @@ function wildWeather(s){
  w.region[2]=mix(+wild.water,+after.water,t);
  w.airData[1]=.47*w.region[2];
  w.submerged=0;
+ // The night market has a pair of street lamps on every other bay.
+ // The coast viaduct and the frozen inlet share handling with the city,
+ // but neither of them has the city's paired sodium lights.
+ if(index===11)w.lamps=[w.lamps[0],20,5.61];
+ else if(index===1||index===10)w.lamps[0]=0;
  const day=.24+.76*w.day;
  const blend=index===7?max(t,glacier):t;
  pal.sky=fade(pal.sky,fade(wild.sky,after.sky,blend),day*.73);
@@ -128,7 +133,10 @@ function wildTrack(s,sec){
   draw(quality?inlandWater:seaSurface[0],0,-.62,0,42,1.24,10,ground,2.16);
   for(let a of signs){
    box(a*38,-.564,0,34,1,10,0x266281,2.105);
-   if(u%20===15)at(4.98*a,waveY(a*5,s,time),0,0,0,.12*cos(s+time),buoy,.75)
+   if(u%20===15){
+    const z=i===4?2.117:0; // Moor downstream of the face of each outlet.
+    at(4.98*a,waveY(a*4.98,s-z,time),z,0,0,.12*cos(s+time),buoy,.75)
+   }
   }
  }else if(!flight){
   const span=i===1||i===11?11.6:i===0?96:82;
@@ -200,6 +208,18 @@ const frontierSurface=`
      emission+=hemi*vec3(.012,.066,.117)*(1.-frost);
    }
    vec3 image=atmosphere(reflection);
+   if(!pan&&day<.65&&cloudDeck.z>0.){
+     // Intersect the reflected ray with the same undulating auroral arc.
+     // Rough ice breaks up the fine filaments, sheltered pools stay clear.
+     float q=(atan(reflection.x,-reflection.z)+.052*sin(flow.y*.058))/1.28+.029*warp.x;
+     float radius=144.+10.*sin(4.1*q)+7.2*sin(8.1*q);
+     float foot=5.1*sin(4.*q+.57)+6.*cos(7.*q)+4.5*sin(1.86*q);
+     float h=clamp((radius*reflection.y/max(.23,length(reflection.xz))-foot)/34.+.19*warp.y,0.,1.);
+     float stream=.69+.19*sin(154.*q+flow.y*.56)+.12*sin(316.*q+h*3.1-flow.y*.42);
+     float veil=smoothstep(0.,.09,h)*pow(1.-h,2.5)*(1.-smoothstep(.69,.95,abs(q)));
+     vec3 light=mix(vec3(.025,.74,.51),vec3(.43,.17,.86),smoothstep(.06,.56,h));
+     image+=light*stream*veil*(1.-smoothstep(.08,.65,day))*cloudDeck.z*(1.-wet*.71);
+   }
    if(capture.z>.001){
      vec4 seen=reflectionAt(.003*field.rb+warp*.004);
      image=mix(image,seen.rgb,capture.z*seen.a);

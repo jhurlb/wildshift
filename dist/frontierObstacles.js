@@ -136,6 +136,8 @@ const wildHazard=(()=>{
    box(0,.352,.388*a,2.094,.218,.094,0xdba15a,3.03);
    box(a*.713,.363,.439,.128,.243,.028,0xe4cda5,1.9)
   }
+  // Passive reflectors still catch the rider's light in a power cut.
+  box(0,.367,.44,1.213,.134,.023,0xf9ba54,1.9);
   box(0,.28,0,2.053,.117,.803,cedar,3.04);
   for(let j=-4;j<=4;j++)for(let k of signs){
    const y=.488+.032*cos(j*4+v*k);
@@ -149,6 +151,7 @@ const wildHazard=(()=>{
   for(const a of signs){
    shoe(a,1.254,.252,1.041,0x523525);
    for(const b of signs)rod([a*1.254,.12,b*.366],[a*1.254,2.138-.086*b,b*.42],.087+extra,cedar,1,7,3.04);
+   rod([a*1.254,.781,.384],[a*1.254,1.073,.393],.105+extra,linen,1,7,1.9);
    if(detail)beam([1.254*a,1.178,.363],[1.254*a,1.956,-.398],.049*detail,cedar)
   }
   for(const b of signs){

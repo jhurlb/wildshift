@@ -12,18 +12,20 @@ function frontierScene(s,sec,branch){
   seed=(s+317*a+1497)*97457;
   const v=mod(7*k+3*a,13);
   at(0,0,0,0,0,0,()=>{
+   if(i===0&&!branch)frontierEvent.yard(s,sec);
+   if(i===8&&frontierEvent.rockFace(s,sec,a,v,near))return;
    switch(i){
     case 0:freightYard(k,a,v,near,fine,branch,end);break;
     case 1:coastalRoad(s,sec,k,a,v,near,fine,branch,airshow);break;
     case 2:mangroveBank(k,v,near,fine,branch,end);break;
     case 3:estuaryQuay(s,sec,k,a,v,near,fine,branch);break;
-    case 4:spillway(s,k,a,v,near,fine,branch,u,end);break;
+    case 4:spillway(s,k,a,v,near,fine,branch,u,end,line.forks.get(sec.start)?.fx||0);break;
     case 5:saltPan(k,a,v,near,branch,u,end);break;
     case 6:lavaField(k,a,v,near,fine,branch,u,end);break;
     case 7:sandstoneSlot(k,a,v,near,branch,airshow,u,end);break;
     case 8:case 9:alpineTrail(k,a,v,near,fine,branch,u,end,i===9);break;
     case 10:frozenHarbour(k,a,v,near,branch,u,end);break;
-    case 11:nightMarket(s,k,a,v,near,fine,branch,u,end);break
+    case 11:nightMarket(s,sec,k,a,v,near,fine,branch,u,end);break
    }
   },a,1,1)
  }
@@ -552,7 +554,7 @@ function mangroveBank(k,v,near,fine,branch,end){
  }else if(end>=91&&k%3===1&&v<10)palm(13.1,.03,-1.46,8.11+v*.461,1);
  if(fine&&wall)for(let j=0;j<5;j++){
   const xx=6.21+sin(j*2.41)*.49,zz=2.16+.21*j;
-  const y=waveY(xx,D-M[11]-zz,time);
+  const y=waveY(xx*M[0],D-M[11]-zz,time);
   draw(pebble,xx,y+.047,zz,.56*fine,.079,.423*fine,0x68913e,3.51);
   if(j===2)draw(gem,xx,y+.121,zz,.119*fine,.171,.137*fine,0xffecd3,1.87)
  }
@@ -566,7 +568,7 @@ function mangroveBank(k,v,near,fine,branch,end){
 function estuaryQuay(s,sec,k,a,v,near,fine,branch){
  // Leave a basin for the breaching whale, including the full fluke sweep.
  const event=line.forks.get(sec.start)?.event,mark=event?.[1]||event?.[0];
- const basin=a>0&&mark&&abs(s-mark.s-18)<31;
+ const opening=mark&&abs(s-mark.s-18)<31,basin=a>0&&opening;
  // The same quay carries the buildings behind the basin. Never put a
  // distant facade straight into the water when the near street opens up.
  box(26.119,-.35,0,17.682,1.787,10,0x807768,6.07);
@@ -590,7 +592,7 @@ function estuaryQuay(s,sec,k,a,v,near,fine,branch){
  if(!basin)box(pier+5.14,-.41,0,10.24,1.84,10,0x717770,6.07);
  box(pier+5.1,.558,0,10.74,.341,10,0xbaafa0,6.1);
  if(basin)return;
- const arch=branch?k%2===0:k%14===5;
+ const arch=!opening&&(branch?k%2===0:k%14===5);
  if(arch){
   if(a>0){
    stoneArc(3.543,6.023,3.973,3.11,0xb8a68d,6.09);
@@ -643,7 +645,7 @@ function estuaryQuay(s,sec,k,a,v,near,fine,branch){
    box(8.262,1.133,j*1.217+2.614,1.24,.83*near,1.149,0x845337,3.03)
  }
 }
-function spillway(s,k,a,v,near,fine,branch,u,end){
+function spillway(s,k,a,v,near,fine,branch,u,end,release){
  const outlet=mod(k+(a>0?2:0),4)===1;
  const h=7.12+2.63*sin(.04*s)+1.71*step(86,0,u);
  const gates=branch?k%3===2:k%8===1&&end>69;
@@ -679,14 +681,20 @@ function spillway(s,k,a,v,near,fine,branch,u,end){
   box(6.823,y,-2.132,.747,2.09,3.217,graphite,6.29);
   box(6.36,y-.692,-2.132,.764,.239,3.317,cement,6.06);
   box(6.423,y+1.121,-2.132,.963,.262,3.482,orange,6.19);
+  const jet=.293+.131*release;
+  box(6.452,y-.295,-2.132,.354,.479,2.517,0x9bd3eb,5.71);
   for(let j=-1;j<=1;j++)
-   draw(runnel,6.486,y-.62,-2.132+j*.815,-.293,(y-.392)/31.86,.848,0x99daef,5.71);
-  for(let j=0;j<3;j++)
-   draw(softPuff,5.379,.109,-2.156+j*.971,1.51,.513+.173*sin(time*4+j),1.877,0xb7e3eb,1.805);
+   draw(runnel,6.486,y-.62,-2.132+j*.815,-jet,(y-.392)/31.86,.848,0x99daef,5.71);
+  const old=occlusion;
+  occlusion=.29+.71*old;
+  for(let j=0;j<4;j++)
+   draw(softPuff,6.486-4.035*jet,.109,-3.192+j*.768,1.987,.732+.24*sin(time*4+j),2.101,0xc0e9ed,8.35);
+  occlusion=old;
   if(fine)for(let j=0;j<10;j++){
    const t=mod(j*.118+.97*time,1);
-   draw(gem,5.41-.711*t,.194+2.51*t*(1-t),-2.15+sin(j*2.1),.116*fine,.159*fine,.11*fine,ice,1.805)
+   draw(gem,6.486-3.673*jet-.711*t,.194+2.51*t*(1-t),-2.15+sin(j*2.1),.116*fine,.159*fine,.11*fine,ice,1.805)
   }
+  if(release)frontierEvent.sluice(s,a,near,release)
  }else{
   rod([6.71,.341,-2.854],[6.71,parapet-.47,-2.854],.491,0x507785,.963,9,6.18);
   for(let j=1;j<parapet-.5;j+=2.67)cyl(6.71,j,-2.854,.59,.187,alloy,1,8,6.29);
@@ -1062,7 +1070,8 @@ function marketShop(v,near,fine,pavement=.2265,slope=0){
  box(12.651,h+.171,0,9.317,.47,9.532,0x74695f,6.09);
  draw(marketCanopy,7.811,3.217,0,1,1,1,accent,3.64);
  box(6.622,2.768,0,.107,.357,7.47,accent,3.63);
- box(6.614,2.653,0,.148,.085,7.486,0xffab5a,3.93);
+ const glow=c=>fade(c,0x171d22,skyState.blackout);
+ box(6.614,2.653,0,.148,.085,7.486,glow(0xffab5a),3.93);
  for(const j of signs){
   const foot=pavement+3.541*j*slope-.043,top=3.026;
   const y=pavement+2.649*j*slope,depth=.969+.817*abs(slope);
@@ -1076,7 +1085,7 @@ function marketShop(v,near,fine,pavement=.2265,slope=0){
  if(v%2){
   // An exposed blade sign, brackets and luminous ribs. The light strips
   // sit on metal rather than floating in front of the upper stores.
-  const tint=v%3?0xf27153:0x4db6b7;
+  const tint=glow(v%3?0xf27153:0x4db6b7);
   box(7.536,6.25,3.76,2.136,4.418,.54,graphite,6.29);
   for(let j=0;j<4;j++)
    box(7.536,4.953+j*.811,4.044,1.097+.236*(j%2),.238,.081,tint,3.94);
@@ -1086,10 +1095,10 @@ function marketShop(v,near,fine,pavement=.2265,slope=0){
   box(6.47,6.291,3.761,.143,4.429,.607,tint,3.94)
  }else if(near){
   for(let j=-2;j<=2;j++)
-   box(7.641,3.053,j*1.411,1.467,.157*near,.117,0xffac67,3.93);
+   box(7.641,3.053,j*1.411,1.467,.157*near,.117,glow(0xffac67),3.93);
  }
 }
-function nightMarket(s,k,a,v,near,fine,branch,u,end){
+function nightMarket(s,sec,k,a,v,near,fine,branch,u,end){
  if(branch){
   // The upper deck looks down through the guardrail at lit shop windows.
   railDeck(0x3b535f,0x88847d);
@@ -1105,7 +1114,7 @@ function nightMarket(s,k,a,v,near,fine,branch,u,end){
   // The sidewalk keeps its original grade below both ramp ends.
   // A vertical offset in the rising bridge frame would pull adjacent
   // shops apart in Z, and tip the shopfronts with the viaduct.
-  const parent=M,sec=section(s);
+  const parent=M;
   const base=sec.track.heights[sec.slot]+frontierGrade(sec.wild,u,sec.len)-trackY;
   const slope=-sec.wild.grade,n=1/Math.hypot(1,slope);
   M=[a,0,0,parent[3],0,n,slope,base,0,-slope*n,1,parent[11]];
@@ -1118,6 +1127,7 @@ function nightMarket(s,k,a,v,near,fine,branch,u,end){
  box(7.496,.096,0,5.493,.261,10,0x766d68,6.05);
  box(4.801,.192,0,.281,.169,10,limestone,6.06);
  if(k%2===0&&u>16)plumb(()=>streetLamp(1));
+ if(a>0&&frontierEvent.switchgear(s,sec))return;
  if(u<58){
   box(7.576,.548,0,1.33,.742,7.691,0x776b64,6.09);
   plumb(()=>{
@@ -1130,8 +1140,9 @@ function nightMarket(s,k,a,v,near,fine,branch,u,end){
  if(v%5!==4&&end>=91){
   const pavement=.2265/M[5],slope=M[6];
   plumb(()=>marketShop(v,near,fine,pavement,slope));
-  if(v%3===0)onlooker(6.086,.226,-1.291,k+v,'rain');
-  if(v%4===1||v===3)onlooker(6.451,.226,1.219,k+4,'visitor')
+  const guest=k*7+v+11*a+21;
+  if(v%3===0)onlooker(6.086,.226,-1.291,guest,'rain',1.369);
+  if(v%4===1||v===3)onlooker(6.451,.226,1.219,guest+3,'visitor',1.752)
  }
  else if(end<91){
   yardContainer(8.172,.216,0,v%2?0x23636a:oxide,near,fine);
@@ -1209,11 +1220,16 @@ function onlooker(x,y,z,id,kind='visitor',yaw=half){
   const watching=step(18,6,d)*step(1.17,2.769,runner.x*Math.sign(M[3]));
   pedestrian(id,kind==='visitor'?watching:0,null,kind==='crew');
   if(kind==='rain'){
-   const col=[0xb74634,0x285164,0xa57d3c,0x345656][id%4];
-   rod([.276,.684,-.052],[.139,2.244,-.079],.021,graphite,1,6);
-   at(.166,1.931,-.074,-.031,0,.058,()=>{
-    draw(rainCanopy,0,0,0,1,1,1,col,3.63);
-    cyl(0,.286,0,.047,.067,alloy,1,6,6.29)
+   const col=[0xb74634,0x285164,0xa57d3c,0x345656,0x977284][id%5];
+   // The hand sways on the same hip joint as the spectator's shoulders.
+   const shift=.062*sin(id*2+time*1.8);
+   at(0,.914,0,-.052,shift,shift,()=>{
+    rod([.276,-.231,-.063],[.276,1.293,-.063],.029,alloy,1,6,6.29);
+    rod([.276,-.217,-.063],[.276,.033,-.063],.049,graphite,1,7);
+    at(.276,1.035,-.063,-.031,0,.058,()=>{
+     draw(rainCanopy,0,0,0,1,1,1,col,3.63);
+     cyl(0,.286,0,.047,.067,alloy,1,6,6.29)
+    })
    })
   }
  });

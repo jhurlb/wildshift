@@ -61,8 +61,11 @@ function weather(d){
  const {cliff,summit,lake,dive,bore,circuit}=track;
  const submerged=step(dive-3,dive+23,d)*step(bore+2,bore-26,d);
  const phase=.62+elapsed*TAU/(expedition?151:184);
- const elev=sin(phase),day=step(-.27,.29,elev),gold=1-step(.025,.46,abs(elev-.035));
- const s=d,front=weatherBand.sample(d,sec),{rain,snowfall,wet}=front;
+ const elev=expedition?frontierEvent.elevation(sec,sin(phase)):sin(phase);
+ const day=step(-.27,.29,elev),gold=1-step(.025,.46,abs(elev-.035));
+ const s=d,front=weatherBand.sample(d,sec);
+ if(expedition)frontierEvent.snow(sec,front);
+ const {rain,snowfall,wet}=front;
  let blue=fade(a.sky,b.sky,t),pale=fade(a.fog,b.fog,t);
  pal.sky=fade(fade(0x06102b,blue,day),0x876b81,gold*.56);
  pal.haze=fade(fade(0x32476c,pale,day),0xf5b37d,gold*.79);
@@ -97,13 +100,11 @@ function weather(d){
   const k=sec.wild?.incident??id;
   if(k===7){
    pal.sky=fade(pal.sky,0x101b35,fx*.92);pal.haze=fade(pal.haze,0x283443,fx*.84);
-   skyState.blackout=fx;skyState.day*=1-.89*fx;
+   skyState.blackout=fx;skyState.day*=1-.89*fx;skyState.lamps[0]*=1-fx;
    skyState.hemi=hemi.map(h=>h*(1-.57*fx));pal.light=fade(pal.light,0x4f657a,fx*.74)
   }
-  // Root Sound sends wind-blown river mist across the channel.
-  // The ochre dust from the inland flats does not reach the mangroves.
-  if(k===8&&sec.index===2)pal.haze=fade(pal.haze,fade(0x344962,0x99b1ba,day),.51*fx);
-  else if(k===8||k===2)pal.haze=fade(pal.haze,k===8?0xd39253:0xe2f0ff,.67*fx)
+  if(expedition)frontierEvent.light(sec,fx);
+  else if(k===2)pal.haze=fade(pal.haze,0xe2f0ff,.67*fx)
  }
 }
 function heavens(){
@@ -119,7 +120,7 @@ function heavens(){
  ball(sun[0]*distance,elevation*distance,sun[2]*distance,radius,radius,radius,c,-1.45);
  // The last trace of the arc and the stars is already transparent.
  if(skyState.deck?.[2]===0)return;
- if(day<.65&&quality>0&&(!expedition||skyState.snowfall>.1)){
+ if(day<.65&&(expedition?skyState.snowfall>.1:quality>0)){
   at(0,-8,0,0,.052*sin(time*.058),0,()=>draw(polarLights,0,0,0,1,1,1,0xffffff,-3))
  }
  if(day<.62){
