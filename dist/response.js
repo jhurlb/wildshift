@@ -20,7 +20,8 @@ const cityResponse=(()=>{
    const pulse=step(-.76,.859,a*sin(9.74*time+t));
    const lens=blue?fade(0x1a44ec,0x68caff,pulse):fade(0xb61517,0xff4429,pulse);
    round(x+a*w*.294,y+.089,z,w*.398,.125,.223,.051,lens,3.93);
-   box(x+a*w*.27,y+.103,z,w*.361,.053,.228,fade(lens,0xffedd3,pulse*.76),3.94)
+   box(x+a*w*.27,y+.103,z,w*.361,.053,.228,fade(lens,0xffedd3,pulse*.76),3.94);
+   lampMist(x+a*w*.294,y+.089,z+.149*Math.sign(M[10]),lens,.918+.393*pulse,true)
   }
   round(x,y+.081,z,w*.166,.083,.21,.028,0x91a1aa,4.32)
  }

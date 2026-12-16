@@ -250,7 +250,9 @@ function streetWorks(o,s,detail){
   for(const a of signs){
    modelPart(a<0?2:3);
    box(a*1.037,2.291,.134,.174,.1,.146,graphite,6.29);
-   cyl(a*1.037,2.394,.134,.116,.132,amberLight(o,a),.89,10,3.94)
+   const beacon=amberLight(o,a);
+   cyl(a*1.037,2.394,.134,.116,.132,beacon,.89,10,3.94);
+   lampMist(a*1.037,2.394,.225,beacon,1.124)
   }
   if(v%2===0){
    modelPart(0);
@@ -327,7 +329,9 @@ function streetWorks(o,s,detail){
   box(x,.356,.169,.083,.597,.083,graphite,6.29);
   box(x,.114,.169,.268,.098,.272,ink,4.13);
   box(x,.733,.158,.118,.166,.097,ink,4.12);
-  ball(x,.78,.233,.117,.102,.076,amberLight(o,a),3.94)
+  const beacon=amberLight(o,a);
+  ball(x,.78,.233,.117,.102,.076,beacon,3.94);
+  lampMist(x,.78,.331,beacon,1.124)
  }
  modelPart(1);
  worksBoard(.568,.256,false)

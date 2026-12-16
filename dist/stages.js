@@ -218,7 +218,11 @@ function pacedRider(f){
  const pose=posture(s);
  at(0,height(s)-trackY,D-s,tilt(s)-tilt(D),0,0,()=>{
   avatar(q,pose);
-  at(x,2.77,0,0,0,PI,()=>draw(flag,0,0,0,.37,.28,.055,0x6ef9ea,3.93))
+  // Keep the marker close to the head. Like mist and sparks it must
+  // not write a solid silhouette over lights farther up the road.
+  layer=2;
+  const top=2.09+.76*pose.fly+.32*pose.swim-.44*pose.kart;
+  at(x,top,0,0,0,PI,()=>draw(flag,0,0,0,.293,.198,.055,0x6ef9ea,3.93))
  });
  occlusion=before;layer=depth;laneSubject=subject
 }

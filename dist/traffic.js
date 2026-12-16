@@ -125,14 +125,15 @@ function signalFor(h){
 // A distant lamp can span less than a pixel. Give its lens a small
 // volume of light in the mist at speed, fixed to the vehicle nose.
 // Side streets and departing vehicles keep their ordinary lights.
-function lampMist(x,y,z){
- if(speed<53||M[10]<.72)return;
+function lampMist(x,y,z,tint=0xfff6e3,radius=1,beacon=false){
+ // Roof beacons are visible from the rear of a stopped patrol car too.
+ if(speed<53||(beacon?abs(M[10]):M[10])<.72)return;
  const d=-(M[8]*x+M[9]*y+M[10]*z+M[11]);
  if(d<24||abs(M[0]*x+M[1]*y+M[2]*z+M[3])>4.25)return;
  const strength=step(24,61,d)*step(53,126,speed)*(.974-.487*skyState.day);
- const alpha=occlusion,pass=layer,w=min(1.032,.228+.0097*d);
+ const alpha=occlusion,pass=layer,w=radius*min(1.032,.228+.0097*d);
  layer=2;occlusion=1-(1-alpha)*strength;
- draw(softPuff,x,y,z,w,w*.809,w*.281,0xfff6e3,8.32);
+ draw(softPuff,x,y,z,w,w*.809,w*.281,tint,8.32);
  occlusion=alpha;layer=pass
 }
 function headlamps(h){
