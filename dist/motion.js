@@ -55,10 +55,10 @@ const inlineKeys=[
  [.061,-.198,.006,    0,.022,-.081, .412,-.026, .267],
  [.098,-.184,0,     0, .026,-.108, .391,-.023, .22],
  [.121,-.148,0,     0, .041,-.11,  .406, .003, .126],
- [.151,-.103,0,     0, .063,-.079, .414,-.011,-.029],
- [.206,-.038,0,     0, .102,-.022, .389, .038,-.214],
- [.281, .038,0,     0, .139, .069, .32, .127,-.376],
- [.396, .119,0,     0, .176, .179, .247, .295,-.504],
+ [.151,-.103,0,     0, .063,-.079, .432,-.011,-.029],
+ [.206,-.038,0,     0, .102,-.022, .438, .038,-.214],
+ [.281, .038,0,     0, .139, .069, .398, .127,-.376],
+ [.396, .119,0,     0, .176, .179, .289, .295,-.504],
  [.512, .192,0,     0, .216, .295, .206, .468,-.536],
  [.595, .233,.005, -.059,.239,.394, .182, .567,-.515],
  [.626, .269,.038, -.209,.25, .447, .169, .596,-.472],
@@ -757,6 +757,12 @@ function solveArm(m,o,a,p){
  if(m.coastDrive)coastDriveArms(m,o,a,hand,elbow);
  if(m.waterLoad)waterBoostArms(m,o,a,hand,elbow);
  if(m.air)({hand,elbow}=airArms(m,o,p,a,hand,elbow));
+ // Carry the wrist around the knee through takeoff, tuck and landing.
+ if(m.glide&&(m.leap||m.duck||p.land>.002)&&gear[a]){
+  const knee=mount(gear.hip,...gear[a].B);
+  const sweep=step(.411,.199,Math.hypot(knee[1]-hand[1],knee[2]-hand[2]))*step(.027,.61,m.glide);
+  hand[0]+=a*step(.002,.129,m.leap+m.duck+max(0,p.land))*sweep*clamp(.209+a*(knee[0]-hand[0]),0,.245)
+ }
  // A dive from a spin can bring the knees over the wrists very quickly.
  // Sweep the free hand round the outside as the knee comes up.
  if(duck>.01&&(o.surf||(o.run||o.inline)&&m.air)&&gear[a]){

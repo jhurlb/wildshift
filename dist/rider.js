@@ -609,8 +609,8 @@ function renderRider(p,source){
    gear.hip=M;
    draw(form.pad,0,.019,0,.442,.304,.37,navy,3.62);
    for(let a of signs){
-    let {A,B,C,shoe}=solveLeg(m,pose,a,track,p);
-    if(fly>0||pose.surf||m.air)gear[a]={A,B,C};
+    const leg=solveLeg(m,pose,a,track,p),{A,B,C,shoe}=leg;
+    if(fly>0||pose.surf||m.air||m.glide)gear[a]=leg;
     beam(A,B,.257,0x303235,form.thigh,.257,3.66);
     draw(crown,...B,.183,.194,.186,0x232729,3.65);
     beam(B,C,.194,0x272a2e,form.calf,.197,3.63);
