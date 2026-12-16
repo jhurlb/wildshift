@@ -65,14 +65,17 @@ function branchHeight(s,sec){
  return diff*step(f.from,f.from+r,s)*step(f.to,f.to-r,s)
 }
 function checkpoint(s,l,y,kind,ring=false){
- const z=D-s;
- if(z>2.2||z< -109)return;
+ const z=D-s,range=sightRange();
+ if(z>2.2||z< -range-41)return;
  // The Aura hoop turns through the gate. Keep the arrows outside
  // its rim without moving the pickup, lane or jump window.
  if(ring)y=1.47;
  if(!expedition&&section(s).id===9)y+=boreLevel(l*LANE,z);
- const before=occlusion;
- occlusion=1-(1-step(74,109,-z))*step(1.04,-.21,z);
+ const before=occlusion,subject=laneSubject;
+ laneSubject=range>96?2:0;
+ occlusion=1-(1-step(range,range+41,-z))*step(1.04,-.21,z);
+ // Keep the chevrons continuous as their stroke approaches one pixel.
+ const reach=step(49,171,-z),stroke=1+1.81*reach;
  at(l*LANE,height(s)-trackY+y,z,tilt(s),0,0,()=>{
   const brass=kind===2,c=kind===1?0xff7541:0x49dfcf;
   if(brass){
@@ -86,22 +89,22 @@ function checkpoint(s,l,y,kind,ring=false){
      draw(flag,0,.147,0,.244,-.39,.071,a<0?0x6df9ec:cream,3.93)
     });
     ball(0,0,.161,.151,.151,.064,orange,6.82)
-   });
+   },1+.881*reach);
    return
   }
   for(const a of signs){
    for(let j=0;j<2;j++){
     const x=a*(ring?1.37:1.16),tip=x-a*(ring?.106:.204);
-    girder([x,-.66+j*.56,0],[tip,-.31+j*.56,0],.081,.092,c,3.93);
-    girder([tip,-.31+j*.56,0],[x,.04+j*.56,0],.081,.092,c,3.93)
+    girder([x,-.66+j*.56,0],[tip,-.31+j*.56,0],.081,.092*stroke,c,3.93);
+    girder([tip,-.31+j*.56,0],[x,.04+j*.56,0],.081,.092*stroke,c,3.93)
    }
   }
   if(!kind)for(let j=0;j<2;j++){
-   const y=(ring?1.3:.81)+j*.29;
-   for(let a of signs)girder([a*.44,y,0],[0,y+.26,0],.116,.094,0x8af9dd,3.93)
+   const y=(ring?1.3:.81)+.42*reach+j*(.29+.31*reach);
+   for(let a of signs)girder([a*(.44+.661*reach),y,0],[0,y+.26+.39*reach,0],.116,.108*stroke,0x51ffe7,3.93)
   }
  });
- occlusion=before
+ occlusion=before;laneSubject=subject
 }
 // Count a pass only once our rear bumper is clear. Making contact with
 // a rival under Aura costs that place, but keeps the run alive.
@@ -343,11 +346,13 @@ function rideFeature(f,dt){
 }
 function featureModel(f){
  const q=f.skill,z=D-q.s,v=speedAt(q.s);
- if(z>min(.32*v,40)+6||z< -105)return;
- const x=q.l*LANE,old=occlusion;occlusion=step(73,105,-z);
+ const range=sightRange(),length=f.move==='GRIND'?.29*v:0;
+ if(z>length+6||z< -range-41-length)return;
+ const x=q.l*LANE,old=occlusion,subject=laneSubject;
+ laneSubject=range>96?2:0;
+ occlusion=step(range,range+41,-z-length);
  const p=(dx,dy,d)=>[x+dx,height(q.s+d)-trackY+dy,z-d];
  if(f.move==='GRIND'){
-  const length=min(.29*v,40);
   for(const a of signs){
    const points=[p(.124*a,.014,-length),p(.124*a,.124,-length*.48),p(.124*a,.129,length*.48),p(.124*a,.014,length)];
    for(let i=0;i<3;i++)rod(points[i],points[i+1],.089,0x66bece,1,8,6.52)
@@ -359,5 +364,5 @@ function featureModel(f){
    girder(p(a*.52,y,1.54*j),p(0,y+(low?-.31:.29),1.54*j),.083,.06,0xe7b064,3.93)
   }
  }
- occlusion=old
+ occlusion=old;laneSubject=subject
 }

@@ -888,6 +888,18 @@ run(`{
   line.charge=boostCost;fireBoost();line.thrust=1;frame(0);
   if(sightRange()!==range||seen.length!==3||seen[0][1]||seen[1][1]||
      abs(seen[2][1]-.5)>.001||!seen[1][2]||laneSubject||occlusion)throw Error('Unstable hazard range or fade');
+  // The gate and its first safe coin should be visible along with
+  // the pair of obstacles. Test the marker itself, not just the HUD.
+  const mint=coin,bar=girder,guide=D+range-1;
+  let minted=0,directions=0;
+  try{
+   coin=(x,y,z)=>{if(abs(M[11]+z+range-1)<.01&&!occlusion&&laneSubject===2)minted++};
+   tokens=[];money(guide,0);tokens[0].guide=1;
+   frame(0);
+   girder=()=>{if(!occlusion&&laneSubject===2)directions++};
+   checkpoint(guide,0,1,0);
+   if(!minted||!directions||laneSubject||occlusion)throw Error('Late gate or pickup lost its sightline')
+  }finally{coin=mint;girder=bar}
   const third=courseAt(lap.finish+1),i=frontierOrder.indexOf(9);
   speed=speedAt(mix(third.edges[i],third.edges[i+1],.5));
   if(sightRange()<speed*(1+boostGain)*.57)throw Error('Short view of the third North Pass');

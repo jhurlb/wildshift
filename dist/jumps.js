@@ -190,13 +190,14 @@ function kickerMarks(edges){
 }
 const kickDeck=kickerMould(true),kickBank=kickerMould(false);
 const kickBorder=kickerMarks(true),kickArrows=kickerMarks(false);
-function drawKickers(){
- const old=occlusion;
+function drawKickers(range=sightRange()){
+ const old=occlusion,subject=laneSubject;
+ laneSubject=range>96?2:0;
  for(const f of line.forks.values())if(f.kickers)for(const k of f.kickers){
   const {s,l,h,len,style,coins}=k,x=l*LANE,d=s-D;
-  if(k.from-D>=137||coins.at(-1).s<D-2.6)continue;
+  if(k.from-D>=range+41||coins.at(-1).s<D-2.6)continue;
   if(d>-3){
-   occlusion=step(96,137,k.from-D);
+   occlusion=step(range,range+41,k.from-D);
    const width=style.deck?1.116:.995;
    at(x,height(s)-trackY,D-s,0,0,0,()=>{
     M[6]=-kickGrade(k);
@@ -219,11 +220,11 @@ function drawKickers(){
     }
    })
   }
-  for(const c of coins)if(!c.collected&&c.s>D-2.5&&c.s<D+137){
-   occlusion=step(96,137,c.s-D);
+  for(const c of coins)if(!c.collected&&c.s>D-2.5&&c.s<D+range+41){
+   occlusion=step(range,range+41,c.s-D);
    const alt=airCoinY(k,c);
    coin(x,height(c.s)-trackY+alt,D-c.s,.306,1.14*sin(time*2.61+c.u*3.27))
   }
  }
- occlusion=old
+ occlusion=old;laneSubject=subject
 }

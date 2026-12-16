@@ -485,7 +485,7 @@ function frame(dt){
   let nose=obstacleS(h),passed=D-nose;
   if(passed<=-range-41||passed>10+obstacleDepth(h))continue;
   const animal=h.id===5&&!expedition;
-  if(passed>-137&&(h.race||animal||h.drive?.speed<0))rewardTraffic[h.l+1].push(nose);
+  if(passed>-horizon-41&&(h.race||animal||h.drive?.speed<0))rewardTraffic[h.l+1].push(nose);
   if(animal&&passed>-51&&passed<2&&contact<animalContact.length){
    animalContact[contact++]=h.l*LANE;
    animalContact[contact++]=passed;
@@ -516,10 +516,13 @@ function frame(dt){
  drawDeflections();
  if(!expedition)crossings();
  if(pose.surf||pose.bore> -35&&pose.shore<14)boreSpray(pose);
- drawKickers();stageScene();avatar(runner,pose);if(mode==='rewind')rewindWake();boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
+ drawKickers(horizon);stageScene();avatar(runner,pose);if(mode==='rewind')rewindWake();boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
  const oTrack=courseAt(D);
- for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+137){
-  occlusion=max(step(96,137,o.s-D),step(0,.123,runner.fall)*step(9,4,o.s-D));
+ // Let the pickup line enter the same atmospheric path as the
+ // obstacles it guides us around. A boost never moves this boundary.
+ laneSubject=horizon>96?2:0;
+ for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+horizon+41){
+  occlusion=max(step(horizon,horizon+41,o.s-D),step(0,.123,runner.fall)*step(9,4,o.s-D));
   // A rival may cross a future reward line before we catch it.
   for(const s of rewardTraffic[o.l+1])occlusion=max(occlusion,step(2.36,1.38,abs(s-o.s)));
   if(occlusion>=1)continue;
@@ -530,14 +533,15 @@ function frame(dt){
   else if(o.boost)at(x,y,z,tilt(o.s)*.92,0,0,()=>boostPickup(0,0,0,.91,time*1.23));
   else{
    let a=.25+time*2.61+o.s*.123;
-   const read=o.guide?o.guide*step(52,126,speed):0;
-   const u=clamp(-z-14,0,93),r=.291*(1+.0187*read*u*u/(u+10));
+   const guide=o.guide||(o.line?.73*step(74,148,-z):0);
+   const read=guide*step(52,126,speed);
+   const u=clamp(-z-14,0,128),r=.291*(1+.0187*read*u*u/(u+10));
    const yaw=(1.166*sin(a)+.204)*(1-.593*read*step(14,48,-z));
    at(x,y,z,tilt(o.s)*.92,0,0,()=>coin(0,0,0,r,yaw));
    if(cos(a)>.51){let r=.22*step(.51,1,cos(a));draw(twinkle,x+.22,y+.286,z+.106,r,r*1.52,.064,cream,-.27)}
   }
  }
- occlusion=0;
+ laneSubject=occlusion=0;
  layer=2;
  for(let b of particles){
   if(b.landing){drawLanding(b);continue}
