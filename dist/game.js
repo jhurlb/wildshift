@@ -148,7 +148,7 @@ function ready(slot=null){
   practice={slot,start:D}
  }
  particles=[];hazards=[];tokens=[];usedControls=false;resetTrails();resetTraffic();extend();
- Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,airTime:0,buffer:0,pace:0});
+ Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,collision:null,airTime:0,buffer:0,pace:0});
  cam.x=0;cam.roll=0;mode='home';
  if(practice){runner.age=step(0,.42,elapsed);weather(D)}
 }
@@ -292,7 +292,13 @@ function detect(pose=posture(D)){
    if(p.inv<=0){p.shield=false;p.inv=1.65;notifyGame('AURA SAVE')}
   }else{
    failureTip=h.type===0?'CHANGE LANES TO DODGE':h.type===1?'GO UP TO CLEAR IT':'GO DOWN TO DUCK';
-   finish();return
+   // Record the debris with the last live pose so the very first
+   // frames of a rewind reassemble the snowman as the rider gets up.
+   const kind=contactModel(h,nose);
+   p.collision={kind,h,side:h.l||1,x:actorX(h,nose),d:D,nose};
+   if(kind==='snowman')p.collision.parts=looseParts(p.collision);
+   finish();
+   return
   }
  }
 }
@@ -487,7 +493,11 @@ function frame(dt){
   }
   // Clear the stationary contact from the tumble, then bring it
   // back with the first frames of a rewind.
-  if(runner.fall)hide=max(hide,step(.002,.081,runner.fall)*step(5.2,2.5,abs(passed)));
+  if(runner.fall){
+   const hit=runner.collision;
+   if(hit?.parts&&hit.h.l===h.l&&hit.h.s===h.s)continue;
+   hide=max(hide,step(.002,.081,runner.fall)*step(5.2,2.5,abs(passed)))
+  }
   if(hide<1){
    occlusion=max(hide,step(range,range+41,-passed));
    laneSubject=range>96?2:0;

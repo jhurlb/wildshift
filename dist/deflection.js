@@ -85,8 +85,15 @@ function drawDeflections(){
   if(roadContact.has(q.kind))trafficDeflection(q,t);
   else if(q.kind==='balloon')balloonDeflection(q,t);
   else if(q.kind==='train')railDeflection(q,t);
+  else if(q.kind==='snowman')rigidDeflection(q,t);
   else if(!livingDeflection(q,t))collisionBody(q,t);
-  if(t<.57)impactWake(q,t)
+  if(t<.57)impactWake(q,t);
+  if(q.spend)impactSpray(q,t)
+ }
+ if(runner.fall&&runner.collision){
+  const q=runner.collision,t=runner.fall*fallDuration;
+  if(q.parts)rigidDeflection(q,t);
+  impactSpray(q,t)
  }
 }
 
@@ -265,11 +272,6 @@ function breakApart(q,t,push,hit){
    rx=spin*(1.63+.43*wobble);ry=-drift*.41*spin;rz=-drift*.58*spin
   };
   if(j)switch(k){
-   case 'snowman':
-    if(j===1){py=1.43;toss(.91,-a*2.31,.78)}
-    else if(j===2){py=2.29;toss(.34,a*2.34,.94);rx*=.49}
-    else{py=2.598;toss(1.33,a*.92,1.06);rz=spin*5.2}
-    break;
    case 'pallet':
     py=j===1?.756:1.752;
     toss(j===1?.85:1.55,j===1?-a*1.96:a*2.23,j===1?.61:.82);
@@ -393,7 +395,8 @@ function impactWake(q,t){
   }else{
    at(x,y,z,j+7*t,4.6*t*s,a*(1.81*t-1.02),()=>{
     if(wet)draw(gem,0,0,0,size*.67,size*1.65,size,0xb9ecff,1.805);
-    else if(sand||snow)draw(rock,0,0,0,size*1.4,size,size*1.81,sand?0xf2bc69:0xe3faff,snow?2.69:7.12);
+    else if(snow)draw(softPuff,0,0,0,size*1.4,size,size*1.32,0xe9f8ff,8.352);
+    else if(sand)draw(rock,0,0,0,size*1.4,size,size*1.81,0xf2bc69,7.12);
     else if(wood)box(0,0,0,size*.577,size*.52,size*(s+3.67),u<.32?0x874a28:0xf1b671,3.04);
     else if(k==='produce')draw(fleck,0,0,0,size,size*1.41,size*1.23,u>.54?0xffca27:0xd23b11,4.17);
     else if(k==='ice')draw(iceSlab,0,0,0,size*1.54,size*2.91,size,0xb8f7ff,2.64);

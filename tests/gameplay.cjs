@@ -1252,7 +1252,18 @@ run(`{
     check(events.length===before+1&&events[before][0]===q.sound&&events[before][1]===q.side&&events[before][2]===k,k+' sound');
     sounds.add(q.sound);
     if(q.parts)check(q.parts.some(p=>p?.length),k+' lost load');
-    if(k==='snowman')check(q.parts.length===4,'hat');
+    if(k==='snowman'){
+     check(q.parts.length===4&&q.parts[3].some(p=>p.mesh===snowHat),'hat');
+     check(q.parts[2].filter(p=>p.mesh===sphere).length===4,'eyes');
+    }
+    const light=['snowman','snowFir','snowBank','bird','jelly','fire','well'].includes(k);
+    const spray=t=>visual(()=>{
+     impactSpray(q,t);
+     if(k==='bird'&&t===.223)check(buildingBay.has(flightVane),'wing feathers')
+    });
+    const bits=spray(.223);
+    check((bits>0)===light&&bits===spray(.223)&&!spray(.751),k+' material spray');
+    if(k==='snowman')check(spray(.574)>0,'snow left glass early');
     hazards=[];elapsed+=.031;D+=speed*.031;trackY=height(D);
     const count=visual();
     check(count>0&&visual()===count,k+' contact');
@@ -1286,6 +1297,20 @@ run(`{
  check(line.impacts.length===1&&line.impacts[0]===a&&!runner.shield&&hazards[0].hit,'rewind after');
  restoreFrame(reel.frames[0]);
  check(!line.impacts.length&&runner.shield&&!hazards[0].hit&&events.length===before+1,'rewind before');
+ // An unprotected hit has the same light debris. Keep it out of
+ // earlier samples on rewind and out of a fresh run.
+ for(const id of [2,1]){
+  ready(id);play();hazards=[];tokens=[];
+  const edge=courseAt(0).edges[id];
+  D=edge+183;time=elapsed=timeAt(D);trackY=height(D);weather(D);
+  put(D,0,id===2?0:1,id,0);hazards[0].variant=0;
+  recordFrame(true);detect();tick(.232);
+  check(mode==='fall'&&runner.collision?.kind===(id===2?'snowman':'bird'),'crash tag');
+  check(visual()>0&&!line.impacts.length,'wipeout spray');
+  tick(.688);check(!visual(),'stale wipeout');
+  restoreFrame(reel.frames[0]);check(!runner.collision&&!visual(),'stale rewind');
+  ready();check(!runner.collision&&!visual(),'stale restart')
+ }
  audio.fx=fx;ready()
 }`)
 console.log('Verified Aura reactions, finite part transforms, material sounds, immunity, pause, expiry and rewind.')

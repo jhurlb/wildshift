@@ -424,6 +424,19 @@ void main(){
   if(g<8.2)flame=mix(c,vec3(.972,1.,1.),smoothstep(.09,.87,depth));
   res=vec4(flame,opacity*body*(1.-smoothstep(.51,1.04,depth)));return;
  }
+ // Soft, air-filled snow crushed against the glass. Sample in the
+ // clump's own volume so the grains turn and slide with the slush.
+ if(g>8.346&&g<8.359){
+  float face=dot(n,-dir);
+  if(face<=0.){res=vec4(0.);return;}
+  float clump=textureLod(vapour,local*1.64,.34).r-.5;
+  float dust=textureLod(vapour,local*4.7+clump,.12).r-.5;
+  float crust=smoothstep(.02,.63,face+clump*1.81+dust);
+  float scatter=.79+.186*clamp(.48+.56*n.y+clump,0.,1.)+.328*dust;
+  vec3 flake=c*scatter+vec3(.067,.091,.119);
+  flake*=mix(vec3(.758,.806,.891),vec3(1.),smoothstep(.0,.79,climate.x));
+  res=vec4(flake,opacity*crust);return;
+ }
  if(g>8.365&&g<8.41){
   float face=dot(n,-dir);
   if(face<0.){res=vec4(0.);return;}
