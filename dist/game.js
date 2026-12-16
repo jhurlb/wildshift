@@ -288,8 +288,8 @@ function detect(pose=posture(D)){
   if(h.type===1&&p.jump>.44||h.type===2&&p.low>.48)continue;
   if(p.shield||p.inv>0){
    h.hit=true;loseLine();cutBoost();
-   if(p.inv<=0){p.shield=false;p.inv=1.65;audio.fx('pop');notifyGame('AURA SAVE')}
-   puff(h.l*LANE,1.28,D,turq,21,1.55)
+   deflect(h,nose,p.inv<=0);
+   if(p.inv<=0){p.shield=false;p.inv=1.65;notifyGame('AURA SAVE')}
   }else{
    failureTip=h.type===0?'CHANGE LANES TO DODGE':h.type===1?'GO UP TO CLEAR IT':'GO DOWN TO DUCK';
    finish();return
@@ -488,6 +488,7 @@ function frame(dt){
    laneSubject=occlusion=0
   }
  }
+ drawDeflections();
  if(!expedition)crossings();
  if(pose.surf||pose.bore> -35&&pose.shore<14)boreSpray(pose);
  drawKickers();stageScene();avatar(runner,pose);if(mode==='rewind')rewindWake();boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);

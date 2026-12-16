@@ -358,11 +358,13 @@ function strandObstacle(o,s){
  const j=mod(floor(o.s/3),31),c=resort[j%6];
  if(o.type===0){
   if(o.relax){
-   parasol(-.54,-.18,.775,2.111,c,j);
+   // The opening field catches the canopy, pivoting it at the foot.
+   const gust=o.brace||0;
+   at(-.54,0,-.18,-.36*gust,.31*gust,.502*gust,()=>parasol(0,0,.775,2.111,c,j));
    at(.192,0,0,0,.038,0,()=>beachGuest(j,c,true,false,crowdReaction(o),true),.92)
   }else walkingGuest(o,j,c,s)
  }else if(o.type===1)beachPile(j,c);
- else rescueCrew(j)
+ else rescueCrew(j,o.brace)
 }
 function wetShore(){
  // A broad stripe of wet sand at the water's edge.

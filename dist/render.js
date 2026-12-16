@@ -324,6 +324,19 @@ void main(){
  // so it can share every mesh and material with the scenery.
  bool laneActor=masked>1.5;
  float opacity=(laneActor?3.:1.)-masked;
+ float arc=0.;
+ if(masked>3.5){
+  // The Aura parts a narrow path through a long vehicle. Advance a
+  // fractured edge over the actual metal, leaving the rider in view.
+  // One pair of mask units per lane, without an extra uniform or pass.
+  float lane=floor((masked-4.)*.5),age=masked-4.-2.*lane;
+  vec3 q=world-vec3((lane-1.)*2.85,1.23,0.);
+  vec3 chip=vec3(q.xy*6.,q.z*.59-age*7.);
+  float cut=length(vec2(q.x,q.y*.84-.29*q.z))-.5-2.64*age
+            +.046*max(-q.z,0.)+.175*(noise(chip)-.5);
+  arc=1.-smoothstep(.024,.24,abs(cut));
+  opacity=smoothstep(-.13,.041,cut)*(1.-smoothstep(.66,1.,age));
+ }
  if(pass==2){
    if(g< -3.){
     // Enamel, chamfer and recessed walls of the title share one solid mesh.
@@ -1326,6 +1339,10 @@ void main(){
  result=mix(vec3(luma),result,.866);
  result=result*(.941+.074*smoothstep(.1,.89,luma))+vec3(.016,.017,.018);
  result*=.91+.09*smoothstep(.41,1.,-dir.z);
+ if(arc>0.){
+  vec3 heat=mix(vec3(.02,.94,.88),vec3(.97,1.,.87),arc*arc);
+  result=mix(result,heat,arc);
+ }
  res=vec4(result,opacity);
 }
 `;

@@ -322,7 +322,7 @@ const wildHazard=(()=>{
  }
  // The brine well sits on a salt-encrusted plinth. A handwheel is
  // connected to the valve stem above the two flanged take-offs.
- function brineWell(v,detail){
+ function brineWell(v,detail,spin=0){
   const c=v%2?0x26777a:0x97462f;
   box(0,.176,0,1.977,.383,1.347,0xb4a494,6.07);
   cyl(0,1.08,0,1.131,1.67,c,.944,12,6.19);
@@ -336,7 +336,7 @@ const wildHazard=(()=>{
    draw(saltHeap,.631*a,-.136,.613,1.127,.587,.723,0xe7ddd7,3.27)
   }
   const hub=[0,2.017,.671];
-  const rim=j=>[.366*sin(j*PI/6),2.017+.366*cos(j*PI/6),.671];
+  const rim=j=>[.366*sin(j*PI/6+spin),2.017+.366*cos(j*PI/6+spin),.671];
   for(let j=0;j<12;j++){
    rod(rim(j),rim(j+1),.072,safety,1,6);
    if(!(j%3))rod(hub,rim(j),.047,graphite)
@@ -562,7 +562,7 @@ const wildHazard=(()=>{
    else if(i===6)steamPipe(v,detail);
    else if(stageAt(h.s))iceSurvey(detail);
    else fishRack(v,detail)
-  }else if(i===5&&!type)brineWell(v,detail);
+  }else if(i===5&&!type)brineWell(v,detail,3.71*(h.brace||0));
   else fracture(i,type===1,v,detail)
  }
 })();

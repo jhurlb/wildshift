@@ -86,13 +86,17 @@ const cityResponse=(()=>{
    at(.078,.358,.391,-.57,.23,0,()=>box(0,0,0,.167,.187,.035,vanilla,4.34))
   })
  }
+ function warningCone(o,x,z,r=1){
+  const t=o.brace||0,a=Math.sign(x);
+  at(x+a*1.06*t,.937*t,z-.647*t,1.717*t,0,-a*2.47*t,()=>trafficPylon(0,0,r))
+ }
  function stop(o,detail){
   const a=o.l;
   at(.175*a,0,-4.12,0,PI,0,()=>patrolCar(o,0,detail));
   at(.292*a,0,-9.546,0,PI,0,()=>traffic(o.color,false));
   at(-1.177*a,0,-7.682,0,a*half,0,()=>officer(o,detail));
-  trafficPylon(a*1.509,-1.628,.927);
-  trafficPylon(-a*.936,.177,.945)
+  warningCone(o,a*1.509,-1.628,.927);
+  warningCone(o,-a*.936,.177,.945)
  }
  // Combined meshes for repeated slats and ladder rungs, shared by
  // every engine in the city. The opening at the rear is a pump bay.
@@ -245,7 +249,7 @@ const cityResponse=(()=>{
   at(0,-3.104,0,0,0,0,()=>buildingFire(o,z,k));
   const t=time*3.673+o.s;
   const tx=9.128-LANE,tz=z+(z<-.887?.847:-.847)+.244*sin(t),ty=5.49+.231*cos(.716*t);
-  const hip=[.046,.576,-1.031],heading=atan2(tx-hip[0],tz-hip[2]);
+  const hip=[.046+.856*(o.brace||0),.576,-1.031],heading=atan2(tx-hip[0],tz-hip[2]);
   // One knee planted on the road. Both hands follow the swivelling
   // branch pipe and the feed line curls back to the delivery outlet.
   let pipe,breech,nozzle;
@@ -300,8 +304,8 @@ const cityResponse=(()=>{
    draw(softPuff,tx-u*.866,ty+u*(1.692*sin(j)-.572),tz+1.475*u*cos(j),r,r,r,0xd6edee,1.807)
   }
   occlusion=old;
-  for(const x of [-.921,.807])trafficPylon(x,.147);
-  trafficPylon(-1.064,-1.361,.978)
+  for(const x of [-.921,.807])warningCone(o,x,.147);
+  warningCone(o,-1.064,-1.361,.978)
  }
  return function cityResponse(o,s,k){
   if(o.street==='pursuit')return chase(o,o.s-s,k);

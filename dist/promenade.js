@@ -261,8 +261,8 @@ const rescueBoard=loft([
  [1.371,.096,.057,.104],[1.405,0,0,.149]
 ],28,0,.754);
 const rescueBand=loft([[-.051,.394,.121],[.051,.389,.121]],28,0,.754);
-function rescueCrew(j){
- const phase=j+time*1.84,lift=.018*sin(phase);
+function rescueCrew(j,release=0){
+ const phase=j+time*1.84,lift=.018*sin(phase)+.021*release;
  const alert=step(-25,-5,M[11]),vest=j%3?0xffc225:0xfce047;
  for(const a of signs)at(a*1.139,0,0,0,0,0,()=>{
   const skin=beachSkins[mod(j+a,6)],k=step(24,9,abs(M[11]));
@@ -289,21 +289,25 @@ function rescueCrew(j){
    guestArm(arm,elbow,hand,0xd3351e,skin,k)
   }
  });
- at(0,2.169+lift,0,0,half,half,()=>{
-  draw(rescueBoard,0,0,0,1,1,1,0xec5221,4.03);
-  for(const a of signs)at(0,.589*a,0,0,0,a===1?0:PI,()=>{
-   draw(rescueBand,0,0,0,1,1,1,linen,4.03)
-  })
- });
- // Front grab straps double as the duck cue.
- for(let a of signs){
-  girder([a*.327,2.248+lift,.368],[0,2.126+lift,.429],.064,.069,linen,1.85);
-  for(const b of signs){
-   const x=a*1.013+b*.144;
-   rod([x,2.088+lift,-.161],[x,2.032+lift,.024],.039,navy,1,7,3.63);
-   rod([x,2.032+lift,.024],[x,2.11+lift,.156],.039,navy,1,7,3.63)
+ // Hands remain within reach. The board and all its grab loops lift
+ // free of both carriers together when the Aura waves it overhead.
+ at(0,.819*release,-.496*release,0,.36*release,.163*release,()=>{
+  at(0,2.169+lift,0,0,half,half,()=>{
+   draw(rescueBoard,0,0,0,1,1,1,0xec5221,4.03);
+   for(const a of signs)at(0,.589*a,0,0,0,a===1?0:PI,()=>{
+    draw(rescueBand,0,0,0,1,1,1,linen,4.03)
+   })
+  });
+  // Front grab straps double as the duck cue.
+  for(let a of signs){
+   girder([a*.327,2.248+lift,.368],[0,2.126+lift,.429],.064,.069,linen,1.85);
+   for(const b of signs){
+    const x=a*1.013+b*.144;
+    rod([x,2.088+lift,-.161],[x,2.032+lift,.024],.039,navy,1,7,3.63);
+    rod([x,2.032+lift,.024],[x,2.11+lift,.156],.039,navy,1,7,3.63)
+   }
   }
- }
+ })
 }
 function beachPile(j,c){
  if(j%4===0){

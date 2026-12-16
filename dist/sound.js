@@ -863,6 +863,7 @@ const audio=(()=>{
   if(type==='spin'&&line.roll){
    tricks.start(line.roll,pendingJump);pendingJump=false;return
   }
+  if(type==='deflect')return tricks.deflect(n,lane);
   if(type==='mount')return tricks.mount(n,lane);
   if(type==='land'){
    // Crossing the boundary precedes weight transfer. Use just a
@@ -962,7 +963,6 @@ const audio=(()=>{
    tone(t,0,surface===1?.26:.144,.069,'noise',0,false,1230,.027);
    if((surface===4||surface===2)&&runner.jump<.1)tone(t,0,.21,.072,'noise',0,false,surface===4?2430:4490,.032)
   }
-  else if(type==='pop'){tone(t,0,.38,.192,'noise',0,false,-1200);tone(t,944,.38,.1,'triangle',226)}
   else {
    if(type==='begin')return;
    const c=chords[t<changeAt?previousHarmony:harmony];

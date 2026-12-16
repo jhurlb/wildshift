@@ -5,7 +5,8 @@ const trickClips={
  tread:.158,grip:.134,ply:.129,deck:.169,wheels:.217,hub:.278,
  strut:.313,tyre:.194,dirt:.249,blade:.291,edge:.243,powder:.427,
  hull:.224,foam:.462,paddle:.332,cloth:.189,sail:.368,
- air:1.417,wash:1.563,eddy:.361
+ air:1.417,wash:1.563,eddy:.361,
+ aura:.216,brake:.411,metal:.273,ice:.319,rock:.328,wood:.301,produce:.336,wing:.308
 };
 // This whole function also runs inside the sample worker.
 function trickSample(name,rate,duration){
@@ -24,6 +25,33 @@ function trickSample(name,rate,duration){
   const sink=1-exp(-98*t);
   let y;
   switch(name){
+   case 'aura':{
+    // A taut skin unloads, then the air rolls back over the rim.
+    const fold=ramp(0,.009,t)*exp(-22*t),snap=exp(-89*t);
+    const pressure=sin(94*a+8.9*(1-exp(-92*t))+2.3*low);
+    const rim=(.53+.47*cos(a*28+3.1*exp(-39*t)))**2;
+    y=fold*(.43*pressure+1.48*body+.49*grain+.88*grain*rim)
+      +snap*(.93*air+.84*grain+.22*sin(473*a+6.3*low));
+    y+=.36*(data[i-137]||0)-.21*(data[i-241]||0);break
+   }
+   case 'metal':case 'brake':{
+    const brake=name==='brake',chatter=cos(a*47+1.68*sin(a*27)+4.1*low);
+    const flex=.51*sin(a*168+2.2*body)+.31*sin(a*461)+.173*sin(a*994);
+    y=exp(-29*t)*(flex+1.2*grain+.51*air)+ramp(0,.026,t)*exp(-7*t)
+      *(brake?1.62*grain+.73*air:1.13*body+.731*grain)*(.72+.28*chatter);
+    // Spring-back of the panel trails the initial strike.
+    if(!brake&&t>.082)y+=.27*exp(-27*(t-.082))*(flex+grain)*ramp(.082,.087,t);
+    y+=.32*(data[i-(brake?303:168)]||0);break
+   }
+   case 'wing':{
+    const gust=ramp(0,.021,t)*exp(-13*t),blade=cos(a*(83-97*t)+.84*low);
+    y=gust*(.51+blade*blade)*(.99*bass+1.67*body+.28*grain+.21*sin(a*71+3.41*low));
+    break
+   }
+   case 'ice':case 'rock':case 'wood':case 'produce':
+    y=exp(-26*t)*(1.47*body+.83*grain+.46*air);
+    if(name==='produce')y+=exp(-13*t)*grain*(.62+.58*sin(a*107+3.48*low));
+    break;
    case 'tread':
     y=.81*exp(-32*t)*sin(a*87+6.38*sink)+(.71*grain+.46*air)*exp(-54*t)
       +(.22*grain+.063*sin(1140*a+1.7*body))*exp(-29*t);break;
@@ -114,6 +142,24 @@ function trickSample(name,rate,duration){
     break
   }
   data[i]=y
+ }
+ // Irregular clumps break away from the contact. Higher, smaller
+ // fragments ring for less time. Fruit gives with a damp, soft thud.
+ const chips={ice:[21,1692,.056],rock:[11,341,.104],
+  wood:[8,633,.062],produce:[15,191,.069]}[name];
+ if(chips){
+  const [count,hz,life]=chips;
+  for(let k=0;k<count;k++){
+   const u=(k+.5+.47*random())/count,start=Math.floor(n*(.037+.759*u*u));
+   const freq=hz*(1+.59*random()),d=life*(1+.32*random());
+   const level=(1-.72*u)*(.59+.29*random());
+   const end=min(n,start+Math.round(rate*d));
+   for(let j=start;j<end;j++){
+    const t=(j-start)/rate,p=t*TAU*freq;
+    const grit=sin(1.613*p)+.46*sin(2.381*p)+1.25*random();
+    data[j]+=level*ramp(0,.00076,t)*exp(-6*t/d)*(sin(p)+grit*exp(-13*t/d))
+   }
+  }
  }
  if(name==='wash'||name==='eddy'||name==='paddle'){
   // Cavitation sheds small pressure pulses at irregular intervals.
@@ -278,6 +324,31 @@ function createTrickAudio(ctx,output,clip){
    if(id===14)voice('hull',.133*level,.814,-.15,.03)
   }
  }
+ // The pressure pulse stays with the rider. Follow the object with
+ // the quieter material layer as it leaves the lane.
+ const debris={
+  train:['brake',.201,.92,'strut',.098,.81],metal:['metal',.204,1.04],
+  snow:['powder',.185,1.06,'edge',.108,1.14],ice:['ice',.229,1.06],
+  rock:['rock',.217,.96,'dirt',.12,1.27],wood:['wood',.226,.93],
+  produce:['produce',.229,1.08,'ply',.127,.84],
+  plane:['wing',.229,1.01,'cloth',.11,1.14],balloon:['sail',.238,.89,'cloth',.13,1.13],
+  sand:['dirt',.183,.87,'cloth',.173,.97],splash:['foam',.221,1.18,'paddle',.143,1.07],
+  underwater:['eddy',.209,.9,'paddle',.127,.71]
+ };
+ function deflect(material,sign){
+  // The movement bus ducks under warnings. Preserve a softer pulse
+  // when the horn or shout is still passing the rider.
+  const sub=material==='underwater',pace=clamp(speed/132),pan=Math.sign(sign)||0;
+  const pitch=.938+.086*pace+.041*sin(D*.271),gain=(.95+.05*pace)*(quiet?1.55:1);
+  voice('aura',gain*(sub?.309:.334),pitch*(sub?.78:1),-.096*pan);
+  const detail=debris[material];
+  if(!Array.isArray(detail))return;
+  const [name,level,rate,extra,amount,shift]=detail;
+  const tail=voice(name,gain*level,pitch*rate,.157*pan,.012);
+  tail.side?.pan.setTargetAtTime(.72*pan,ctx.currentTime+.018,.068);
+  tail.source.playbackRate.setTargetAtTime(pitch*rate*(.95-.075*pace),ctx.currentTime+.021,.084);
+  if(extra)voice(extra,amount*gain,pitch*shift,.46*pan,.049-.021*pace)
+ }
  function update(warning){
   const t=line.roll,now=ctx.currentTime;
   if(warning!==quiet){
@@ -303,5 +374,5 @@ function createTrickAudio(ctx,output,clip){
   source.playbackRate.setTargetAtTime(p.rate*(1.071-.177*u+.107*turn),now,.044);
   if(side)side.pan.setTargetAtTime(-a.dir*a.arc*turn*(a.whip?lobe:1),now,.029)
  }
- return {start,land,mount,update,stop}
+ return {start,land,mount,deflect,update,stop}
 }

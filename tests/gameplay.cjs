@@ -1142,6 +1142,70 @@ run(`{
 }`)
 console.log('Five shield previews, save and cancel, single-hit protection, and return to play passed.')
 
+// Every ride must react to an Aura save with its own obstacle geometry.
+// Capture the same instance data that would reach the GPU, after culling
+// the original row. Make sure a save can't replay during recovery.
+run(`{
+ const sounds=new Set(),kinds=new Set(),events=[],fx=audio.fx;
+ const check=(ok,label)=>{if(!ok)throw Error('Aura '+label)};
+ const visual=()=>{
+  const m=M,s=seed;
+  buildingBay=new Map();
+  let count=0;
+  try{
+   drawDeflections();
+   for(const {u,i} of buildingBay.values()){
+    check(u.subarray(0,i).every(Number.isFinite),'invalid part');
+    count+=i
+   }
+  }finally{buildingBay=null}
+  check(m===M&&!occlusion&&!animalPass&&!laneSubject&&layer===1,'leaked draw state');
+  check(s===seed,'changed scenery seed');
+  return count
+ };
+ audio.fx=(name,material,dir)=>{if(name==='deflect')events.push([material,dir])};
+ for(expedition of [false,true]){
+  ready();play();
+  const edges=courseAt(0).edges;
+  for(const edge of edges.slice(0,-1)){
+   const sec=section(edge);
+   line.forks.clear();hazards=[];tokens=[];generate(sec);tokens=[];
+   const rows=hazards;
+   for(const h of rows){
+    D=h.s;speed=speedAt(D);time=elapsed=timeAt(D);trackY=height(D);weather(D);
+    const k=contactModel(h,h.s);if(kinds.has(k))continue;
+    kinds.add(k);const before=events.length;
+    line.impacts=[];hazards=[h];runner.x=actorX(h,h.s);
+    runner.shield=true;runner.inv=0;detect();detect();
+    const q=line.impacts[0];
+    check(q&&q.kind===k&&q.spend&&h.hit&&!runner.shield&&runner.inv===1.65,k+' missed');
+    check(events.length===before+1&&events[before][0]===q.sound&&abs(events[before][1])===1,k+' sound');
+    sounds.add(q.sound);
+    if(q.parts)check(q.parts.some(p=>p?.length),k+' lost load');
+    if(k==='snowman')check(q.parts.length===4,'hat');
+    hazards=[];elapsed+=.031;D+=speed*.031;trackY=height(D);
+    const count=visual();
+    check(count>0&&visual()===count,k+' contact');
+    elapsed+=contactLife;check(visual()===0,k+' expiration')
+   }
+  }
+ }
+ check(sounds.size===12&&kinds.size>=47,'incomplete coverage');
+ expedition=false;ready();play();hazards=[];tokens=[];runner.shield=true;
+ put(D,0,0,0,0);put(D,1,1,0,0);
+ const before=events.length;recordFrame(true);detect();recordFrame(true);
+ const a=line.impacts[0];check(a.side===-1,'wrong exit');
+ runner.x=LANE;runner.shield=true;detect();
+ check(line.impacts.length===2&&!line.impacts[1].spend&&runner.shield&&events.length===before+1,'duplicate pulse');
+ pause();const t=elapsed;tick(.33);check(elapsed===t,'pause');unpause();
+ restoreFrame(reel.frames[1]);
+ check(line.impacts.length===1&&line.impacts[0]===a&&!runner.shield&&hazards[0].hit,'rewind after');
+ restoreFrame(reel.frames[0]);
+ check(!line.impacts.length&&runner.shield&&!hazards[0].hit&&events.length===before+1,'rewind before');
+ audio.fx=fx;ready()
+}`)
+console.log('Verified Aura reactions, finite part transforms, material sounds, immunity, pause, expiry and rewind.')
+
 // Check the optics on both shores. The channel is continuous even at
 // changes in slope. A passive school never inherits the hazard light.
 run(`{
