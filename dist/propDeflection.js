@@ -22,17 +22,45 @@ function rigidDeflection(q,t){
  propMotion.get(k)(q,t,cast);
  layer=pass;occlusion=initial
 }
+// Low debris shares the rider's forward momentum, then sheds it.
+// Measure headroom in metres so Boost never carries a piece into
+// the next row. Sideways room depends on the adjacent obstacle.
+function projectiles(q,t,cast,offset=q.kind==='pallet'?1.479:.762,margin=0){
+ const h=q.h;
+ const travel=D-q.d,snap=1-exp(-12.6*t);
+ // Start the shove further forward on a late side contact so the
+ // trailing edge clears the runner's knee or the bike's front wheel.
+ const shove=max(0,q.d-q.nose+offset)*step(0,.086,t);
+ const flight=(v,drop=.48)=>{
+  const age=max(0,t-drop);
+  return travel+shove+t*(v-19*t)-travel*age*age/((age+.021)*max(.01,t))
+ };
+ const fade=(advance,start=.46)=>max(step(start,start+.136,t),
+  step(6.31,3.013,(q.clearance??Infinity)-advance),
+  step(.104,.184,t)*step(-2.937,-1.776,D-q.nose-advance+margin*step(.2,.34,t)));
+ const hop=(u,d)=>u<=0||u>=d?0:4*u*(d-u)/(d*d);
+ // Keep long beams and boxes between the adjacent vehicles until
+ // they have cleared the row. End their arcs before the next row.
+ const blocked=b=>b<0?q.leftBusy:q.rightBusy;
+ const span=(b,d)=>b*(blocked(b)?min(d,.363):b===h.l?min(d,.456):d);
+ function toss(n,v,pose,end=.478){
+  const advance=flight(v,end);
+  cast(n,{advance,fade:fade(advance,end),...pose})
+ }
+ return {snap,flight,fade,hop,blocked,span,toss}
+}
 function snowmanDeflection(q,t,cast){
  const a=q.side,travel=D-q.d;
  // The middle ball takes the blow. Its twig arms cartwheel uphill
  // while the head looks back and the loose hat catches the wind.
  const f=1-exp(-6.49*t),fling=t*(13.46-15.4*t);
- const drop=step(.362,.649,t);
+ const clear=advance=>step(5.828,2.669,(q.clearance??Infinity)-advance);
+ const drop=max(step(.362,.649,t),clear(travel+fling));
  cast(0,{x:-a*.27*f,y:-.456*f,rx:-.28*f,fade:step(.03,.182,t)});
  cast(1,{advance:travel+fling,py:1.438,x:-a*(2.537*f+1.51*t),
   y:t*(6.22-13.82*t),rx:-3.15*t,ry:a*1.218*t,rz:a*6.27*t,fade:max(drop,step(.414,.562,t))});
  cast(2,{advance:travel+fling+.824*f,py:2.29,x:a*(2.749*f+1.744*t),
-  y:t*(4.32-10.74*t),rx:-.364*f+.22*t,ry:-a*.276*f,rz:-a*(2.26*t+.62*f),fade:drop});
+  y:t*(4.32-10.74*t),rx:-.364*f+.22*t,ry:-a*.276*f,rz:-a*(2.26*t+.62*f),fade:max(drop,clear(travel+fling+.824*f))});
  cast(3,{advance:travel+fling*1.34,py:2.622,x:-a*(.657*f+7.941*t*t),
-  y:t*(9.579-13.77*t),rx:3.1*t,ry:-a*2.13*t,rz:a*10.45*t,fade:step(.395,.681,t)})
+  y:t*(9.579-13.77*t)+.491*step(0,.087,t)*step(.351,.137,t),rx:3.1*t,ry:-a*2.13*t,rz:a*10.45*t,fade:max(step(.395,.681,t),clear(travel+fling*1.34))})
 }

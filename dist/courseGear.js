@@ -222,39 +222,61 @@ function pisteJump(style,near){
  }
  if(style===0){
   // A dark ledge breaking through the wind slab.
+  modelPart(1);
   boulder(-.313,.19,0,1.463,.953,.868,0x43465b);
+  modelPart(3);
   boulder(.508,.19,-.039,1.091,.862,.739,0x545c68);
+  modelPart(4);
   cap(-.26,.548,-.018,1.714,.447,.862);
+  modelPart(6);
   cap(.51,.532,0,1.101,.368,.739)
  }else if(style===1){
   // A stripped trunk held across the fall line by a pair of cut limbs.
+  modelPart(1);
   rod([-1.091,.331,-.043],[1.109,.401,.061],.664,0x754432,.813,12,3.03);
+  modelPart(4);
   rod([.17,.36,.217],[.408,.533,.396],.143,0x503120,.64,8,3.03);
   rod([.385,.517,.38],[.448,.621,.457],.078,0xba9562,.71,8,3.03);
   for(const a of signs){
+   modelPart(a<0?2:3);
    rod([.541*a,.358,.148],[.674*a,.32,.34],.226,0x82573c,.81,8,3.04);
    if(near)rod([.656*a,.325,.32],[.697*a,.313,.382],.161*near,0xc0865d,.83,8,3.04)
   }
+  modelPart(5);
   cap(.023,.633,-.041,2.113,.292,.543)
  }else{
   // A rescue sled with its brake down. The rolled stretcher and the
   // medical pack are lashed to the two crossbars of the litter.
   for(const a of signs){
+   modelPart(1);
    rod([-.892,.051,a*.28],[.892,.051,a*.28],.071,alloy,1,8,6.52);
    for(const b of signs)rod([b*.866,.051,a*.28],[b*1.127,.341,a*.28],.061,alloy,1,8,6.51);
-   box(a*.792,.067,0,.08,.313,.68,carbon,6.29)
+   modelPart(a<0?3:4);
+   box(a*.792,.028,0,.08,.263,.68,carbon,6.29)
   }
+  modelPart(1);
   round(0,.303,0,2.116,.317,.694,.132,0xcb3615,6.22);
-  rod([-.887,.551,0],[.911,.551,0],.399,0x184454,1,14,3.68);
-  for(const a of signs)round(.641*a,.541,0,.083,.459,.469,.036,0xe3911b,3.68);
-  round(0,.499,.214,.792,.482,.396,.102,0xcc3613,3.68);
-  box(0,.503,.426,.259,.085,.028,cream,1.93);
-  box(0,.503,.442,.085,.259,.013,cream,1.93)
+  modelPart(2);
+  rod([-.887,.655,0],[.911,.655,0],.399,0x184454,1,14,3.68);
+  for(const a of signs){
+   round(.641*a,.662,0,.083,.432,.454,.036,0xe3911b,3.68);
+   if(near)box(a*.641,.634,.229,.096,.08*near,.025,alloy,6.51)
+  }
+  modelPart(5);
+  round(0,.486,.531,.792,.482,.396,.102,0xcc3613,3.68);
+  box(0,.49,.74,.259,.085,.028,cream,1.93);
+  box(0,.49,.756,.085,.259,.013,cream,1.93);
+  if(near){
+   for(const a of signs)box(.123*a,.739,.529,.044*near,.065,.051,carbon,6.29);
+   round(0,.773,.529,.285,.045*near,.051,.02,carbon,6.29)
+  }
  }
  for(const a of signs){
   // Low avalanche probes mark the two edges even in deep shadow.
   const x=a*1.184;
+  modelPart(0);
   cap(.85*a,.023,.011,.771,.397,.937);
+  modelPart(a<0?10:11);
   cyl(x,.361,0,.091,.87,0xe26411,1,8,1.92);
   cyl(x,.674,0,.104,.123,cream,1,8,1.93)
  }

@@ -2,28 +2,9 @@
 // The two axle frames keep rolling on the rails. Behind the start
 // gate the same impulse reaches a parked pallet or a rack of pipes.
 function freightDeflection(q,t,cast){
- const {kind:k,side:a,h}=q;
+ const {kind:k,side:a}=q;
  if(t>=.693)return;
- const travel=D-q.d,snap=1-exp(-12.6*t);
- // Start the shove further forward on a late side contact so the
- // trailing edge clears the runner's knee or the bike's front wheel.
- const shove=max(0,q.d-q.nose+(k==='pallet'?1.479:.762))*step(0,.086,t);
- const flight=(v,drop=.48)=>{
-  const age=max(0,t-drop);
-  return travel+shove+t*(v-19*t)-travel*age*age/((age+.021)*max(.01,t))
- };
- const fade=(advance,start=.46)=>max(step(start,start+.136,t),
-  step(6.31,3.013,q.clearance-advance),
-  step(.104,.184,t)*step(-2.937,-1.776,D-q.nose-advance));
- const hop=(u,d)=>u<=0||u>=d?0:4*u*(d-u)/(d*d);
- // Keep long beams and boxes between the adjacent vehicles until
- // they have cleared the row. End their arcs before the next row.
- const blocked=b=>b<0?q.leftBusy:q.rightBusy;
- const span=(b,d)=>b*(blocked(b)?min(d,.363):b===h.l?min(d,.456):d);
- function toss(n,v,pose,end=.478){
-  const advance=flight(v,end);
-  cast(n,{advance,fade:fade(advance,end),...pose})
- }
+ const {snap,flight,fade,hop,blocked,span,toss}=projectiles(q,t,cast);
  if(k==='pallet'){
   const pull=step(.018,.219,t),tuck=step(.047,.344,t);
   toss(0,11.23,{y:.067*hop(t,.157),ry:.34*a*snap},.181);

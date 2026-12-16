@@ -64,7 +64,8 @@ for(const [motion,kinds] of [
  [freightDeflection,['feeder','sleepers','reels','pallet','pipes']],
  [driftDeflection,['fir','snowFir','snag','planks','driftwood']],
  [pressureDeflection,['well','steam','pier']],
- [breakApart,['salt','basalt','ice','snowBank','sled','log']]
+ [pisteDeflection,['snowBank','sled','log']],
+ [mineralDeflection,['ice','basalt','salt']]
 ])for(const k of kinds)propMotion.set(k,motion);
 function deflect(h,nose,spend){
  const kind=contactModel(h,nose);
@@ -77,7 +78,7 @@ function deflect(h,nose,spend){
  let side=h.l||Math.sign(x-runner.x)||((h.variant||0)%2?1:-1);
  if(!h.l&&hazards.some(o=>o!==h&&!o.hit&&o.l===side&&abs(obstacleS(o)-nose)<8))side=-side;
  const q={kind,sound,side,spend,at:elapsed,d:D,x,nose,h:{...h}};
- if(propMotion.get(kind)===freightDeflection){
+ if([freightDeflection,pisteDeflection,mineralDeflection,snowmanDeflection].includes(propMotion.get(kind))){
   q.clearance=Infinity;
   for(const o of hazards){
    if(o.s>h.s+.5)q.clearance=min(q.clearance,o.s-nose);
@@ -153,23 +154,6 @@ function impactModel(q,model=q.h){
  })
 }
 
-// Only the loose, rigid props use the instance recorder. Record them
-// once at impact, in the local frame of the actual obstacle, so the
-// carrot and face travel with the head, labels with crates, and so on.
-function fractureGroup(q,mesh,x,y,z){
- switch(q.kind){
-  case 'train':return railPart(x,y,z);
-  case 'snowman':
-   if(abs(x)>.58)return 1;
-   return y>2.5?3:y>2?2:y>.96?1:0;
-  case 'salt':case 'basalt':case 'ice':
-   if(y<.077)return 0;
-   return x<-.36?1:x>.36?2:y<.94&&!q.h.type?3:4;
-  case 'snowBank':
-   return 1+(x<-.21?0:x>.21?1:2)+(y>.34?3:0);
-  default:return 1
- }
-}
 // A group can span multiple meshes and disjoint calls to a shared
 // builder. During ordinary rendering a tag doesn't change batching.
 function modelPart(n){
@@ -192,7 +176,7 @@ function looseParts(q){
   for(const [slot,frame] of fractureFrames.entries())for(const [mesh,{i,u}] of frame||[]){
    m.set(u.subarray(0,i),offset);
    for(let p=0;p<i;p+=mesh.stride){
-    const j=fractureFrames.length>1?slot:fractureGroup(q,mesh,u[p+3],u[p+7],u[p+11]);
+    const j=q.kind==='train'?railPart(u[p+3],u[p+7],u[p+11]):slot;
     const c=(Math.round(255*u[p+12])<<16)|(Math.round(255*u[p+13])<<8)|Math.round(255*u[p+14]);
     const items=groups[j]??=[];
     items.push({mesh,m,p:offset+p,c})
@@ -221,44 +205,6 @@ function drawPieces(items,coarse=null,fine=null){
   occlusion=fade
  }
  M=frame
-}
-
-// Bulky cargo takes a short shove. Loose items pick up forward
-// momentum from the contact and lose it independently to air drag.
-function breakApart(q,t){
- const push=1-exp(-10*t-.246*(D-q.d));
- const {kind:k,side:a,h}=q,travel=D-q.d,fade=occlusion;
- const spin=1-exp(-9*t-.093*travel),r=sin(PI*spin);
- for(let j=0;j<q.parts.length;j++){
-  const pieces=q.parts[j];if(!pieces)continue;
-  let x=0,y=0,z=0,rx=0,ry=0,rz=0,py=0,px=0;
-  const wobble=sin(h.s+12.24*j),dir=j===1?-1:j===2?1:(j%2?1:-1)*a;
-  const toss=(lift,drift,back=.6)=>{
-   x=drift*spin;y=lift*r+.42*spin;
-   z=back*(travel*exp(-2.95*t)+2.71*push);
-   rx=spin*(1.63+.43*wobble);ry=-drift*.41*spin;rz=-drift*.58*spin
-  };
-  if(j)switch(k){
-   case 'log':case 'sled':
-    py=.39;
-    toss(k==='sled'?.51:.784,a*(j===2?-1:1)*1.735,.82);
-    rx=spin*(k==='sled'?.62:3.72);ry=-x*.66;rz*=.61;break;
-   default:
-    [px,py]=pieceCenter(pieces[0]);
-    toss(.82+.43*abs(wobble),dir*(1.72+wobble*.43),.67+.21*wobble)
-  }
-  const s=q.nose+z,back=D-s;
-  if(back>cam.z+.33)continue;
-  if(h.id===9)y+=boreLevel(q.x+x,back)-boreLevel(q.x,q.d-q.nose);
-  // A raised girder passes above the rider but below the chase eye.
-  const high=h.type===2&&j;
-  occlusion=max(step(.32,.51,t),high?step(.33,2.66,back):step(cam.z-3.9,cam.z-.64,back));
-  if(occlusion>=1)continue;
-  at(q.x,height(s)-trackY,back,tilt(s),0,0,()=>{
-   at(px+x,py+y,0,rx,ry,rz,()=>at(-px,-py,0,0,0,0,()=>drawPieces(pieces)))
-  })
- }
- occlusion=fade
 }
 
 // The impulse leaves a pair of broken arcs where the Aura opened.

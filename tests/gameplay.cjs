@@ -1244,6 +1244,7 @@ run(`{
    for(const h of rows){
     D=h.s;speed=speedAt(D);time=elapsed=timeAt(D);trackY=height(D);weather(D);
     const k=contactModel(h,h.s);if(kinds.has(k))continue;
+    camera(posture(D));
     kinds.add(k);const before=events.length;
     line.impacts=[];hazards=[h];runner.x=actorX(h,h.s);
     runner.shield=true;runner.inv=0;detect();detect();
@@ -1260,6 +1261,26 @@ run(`{
      check(q.parts.length===4&&q.parts[3].some(p=>p.mesh===snowHat),'hat');
      check(q.parts[2].filter(p=>p.mesh===sphere).length===4,'eyes');
     }
+    const motion=propMotion.get(k);
+    if(motion===pisteDeflection||motion===mineralDeflection||motion===snowmanDeflection){
+     // A split should start from the visible mesh, including the
+     // disjoint detail groups, before the caps or rigging lift.
+     const open=t=>{
+      const parts=new Map();
+      motion(q,t,(n,pose)=>{if(q.parts[n])parts.set(n,pose)});
+      return parts
+     };
+     const initial=open(0);
+     q.parts.forEach((pieces,n)=>{
+      const p=initial.get(n);
+      check(p&&['x','y','advance','rx','ry','rz','fade'].every(v=>Math.abs(p[v]??0)<1e-6),k+' initial pose '+n)
+     });
+     if(k==='sled'){
+      const latch=open(.2),free=open(.314);
+      check(latch.get(1)===latch.get(2)&&latch.get(1)===latch.get(5),'premature release');
+      check(free.get(2).advance>free.get(1).advance&&free.get(1).advance>free.get(5).advance,'stuck pack')
+     }
+    }
     const light=['snowman','snowFir','snowBank','bird','jelly','fire','well'].includes(k);
     const spray=t=>visual(()=>{
      impactSpray(q,t);
@@ -1273,7 +1294,7 @@ run(`{
     check(count>0&&visual()===count,k+' contact');
     // Check the actors themselves after the opening flash, even when
     // the game has already discarded the original traffic row.
-    if(k!=='balloon'&&k!=='train'&&propMotion.get(k)!==breakApart){
+    if(k!=='balloon'&&k!=='train'){
      const actor=q.parts?rigidDeflection:roadContact.has(k)?trafficDeflection:livingDeflection;
      const shot=t=>{
       elapsed=time=q.at+t;D=positionAt(elapsed);trackY=height(D);

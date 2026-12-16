@@ -10,19 +10,24 @@ function snowman(variant=0){
  const detail=geomLevel(abs(M[11]),8,26,69);
  function pack(x,y,z,w,h,d,color=0xedf6ff){drawLOD(packedSnow,detail,x,y,z,w,h,d,color,2.69)}
  pack(0,.513,0,1.54,1.42,1.4,0xd6e9fe);
+ modelPart(1);
  pack(.021*lean,1.438,0,1.195,1.18,1.16);
+ modelPart(2);
  pack(0,2.29,.018,.977,.971,.96,0xf3faff);
+ modelPart(1);
  for(let j=0;j<3;j++){
   const h=.222*(j-1);
   draw(rock,.053*lean,1.438+h,.573*sqrt(1-(h/.59)**2),.122,.126,.105,coal,3.24)
  }
  for(const a of signs){
+  modelPart(1);
   const joint=[a*.83,1.63,.04],fork=[a*1.035,1.846,a*.081];
   rod([a*.41,1.48,0],joint,.106,wood,.74,8,3.03);
   rod(joint,fork,.081,wood,.71,8,3.03);
   rod(fork,[a*1.138,2.121,a*.113],.059,wood,.56,7,3.03);
   rod(fork,[a*1.286,1.926,a*.055],.048,wood,.64,7,3.03);
   rod(joint,[a*.829,1.877,.044],.054,wood,.52,7,3.03);
+  modelPart(2);
   ball(a*.165,2.363,.462,.117,.135,.091,coal,3.18);
   ball(a*.165-.017,2.384,.503,.026,.026,.014,cream)
  }
@@ -32,6 +37,7 @@ function snowman(variant=0){
   const x=j*.094,y=-.154+.017*j*j;
   draw(rock,x,2.29+y,.012+sqrt(.234-x*x-y*y),.073,.079,.071,coal,3.23)
  }
+ modelPart(1);
  at(0,1.923,.012,0,0,.075*lean,()=>{
   draw(snowWrap,0,0,0,1,1,1,wool,3.65);
   draw(snowWrap,0,.023,0,1.018,.155,1.018,stripe,3.65)
@@ -48,6 +54,7 @@ function snowman(variant=0){
    rod([x,-.58,-.037],[x+.039*lean,-.728+.023*cos(j),-.055],.026,j%2?stripe:wool,.76,6,3.64)
   }
  });
+ modelPart(3);
  at(0,2.552,.017,0,0,-.136*lean,()=>{
   draw(snowHat,0,0,0,1,1,1,wool,3.65);
   draw(snowWrap,0,.008,0,1.038,.87,1.038,wool,3.65);

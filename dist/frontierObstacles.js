@@ -437,6 +437,7 @@ const wildHazard=(()=>{
   const ground=winter?0x72a4ba:salt?0x9c815e:0x403333;
   draw(pebble,0,.071,0,2.067,.571,low?1.013:1.679,ground,material);
   for(let j=-1;j<=1;j++){
+   modelPart(j+2);
    const t=(v+j+4)*3.693,side=abs(j);
    const y=low?.531+.131*cos(t):2.897-side*1.57+.409*sin(t);
    const w=.941-.254*side,depth=(low?.842:1.411)-side*.223;
@@ -445,7 +446,9 @@ const wildHazard=(()=>{
    if(low||winter){
     at(x,y*.314,z,.073*cos(t),.097*sin(t),angle,()=>{
      draw(iceSlab,0,0,0,w,1.047*y,depth,c,material);
+     modelPart(j+5);
      draw(iceSlab,0,.405*y,0,w*.918,.279*y,depth*.961,top,material);
+     modelPart(j+2);
      if(i===6){
       const seam=u=>[u*w,y*(.021+.137*sin(16*u+t)),.49*depth];
       for(let k=0;k<4;k++)rod(seam(.164*k-.328),seam(.164*k-.164),.051,0xe76323,.718,5,3.93)
@@ -462,7 +465,9 @@ const wildHazard=(()=>{
       rod(root,crack(.517,-.214),.052,0xf46423,.833,5,3.93);
       rod(crack(.517,-.214),crack(.619,-.091),.046,0xc3511a,.462,5,3.93)
      });
+     modelPart(j+5);
      at(0,y-.042,0,half,.223*sin(t),.089*cos(t),()=>draw(basalt,0,0,0,w*.962,depth*.951,.193,top,3.45));
+     modelPart(2);
      if(!side){
       draw(pebble,0,.281*y,.299,w*1.194,.87*y,1.178,0x633f39,3.45);
       draw(pebble,-.171,.153*y,.437,w*.979,.471*y,.996,0x75513e,3.45)
@@ -470,6 +475,7 @@ const wildHazard=(()=>{
     })
    }
    if(detail)for(let a of signs){
+    modelPart(7+(j+1)*2+(a>0));
     const k=.309*sin(t+a);
     draw(pebble,x+k,.096,a*depth*.474,.373,.379*detail,.287,a<0?c:top,material)
    }
@@ -519,14 +525,19 @@ const wildHazard=(()=>{
  }
  function snowBank(v,detail){
   const c=0xe3f0fa;
+  modelPart(2);
   draw(pebble,0,.211,0,2.237,.781,1.269,deepIce,2.64);
   for(const a of signs){
    const x=.437*a+.081*sin(v);
+   modelPart(a<0?1:3);
    draw(pebble,x,.153,.399,1.019,.578,.501,0x37586c,2.64);
+   modelPart(a<0?4:6);
    draw(softPuff,x+.071,.394+.044*a,.356,1.084,.298,.537,c,2.6)
   }
+  modelPart(5);
   draw(softPuff,.136*cos(v),.372,.033,1.927,.553,1.092,c,2.6);
   for(const a of signs){
+   modelPart(a<0?7:8);
    draw(pebble,a*.794,.232,.018,.718,.669,.947,c,2.6);
    if(detail)draw(pebble,a*.526,.199,.455,.401,.389*detail,.313,0xbacfd9,2.6)
   }
@@ -597,22 +608,22 @@ const wildHazard=(()=>{
    rod([a*1.062,1.548,-.067],[a*1.069,2.369,.418],.141,0x705038,.772,7,3.04);
    draw(pebble,a*1.079,.069,-.024,.54,.651,.751,0x525e39,3.45)
   }
-  if(high)modelPart(1);
+  modelPart(1);
   at(0,y,high?.128:0,0,.068*cos(v),.046*sin(v),()=>{
    rod([-1.292,0,0],[1.26,0,0],.612,0x926142,.872,11,3.03);
    // Pale exposed wood on the torn face catches the light under the firs.
    rod([-.493,.021,.268],[.509,.062,.236],.116,0xd2a068,.567,7,3.04);
    for(const a of signs){
-    if(high)modelPart(1);
+    modelPart(1);
     rod([a*1.216,0,0],[a*1.305,0,0],.466,0xbc8550,1,9,3.04);
-    if(high)modelPart(a<0?2:3);
+    modelPart(a<0?2:3);
     rod([a*.533,.09,.031],[a*.724,.34,0],.166,cedar,.83,7,3.03);
     if(high){
      modelPart(a<0?4:5);
      rod([a*.741,.011,0],[a*.846,0,0],a<0?.623:.579,0xc76a29,1,11,1.88)
     }
     if(detail){
-     if(high)modelPart(a<0?2:3);
+     modelPart(a<0?2:3);
      draw(pebble,a*.359,.267,.065,.611,.199*detail,.409,0x5f702c,3.51);
      draw(broadLeaves,a*.524,.272,.099,.712,.224*detail,.494,0x788742,3.51)
     }
