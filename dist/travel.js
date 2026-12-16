@@ -151,12 +151,15 @@ function oars(gear,r,turn,tuck,dock,raft){
  // blade in the current while the shaft clears the inflated tube.
  const drive=gear.boost?.load||0;
  const stroke=row*(1-.819*tuck);
- const y=1.048-.331*tuck-.123*q*q*(1-tuck)+.029*c*c;
- const reach=-.427-.027*q*q-.41*tuck-.006*tuck*q*q-drive*(.041+.025*c);
+ const y=1.036-.319*tuck-.107*q*q*(1-tuck)+.016*c*c;
+ // Send the high hand over the bow. Shorten the reach as the
+ // low blade bites so the opposite elbow stays soft at full bank.
+ const reach=-.557-.29*tuck-.018*q*q-drive*(.051+.009*c);
  const x=-(.214+.063*drive)*q*stroke;
- const yaw=((.267+.071*drive)*c+.056*turn)*stroke,bank=((.736+.061*drive)*q+.009*turn)*stroke;
+ const yaw=(.144*c+.327*q+.094*turn)*stroke,bank=((.736+.061*drive)*q+.009*turn)*stroke;
  const blade=gear.air?.paddle;
- const brace=(v,key)=>blade?mix(v,blade[key],blade.hold):v;
+ const hold=blade?blade.hold*(1-.642*tuck):0;
+ const brace=(v,key)=>hold?mix(v,blade[key],hold):v;
  at(brace(x,'x'),brace(mix(.483,y,row),'y'),brace(mix(-1.204,reach,row),'z'),
     blade?.feather||0,brace(yaw,'yaw'),brace(bank,'bank'),()=>{
   rod([-1.148,0,0],[1.148,0,0],.042,graphite,1,14,6.29);
@@ -533,7 +536,11 @@ function frontierRidePose(m,p,o){
  }
  const push=r.effort;
  const grip=(r.grip??1)*pass;
- const load=abs(corner),tuck=step(.012,.489,m.duck)*pass;
+ // The crouch is already eased. A second full smoothstep across half
+ // that range could snap a paddle through a shoulder on a quick dive.
+ const dip=clamp(m.duck/.541);
+ const load=abs(corner),tuck=(o.wild.water||rig===5||rig===7||rig===9?
+  dip*(1.477-.477*dip):step(.012,.489,m.duck))*pass;
  const lean=corner*(.46+.54*grip);
  m.corner=corner;
  m.tuckLoad=tuck;
@@ -580,11 +587,14 @@ function frontierRidePose(m,p,o){
   m.hips-=.043*load+.055*tuck;
   m.lean-=.094*load+.313*tuck;
   m.shoulder-=(fan?.124:.092)*corner;
-  if(!fan){
+  m.cycleYaw=(r.yaw+m.crab)*pass;
+  m.cyclePitch=bowAngle(p)*pass;
+  if(fan){
+   m.cycleBack=.059*tuck;
+   m.lean-=m.cyclePitch
+  }else{
    m.lean+=(.326*m.compressed+.132*load)*pass;
    m.shoulder=mix(m.shoulder,.063*corner,pass);
-   m.cycleYaw=(r.yaw+m.crab)*pass;
-   m.cyclePitch=bowAngle(p)*pass;
    m.roll=mix(m.roll,roll-.148*lean,pass);
    m.pelvis=mix(m.pelvis,.078*lean-.39*r.roll,pass)
   }
@@ -596,7 +606,7 @@ function frontierRidePose(m,p,o){
   m.lean-=.093*load+.362*tuck;
   m.cycleYaw=r.yaw*pass;
   m.cyclePitch=.167*m.leap*cos(m.jumpPhase*PI)*pass;
-  m.cycleBack=.135*tuck;
+  m.cycleBack=.113*tuck;
   m.pelvis=mix(m.pelvis,.071*lean,pass);
   m.roll=mix(m.roll,-.289*lean,pass);
   m.shoulder=mix(m.shoulder,-.116*r.steer,pass)
@@ -604,7 +614,7 @@ function frontierRidePose(m,p,o){
   // The wing banks around its suspension point, the pilot shifts underneath.
   m.chassisRoll=-.554*corner*(1-.792*tuck);
   m.yaw+=m.crab;
-  m.hips-=.309*tuck;
+  m.hips-=.202*tuck;
   m.cycleYaw=(r.yaw+m.crab)*pass;
   m.yaw=mix(m.yaw,m.cycleYaw,pass);
   m.pelvis=mix(m.pelvis,.083*corner,pass);
@@ -614,10 +624,10 @@ function frontierRidePose(m,p,o){
   // Counterweight the sled on the inside running board, skis still planted.
   m.pelvis=mix(m.pelvis,.092*lean,pass);
   m.roll=mix(m.roll,-.324*lean,pass);
-  m.hips=mix(m.hips,1.102-.037*load-.026*tuck,pass);
+  m.hips=mix(m.hips,1.102-.029*load-.012*tuck,pass);
   m.cyclePitch=.167*m.leap*cos(m.jumpPhase*PI)*pass;
-  m.cycleBack=(.052+.259*tuck)*pass;
-  m.lean-=.126*load+.546*tuck+.318*(tuck-m.duck*pass);
+  m.cycleBack=(.092+.157*tuck+.039*load)*pass;
+  m.lean-=.119*load+.195*tuck;
   m.shoulder=mix(m.shoulder,-.12*r.steer,pass);
   m.cycleYaw=(r.yaw+m.crab)*pass;
   m.yaw+=m.crab
@@ -638,5 +648,18 @@ function frontierRidePose(m,p,o){
   m.yaw+=m.crab
  }
  if(m.air&&!o.wild.cycle)frontierAirPose(m,p,o);
- if(p===runner&&!o.studio&&line.thrust>.001)frontierBoostPose(m,o)
+ if(p===runner&&!o.studio&&line.thrust>.001)frontierBoostPose(m,o);
+ // Leave room over the bar as the shoulders drop. A tight turn, boost
+ // and the last jolt of a landing can stack over a full crouch.
+ if(rig===5){
+  const low=step(.279,.668,-m.lean)*pass;
+  m.spine=(m.spine||0)+.11*r.bank*pass;
+  m.hips+=pass*max(0,.535-m.hips);
+  m.roll=mix(m.roll,-.197*lean,.681*low*tuck)
+ }
+ const flat=rig===9?.932:rig===2?.622:rig===5?.342:rig===7?1.576:o.wild.water?.326+.285*tuck:0;
+ if(flat){
+  if(m.lean<-flat)m.lean=mix(m.lean,-flat-.084*Math.tanh((-m.lean-flat)/.084),pass);
+  m.neckLift=(m.neckLift||0)+.145*tuck
+ }
 }

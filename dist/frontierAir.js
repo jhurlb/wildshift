@@ -77,7 +77,7 @@ function frontierAirPose(m,p,o){
   k.paddle={hold,
    x:a*mix(.069,.119,brace),
    y:mix(1.148,raft?1.031:.941,brace),
-   z:mix(-.581,-.435,brace),
+   z:mix(-.581,-.541,brace),
    yaw:a*(raft?mix(-.206,.221,brace):mix(.346,-.238,brace)),
    bank:a*mix(raft?.39:-.521,raft?-.377:-.411,brace),
    feather:mix(.139,1.197,brace)*hold};
@@ -101,8 +101,8 @@ function frontierAirPose(m,p,o){
   k.sheet={load:step(.002,.18,u)*step(.964,.666,u)*force,
    angle:a>0?1.399-.116*spot:.95-.643*spot};
   m.steering=clamp(m.steering+a*(.581*w-.38*open),-1,1);
-  m.pelvis-=.139*a*w;
-  m.roll+=.435*a*w;
+  m.pelvis-=.101*a*w;
+  m.roll+=.368*a*w;
   m.lean-=.168*drive+.081*spot;
   m.shoulder-=a*(.132*drive-.167*spot);
   m.look=a*(.207*w-.159*open)

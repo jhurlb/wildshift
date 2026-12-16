@@ -797,8 +797,8 @@ function solveArm(m,o,a,p){
   const frame=gear.bars.frame;
   const paddle=o.index===3||o.index===4;
   const pressure=paddle?step(.039,.396,-a*frame[4]):0;
-  const side=o.index===1?.64:o.wild.cycle?.85:paddle?.763:o.index===9?2.419:1.104;
-  const up=o.wild.cycle?-.25:paddle?-.186+1.291*pressure:o.index===9?1.061:o.index===2?.084:-.119;
+  const side=o.index===1?.64:o.wild.cycle?.85:paddle?.763:o.index===9?2.463:o.index===5?1.42:1.104;
+  const up=o.wild.cycle?-.25:paddle?-.186+1.291*pressure:o.index===9?1.11:o.index===2?.318:o.index===5?.169:-.119;
   const pole=[0,1,2].map(i=>side*a*frame[4*i]+up*frame[4*i+1]+frame[4*i+2]);
   elbow=mixPoint(elbow,[0,1,2].map(i=>dot3(axisOf(M,i),pole)),gear.lock)
  }

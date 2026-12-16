@@ -5,7 +5,9 @@ const bikeOutlet=[.221,.845,.841],sledOutlet=[-.243,.462,1.142];
 function frontierBoostPose(m,o){
  const i=o.index,k=line.thrust*step(.222,.021,o.cross);
  if(!k)return;
- const load=k*step(.496,.02,m.duck)*step(.277,.009,m.leap)*(1-.37*abs(m.corner));
+ // Unload the paddle and the seated leans over the takeoff arc.
+ const release=i===3||i===4||i===5||i===9?.568:.277;
+ const load=k*step(.496,.02,m.duck)*step(release,.009,m.leap)*(1-.37*abs(m.corner));
  o.boostGear=m.gear;
  m.gear.boost={k,load};
  if(!load)return;
@@ -30,7 +32,7 @@ function frontierBoostPose(m,o){
   m.neckLift=.059*load
  }else if(i===2){
   m.lean-=.218*load;
-  m.cycleBack=.006*load;
+  m.cycleBack+=.006*load;
   m.shoulder-=.074*m.corner*load;
   m.hips-=.023*load
  }else if(i===5){
@@ -46,7 +48,7 @@ function frontierBoostPose(m,o){
  }else if(i===9){
   m.lean-=.272*load;
   m.hips+=.085*load;
-  m.cycleBack-=.053*load;
+  m.cycleBack+=.034*load;
   m.neckLift=.053*load
  }else if(i===10){
   const push=sin(m.r.stroke)*load;
