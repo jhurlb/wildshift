@@ -247,7 +247,19 @@ function skimGull(h,s,river){
  const w=river?boreLevel(x,z):waveY(x,s,time)*.43;
  const y=w+(river?1.666:1.912)+(.109-.095*glide)*sin(4.37*t);
  const color=fade(0xfff6df,birdColors[h.variant%4]||cream,.32);
- at(0,y,0,-.053,-.119*cos(t*1.51),(.148-.1*glide)*sin(t*1.72),()=>gull(t,color,glide),.98);
+ at(0,y,0,-.053,-.119*cos(t*1.51),(.148-.1*glide)*sin(t*1.72),()=>gull(t,color,glide,river),.98);
+ if(river)trailingSkimmers(t,y,z,color)
+}
+// Young birds follow a few wingbeats behind. They climb clear before
+// the crossing and continue overhead even if the adult hits the Aura.
+function trailingSkimmers(t,y,z,color){
+ for(const a of signs){
+  const up=step(-48+5*a,-5,z),u=t+a*.336;
+  const dy=1.041+.146*a+.124*sin(3.83*u)+3.119*up;
+  at(a*(.724+.337*up),y+dy,-2.202+a*.663,
+   -.052-.199*sin(PI*up),a*.171,-a*.211*sin(3.76*u),
+   ()=>gull(u*1.15,color,.14,true,true),.563)
+ }
 }
 
 // Some surfers in the line-up are holding station on broad paddleboards.

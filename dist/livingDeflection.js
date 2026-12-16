@@ -223,19 +223,16 @@ function waterDeflection(q,t,s,sweep,reach,land){
   return
  }
  if(kind==='porpoise'){
-  const u=clamp(t/land),turn=Math.tanh((h.s-q.nose)*.75),b=h.variant%2?-1:1;
+  const u=clamp(t/land),tail=time*4.48+h.s,phase=tail+7.84*u;
+  const {drift,yaw,tilt,up,color}=porpoiseGlide(h,q.nose,z,tail);
   // Vault across the face of the bore. The curl starts at |x|=4.34.
-  const x=mix(.572*b*turn,dir*(outer?3.511:2.766),(1-exp(-11.5*t))),y=water(x);
-  const tail=time*4.48+h.s,phase=tail+7.84*u;
-  const yaw=(h.drive?.speed>0?0:PI)+Math.atan(.429*b*(1-turn*turn));
-  const crest=step(-28,-8,z)-step(-8,3,z),rise=step(-86,-21,z)*step(1,-13,z);
+  const x=mix(drift,dir*(outer?3.511:2.766),(1-exp(-11.5*t))),y=water(x);
   const hop=tossArc(t,land),dive=step(land-.051,land+.109,t);
-  const up=-.009+.4*rise+(.018+.053*rise)*sin(tail);
   if(t<land+.118){
    occlusion=max(faded,step(land+.017,land+.118,t));
    at(x,y+up+3.113*hop-1.266*dive,0,.086*sin(tail),yaw+dir*1.313*hop,.042*sin(.65*tail),()=>{
-    at(0,0,0,-.115+.432*crest-TAU*u,0,-.324*dir*hop,
-     ()=>riverDolphin(phase,1,[0x75bfd1,0xe29672,0x94adbc,0xe69e8d][h.variant%4]),1.08)
+    at(0,0,0,-.115+.432*tilt-TAU*u,0,-.324*dir*hop,
+     ()=>riverDolphin(phase,1,color),1.174)
    });
    occlusion=faded
   }
@@ -368,9 +365,15 @@ function flightDeflection(q,t,s,sweep,reach){
   }else{
    const w=river?boreLevel(q.x,D-s):waveY(q.x,s,time)*.43;
    const y=w+(river?1.666:1.912)+.014*sin(4.37*flap);
+   const color=fade(0xfff6df,birdColors[h.variant%4]||cream,.32);
+   if(river){
+    const current=obstacleS(h),behind=D-current;
+    if(behind<8)at(0,0,s-current,0,0,0,
+     ()=>trailingSkimmers(flap,1.666+boreLevel(q.x,behind),behind,color))
+   }
    at((a*3.094-q.x)*reach,y+2.186*rise+.694*reach,0,-.053-.756*bank,
     -.119*cos(flap*1.51)+a*PI*rise,.048*sin(flap*1.72)-a*.98*bank,
-    ()=>gull(accel,fade(0xfff6df,birdColors[h.variant%4]||cream,.32),1-reach),.98)
+    ()=>gull(accel,color,1-reach,river),.98)
   }
   // Lightweight primaries cartwheel down after the startled flock.
   const old=occlusion;

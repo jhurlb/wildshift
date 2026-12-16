@@ -21,26 +21,43 @@ const gullBody=hullMesh([[-.59,0,0,.053],[-.36,.082,.066,.008],[-.12,.149,.127,.
  [.158,.16,.139,.015],[.344,.112,.119,.053],[.451,.074,.091,.103],[.47,0,0,.106]],16);
 const gullArm=loft([[-.024,.036,.176,.078],[.17,.058,.265,.064],[.48,.044,.25,.033],[.74,.027,.173,-.028]],13);
 const gullHand=loft([[-.073,.029,.193,.004],[.095,.031,.205,-.037],[.292,.021,.142,-.168],[.476,.007,.058,-.311],[.503,0,0,-.332]],13);
-function gull(t,c,glide=0){
+function gull(t,c,glide=0,skimmer=false,young=false){
  const stroke=t*7,beat=1-.83*glide;
- hull(gullBody,c,5.37);
- ball(0,.154,.388,.292,.273,.323,linen,5.37);
- rod([0,.145,.483],[0,.121,.747],.093,0xdb8627,.235,9);
- rod([0,.121,.732],[0,.089,.742],.032,0xaa5021,.42,7);
+ const back=young?0x4f443a:0x27212a;
+ if(skimmer){
+  // A dark mantle, white throat and longer lower mandible distinguish
+  // river skimmers from the gulls crossing the open bay.
+  at(0,0,0,0,0,0,()=>hull(gullBody,c,5.37),1.27,1.196,1.13);
+  draw(crown,0,.106,-.078,.369,.211,.931,back,5.37);
+  ball(0,.161,.439,.342,.324,.361,linen,5.37);
+  ball(0,.218,.423,.343,.237,.382,back,5.37);
+  rod([0,.141,.547],[0,.097,.766],.124,0xff5b0c,.653,9);
+  rod([0,.097,.766],[0,.063,.926],.081,back,.162,9);
+  rod([0,.092,.687],[0,.048,.987],.046,back,.236,8)
+ }else{
+  hull(gullBody,c,5.37);
+  ball(0,.154,.388,.292,.273,.323,linen,5.37);
+  rod([0,.145,.483],[0,.121,.747],.093,0xdb8627,.235,9);
+  rod([0,.121,.732],[0,.089,.742],.032,0xaa5021,.42,7)
+ }
  for(const a of signs){
-  ball(a*.117,.187,.456,.046,.048,.04,ink);
-  at(0,.038,0,0,0,a*(.119+.108*glide+.52*beat*sin(stroke)),()=>{
-   wing(gullArm,a,c,5.37);
+  if(skimmer){
+   ball(a*.146,.202,.513,.054,.057,.053,ink);
+   if(!young)ball(a*.157,.211,.533,.016,.016,.014,cream)
+  }else ball(a*.117,.187,.456,.046,.048,.04,ink);
+  at(0,.038,0,skimmer?.254:0,0,a*((skimmer?.223:.119)+.108*glide+.52*beat*sin(stroke)),()=>{
+   wing(gullArm,a,skimmer?back:c,5.37);
    at(a*.696,0,-.028,.1*cos(stroke),0,a*(-.24+.136*glide+.39*beat*sin(stroke-.88)),()=>{
-    wing(gullHand,a,0x39454d,5.37);
+    wing(gullHand,a,skimmer?back:0x39454d,5.37);
+    if(young)return;
     for(let j=0;j<5;j++){
      at(a*(.205+.064*j),-.003,-.211-.026*j,0,-a*(.61+.119*j),0,()=>{
-      draw(crown,0,0,-.073,.102,.027,.345-.009*j,j>2?0x253541:0x56626b,5.37)
+      draw(crown,0,0,-.073,.102,.027,.345-.009*j,skimmer?back:j>2?0x253541:0x56626b,5.37)
      })
     }
     draw(crown,.27*a,.016,-.119,.146,.023,.086,cream,5.37)
    })
-  });
+  },1,skimmer?1.38:1,skimmer?1.282:1);
   at(0,.044,-.333,0,-a*.325,0,()=>draw(crown,0,0,-.17,.152,.036,.417,0xa7a9a3,5.37))
  }
 }

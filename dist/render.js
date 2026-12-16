@@ -109,6 +109,8 @@ void main(){
     level=mix(level,mix(tide,-.1055,smoothstep(24.91,25.715,x)),smoothstep(5.,10.905,x)*(1.-smoothstep(0.,36.,outlet)));
    }
    world+=upright*level;
+  }else if(col.a>2.168&&col.a<2.17){
+   world+=upright*breakingWater(samplePoint.xz).x;
   }else if(col.a>2.17&&col.a<2.19){
    world+=upright*(.05*sin(.59*z+1.44*t+1.58*(x-11.88))+.013*cos(z*1.9-t));
   }else world+=upright*(.049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33));
@@ -826,9 +828,16 @@ void main(){
     c*=.948+.16*strand+.112*cos(23.*stem+6.*w)+.14*smoothstep(.74,1.,stem);
     c=mix(c,vec3(1.,.857,.624),.75*shaft);
     emission+=.056*hemi*(.43+.57*strand);
-   }else if(g>5.36){
+   }else if(g>5.368){
     float strand=sin(97.*local.z+11.*local.y+8.*grain);
     c*=1.+.106*strand*life;
+   }else if(g>5.36){
+    // A sweep of dark pigment follows the spine, leaving a pale
+    // belly visible against the water during a porpoise's breach.
+    float flank=.027+.123*smoothstep(-.689,-.296,local.y)-.094*smoothstep(.284,.781,local.y);
+    float back=smoothstep(flank-.014,flank+.012,-local.z);
+    c=mix(c,.38*c+vec3(.056,.092,.136),back);
+    c=mix(c,vec3(.93,.85,.77),smoothstep(.134,.183,local.z+flank));
    }
   }else if(g<5.44){
    float stripe=sin(local.y*15.+local.z*2.9+grain*.51);
@@ -1404,8 +1413,17 @@ void main(){
   // A broad white launch needs less reflected light than a narrow
   // swimmer or a gull. Preserve the paint and shadows on the hull.
   bool launch=boreBounds.x-world.z<0.&&g<5.3;
-  V+=light*(launch?.332-.276*day:1.);
+  bool river=world.z+reefEnds.y<0.&&world.z+boreBounds.y>0.;
+  V+=light*(launch?.332-.276*day:river&&g>5.36&&g<5.373?.431:1.);
   fog*=1.-.411*catchLight;
+  if(river){
+   // Small subjects at the waterline disappear into the bright
+   // estuary mist. Retain the separation of plumage, timber and skin
+   // from their reflections, releasing to natural light up close.
+   float k=smoothstep(12.,60.,dist);
+   V=mix(V,clamp(1.36*c-.188,.026,1.),.599*k);
+   fog*=1.-.7*k;
+  }
  }
  if(laneActor&&dist>32.){
   // Rain can turn even a fully opaque vehicle into the colour of

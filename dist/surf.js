@@ -237,19 +237,20 @@ const porpoiseHull=hullMesh([[-.807,0,0,-.083],[-.691,.066,.073,-.052],
  [.607,.088,.063,-.046],[.819,.071,.039,-.044],[.876,0,0,-.031]],24,3);
 const fluke=loft([[-.026,.067,.152,0],[.141,.037,.179,-.042],[.28,.023,.111,-.124],
  [.379,.009,.052,-.24],[.455,.002,.008,-.315]],12);
+const tailStock=hullMesh([[-.421,0,0,-.025],[-.339,.066,.031,-.021],
+ [-.251,.068,.051,-.017],[-.12,.062,.076,-.014],[-.034,.071,.08,-.003],
+ [.037,.079,.078,.017],[.098,0,0,.021]],13);
 const dorsal=loft([[0,.05,.203,0],[.112,.034,.118,-.071],[.227,.019,.068,-.14],[.291,.006,.013,-.226]],14);
 function riverDolphin(t,k,c){
- hull(porpoiseHull,c,5.37);
- const flex=.51*sin(t);
- const light=fade(c,0xffead4,.84);
- at(0,-.185,.176,-.047,0,0,()=>ball(0,.128,.004,.431,.192,.92,light,5.37));
- at(0,.247,-.064,0,0,0,()=>draw(dorsal,0,0,0,1,1,1,c,5.37));
+ hull(porpoiseHull,c,5.365);
+ const flex=.51*sin(t),back=fade(c,0x172638,.62);
+ at(0,.247,-.064,0,0,0,()=>draw(dorsal,0,0,0,1,1,1,back,5.37));
  at(0,-.036,-.651,flex,0,0,()=>{
-  rod([0,0,0],[0,-.024,-.347],.137,c,.63,12,5.37);
-  for(let a of signs)at(0,-.018,-.306,.1,0,.128*a,()=>wing(fluke,a,c,5.37),.84)
+  hull(tailStock,back,5.37);
+  for(let a of signs)at(0,-.018,-.306,.1,0,.128*a,()=>wing(fluke,a,back,5.37),.84)
  });
  for(let a of signs){
-  at(.174*a,-.024,.196,0,0,a*(-.507+.139*sin(t+.231)),()=>wing(fluke,a,c,5.37),.81);
+  at(.174*a,-.024,.196,0,0,a*(-.507+.139*sin(t+.231)),()=>wing(fluke,a,back,5.37),.81);
   ball(.156*a,.065,.449,.045,.043,.04,ink,4.3);
   if(k>.01){
    ball(.17*a,.076,.456,.017*k,.014*k,.014*k,cream);
@@ -405,28 +406,43 @@ function looseTimber(h,t,k){
   rod([-.418,.257,.256],[.418,.257,.256],.052,cream,1,6,3.63)
  })
 }
+// Keep the nose tangent to a winding path through the centre of the
+// lane. Sample it again on contact so an Aura vault starts in this pose.
+function porpoiseGlide(h,s,z,t){
+ const angle=.841*(h.s-s),bend=h.variant%2?-1:1;
+ const drift=.634*bend*sin(angle);
+ const yaw=(h.drive?.speed>0?0:PI)+Math.atan(.533*bend*cos(angle));
+ const tilt=step(-28,-8,z)-step(-8,3,z);
+ const rise=step(-114,-39,z)*step(1,-13,z);
+ const up=-.013+.479*rise+(.018+.063*rise)*sin(t);
+ const color=[0x75bfd1,0xe29672,0x94adbc,0xe69e8d][h.variant%4];
+ return {drift,yaw,tilt,rise,up,color}
+}
 function boreActor(h,s){
  const x=h.l*LANE,z=D-s,t=time*4.48+h.s,k=step(59,20,-z);
  if(h.activity==='gull')return skimGull(h,s,true);
  if(h.activity==='lineup'||h.activity==='paddler')return riverSwimmer(h,s,k);
  if(h.activity==='planks'||h.activity==='log')return riverDebris(h,x,z,t,k);
- const tilt=step(-28,-8,z)-step(-8,3,z);
- // Each swimmer arcs toward the middle of its lane. The yaw is the
- // tangent of the path, including when the rider overtakes from behind.
- const turn=Math.tanh((h.s-s)*.75),bend=h.variant%2?-1:1;
- const drift=.572*bend*turn,w=boreLevel(x+drift,z);
- const yaw=(h.drive?.speed>0?0:PI)+Math.atan(.429*bend*(1-turn*turn));
  // The pod crests in advance of the board, then noses back into the
  // river. At the crossing the dorsal fin is below an early legal jump.
- const rise=step(-86,-21,z)*step(1,-13,z);
- const up=-.009+.4*rise+(.018+.053*rise)*sin(t);
- const color=[0x75bfd1,0xe29672,0x94adbc,0xe69e8d][h.variant%4];
+ const {drift,yaw,tilt,rise,up,color}=porpoiseGlide(h,s,z,t);
+ const w=boreLevel(x+drift,z);
  at(drift,w+up,0,.086*sin(t),yaw,.042*sin(.65*t),()=>{
-  at(0,0,0,-.115+.432*tilt,0,0,()=>riverDolphin(t,k,color),1.08)
+  at(0,0,0,-.115+.432*tilt,0,0,()=>riverDolphin(t,k,color),1.174)
  });
+ const foam=step(-112,-61,z);
+ if(foam){
+  const pass=animalPass,group=layer,old=occlusion;
+  animalPass=0;layer=2;occlusion=1-(1-old)*foam;
+  const lift=.643+.927*rise;
+  at(drift,0,0,0,yaw,0,()=>{
+   for(const a of signs)draw(launchCrest,0,-.31*lift,-.477*rise,.346*a,lift,.186,0xb8f5ff,2.169)
+  });
+  animalPass=pass;layer=group;occlusion=old
+ }
  for(let i=0;i<24;i++){
   const q=mod(time*2.1+i*.293,1),a=(i%2)*2-1,m=sin(.39*i);
-  const r=(.026+.033*rise)*sin(PI*q)*step(78,31,-z);
+  const r=(.023+.046*rise)*sin(PI*q)*foam;
   if(r>.001)draw(gem,drift+a*(.479+.56*q),w+.045+4*q*(1-q)*(.203+.38*rise),m*.546,r,r*2.16,r,0xc0f7ff,1.87)
  }
 }
