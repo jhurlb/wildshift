@@ -1331,6 +1331,37 @@ run(`{
  if(cast.size!==4)throw Error('Repeated passenger pair')
 }`)
 console.log('Verified Aura sample levels, voice counts, two basket voices, timed impacts and stopping scheduled tails.')
+run(`{
+ const get=cueBank.get,heard=[],mute=muted;
+ try{
+  muted=false;audio.open();audio.volume();
+  cueBank.get=function(k){heard.push(k);return get.call(this,k)};
+  // A lane change may trigger the warning and collision between two
+  // updates of the mixer. Only that actor's call replaces the yelp.
+  for(const person of [{id:8,type:0},{id:8,type:0,relax:true},{id:9,type:0,activity:'paddler'},{id:1,type:1}]){
+   for(const own of [true,false]){
+    ready();play();D=courseAt(0).edges[order.indexOf(person.id)]+150;
+    elapsed=time=timeAt(D);speed=speedAt(D);trackY=height(D);
+    const actor={...person,s:D+.27,l:0};
+    hazards=[actor];tokens=[];runner.shield=true;audio.update();
+    const cue=actor.type?'movescatter':'moveyelp';
+    heard.length=0;
+    if(own)trafficTick();
+    else{
+     audio.fx('horn',{s:actor.s,id:7,l:1,type:0});
+     audio.update()
+    }
+    detect();detect();
+    const call=signalFor(actor);
+    const warnings=heard.filter(k=>call==='shout'?/^call[0-9]$/.test(k):k===call);
+    if(!own&&!heard.includes("horn1")||warnings.length!==Number(own)||heard.filter(k=>k===cue).length!==Number(!own)||
+       heard.filter(k=>k==='moveaura').length!==1)
+     throw Error('Overlapping calls '+call+' '+own+' '+heard)
+   }
+  }
+ }finally{delete cueBank.get;muted=mute;audio.setLive(false);ready()}
+}`)
+console.log('Verified single Aura calls on late lane changes and independent reactions beside another warning.')
 
 // Verify the geometry that leaves the balloon, including the two riders,
 // and the still-attached position when revisiting the frame before a snap.

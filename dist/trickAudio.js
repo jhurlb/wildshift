@@ -434,7 +434,7 @@ function createTrickAudio(ctx,output,clip){
   sand:['dirt',.183,.87,'cloth',.173,.97],splash:['foam',.221,1.18,'paddle',.143,1.07],
   underwater:['eddy',.209,.9,'paddle',.127,.71]
  };
- function deflect(material,sign,kind,place=D){
+ function deflect(material,sign,kind,place=D,called=false){
   // A live warning already ducks the movement bus. Leave room for
   // the passing engine or voice when the object changes direction.
   const sub=material==='underwater',pace=clamp(speed/132),pan=Math.sign(sign)||0;
@@ -443,9 +443,13 @@ function createTrickAudio(ctx,output,clip){
   voice('aura',gain*(sub?.309:.334),pitch*(sub?.78:1),-.096*pan,0,0,now);
   // Start at the point of contact, then follow the moving part.
   // The audio clock keeps secondary beats separate even on a slow frame.
+  // Paired parts have their own release order. The skid always
+  // follows the vehicle that threw them.
+  const split=kind==='rescue'||kind==='floats'||kind==='car'||kind==='bus'||kind==='engine';
   function away(name,delay,level,rate=1,side=1,drop=.13,turn=.047,seat=0){
-   const at=now+delay,v=voice(name,level*weight,rate,.143*side*pan+seat,delay,0,now);
-   v.side?.pan.setTargetAtTime(.76*side*pan+.43*seat,at,.103);
+   const axis=split&&name!=='skid'?1:pan;
+   const at=now+delay,v=voice(name,level*weight,rate,.143*side*axis+seat,delay,0,now);
+   v.side?.pan.setTargetAtTime(.76*side*axis+.43*seat,at,.103);
    v.source.playbackRate.setTargetAtTime(rate*(1-drop),at+turn,.077+.389*turn)
   }
   if(kind==='balloon'){
@@ -495,26 +499,27 @@ function createTrickAudio(ctx,output,clip){
    case 'plane':away('wing',.203,.175,.88,1,-.47);away('wing',.45,.149,1.32,1,.44);break;
    case 'bird':
     away('buffet',.039,.204,1.21*pitch,-.91);
-    if(!quiet)away('scatter',.077,.137,pitch);
+    if(!called)away('scatter',.077,.137,pitch);
     break;
    case 'pilot':away('sail',.044,.127,1.21,-1);away('yelp',.14,.191,1.16);break;
-   case 'guest':case 'parasol':case 'surfer':case 'rescue':
-    if(!quiet)away('yelp',kind==='rescue'?.095:.075,.171,pitch*(kind==='guest'?.94:1.09));
+   case 'rescue':
+    away('yelp',.095,.171,pitch*1.09,-.72);away('yelp',.17,.14,.77,.72);break;
+   case 'guest':case 'parasol':case 'surfer':
+    if(!called)away('yelp',.075,.171,pitch*(kind==='guest'?.94:1.09));
     if(kind==='parasol')away('sail',.09,.197,.94,-1);
-    if(kind==='rescue')away('yelp',.17,.14,.77,-.46);
     if(kind==='surfer'){away('deck',.06,.118,.83,-1);away('plunge',.69,.199,1.17)}
     break;
    case 'boat':away('hull',.048,.209,.72);away('tyre',.097,.108,1.46,-1);away('foam',.815,.223,1.32);break;
    case 'porpoise':away('eddy',.08,.161,1.34);away('plunge',.74,.206,1.2);break;
-   case 'floats':away('rigging',.045,.127,1.31);away('paddle',.51,.177,1.27,-1);away('paddle',.66,.154,.97);break;
+   case 'floats':away('rigging',.045,.127,1.31,.34*pan);away('paddle',.51,.177,1.27,-1);away('paddle',.66,.154,.97);break;
    case 'pier':case 'snag':case 'planks':case 'driftwood':
     away('wood',.04,.159,kind==='pier'?.79:1.1,-.79);
     away('paddle',.23,.144,1.11);away('plunge',.36,.124,.98,-.51);break;
    case 'car':case 'engine':case 'pursuit':case 'bus':case 'kart':{
     const kart=kind==='kart',bus=kind==='bus',engine=kind==='engine';
     away('skid',.013,.147,kart?1.33:bus?.76:1);
-    if(kart){away('wheels',.079,.143,1.31,-1);away('tyre',.5,.151,.97,-1)}
-    else if(bus)for(let i=0;i<3;i++)away('hub',.08+.06*i,.144,1.32-.22*i,i===1?1:-1);
+    if(kart){away('wheels',.08,.143,1.31);away('tyre',.5,.151,.97);away('tyre',.768,.074,1.18)}
+    else if(bus)for(let i=0;i<3;i++)away('hub',.08+.06*i,.144,1.32-.22*i,i===1?-.31*pan:1-i);
     else if(kind==='pursuit')away('metal',.107,.144,1.39,-1);
     else{
      away('metal',engine?.04:.06,.119,engine?.86:1.43,-.77);

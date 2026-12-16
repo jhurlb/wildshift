@@ -74,7 +74,7 @@ function deflect(h,nose,spend){
  // Rows may be culled within two frames at race speed. The immutable
  // contact list lives on the run and can be shared by rewind samples.
  line.impacts=line.impacts.filter(o=>elapsed-o.at<contactLife).concat(q);
- if(spend)audio.fx('deflect',sound,side,kind)
+ if(spend)audio.fx('deflect',sound,side,kind,h)
 }
 function drawDeflections(){
  railHeat.power=0;
