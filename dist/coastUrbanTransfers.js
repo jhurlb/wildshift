@@ -406,7 +406,9 @@ const coastUrbanTransfer=(()=>{
   // The boom tracks across the pit wall. Its yaw bearing is fixed and
   // the optical axis follows the actual lane, even at the outer kerbs.
   const yaw=1.118*step(-1.58,.238,t)-.608;
-  const a=[-7.133,4.634,14.173],b=[a[0]+6.018*cos(yaw),6.861,a[2]-6.018*sin(yaw)];
+  // Work in the crown of the 11.4 m vault. Leave headroom for the
+  // taller portrait chase view as the kart lifts into the transfer.
+  const a=[-7.133,4.634,14.173],b=[a[0]+6.018*cos(yaw),9.463,a[2]-6.018*sin(yaw)];
   const bearing=point=>a.map((p,i)=>mix(p,b[i],point));
   cyl(a[0],.492,a[2],1.464,.641,graphite,.807,10,6.29);
   cyl(a[0],2.457,a[2],.958,3.511,orange,.741,10,6.18);
