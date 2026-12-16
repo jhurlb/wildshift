@@ -3,6 +3,7 @@
 // Empty semantic buttons supply accessible focus, pointer and touch targets.
 const ui=document.getElementById("ui"),icons={},hudInk=0x172025,midInk=0x3c494c,white=0xf6f4ed;
 const hot=new Map();
+let titleVisible=false;
 let seen=new Set(),hover="",down="",uiScale=1;
 function hit(id,label,x,y,w,h){
  seen.add(id);let b=hot.get(id);
@@ -107,12 +108,13 @@ function homeLayout(w,h,margin,k,title){
 }
 function homeTours(layout,slide){
  const {x,y,card,size,playY,stacked}=layout;
+ const drop=stacked?slide*(H/2+y+69*card):0;
  if(slide>=1)return;
  for(const a of signs){
   const wild=a>0,id=wild?'frontier':'coast',title=wild?'FRONTIER':'COAST RUN';
   const selected=expedition===wild,accent=wild?seaGlassUI:0xff8647;
   const xx=a*(x+(stacked?0:slide*(W/2-x+165*card)));
-  const yy=y-(stacked?slide*(H/2+y+69*card):0);
+  const yy=y-drop;
   const zoom=mode==='home'?hit(id,title,xx,yy,244*card,90*card):1;
   if(mode==='home')hot.get(id).setAttribute('aria-pressed',String(selected));
   at(xx,yy,18,0,0,0,()=>{
@@ -121,9 +123,9 @@ function homeTours(layout,slide){
    round(0,0,6,selected?239:242,selected?83:86,2,4,selected?0x14232b:0x202c35);
    const note=selected?accent:0xbbcacc;
    for(let j=0;j<(wild?12:10);j++)box(-97+7*j,28,10,5,5,1,note);
-   text3(wild?'12 RIDES':'10 RIDES',-9,28,10,8.9,note,0,-1);
+   fitText(wild?'12 RIDES':'10 RIDES',-9,28,10,11.8,112,note,0,-1);
    fitText(title,-101,2,12,22,181,white,.105,-1);
-   text3(wild?'START ON BMX':'START ON FOOT',-101,-23,11,10.7,note,.02,-1);
+   fitText(wild?'START ON BMX':'START ON FOOT',-101,-23,11,12.6,197,note,.02,-1);
    at(96,2,11,half,0,0,()=>{
     cyl(0,0,0,26,2,selected?accent:0x98adb3,1,22);
     cyl(0,1,0,22,2,hudInk,1,22);
@@ -131,7 +133,7 @@ function homeTours(layout,slide){
    })
   },card*min(zoom,1.029))
  }
- playButton('play','PLAY',0,playY-slide*(30+83*size),size)
+ playButton('play','PLAY',0,playY-(stacked?drop:slide*(30+83*size)),size)
 }
 function menuTools(w,margin,k){return min(249,(w-2*margin)/k-128)}
 function titleTools(x,y,k,width){
@@ -162,8 +164,8 @@ function startTips(layout,slide){
     at(-74,20,3,0,0,PI,()=>draw(flag,0,0,0,14,12,1,accent))
    }
    text3(flow?'FLOW':'KITE',-57,20,3,14,accent,.1,-1);
-   text3(flow?'CHAIN 3 MOVES':'BEAT THE TEAL GHOST',-84,-3,3,10.8,white,0,-1);
-   text3(flow?'2X COINS FOR 7S':'WITH COINS + TRICKS',-84,-21,3,10.8,white,0,-1)
+   fitText(flow?'CHAIN 3 MOVES':'BEAT THE TEAL GHOST',-84,-3,3,12,173,white,0,-1);
+   fitText(flow?'2X COINS FOR 7S':'WITH COINS + TRICKS',-84,-21,3,12,173,white,0,-1)
   },scale)
  }
 }
@@ -230,13 +232,19 @@ function drawHud(W,H){
  function topButtons(first){
   disc('audio',-x-r,y,r);disc(first,-x-r-64*k,y,r)
  }
- let menu=mode==='home',enter=mode==='play'&&elapsed<.56;
+ // Only dismiss the title once. Retry and early rewind go straight back to play.
+ const menu=mode==='home',enter=titleVisible&&mode==='play'&&elapsed<.56;
+ titleVisible=menu||enter;
  let fpsY=-H*.5+margin+15*k;
  if(menu||enter){
   const start=menu?0:elapsed;
   const title=titleLayout(W,H,margin,k);
-  masthead(title,step(0,.5,start));
   const layout=homeLayout(W,H,margin,k,title);
+  // Collapse a stacked title into the distance clear of the HUD.
+  if(enter&&layout.stacked){
+   title.scale*=step(.32,.012,start);
+   masthead(title,0)
+  }else masthead(title,step(0,.5,start));
   startTips(layout.tips,step(0,.329,start));
   homeTours(layout,step(0,.4,start));
   fpsY=layout.playY+41*layout.tips.scale+21*k

@@ -153,6 +153,22 @@ run(`{
    mode=name;frameCheck()
   }
  }
+ // Follow the same text meshes as the stacked cards move off-screen.
+ for(const [w,h] of [[320,568],[390,844],[768,1024],[512,512]]){
+  W=w;H=h;ready();drawHud(w,h);play();
+  for(const t of [0,.08,.16,.24,.38]){
+   elapsed=t;labels=[];panels=[];drawHud(w,h);
+   const playLabel=labels.find(q=>q[4]==='PLAY');
+   if(!playLabel||panels.filter(q=>q[1]>playLabel[3]).length<2)
+    throw Error('Tour cards crossed Play at '+w+'x'+h+' '+t)
+  }
+  elapsed=.6;drawHud(w,h);
+  for(const screen of ['rewind','over']){
+   mode=screen;drawHud(w,h);
+   mode='play';elapsed=.03;labels=[];drawHud(w,h);
+   if(labels.some(q=>q[4]==='PLAY'))throw Error('Title returned after '+screen)
+  }
+ }
  console.log('Checked',frames,'HUD and menu layouts, label widths, button bounds and meter clearance.');
  text3=drawText;draw=rawDraw;round=shape;
  W=vw;H=vh;best=oldBest;showFPS=oldFps;ready()

@@ -27,13 +27,15 @@ function developerPanel(w,h){
   text3('SELECT A TOUR AND TEST A RIDE',0,109,12,11,seaGlassUI);
   for(const a of signs){
    const wild=a>0,label=wild?'FRONTIER':'COAST RUN',x=a*88;
-   const q=hit(wild?'frontier':'coast',label,x*scale,54*scale,165*scale,52*scale);
+   const id=wild?'frontier':'coast',q=hit(id,label,x*scale,54*scale,165*scale,52*scale);
+   hot.get(id).setAttribute('aria-pressed',String(wild===expedition));
    at(x,54,10,0,0,0,()=>{
     round(0,0,0,165,52,4,4,wild===expedition?0x1b655e:midInk);
     text3(label,0,0,5,14,white,.055)
    },q)
   }
   const on=hit('frames','Toggle frame rate',0,-74*scale,332*scale,45*scale);
+  hot.get('frames').setAttribute('aria-pressed',String(showFPS));
   at(0,-74,10,0,0,0,()=>{
    round(0,0,0,332,45,3,4,midInk);
    text3('FPS COUNTER',-144,0,5,12,white,0,-1);
@@ -45,14 +47,20 @@ function developerPanel(w,h){
  playButton('rides','BROWSE RIDES',0,-14*scale,.984*scale)
 }
 function journalPage(W,H){
- const s=min(W/469,H/608,1.32),count=stampCount(),open=unlocked();
+ // On short screens keep the jacket swatches and aura controls
+ // beside the tour log so both remain easy to tap.
+ const wide=W/H>1.31&&H<640;
+ const s=wide?min(W/828,H/398):min(W/469,H/608,1.32);
+ const count=stampCount(),open=unlocked(),dx=wide?192:0,gear=wide?92:0;
+ const top=wide?136:243,rows=wide?52:170;
  function entry(id,label,y,active){
-  const q=hit(id,label,0,y*s,362*s,58*s);
-  at(0,y,11,0,0,0,()=>{
+  const q=hit(id,label,-dx*s,y*s,362*s,58*s);
+  hot.get(id).setAttribute('aria-pressed',String(active));
+  at(-dx,y,11,0,0,0,()=>{
    round(0,0,0,362,58,2,4,active?0x1b554f:0x303b41);
    box(-179,0,3,4,56,1,active?seaGlassUI:0x647479);
    text3(label,-159,10,6,17,white,.07,-1);
-   text3(id==='coast'?'10 RIDES / START ON FOOT':'12 RIDES / START ON BMX',-159,-12,6,9,active?seaGlassUI:0xc8d2cf,0,-1);
+   fitText(id==='coast'?'10 RIDES / START ON FOOT':'12 RIDES / START ON BMX',-159,-12,6,11,193,active?seaGlassUI:0xc8d2cf,0,-1);
    const n=id==='coast'?order.length:frontier.length;
    for(let j=0;j<n;j++){
     const k=id==='coast'?(order[j]===9?21:order[j]):frontierOrder[j]+9;
@@ -61,26 +69,26 @@ function journalPage(W,H){
   },q)
  }
  at(0,0,56,0,0,0,()=>{
-  plate(0,0,0,420,574);
-  text3('FIELD LOG',-181,243,12,29,white,.09,-1);
-  text3(count+' / 22',179,249,12,17,0xffbd5b,0,1);
-  text3('COMPASSES',179,227,12,9,cream,0,1);
-  entry('coast','COAST RUN',170,!expedition);
-  entry('frontier','FRONTIER',101,expedition);
-  text3('JUMP THROUGH TEAL GATES FOR SIDE ROUTES',0,38,12,10,seaGlassUI);
-  text3('JUMP FOR THE COMPASS TO EARN GEAR',0,17,12,10,white);
+  plate(0,0,0,420+2*dx,wide?370:574);
+  text3('FIELD LOG',-181-dx,top,12,29,white,.09,-1);
+  text3(count+' / 22',179+dx,top+6,12,17,0xffbd5b,0,1);
+  text3('COMPASSES',179+dx,top-16,12,11,cream,0,1);
+  entry('coast','COAST RUN',rows,!expedition);
+  entry('frontier','FRONTIER',rows-69,expedition);
+  text3('JUMP THROUGH TEAL GATES FOR SIDE ROUTES',-dx,rows-132,12,11.3,seaGlassUI);
+  text3('JUMP FOR THE COMPASS TO EARN GEAR',-dx,rows-153,12,11.3,white);
   for(let i=0;i<finishes.length;i++){
-   const [name,c,price]=finishes[i],x=(i-3)*52;
-   if(i<open)hit('dye'+i,name+' jacket',s*x,-31*s,46*s,45*s);
-   if(i===journal.coat)round(x,-31,9,46,44,1,4,white);
-   round(x,-31,11,39,37,2,3,i>=open?fade(c,ink,.59):c);
-   if(i>=open)text3(price,x,-31,14,11,white)
+   const [name,c,price]=finishes[i],x=dx+(i-3)*52;
+   if(i<open)hit('dye'+i,name+' jacket',s*x,(gear-31)*s,46*s,45*s);
+   if(i===journal.coat)round(x,gear-31,9,46,44,1,4,white);
+   round(x,gear-31,11,39,37,2,3,i>=open?fade(c,ink,.59):c);
+   if(i>=open)text3(price,x,gear-31,14,11,white)
   }
-  text3(finishes[journal.coat][0]+' JACKET',0,-74,11,12,white);
-  shieldButton(-118,s);
-  fitText('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,0,-166,12,11,360,seaGlassUI)
+  text3(finishes[journal.coat][0]+' JACKET',dx,gear-74,11,12,white);
+  shieldButton(gear-118,s,dx);
+  fitText('BEST CHAIN  '+journal.flow+'     /     RACE WINS  '+journal.duels,dx,gear-166,12,12,360,seaGlassUI)
  },s);
- playButton('close','DONE',0,-227*s,.83*s)
+ playButton('close','DONE',0,(wide?-143:-227)*s,.83*s)
 }
 function ridePicker(W,H){
  const rides=rideList();

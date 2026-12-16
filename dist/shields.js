@@ -26,9 +26,9 @@ function shieldControl(id){
  }
  return true
 }
-function shieldButton(y,s){
- const q=hit('shields','Preview aura styles',0,y*s,354*s,42*s);
- at(0,y,18,0,0,0,()=>{
+function shieldButton(y,s,x=0){
+ const q=hit('shields','Preview aura styles',x*s,y*s,354*s,42*s);
+ at(x,y,18,0,0,0,()=>{
   round(0,0,0,354,40,3,4,0x314950);
   draw(bolt,-151,0,5,16,20,2,seaGlassUI);
   text3('PROTECTION',-130,0,5,12,white,0,-1);
