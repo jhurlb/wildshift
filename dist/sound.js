@@ -1025,7 +1025,8 @@ const audio=(()=>{
    tone(t,f,.66,.131,n===1?'sine':'triangle',f*[2,1.5,.5,1.48,.75,2.5,.49,.84,1.47,.654][n],true,2200,.24)
   }else if(type==='crash'){
    const sec=section(D);
-   impact(sec.id,sec.wild?sec.index:-1)
+   impact(sec.id,sec.wild?sec.index:-1);
+   tricks.spray(runner.collision)
   }else if(type==='jump'||type==='dive'){
    tone(t,0,.27,.124,'noise',0,false,2050,.066);tone(t,type==='jump'?235:470,.234,.068,'sine',type==='jump'?785:122)
   }else if(type==='seam'){

@@ -1346,9 +1346,10 @@ run(`{
  };
  const mixer=createTrickAudio(ctx,ctx.createGain(),read);
  const expected={
-  train:{carriage:0,buck:.08,wheels:.174},
+  train:{carriage:0,buck:.08,wheels:.174},sled:{blade:.071,rigging:.218},
   balloon:{rigging:.055,sail:.094,shriek:.13,holler:.23},
   boat:{foam:.565},floats:{paddle:.493},surfer:{plunge:.594},porpoise:{plunge:.62},
+  stall:{produce:.391},cart:{produce:.383},castle:{dirt:.192},
   kart:{tyre:.5},ray:{eddy:.19},jelly:{plunge:.12},rescue:{yelp:.17}
  };
  for(const side of [-1,1])for(const k in expected){
@@ -1365,6 +1366,19 @@ run(`{
   }
   mixer.stop();
   if(played.some(v=>!v.src.stopped||v.src.output.gain.value!==0))throw Error('Pending effect remained after stop')
+ }
+ // A direct hit uses the ride's fall. Only the dry scenes with
+ // flying feathers or spray need a small, separate pass by the ear.
+ for(const [kind,key,at] of [['bird','buffet',.077],['fire','foam',.09],['well','foam',.09],['snowman'],['jelly']]){
+  played.length=0;mixer.spray({kind,side:-1});
+  if(played.length!==Number(!!key)||key&&(played[0].key!==key||played[0].t!==at))throw Error('Wipeout spray '+kind);
+  mixer.stop();
+  if(played.some(h=>!h.src.stopped||h.src.output.gain.value))throw Error('Late wipeout spray '+kind)
+ }
+ for(const [material,parts] of [['wood','aura wood rigging deck'],['ice','aura ice blade shards']]){
+  played.length=0;mixer.deflect(material,1,'iceGate',28);
+  if(played.map(x=>x.key).join(' ')!==parts)throw Error('Lake gate materials '+material);
+  mixer.stop()
  }
  const cast=new Set();
  for(const place of [0,7,14,21]){
@@ -1385,6 +1399,10 @@ run(`{
    if(played.length>6||played.filter(x=>x.key==='aura').length!==1)throw Error('Prop layers '+k);
    combinations.add(played.map(x=>x.key+x.t).join(' '));
    if(k==='feeder'&&!played.some(x=>x.key==='arc'&&x.t===.055))throw Error('Arc timing');
+   if(k==='castle')for(const [t,dir] of [[.44,-1],[.552,1]]){
+    const pail=played.find(x=>x.key==='pock'&&x.t===t);
+    if(!pail||Math.sign(pail.src.output.output.pan.value)!==dir)throw Error('Pail contact '+t)
+   }
    if(k==='tubes'||k==='board'||k==='cooler')for(const t of [.415,.715]){
     const b=played.find(x=>x.key==='pock'&&x.t===t);
     if(!b||Math.sign(b.src.output.output.pan.value)!==(k==='tubes'?-1:1))throw Error('Ball contact '+k)
@@ -1400,6 +1418,12 @@ run(`{
  try{
   muted=false;audio.open();audio.volume();
   cueBank.get=function(k){heard.push(k);return get.call(this,k)};
+  ready();play();D=courseAt(0).edges[1]+150;
+  time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
+  hazards=[{s:D,l:0,id:1,type:1,activity:'flock'}];tokens=[];heard.length=0;
+  detect();
+  if(mode!=='fall'||!heard.includes('fall1')||heard.filter(k=>k.startsWith('move')).join()!=='movebuffet')
+   throw Error('Unprotected flock '+heard);
   // A lane change may trigger the warning and collision between two
   // updates of the mixer. Only that actor's call replaces the yelp.
   for(const person of [{id:8,type:0},{id:8,type:0,relax:true},{id:9,type:0,activity:'paddler'},{id:1,type:1}]){

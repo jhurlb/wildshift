@@ -480,7 +480,7 @@ function createTrickAudio(ctx,output,clip){
   pallet:[['rigging',.048,.149,1.24,-1],['deck',.133,.183,.79],['ply',.239,.121,.94,-.66]],
   timber:[['rigging',.051,.18,.71,-1],['deck',.167,.202,.633]],
   log:[['hull',.077,.169,.817],['wood',.219,.121,1.22,-.67]],
-  sled:[['blade',.071,.19,1.028,-.63],['strut',.218,.158,1.084]],
+  sled:[['blade',.071,.19,1.028,-.63],['rigging',.218,.158,.839]],
   snowman:[['powder',.124,.146,1.24,-1],['cloth',.183,.133,.89]],
   snowBank:[['powder',.109,.177,.79,-1]],
   snowGate:[['sail',.064,.18,1.14,-1],['ply',.164,.117,1.261]],
@@ -496,9 +496,9 @@ function createTrickAudio(ctx,output,clip){
   planks:[['ply',.043,.154,.795,-.79],['deck',.161,.159,.891],['paddle',.304,.147,1.21,-.57]],
   driftwood:[['wood',.04,.159,1.1,-.79],['paddle',.23,.144,1.11],['plunge',.36,.124,.98,-.51]],
   awning:[['sail',.064,.208,.869,-1],['rigging',.137,.116,1.15]],
-  stall:[['wood',.051,.146,.82,-1],['sail',.111,.145,1.169],['produce',.211,.119,1.26,-.61]],
-  cart:[['wheels',.062,.166,.796],['produce',.179,.147,.941,-.66],['pock',.271,.111,.802]],
-  castle:[['pock',.067,.196,1.296,-1],['dirt',.192,.194,.812],['pock',.173,.19,1.014]]
+  stall:[['wood',.051,.146,.82,-1],['sail',.111,.145,1.169],['produce',.391,.142,1.06,-.61]],
+  cart:[['wheels',.062,.166,.796],['produce',.383,.151,.941,-.66],['pock',.271,.111,.802]],
+  castle:[['dirt',.192,.194,.812],['pock',.44,.175,1.296,-1],['pock',.552,.168,1.014]]
  };
  function deflect(material,sign,kind,place=D,called=false,shoulder=sign){
   // Keep the first pressure pulse local. Send the moving object's
@@ -569,7 +569,7 @@ function createTrickAudio(ctx,output,clip){
    away('pock',.415,.181,box?.92:1.084,side);
    away('pock',.715,.112,box?1.01:1.17,side);return
   }
-  const layers=breakup[kind];
+  const layers=kind==='iceGate'&&material==='wood'?breakup.timber:breakup[kind];
   if(Array.isArray(layers)){
    for(const [sample,at,level,rate,side] of layers)away(sample,at,level,rate*pitch,side);
    return
@@ -610,6 +610,16 @@ function createTrickAudio(ctx,output,clip){
     away(kind==='fir'?'buffet':'powder',.14,.17,.78);away('deck',.35,.14,.61);break;
   }
  }
+ // The fall already carries the ride, snow and bubbles. Let the
+ // feathers or broken water line pass the listener without the Aura.
+ function spray(q){
+  if(!q)return;
+  const wing=q.kind==='bird';
+  if(!wing&&q.kind!=='fire'&&q.kind!=='well')return;
+  const v=wing?voice('buffet',.293,1.25,-.36*q.side,.077):
+   voice('foam',.277,.771,-.36*q.side,.09);
+  v.side?.pan.setTargetAtTime(.59*q.side,v.at+.065,.112)
+ }
  function update(){
   const t=line.roll,now=ctx.currentTime;
   if(!t||t.abort){
@@ -632,5 +642,5 @@ function createTrickAudio(ctx,output,clip){
   source.playbackRate.setTargetAtTime(p.rate*(1.071-.177*u+.107*turn),now,.044);
   if(side)side.pan.setTargetAtTime(-a.dir*a.arc*turn*(a.whip?lobe:1),now,.029)
  }
- return {start,land,mount,deflect,update,stop}
+ return {start,land,mount,deflect,spray,update,stop}
 }

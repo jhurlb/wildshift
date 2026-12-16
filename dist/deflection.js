@@ -62,7 +62,10 @@ const breakable=new Set([
  'timber','iceGate','awning','sign','feeder','sleepers','sled','log','driftwood'
 ]);
 function deflect(h,nose,spend){
- const kind=contactModel(h,nose),sound=contactSounds[kind]||'metal';
+ const kind=contactModel(h,nose);
+ // The frozen lake has a timber drying rack on the main route and
+ // survey instruments on its raised alternate line.
+ const sound=kind==='iceGate'&&!stageAt(h.s)?'wood':contactSounds[kind]||'metal';
  const x=actorX(h,nose);
  // Favour the open shoulder. In a pair, steer clear of the neighbour,
  // including a rival kart staggered just behind this row.
