@@ -620,6 +620,46 @@ run(`{
  draw=saveDraw;ready()
 }`)
 console.log('Checked five synchronized exhaust bursts, chassis mounts and shutoff.')
+// The snow, heel and wheel contacts must stay on the surface. A long
+// frame can travel farther than the entire visible tail on lap three.
+run(`{
+ const keep=draw,leg=solveLeg,saveM=M,depth=layer,fade=occlusion;
+ let emitting=false,marks=0;
+ draw=(o,x,y,z,w,h,d)=>{
+  if(!emitting||occlusion>=1)return;
+  if(![x,y,z,w,h,d,occlusion,...M].every(Number.isFinite))throw Error('Invalid boost geometry');
+  marks++
+ };
+ solveLeg=(m,o,a,track,p)=>{
+  const r=leg(m,o,a,track,p);
+  if(m.gear.boost?.feet&&m.gear.boost[a]!==r.shoe.sole)throw Error('Detached heel');
+  return r
+ };
+ expedition=false;
+ const third=courseAt(courseAt(0).finish).finish;
+ for(const start of [0,third])for(const id of [0,1,2,7]){
+  ready();play();
+  const sec=section(courseAt(start).edges[order.indexOf(id)]);
+  D=sec.start+sec.len*.24;elapsed=time=timeAt(D);speed=speedAt(D);
+  runner.age=1;through=sec.start;line.forks.clear();extend();tokens=[];hazards=[];
+  line.forks.get(sec.start).kickers=[];line.charge=boostCost;fireBoost();
+  let visible=0;
+  for(let j=0;j<32;j++){
+   if(j===11)action('right');
+   if(j===24)action('up');
+   const n=Math.ceil(max(120,speed/.61)*(1+boostGain)/30);
+   for(let k=0;k<n;k++)tick(1/(30*n));
+   const o=posture(D);trackY=height(D);camera(o);avatar(runner,o);
+   marks=0;emitting=true;boostWake(o);emitting=false;drawTrails();
+   if(j>=8&&j<24&&marks>0)visible++;
+   if(id!==1&&runner.jump>.2&&marks)throw Error('Airborne surface wake');
+   if(M!==saveM||occlusion!==fade||layer!==depth||line.stream.length>43)throw Error('Boost state leak')
+  }
+  if(visible<10)throw Error('Missing contact wake '+id+' at '+start)
+ }
+ draw=keep;solveLeg=leg;ready()
+}`)
+console.log('Verified loaded Boost contacts, takeoff and third-lap trail sampling at 30 Hz.')
 // The band has its own gentle climb. Even late boosts need room below 140 BPM.
 run(`{
  const themes=new Set,voices=new Set;

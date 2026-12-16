@@ -575,6 +575,7 @@ function solveLeg(m,o,a,track,p){
  let B=bendJoint(A,C,pole,.491,.513);
  if(m.air?.cue?.prone)angle=coastFinPitch(m,o,a,B,C,angle);
  const shoe=soleFrame(m,o,a,B,C,angle,binding,seated,quad);
+ if(gear.boost?.feet)gear.boost[a]=shoe.sole;
  return {A,B,C,angle,binding,shoe}
 }
 function solveArm(m,o,a,p){
@@ -753,6 +754,7 @@ function solveArm(m,o,a,p){
   const d=Math.hypot(hand[0]-P[0],hand[1]-P[1],hand[2]-P[2]);
   if(d>.634)hand=mixPoint(P,hand,mix(1,(.634+.093*Math.tanh((d-.634)/.093))/d,m.glideHand))
  }
+ if(m.coastDrive)coastDriveArms(m,o,a,hand,elbow);
  if(m.waterLoad)waterBoostArms(m,o,a,hand,elbow);
  if(m.air)({hand,elbow}=airArms(m,o,p,a,hand,elbow));
  // A dive from a spin can bring the knees over the wrists very quickly.

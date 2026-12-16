@@ -129,6 +129,8 @@ function traceBoost(o){
  const l=line,p=runner,v=l.stream;
  if(!l.surge)return;
  if(o.wild)return frontierBoostTrace();
+ // The loaded feet, wing tips and board use their own contact frames.
+ if(o.id===0||o.id===1||o.id===2||o.id===7)return;
  const last=v.at(-1);
  if(last&&D-last.s<.296)return;
  const r=p.ride,sea=o.surf?boreLevel(p.x,0)*o.surf:0;
@@ -151,30 +153,11 @@ function boostWake(o){
  layer=2;
  const wet=o.swim>.5,cold=o.snow>.5||[9,10].includes(o.index);
  const light=wet?0xa3ffff:cold?0xf4f9ff:0xffde87,heat=wet?0x43c4ff:cold?0x588dff:0xff5c17;
- const v=line.stream,reach=clamp(cam.z-1.72,1.5,4.36);
  if(o.id===6)coastBoostWake(o);
- else if(!waterBoostWake(o))for(const a of signs){
-  let prev=null,prior=0;
-  for(let j=v.length-1;j>=0;j--){
-   const q=v[j],z=D-q.s+q.rear,u=(z-q.rear)/(reach-q.rear);
-   if(u>=1)break;
-   const twist=sin(2.1*q.s+.9*a),splay=u*(.29+.123*twist)+.119*sin(PI*u);
-   const point=[q.x+a*(q.w+splay),q.y-trackY-a*q.bank+u*(.233+.082*twist),z+.14];
-   const size=(1-.96*u)*(.46+.65*step(0,.23,u))+.085;
-   if(prev){
-    const strength=(1-u)*intensity;
-    occlusion=1-.34*strength;
-    rod(prev,point,.16*prior,heat,size/prior,6,8.042);
-    occlusion=1-.97*strength;
-    rod(prev,point,.048*prior,light,size/prior,6,8.042);
-    if(sin(3.112*q.s)>.13){
-     occlusion=1-.74*strength;
-     draw(gem,point[0]+a*size*(.095+.035*twist),point[1]+.114*twist,point[2],
-           .025*size,.028*size,.21*size,light,8.04)
-    }
-   }
-   prior=size;prev=point
-  }
+ else if(!waterBoostWake(o)){
+  coastBoostWake(o);
+  layer=oldLayer;occlusion=saved;
+  return
  }
  // Sparse wind shear at the outer edges. Each fleck is a closed 3D mesh,
  // depth-tested against the entire scene, never a screen-aligned streak.
