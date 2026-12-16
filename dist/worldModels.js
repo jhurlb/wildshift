@@ -77,7 +77,11 @@ function propPlane(c){
   at(0,.114,0,0,0,a*.064,()=>{
    wing(aerofoil,a,c);
    for(const x of [1.08,1.205])at(a*x,0,-.008,0,0,0,()=>draw(crown,0,0,0,.083,.133,.676,linen,4.04));
-   round(a*1.374,0,.021,.063,.091,.21,.03,a<0?0xb02e22:0x218576,3.94)
+   // The nose faces +Z. Starboard is the viewer's left on approach.
+   // Seat the lenses on the leading edge, clear of the propeller arc.
+   round(a*1.353,0,.19,.119,.114,.203,.049,a<0?0x27e596:0xff3524,3.94);
+   rod([a*.887,0,.279],[a*.887,0,.414],.193,graphite,.953,10,4.12);
+   rod([a*.887,0,.409],[a*.887,0,.438],.152,0xffefca,1,10,3.93)
   });
   at(0,.12,-1.209,0,0,0,()=>wing(tailplane,a,c));
   rod([a*.235,-.249,.437],[a*.477,-.531,.406],.061,alloy,1,9,4.21);
