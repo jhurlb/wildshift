@@ -2822,6 +2822,31 @@ run(`{
 }`)
 console.log('Matched road position, steering and camera turns through four laps of each tour.')
 
+// At speed the far side of a raised road can hide both occupied lanes.
+// Trace the camera's line of sight to bumper height on the actual rows.
+run(`{
+ for(const far of [false,true]){
+  expedition=far;ready();play();
+  for(let lap=0,c=courseAt(0);lap<3;lap++,c=courseAt(c.finish+1)){
+   const sec=section(c.edges.at(-2));
+   hazards=[];tokens=[];generate(sec);
+   const f=line.forks.get(sec.start);f.choice=1;
+   line.surge=line.thrust=1;
+   for(const h of hazards){
+    if(h.s<f.from||h.s>f.to+speedAt(f.to))continue;
+    elapsed=time=timeAt(h.s)-.65*(1+boostGain);
+    D=positionAt(time);speed=speedAt(D);weather(D);camera(posture(D));
+    const nose=obstacleS(h),at=D-cam.z,eye=height(D)+cam.y;
+    const slope=(height(nose)+.35-eye)/(nose-at);
+    for(let s=D+2.5;s<nose;s+=2.5)
+     if(!(eye+(s-at)*slope>height(s)+.03))throw Error('Blind crest in '+f.title+' at '+h.s)
+   }
+  }
+ }
+ expedition=false;ready()
+}`)
+console.log('Checked boosted sightlines on Sky Walk and Upper Deck through three laps.')
+
 // New mechanics use the same input queue, collision system and clock as
 // the main game. Keep these after the original five-lap regression run.
 run(`{

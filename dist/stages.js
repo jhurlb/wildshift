@@ -14,6 +14,13 @@ function stagePlan(sec,rows){
  if(!gate||!mid)return;
  const from=Math.ceil((gate.s+max(103,2.22*speedAt(gate.s)))/10)*10;
  const to=Math.floor((start+len*.69)/10)*10;
+ // The curvature at a crest varies with rise / length². Give the
+ // approach a fixed amount of riding time for each rise so the next
+ // row stays visible over the lip, including in Boost. Use the design
+ // speed so the road never flexes. Green Cut has prebuilt sand banks.
+ const rise=sec.wild?sec.wild.rise:[-5,9,-5,0,4,-3,2.1,9,-1.8,0][id];
+ const length=!sec.wild&&id===8?74:max(74,.7*speedAt(to)*sqrt(abs(rise)));
+ const ramp=min(length,(to-from)*.38);
  const pulse=rows.filter(r=>r.s>start+.716*len&&r.s<start+.895*len);
  const event=[0,.5,1].map(x=>pulse[Math.round((pulse.length-1)*x)]).filter((a,i,b)=>a&&b.indexOf(a)===i);
  // Keep all original compass bits stable when inserting the surf stage.
@@ -23,7 +30,7 @@ function stagePlan(sec,rows){
  const skill=rows[floor(rows.length*.434)];
  const move=sec.wild?.water||id===3||id===9?'LAUNCH':id===1||id===5?'SKIM':
    sec.wild?.cycle||id===2||id===4||id===7||!id?'GRIND':'TUCK';
- const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,item,title,event,incident,won:0,
+ const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,rise,ramp,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
  if(!sec.wild&&id===7&&event.length){
   // A feeder trips at a span of tram wire beyond the elevated return.
@@ -66,9 +73,7 @@ function stageAt(s){
 function branchHeight(s,sec){
  const f=line?.forks.get(sec.start);
  if(f?.choice!==1||s<=f.from||s>=f.to)return 0;
- const diff=sec.wild?sec.wild.rise:[-5,9,-5,0,4,-3,2.1,9,-1.8,0][sec.id];
- const r=min(74,(f.to-f.from)*.38);
- return diff*step(f.from,f.from+r,s)*step(f.to,f.to-r,s)
+ return f.rise*step(f.from,f.from+f.ramp,s)*step(f.to,f.to-f.ramp,s)
 }
 function checkpoint(s,l,y,kind,ring=false){
  const z=D-s,range=sightRange();

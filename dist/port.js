@@ -104,7 +104,10 @@ function portRoad(s,sec){
   M=parent;
   box(0,-.682,0,kart?18.922:11.343,1.021,10,cement,6.1);
   for(let a of signs)box(a*(kart?9.37:5.641),-.468,0,.38,1.034,10,graphite,6.29)
-  if(min(s-branch.from,branch.to-s)<80)return rampPavement(s,kart)
+  // Over a ten-metre bay the maximum error of a straight chord on
+  // this cubic is 75 * rise / ramp². Subdivide above one centimetre.
+  if(branch.ramp**2<7500*branch.rise&&min(s-branch.from,branch.to-s)<branch.ramp+5)
+   return rampPavement(s,kart)
  }else quayBase(s,sec,kart,cross,false);
  if(!kart&&!branch)tramWay(s,sec,cross);
  box(0,-.175,0,kart?10.26:9.578,.35,10,0x3a4450,3.32);
