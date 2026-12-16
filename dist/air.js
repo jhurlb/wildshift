@@ -210,24 +210,29 @@ function freeDeck(g,bank,len){
  const turn=mix(spin,spin>.41?1:0,back);
  const loose=step(.101,.254,u)*step(.757,.571,u)*force;
  const float=max(loose,sin(PI*turn));
- const pitch=(long?.136:.279)*push-.094*float;
+ // The takeoff frame has already lifted the nose. Add a short tail
+ // pop, then let the front toe extend as soon as it leaves the tape.
+ const pitch=(long?.123:.135)*push-.094*float;
  const tail=.41*len;
  M=transform(0,0,tail,pitch,0,0);
  M=transform(0,0,-tail);
  const support=jointFrame(M,0,.167,0,0,0,bank);
  const flick=step(.065,.191,u)*step(.493,.229,u)*force;
  const scoop=step(.13,.264,u)*step(.621,.297,u)*force;
- const lead=(long?.116:.233)*a;
+ const lead=(long?.116:.201)*a;
  g.freeFeet=signs.map(j=>{
   const front=j>0;
-  const up=(front?.126:.139)*float+(front?.063*flick:.097*scoop);
+  const up=(front?.126:.139)*float+(long?0:.057*float*(1-float))+(front?.063*flick:.097*scoop);
   const side=long?(front?.112:-.186)*scoop*a:front?-lead*flick:.081*scoop*a;
   const z=-j*(long?.344:.295)+(front?-.136*flick:.086*push-.044*float);
-  const shoe=jointFrame(support,side,up+.163,z,(front?.161:-.243)*float,
-     bindingYaw(j,0)+(front?-.278*flick:.153*scoop)*a,front?-.216*flick*a:.079*scoop*a);
+  const shoe=jointFrame(support,side,up+.163,z,-(front?.302:.22)*float,
+     bindingYaw(j,0)+(front?-.182*flick:.153*scoop)*a,front?-.126*flick*a:.079*scoop*a);
   return shoe
  });
  M=transform(.044*float*a,.155-(long?.108:.174)*float,.082*float,
     (long?.087:.109)*float,long?a*(k.late?PI:TAU)*turn:0,long?0:a*TAU*turn);
- M=transform(0,-.155,0)
+ M=transform(0,-.155,0);
+ // A half-turn swaps the deck's edges. Keep the soles and deck on
+ // the same bank as the wheels turn back into the landing line.
+ return long&&k.late?cos(PI*turn):1
 }

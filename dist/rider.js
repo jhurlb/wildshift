@@ -194,9 +194,9 @@ function streetDeck(lo,hi){
 const skateboard=[streetDeck(0,.012),streetDeck(.012,.027),streetDeck(.027,.032)];
 function skateDeck(r,gear,travel=D,length=1){
  const old=M;
- if(gear.air)freeDeck(gear,-r.bank*.194,length);
+ const bank=-r.bank*.194,facing=gear.air?freeDeck(gear,bank,length):1;
  for(const a of signs){
-  at(0,.084,a*.41*length,0,a*r.steer*.204,0,()=>{
+  at(0,.084,a*.41*length,0,a*r.steer*.204*facing,0,()=>{
    rod([-.225,0,0],[.225,0,0],.036,alloy,1,12,4.22);
    for(const f of signs){
     const x=.249*f;
@@ -211,7 +211,7 @@ function skateDeck(r,gear,travel=D,length=1){
   rod([0,.085,a*.41*length],[0,.198,a*.41*length],.065,graphite);
   cyl(0,.143,a*.41*length,.096,.029,0x994821,1,12,4.11)
  }
- at(0,.167,0,0,0,-r.bank*.194,()=>{
+ at(0,.167,0,0,0,bank*facing,()=>{
   gear.deck=M;
   at(0,0,0,0,0,0,()=>{
    draw(skateboard[0],0,0,0,1,1,1,0x90542b,4.53);

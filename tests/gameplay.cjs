@@ -2144,6 +2144,45 @@ for(let [type,jump,low,expected] of [[0,1,0,'fall'],[0,0,1,'fall'],[1,.8,0,'play
 }
 console.log("Knee alignment, both lead heels and beach collisions passed.")
 
+// Include early cancellations and late half turns on a banked deck.
+run(`{
+ const leg=solveLeg,paint=draw,quiet=muted;
+ let flipping=false,banked=0;
+ muted=true;draw=()=>{};
+ solveLeg=(m,o,a,t,p)=>{
+  const z=leg(m,o,a,t,p),g=m.gear,k=m.air;
+  if(dot3(axisOf(z.shoe.cuff,1),axisOf(z.shoe.sole,1))<.26)
+   throw Error('Ankle folded through its deck');
+  if(k&&g.freeFeet){
+   flipping=true;
+   if(k.late&&k.u>.83&&!k.back&&abs(m.r.bank)>.14){
+    if(dot3(axisOf(g.deck,1),axisOf(z.shoe.sole,1))<.99999)
+     throw Error('Banked catch missed the soles');
+    banked++
+   }
+  }
+  return z
+ };
+ for(const wild of [false,true])for(const late of [false,true]){
+  expedition=wild;
+  const i=expedition?frontierOrder.indexOf(11):order.indexOf(4);
+  ready(i);play();
+  const s=section(courseAt(0).edges[i]);
+  D=s.start+.212*s.len;elapsed=time=timeAt(D);speed=speedAt(D);extend();
+  hazards=[];tokens=[];line.forks.get(s.start).kickers=[];
+  const moves=late?{10:'up',56:'left',92:'right'}:{9:'down',48:'up',69:'left',101:'down'};
+  for(let j=0;j<62;j++)tick(1/120);
+  flipping=false;banked=0;
+  for(let j=0;j<166;j++){
+   if(moves[j])action(moves[j]);
+   tick(1/120);trackY=height(D);avatar(runner,posture(D))
+  }
+  if(!flipping||late&&!banked)throw Error('Skipped active catch '+i)
+ }
+ solveLeg=leg;draw=paint;muted=quiet;expedition=false;ready()
+}`)
+console.log("Checked crouch-to-flip, fast landing and banked late catch on both street decks.")
+
 // Check the actual rider assembly after the vehicle's bank, suspension and
 // steering have been applied. All positions are in metres.
 run(`{

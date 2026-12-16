@@ -267,6 +267,20 @@ function rigPose(p,pose){
   frontierRidePose(m,p,pose)
  }
  if(m.air)airBody(m,p,pose);
+ if(skate){
+  // A deep carve, boost and crouch can stack. Keep the pelvis over
+  // the trucks as the knees fold, then extend through the pop so the
+  // front shin doesn't follow the nose down through the deck.
+  const k=m.air,weight=skate*(1-(m.transfer||0));
+  const rise=step(.041,.46,leap);
+  const pop=k?step(0,.112,k.u)*step(.48,.222,k.u)*k.force:0;
+  const balance=mix(step(.682,.391,m.hips),1,rise)*weight;
+  const low=.51+.14*rise+.136*pop;
+  if(m.hips<low+.074)m.hips=mix(m.hips,low+.074-.074*Math.tanh((low+.074-m.hips)/.074),weight);
+  m.pelvis*=1-.55*balance;
+  m.roll*=1-.55*balance;
+  if(k)m.pelvis-=k.a*.109*step(.031,.159,k.u)*step(.61,.247,k.u)*k.force*weight
+ }
  if(!pose.wild&&(jet||atv)){
   // Crouch away from the bars instead of folding the shoulders into
   // the grips. Follow the vehicle's jump and steering from the saddle.
