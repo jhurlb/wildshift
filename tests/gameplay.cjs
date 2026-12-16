@@ -3327,13 +3327,23 @@ run(`{
     if(wild&&i===9&&w.snowfall<.91)throw Error('No snow in whiteout');
     if(wild&&i===0&&w.lamps[0]<.9)throw Error('Yard lights failed');
     if((wild?i===11:sec.id===7)&&(w.lamps[0]||w.blackout!==1))throw Error('Lamp pools during outage');
+    if(!wild&&sec.id===6&&(w.day>.02||w.grid!==1||w.lamps[1]!==40||w.lamps[2]!==8.36))
+     throw Error('No night sprint or floodlights');
+    if(!wild&&sec.id===7){
+     if(f.feeder<=f.to+10||(f.feeder-s)%60!==5||f.feeder>=f.event[0].s)throw Error('Fault off the tram span');
+     if(streetBulb(0xffcc68)!==0x0b1116)throw Error('Live shop in the blackout');
+     const emit=draw,lights=[];
+     draw=(mesh,x,y,z,w,h,l,c,g)=>{if(mesh===sphere&&g===3.93)lights.push(c)};
+     try{crossingSignal(1,false);crossingSignal(-1,true)}finally{draw=emit}
+     if(lights.join()!==[0xff9d14,0xff3819].join())throw Error('Wrong caution or stop in the outage')
+    }
     // Leave no unsubmitted geometry in the weather test's cover grid.
     const frame=M,mask=occlusion,pass=layer,emit=draw;
     draw=()=>{};
     try{if(!f.slides)incidentScene(sec,f)}finally{draw=emit}
     if(M!==frame||occlusion!==mask||layer!==pass)throw Error('Leaked event state '+f.incident);
     f.fx=0;weather(D);
-    if(w.blackout)throw Error('Power did not recover')
+    if(w.blackout||w.grid||streetBulb(0xffcc68)!==0xffcc68)throw Error('Power did not recover')
    }
    d=edges.at(-1)+1
   }

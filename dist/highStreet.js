@@ -71,7 +71,32 @@ function tramWay(s,sec,cross){
   rod([x,6.085,z],[0,5.681,z],.031,graphite,1,6,6.51);
   rod([x,6.085,z],[0,6.079,z],.027,graphite,1,6,6.51)
  }
- if(last)rod([0,5.68,z],[0,6.08,z],.053,graphite,1,8)
+ if(last)rod([0,5.68,z],[0,6.08,z],.053,graphite,1,8);
+ if(line.forks.get(sec.start)?.feeder===s)tramFeeder(s)
+}
+// The flash stays at the live end of the insulator. Fragments drop
+// against the sky beyond the right lane and burn out above head height.
+function tramFeeder(s){
+ const x=4.39,y=6.084,t=timeAt(D)-timeAt(s)+.353;
+ for(let i=-2;i<=2;i++)at(x+.092*i,y,0,0,0,half,()=>{
+  cyl(0,0,0,.226,.072,cream,.786,8,6.19)
+ });
+ rod([x+.23,y,0],[5.018,5.489,0],.081,alloy,1,6,6.52);
+ if(t<=0||t>.46)return;
+ const old=occlusion,pass=layer;
+ layer=2;
+ const flash=step(.193,.024,t)*step(0,.034,t);
+ occlusion=1-(1-old)*flash;
+ draw(softPuff,x-.259,y,0,1.611,1.46,1.177,0xc9f4ff,8.31);
+ for(let j=0;j<35;j++){
+  const age=t-.132*mod(j*.383,1);
+  if(age<=0||age>.389)continue;
+  const a=j*2.4,v=1.62+2.193*cos(j*3.687);
+  const p=u=>[x-.259+u*v*sin(a),y-u*(5.72+3.91*sin(j*1.544)+4.9*u),u*v*cos(a)];
+  occlusion=1-(1-old)*step(.389,.169,age);
+  rod(p(age),p(max(0,age-.051)),.052,age<.116?0xcaedff:0xff913c,.314,5,3.94)
+ }
+ occlusion=old;layer=pass
 }
 function fleetMark(str,x,y,z,size,colour,material=4.34){
  // Thin extruded letters anchored to the body panel.

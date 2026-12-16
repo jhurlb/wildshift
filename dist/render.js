@@ -270,6 +270,17 @@ vec3 overcast(vec3 air,vec3 ray){
 vec3 aerial(vec3 c,vec3 dir,float d){
  float day=climate.x;
  float sun=max(0.,dot(dir,solar));
+ // The floodlights face the track. Soft, depth-tested spill catches
+ // the spray and rain without painting halos over passing vehicles.
+ if(locals.y>32.&&locals.x>.01&&dir.z<-.08&&dir.y>-.036){
+  for(int j=0;j<4;j++){
+   vec3 point=bulbRay[j];
+   float along=dot(point,dir);
+   vec3 delta=point-dir*along;
+   float glow=smoothstep(3.,12.,along)*(1.-smoothstep(50.,80.,along));
+   c+=vec3(.43,.746,1.)*(.39+.21*climate.y)*locals.x*glow*smoothstep(-.8,.49,d-along)*exp(-dot(delta,delta)*.296);
+  }
+ }
  if(region.x+region.y+region.z<.001)return c;
  // Single scattering around the actual lights along the pier.
  if(locals.x>.14&&locals.y<14.&&dir.z<-.11){
@@ -616,10 +627,25 @@ void main(){
  float lamp=0.;
  if(locals.x>.01){
    // Pool of spill light below each pair of actual track or boardwalk lamps.
-   float dz=mod(-p.z-5.+locals.y*.5,locals.y)-locals.y*.5;
-   vec3 offset=vec3(abs(p.x)-4.69,world.y-locals.z,dz);
-   lamp=locals.x*max(0.,1.-dot(offset,offset)*.006);
-   lamp=lamp*lamp*(.45+.55*max(0.,n.y));
+   if(locals.y>32.){
+    // Broad, overlapping throws keep the lane readable at race speed.
+    // The same 40 m grid is used for the masts, pools and halos.
+    float dz=mod(-p.z-15.+20.,40.)-20.;
+    vec3 offset=vec3(abs(p.x)-5.93,world.y-locals.z,dz);
+    float beam=1.-smoothstep(7.,25.,abs(p.x));
+    lamp=locals.x*beam*(.68+.32*cos(dz*.15707963))*(.52+.48*max(0.,n.y));
+    lamp*=1.-smoothstep(7.,17.,world.y);
+    if(g>3.31&&g<3.33){
+     vec3 ray=normalize(vec3(sign(p.x)*offset.x,offset.y,dz));
+     float catchLight=max(0.,dot(reflection,-ray));
+     emission+=vec3(.31,.53,.77)*lamp*(.38+.62*wet)*pow(catchLight,21.);
+    }
+   }else{
+    float dz=mod(-p.z-5.+locals.y*.5,locals.y)-locals.y*.5;
+    vec3 offset=vec3(abs(p.x)-4.69,world.y-locals.z,dz);
+    lamp=locals.x*max(0.,1.-dot(offset,offset)*.006);
+    lamp=lamp*lamp*(.45+.55*max(0.,n.y));
+   }
  }
  if(g>3. && g<3.96){
    // Grain follows the surface in world space. Woven material stays in the garment's own space.
@@ -1360,7 +1386,7 @@ void main(){
   lit*=1.-.36*(1.-smoothstep(.05,.264,rail))*(1.-smoothstep(.15,.25,world.y));
   lit*=1.-.23*(1.-smoothstep(.0,.11,world.y));
  }
- lit+=vec3(.83,.49,.205)*lamp;
+ lit+=(locals.y>32.?vec3(.441,.739,.956):vec3(.83,.49,.205))*lamp;
  if(frontBeam.z>0.&&world.y<2.4&&world.y>-.4){
   float light=spill(frontBeam)+spill(backBeam);
   emission+=vec3(.94,.81,.554)*(.31+.166*wet)*light;
@@ -1786,15 +1812,19 @@ const bulbRays=new Float32Array(30);
 function bindAtmosphere(b){
  const x=b.x+b.c*cam.x+b.s*cam.z,z=b.c*cam.z-b.s*cam.x;
  uniform('airOrigin',[x,z-D,skyState.blackout||0]);
- if(skyState.lamps[0]<=.14||skyState.lamps[1]>=14)return;
- const first=Math.ceil((D-z-5)/10)*10+5;
+ const grid=skyState.grid>0;
+ if(grid?skyState.grid<=.01:skyState.lamps[0]<=.14||skyState.lamps[1]>=14)return;
+ const offset=grid?15:5,spacing=grid?40:10;
+ const first=Math.ceil((D-z-offset)/spacing)*spacing+offset;
+ const width=grid?5.936:4.962;
  let i=0;
- for(let s=first;s<first+50;s+=10){
-  const r=roadFrame(s),y=height(s)-trackY+4.689-cam.y;
+ for(let s=first;s<first+(grid?80:50);s+=spacing){
+  const r=roadFrame(s),y=height(s)-trackY+(grid?8.309:4.689)-cam.y;
+  const hidden=grid&&stageAt(s);
   for(const a of signs){
-   bulbRays[i++]=r.x+r.c*a*4.962-x;
-   bulbRays[i++]=y;
-   bulbRays[i++]=D-s-r.s*a*4.962-z
+   bulbRays[i++]=r.x+r.c*a*width-x;
+   bulbRays[i++]=hidden?500:y;
+   bulbRays[i++]=D-s-r.s*a*width-z
   }
  }
  uniform('bulbRay[0]',bulbRays)

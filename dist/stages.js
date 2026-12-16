@@ -25,6 +25,12 @@ function stagePlan(sec,rows){
    sec.wild?.cycle||id===2||id===4||id===7||!id?'GRIND':'TUCK';
  const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
+ if(!sec.wild&&id===7&&event.length){
+  // A feeder trips at a span of tram wire beyond the elevated return.
+  // Keep one complete bay clear of the end tensioner.
+  const lead=event[0].s-.87*speedAt(event[0].s);
+  plan.feeder=start+5+60*Math.ceil((max(to+11,lead-30)-start-5)/60)
+ }
  if(!sec.wild&&id===2){plan.yeti=chooseYeti(sec,plan);plan.slides=avalanchePlan(sec,event)}
  line.forks.set(start,plan);planKickers(sec,plan);planBoost(sec,plan)
 }
@@ -175,7 +181,8 @@ function stageTick(sec,dt){
  if(!first)return;
  const t=(D-first.s)/speed,end=(last.s-D)/speed;
  // The beach and wingsuit keep their gates without a storm or airdrop.
- f.fx=f.incident?step(-2.13,-.54,t)*step(-1.01,0,end):0;
+ const onset=f.feeder?step(-.345,-.116,timeAt(D)-timeAt(f.feeder)):step(-2.13,-.54,t);
+ f.fx=f.incident?onset*step(-1.01,0,end):0;
  if(!f.started&&t>=-1.86&&end>0){
   f.started=true;
   if(f.incident){audio.fx('event');notifyGame(f.incident)}
@@ -307,8 +314,9 @@ const sqJS=x=>x*x;
 function incidentScene(sec,f){
  if(sec.wild)return frontierEvent.draw(sec,f);
  const k=sec.id;
- if(k===9)return; // The event drives the actual wave and the spray.
- const t=(D-f.event[0].s)/speed;
+ // Night Grid, Blackout and Cross Swell act directly on the lamps,
+ // street signals and wave. Their sources stay anchored to the course.
+ if(k===6||k===7||k===9)return;
  const pivot=f.event[1]||f.event[0];
  const v=f.fx;
  const old=occlusion;
@@ -321,12 +329,6 @@ function incidentScene(sec,f){
   lightShow(sec,f)
  }else if(k===5){
   baitBall(f)
- }else{
-  for(const a of signs)for(let i=0;i<24;i++){
-   const u=mod(t*.76+i*.145,1);
-   const c=k===7?0x739cd0:i%2?0xf4642a:0x78f2da;
-   draw(gem,a*(5.2+u*(i%6)*.64),6.7+8*u*(1-u),-14-mod(i*3.14,40),.09,.89,.102,c,3.94)
-  }
  }
  occlusion=old
 }

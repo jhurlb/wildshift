@@ -120,10 +120,13 @@ function crossingSignal(a,occupied){
  rod([x,5.3,3.99],[a*3.89,5.3,3.99],.146,ink);
  rod([x,4.89,3.99],[a*4.769,5.297,3.99],.078,ink);
  round(a*3.91,4.85,3.99,.453,1.22,.286,.071,ink);
+ // Battery-backed signals keep a red stop for actual cross traffic.
+ // At clear intersections an amber caution replaces the green.
+ const caution=skyState.blackout>.45&&!occupied;
  for(let j=-1;j<=1;j++){
-  const lit=j===(occupied?1:-1);
+  const lit=j===(occupied?1:caution?0:-1);
   round(a*3.91,5.003+j*.362,4.184,.391,.048,.189,.024,carbon);
-  ball(a*3.91,4.85+j*.362,4.141,.296,.286,.086,lit?(occupied?0xff3819:0x21edaa):0x4a3631,lit?3.93:0)
+  ball(a*3.91,4.85+j*.362,4.141,.296,.286,.086,lit?(occupied?0xff3819:caution?0xff9d14:0x21edaa):0x4a3631,lit?3.93:0)
  }
 }
 function boulevard(s,sec){highStreet(s,sec)}

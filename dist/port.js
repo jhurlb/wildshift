@@ -268,6 +268,10 @@ function raceWall(a,fence){
  box(x,.416,0,.45,.848,10,0x535a60,6.1);
  for(let j=-2;j<=2;j++)box(x-a*.224,.468,j*2,.069,.463,1.969,j%2?0xd5cbbb:0x9c3625,6.18);
  box(x,.825,0,.479,.11,10,0x2b3239,6.29);
+ // The track's luminous timing strip sits below the fence. Leave a
+ // service joint between sections, clear of the red and white kerbs.
+ const live=skyState.grid||0;
+ if(live>0)box(5.018*a,.825,0,.034,.071,9.69,fade(0x10161d,0x57dceb,live),3.93);
  if(fence){
   for(let i=-1;i<=1;i++)box(a*5.391,1.491,i*3.333,.061,1.367,.076,graphite,6.29);
   for(let j=0;j<4;j++)box(a*5.392,1.101+.346*j,0,.035,.035,10,alloy,6.51)
@@ -280,10 +284,11 @@ function trackLights(a){
  at(x,8.36,0,0,0,a*.261,()=>{
   box(0,0,0,.367,1.253,2.884,graphite,6.29);
   for(let i=-1;i<=1;i++)for(let j of signs)
-   box(-a*.197,j*.289,i*.874,.122,.471,.724,0xffebc1,3.93)
+   box(-a*.197,j*.289,i*.874,.122,.471,.724,fade(0xffebc1,0xcceaff,skyState.grid||0),3.93)
  })
 }
 function timingBridge(s,index){
+ const f=line?.forks.get(section(s).start),live=skyState.grid||0;
  for(let a of signs){
   const x=a*6.038;
   box(x,3.864,0,.582,7.9,.75,concrete,6.1);
@@ -292,11 +297,21 @@ function timingBridge(s,index){
   for(let j=0;j<4;j++)for(let i of signs)
    box(a*(4.478+j*.461),7.426+i*.224,.636,.455,.444,.068,(j+(i>0?1:0))%2?cream:carbon,6.18);
   for(let j=0;j<3;j++)at(a*(2.189+.413*j),7.428,.651,0,0,-.439,()=>{
-   box(0,0,0,.203,.788,.122,0xffcb6b,1.88)
+   box(0,0,0,.203,.788,.122,fade(0xffcb6b,0x4cecd4,live),3.93)
   })
  }
- box(0,7.411,.637,2.776,.857,.171,carbon,6.29);
- for(let j=-2;j<=2;j++)ball(j*.479,7.411,.749,.291,.302,.155,index%2?0xffbe4e:turq,3.93)
+ box(0,7.411,.637,2.776,.937,.171,carbon,6.29);
+ // The transponder updates only when the player's rear bumper clears
+ // a rival. Both the HUD and these physical scoring bridges use it.
+ if(f?.place){
+  text3('P'+f.place,0,7.411,.751,.751,f.place===1?0xffcc54:0xe0faff,.08,0,3.93);
+  for(const a of signs){
+   const x=3.726*a;
+   box(x,7.411,.653,.617,.958,.143,carbon,6.29);
+   for(let j=-1;j<=1;j++)ball(x,7.411+.284*j,.737,.372,.219,.16,
+    fade(index%2?0xffbe4e:turq,0x37ff9b,live),3.93)
+  }
+ }else for(let j=-2;j<=2;j++)ball(j*.479,7.411,.749,.291,.302,.155,index%2?0xffbe4e:turq,3.93)
 }
 
 // The open workshops have a real recess, not a dark pane painted across
@@ -417,7 +432,9 @@ function circuitDistrict(s,sec){
   const block=circuitBlock(i,a);
   const stand=spectatorBay(sec,a,open,block);
   raceWall(a,stand);
-  if(!bridge&&sec.u%40===5&&sec.end>29)trackLights(a);
+  // This offset never shares a tile with a scoring bridge. Anchor
+  // it to course space, in phase with the spill and mist in render.
+  if(s%40===15&&sec.end>29)trackLights(a);
   if(sec.end<31)continue;
   if(open){
    if(sec.u%240===85)loadingCrane(s);
@@ -457,6 +474,7 @@ function pitRoad(s,sec){
 // in groups, retaining the vertical line of the structural piers.
 const blockColours=[0xb8a38a,0x938074,0x9eaaae,0x819196,0xc8bb9e,0x76665f];
 const blockGlass=[0x295375,0x356371,0x50758b,0x3e5361];
+function streetBulb(c){return fade(c,0x0b1116,skyState.blackout||0)}
 function glazedStore(type,near){
  const cloth=[0x9e3224,0x39555a,0xae6a32,0x224d61][type];
  box(5.07,1.659,0,8.836,3.774,9.692,0x645d57,6.1);
@@ -477,17 +495,17 @@ function glazedStore(type,near){
     if(near)for(let i=-3;i<=3;i++)box(0,.045,.471*i,1.607,.038,near*.153,linen,3.63)
    });
    box(-1.383,2.61,a*2.882,.094,.211,3.375,cloth,3.62);
-   box(-.209,2.974,a*2.868,.083,.077,2.951,0xffb163,3.93)
+   box(-.209,2.974,a*2.868,.083,.077,2.951,streetBulb(0xffb163),3.93)
   }else{
    box(-.94,3.017,a*2.881,2.128,.225,3.456,cloth,6.18);
-   box(-1.844,2.913,a*2.881,.123,.094,3.427,0xffc786,3.93);
+   box(-1.844,2.913,a*2.881,.123,.094,3.427,streetBulb(0xffc786),3.93);
    if(near)for(let i of signs)
     rod([.023,2.436,a*2.881+i*1.446],[-1.618,2.913,a*2.881+i*1.446],.063*near,alloy,1,6,6.51)
   }
   if(!near)continue;
   box(.176,1.432,a*.122,.099,.689,.044*near,0x987947,6.58);
   box(-.074,2.223,a*1.121,.159,.602*near,.219,graphite,6.29);
-  box(-.153,2.212,a*1.121,.129,.495*near,.184,0xffba79,3.93);
+  box(-.153,2.212,a*1.121,.129,.495*near,.184,streetBulb(0xffba79),3.93);
   for(let j=0;j<3;j++)box(-.023,.731+j*.694,a*1.126,.125,.043*near,.389,0xb5ada5,6.1)
  }
 }
@@ -555,7 +573,7 @@ function avenueLight(a){
  cyl(x,.322,0,.281,.694,graphite,.841,8,6.29);
  girder([x,5.081,0],[x-.674*a,5.397,0],.128,.147,graphite,6.29);
  round(x-.891*a,5.416,0,.922,.137,.318,.061,graphite,6.29);
- box(x-1.012*a,5.349,0,.534,.044,.224,0xffe2b1,3.93)
+ box(x-1.012*a,5.349,0,.534,.044,.224,streetBulb(0xffe2b1),3.93)
 }
 function districtBridge(s,sec,upper){
  // A recessed glass connector between two complete buildings. The
@@ -565,7 +583,7 @@ function districtBridge(s,sec,upper){
  box(0,y+1.529,0,19.161,2.677,3.223,0x45647a,1.57);
  box(0,y+2.978,0,19.311,.351,3.509,0x968362,6.1);
  for(let i=-4;i<=4;i++)box(i*2.098,y+1.482,1.671,.155,2.842,.153,alloy,6.51);
- box(0,y-.221,1.553,18.902,.132,.137,0xffc584,3.93);
+ box(0,y-.221,1.553,18.902,.132,.137,streetBulb(0xffc584),3.93);
  for(let a of signs){
   girder([a*9.517,y-3.209,0],[a*6.018,y-.132,0],.375,.691,0x916634,6.58);
   box(a*9.412,y-3.211,0,.491,.633,1.097,cement,6.1)
@@ -656,7 +674,7 @@ function skyWalk(s,sec){
    const cap=a*5.631;
    girder([a*5.364,-.54,0],[cap,6.72,0],.473,.412,alloy,6.52);
    box(cap,6.741,0,.62,.721,.558,0x9e5831,6.18);
-   box(cap-a*.319,6.746,0,.079,.339,.321,0xffcd8b,3.93);
+   box(cap-a*.319,6.746,0,.079,.339,.321,streetBulb(0xffcd8b),3.93);
    girder([cap,6.714,0],[a*3.721,7.641,0],.292,.211,alloy,6.52);
    box(a*1.934,7.628,0,3.892,.231,.264,graphite,6.29)
   }
@@ -679,7 +697,7 @@ function harbourSpan(s,sec){
    for(const a of signs){
     box(a*3.381,h+2.59,0,2.601,5.185,len,0x9b5035,6.18);
     box(a*3.989,h+2.62,len*.5,.453,4.856,.215,limestone,6.1);
-    box(a*1.427,h+3.898,0,.112,.085,len-.261,0xffc087,3.93)
+    box(a*1.427,h+3.898,0,.112,.085,len-.261,streetBulb(0xffc087),3.93)
    }
    box(0,h+5.298,0,9.691,.327,len,limestone,6.1);
    box(0,h+5.604,0,9.208,.293,len,0x344648,6.29);
@@ -734,9 +752,9 @@ function serviceArcade(a,open){
   for(let j=-3;j<=3;j++){
    box(-2.907,6.856,j*2.434,.253,2.172,.166,cement,6.1);
    box(-2.921,2.667,j*2.434,.31,5.793,.252,limestone,6.1);
-   box(-3.065,2.236,j*2.434,.087,.321,.14,0xffba6b,3.93)
+   box(-3.065,2.236,j*2.434,.087,.321,.14,streetBulb(0xffba6b),3.93)
   }
-  for(let b of signs)box(b*1.678,3.922,0,.127,.091,13.335,0xffcd87,3.93)
+  for(let b of signs)box(b*1.678,3.922,0,.127,.091,13.335,streetBulb(0xffcd87),3.93)
  })
 }
 // A single concourse continues on either side of the city portals. Its
@@ -758,7 +776,7 @@ function concourseBay(){
   for(let b of signs){
    box(-.212,2.508,b*4.225,1.052,6.153,.794,limestone,6.1);
    box(-.784,2.516,b*4.225,.184,4.356,.367,oxide,6.18);
-   box(-.862,2.628,b*4.225,.131,2.871,.164,0xffc68a,3.93);
+   box(-.862,2.628,b*4.225,.131,2.871,.164,streetBulb(0xffc68a),3.93);
    box(.51,5.142,b*2.061,.426,1.083,4.413,cement,6.1);
    rod([-.416,1.031,b*3.731],[.428,1.555,b*3.731],.055,alloy,1,6,6.52);
    for(let p of signs)cyl(.004+.417*p,.847+.214*p,b*3.731,.058,.893,alloy,1,6,6.52)

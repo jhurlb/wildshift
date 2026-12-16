@@ -65,7 +65,11 @@ function weather(d,immersion){
  const {cliff,summit,lake,dive,bore,circuit}=track;
  const submerged=immersion??(expedition?0:step(2,28,(d-dive+5)*track.inletRate)*step(-2,26,(bore-d)*track.outletRate));
  const phase=.62+elapsed*TAU/(expedition?151:184);
- const elev=expedition?frontierEvent.elevation(sec,sin(phase)):sin(phase);
+ // Let evening fall on the circuit ahead of Night Grid. The long
+ // return through the rail yards gives dawn time to arrive next lap.
+ const night=expedition?0:id===6?step(.122,.69,u/sec.len):id===7?1:
+  id===0&&sec.round?step(.318,0,u/sec.len):0;
+ const elev=expedition?frontierEvent.elevation(sec,sin(phase)):mix(sin(phase),min(-.54,sin(phase)),night);
  const day=step(-.27,.29,elev),gold=1-step(.025,.46,abs(elev-.035));
  const s=d,front=weatherBand.sample(d,sec);
  if(expedition)frontierEvent.snow(sec,front);
@@ -103,12 +107,16 @@ function weather(d,immersion){
  const seaMist=(.3+.52*rain+.38*gold+.32*(1-day))*bay;
  const region=[flight,alpine,bay],airData=[band,seaMist,gold];
  Object.assign(skyState,{submerged,region,airData,sun,side,up,day,gold,wet,rain,snowfall,lamps,hemi,ground})
- skyState.blackout=0;
+ skyState.blackout=skyState.grid=0;
  if(expedition)wildWeather(d);
  weatherBand.light(skyState,front,d);
  const state=line?.forks.get(sec.start),fx=state?.fx||0;
  if(fx>0){
   const k=sec.wild?.incident??id;
+  if(!expedition&&k===6){
+   skyState.grid=fx;
+   skyState.lamps=[fx,40,8.36]
+  }
   if(k===7){
    pal.sky=fade(pal.sky,0x101b35,fx*.92);pal.haze=fade(pal.haze,0x283443,fx*.84);
    skyState.blackout=fx;skyState.day*=1-.89*fx;skyState.lamps[0]*=1-fx;
