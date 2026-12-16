@@ -263,15 +263,18 @@ function beachGuest(id,c,rest=false,board=false,hit=0,actor=false,sit=0){
  for(const foot of beachPose.feet)guestFoot(foot[0],.008,foot[2]+.047,skin);
  if(board)at(.488,1.13,.067,.121,0,-.086,()=>surfboard(0xe35a2c))
 }
-function cooler(x,z,c){
+function cooler(x,z,c,split=false){
  const t=step(27,14,abs(M[11]+z)-9*geomDetail);
  if(!t){
   box(x,.29,z,.918,.539,.577,c,3.23);
+  if(split)modelPart(3);
   box(x,.574,z,.952,.119,.611,linen,3.26);
   return
  }
  round(x,.29,z,.918,.539,.577,.062*t,c,3.23);
+ if(split)modelPart(3);
  round(x,.574,z,.952,.119,.611,.039*t,linen,3.26);
+ if(split)modelPart(1);
  const prior=occlusion;occlusion=1-(1-prior)*t;
  for(let a of signs)box(x+a*.29,.484,z+.302,.094,.174,.051,ink);
  box(x,.211,z+.311,.314,.091,.038,linen);

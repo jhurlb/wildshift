@@ -113,8 +113,10 @@ const wildHazard=(()=>{
   // A low wheeled tray outside the fruit stalls.
   const color=[0xd34020,0x92b132,0xea9923][v%3];
   for(let a of signs){
+   modelPart(a<0?35:36);
    rod([a*.741,.136,-.341],[a*.741,.136,.421],.283,ink,1,10,4.12);
    rod([a*.741,.136,.422],[a*.741,.136,.438],.134,alloy);
+   modelPart(0);
    box(a*.997,.394,0,.112,.349,.852,cedar,3.03);
    box(0,.352,.388*a,2.094,.218,.094,0xdba15a,3.03);
    box(a*.713,.363,.439,.128,.243,.028,0xe4cda5,1.9)
@@ -122,6 +124,7 @@ const wildHazard=(()=>{
   box(0,.28,0,2.053,.117,.803,cedar,3.04);
   for(let j=-4;j<=4;j++)for(let k of signs){
    const y=.488+.032*cos(j*4+v*k);
+   modelPart(13+2*j+(k>0));
    draw(pebble,j*.204,y,.159*k,.259,.306,.279,k>0?color:0xe09124,4.03);
    if(k>0&&detail)rod([j*.204,y+.097,.159],[j*.204+.063*detail,y+.178,.159],.025*detail,0x345428)
   }

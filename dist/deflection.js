@@ -54,6 +54,7 @@ const contactSounds={
 };
 const contactLife=1.2;
 const roadContact=new Set(['kart','car','tram','engine','bus','pursuit','stop','fire']);
+const beachProps=new Set(['cart','stall','castle','board','cooler','tubes']);
 const breakable=new Set([
  'snowman','pallet','reels','pipes','salt','basalt','ice','snowBank','castle','planks',
  'board','cooler','tubes','stall','cart','work','scaffold','gantry','steam','snowGate',
@@ -85,7 +86,7 @@ function drawDeflections(){
   if(roadContact.has(q.kind))trafficDeflection(q,t);
   else if(q.kind==='balloon')balloonDeflection(q,t);
   else if(q.kind==='train')railDeflection(q,t);
-  else if(q.kind==='snowman')rigidDeflection(q,t);
+  else if(q.kind==='snowman'||beachProps.has(q.kind))rigidDeflection(q,t);
   else if(!livingDeflection(q,t))collisionBody(q,t);
   if(t<.57)impactWake(q,t);
   if(q.spend)impactSpray(q,t)
@@ -192,20 +193,8 @@ function fractureGroup(q,mesh,x,y,z){
   case 'salt':case 'basalt':case 'ice':
    if(y<.077)return 0;
    return x<-.36?1:x>.36?2:y<.94&&!q.h.type?3:4;
-  case 'snowBank':case 'castle':case 'planks':
+  case 'snowBank':case 'planks':
    return 1+(x<-.21?0:x>.21?1:2)+(y>.34?3:0);
-  case 'board':case 'cooler':
-   if(y<.04)return 0;
-   return mesh===sphere&&x>.45?2:z>.227&&x<-.435?3:1;
-  case 'tubes':
-   if(y<.053)return 0;
-   if(x<0)return mesh===sphere?2:x<-.56?1:3;
-   return 4+clamp(Math.round((y-.155)/.211),0,2);
-  case 'stall':case 'cart':
-   if(mesh===fleck&&y<1.45||q.h.chapter===11&&(mesh===pebble||y>.54&&y<.67&&abs(x)<.939))
-    return 4+Math.round((x+1)*4.8)+(z<0?12:0);
-   if(y>2.32)return 2;
-   return 1;
   case 'work':
    if(abs(x)>1.51||y<.05)return 0;
    return z>.192?1:x<-.46?2:x>.46?3:4;
@@ -218,17 +207,24 @@ function fractureGroup(q,mesh,x,y,z){
   default:return 1
  }
 }
+// A group can span multiple meshes and disjoint calls to a shared
+// builder. During ordinary rendering a tag doesn't change batching.
+let fractureFrames=null;
+function modelPart(n){
+ if(fractureFrames)buildingBay=fractureFrames[n]??=new Map()
+}
 function looseParts(q){
+ const prev=fractureFrames;
  const cache=buildingBay,origin=M,prior=[occlusion,layer,laneSubject,animalPass,seed];
  const {x,nose:s}=q,angle=tilt(s);
  try{
-  buildingBay=new Map();
+  fractureFrames=[];modelPart(0);
   M=identity;
   at(0,0,0,-angle,0,0,()=>at(-x,trackY-height(s),s-D,0,0,0,()=>hazard(q.h,s)));
   const groups=[];
-  for(const [mesh,{i,u}] of buildingBay){
+  for(const [slot,frame] of fractureFrames.entries())for(const [mesh,{i,u}] of frame||[]){
    for(let p=0;p<i;p+=mesh.stride){
-    const j=fractureGroup(q,mesh,u[p+3],u[p+7],u[p+11]);
+    const j=fractureFrames.length>1?slot:fractureGroup(q,mesh,u[p+3],u[p+7],u[p+11]);
     const c=(Math.round(255*u[p+12])<<16)|(Math.round(255*u[p+13])<<8)|Math.round(255*u[p+14]);
     const items=groups[j]??=[];
     items.push({mesh,m:u.slice(p,p+mesh.stride),c})
@@ -236,11 +232,11 @@ function looseParts(q){
   }
   return groups
  }finally{
-  buildingBay=cache;M=origin;
+  fractureFrames=prev;buildingBay=cache;M=origin;
   [occlusion,layer,laneSubject,animalPass,seed]=prior
  }
 }
-function drawPieces(items){
+function drawPieces(items,coarse=null,fine=null){
  const frame=M,part=[];
  for(const {mesh,m,c} of items){
   for(let j=0;j<=8;j+=4){
@@ -251,7 +247,7 @@ function drawPieces(items){
   M=part;
   const fade=occlusion;
   if(m[16]>0&&m[16]<=1)occlusion=1-(1-fade)*(1-m[16]);
-  draw(mesh,0,0,0,1,1,1,c,m[15],m[17],m[17],m[18]);
+  draw(mesh===coarse?fine:mesh,0,0,0,1,1,1,c,m[15],m[17],m[17],m[18]);
   occlusion=fade
  }
  M=frame
@@ -276,13 +272,6 @@ function breakApart(q,t,push,hit){
     py=j===1?.756:1.752;
     toss(j===1?.85:1.55,j===1?-a*1.96:a*2.23,j===1?.61:.82);
     rx*=.49;rz*=.58;break;
-   case 'stall':case 'cart':
-    if(j>=4){
-     px=((j-4)%12)/4.8-1;py=k==='stall'?1.336:.56;
-     toss(.65+1.28*abs(wobble),(px>0?1:-1)*(1.05+.86*abs(px)+.61*wobble),.8+.24*wobble)
-    }else if(j===2){py=2.46;toss(.88,-a*.89,.52)}
-    else{x=a*push*1.47;z=1.91*push;ry=a*push*.83;rz=-a*.093*hit;y=.094*hit}
-    break;
    case 'gantry':case 'steam':case 'snowGate':case 'timber':case 'iceGate':case 'awning':case 'scaffold':case 'sign':
     py=k==='sign'?.26:k==='scaffold'?2.209:2.414;
     rx=(k==='sign'?-1.62:1.63)*hit;rz=a*.142*hit;
@@ -295,13 +284,9 @@ function breakApart(q,t,push,hit){
    case 'reels':
     px=(j-2)*.683;py=.787;toss(1.84-.89*abs(j-2),j===2?a*1.01:(j-2)*1.678,.94);
     rz=spin*3.81;break;
-   case 'board':case 'cooler':case 'tubes':
-    py=.309;px=pieces[0].m[3];toss(j===2?1.81:.77,dir*1.97,.91);
-    if(k==='board'&&j===1)rz*=.38;
-    if(k==='tubes'&&j>=4){x=(j-5)*1.47*spin;y*=1+.31*(j-4);rz=(j-4.75)*spin}break;
    default:
     px=pieces[0].m[3];py=pieces[0].m[7];
-    toss((k==='castle'?.38:.82)+.43*abs(wobble),dir*(1.72+wobble*.43),.67+.21*wobble)
+    toss(.82+.43*abs(wobble),dir*(1.72+wobble*.43),.67+.21*wobble)
   }
   const s=q.nose+z,back=D-s;
   if(back>cam.z+.33)continue;

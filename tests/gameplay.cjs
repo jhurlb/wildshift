@@ -1269,13 +1269,20 @@ run(`{
     check(count>0&&visual()===count,k+' contact');
     // Check the actors themselves after the opening flash, even when
     // the game has already discarded the original traffic row.
-    if(roadContact.has(k)||['guest','parasol','rescue','surfer','porpoise','boat','floats','jelly',
+    if(roadContact.has(k)||beachProps.has(k)||k==='snowman'||['guest','parasol','rescue','surfer','porpoise','boat','floats','jelly',
       'ray','turtle','bird','plane','pilot'].includes(k)){
-     const actor=roadContact.has(k)?trafficDeflection:livingDeflection;
+     const actor=q.parts?rigidDeflection:roadContact.has(k)?trafficDeflection:livingDeflection;
      const shot=t=>{
       elapsed=time=q.at+t;D=positionAt(elapsed);trackY=height(D);
       return visual(()=>actor(q,t))
      };
+     if(k==='cart'||k==='stall'){
+      const oranges=spend=>visual(()=>{
+       actor({...q,spend},.267);
+       check((buildingBay.get(citrus)?.i||0)===(spend?2*citrus.stride:0),'loose fruit')
+      });
+      oranges(true);oranges(false)
+     }
      const air=shot(.266);
      check(air>0&&shot(.122)>0&&shot(.266)===air,k+' lost actor')
     }

@@ -168,3 +168,38 @@ function impactSpray(q,t){
  }
  occlusion=old;layer=pass;animalPass=light
 }
+
+// The two pieces in the front corners of the tray are already in the
+// model. Carry their stems and paint with them and keep the rest of
+// the load on the far side of the rider.
+const fruitLeaf=loft([[0,0],[.022,.004,.012,.001],[.056,.003,.017,-.005],[.098,0,0,-.024]],9,.029);
+const citrus=surface(20,18,(i,a)=>{
+ const u=PI*i/18,p=sin(u),r=.499*p*(1+.023*sin(6*a)*cos(u));
+ const height=.5-.056*exp(-27*p*p);
+ return [sin(a)*r,-cos(u)*height,cos(a)*r]
+});
+function passingFruit(q,n,parts,t){
+ const a=n===8?-1:1,stem=q.h.chapter===11;
+ const fruit=parts.find(p=>p.mesh===fleck||p.mesh===pebble);
+ const m=fruit.m,x=m[3],y=m[7],z=m[11],pitch=tilt(q.nose);
+ const age=t/(a>0?.362:.292);
+ if(age>1.084)return;
+ const frame=sprayFrame(),d=(stem?1.198:1.038)*max(1,.409/frame.unit);
+ const [px,py,pz]=frame.point(a*(.687+.341*step(.892,1.074,age)),a>0?-.276:.054,d);
+ const arc=age*(1-age);
+ const fade=occlusion,light=animalPass;
+ occlusion=step(.978,1.084,age);
+ if(age>.038)animalPass=16;
+ const bx=q.x+x,by=height(q.nose)-height(q.d)+cos(pitch)*y-sin(pitch)*z;
+ const bz=q.d-q.nose+sin(pitch)*y+cos(pitch)*z;
+ at(mix(bx,px,age)+a*1.996*arc,mix(by,py,age)+5.211*arc,mix(bz,pz,age),
+  pitch+13.391*t,-a*11.65*t,-a*t*9.384,()=>{
+   at(-x,-y,-z,0,0,0,()=>drawPieces(parts,age>.038?fruit.mesh:null,citrus));
+   const unfold=step(.064,.321,age);
+   if(!unfold)return;
+   const tip=stem?[.056,.162,0]:[.021,.136,.006];
+   if(!stem)rod([0,.095,0],tip,.014*unfold,0x61522e,.787,7);
+   at(...tip,.511,a*.587,-1.215,()=>draw(fruitLeaf,0,0,0,1,1,1,0x5f8d29,5.37),unfold)
+  });
+ occlusion=fade;animalPass=light
+}

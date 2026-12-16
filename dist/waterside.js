@@ -29,12 +29,15 @@ function pierMarketHazard(h){
  }else{
   for(const a of signs)for(const b of signs){
    const x=a*.787,z=b*.283-.032;
+   modelPart(a<0?35:36);
    rod([x,.125,z-.061],[x,.125,z+.061],.25,ink,1,12,4.24);
    if(detail){
     rod([x,.125,z],[x,.125,z+b*.069],.123*detail,alloy,1,8,6.51);
+    modelPart(0);
     box(x,.182,z+b*.074,.061*detail,.138,.027,graphite)
    }
   }
+  modelPart(0);
   round(0,.281,-.036,2.062,.133,.786,.039,paint,6.32);
   box(0,.332,.361,2.013,.043,.032,brass,6.51);
   const base=stall?1.047:.345;
@@ -42,15 +45,20 @@ function pierMarketHazard(h){
    round(0,.691,-.032,1.956,.712,.75,.062,paint,3.03);
    box(0,1.027,-.031,2.174,.073,.816,linen,3.04);
    for(const a of signs){
+    modelPart(2);
     cyl(a*.974,1.768,-.144,.067,1.493,brass,1,8,6.51);
+    modelPart(0);
     box(a*.874,.686,.346,.057,.616,.029,brass,6.51);
     for(let j=0;j<2;j++)box(a*.611,.631+j*.107,.354,.321,.038,.034,linen,3.03);
+    modelPart(2);
     beam([a*.973,2.073,-.144],[a*.617,2.457,-.144],.048,brass)
    }
+   modelPart(1);
    box(0,2.453,-.144,2.056,.067,.079,wood,3.04);
    for(const a of signs)rod([a*.973,2.432,-.434],[a*.973,2.436,.316],.099,wood,1,7,3.04);
    // Bottle rack behind the fruit distinguishes the solid kiosk from
    // the open walk-through awning even when both share a colour.
+   modelPart(2);
    round(0,1.825,-.354,1.864,1.536,.081,.092,paint,3.03);
    for(const a of signs)box(a*.917,1.835,-.235,.084,1.539,.207,wood,3.04);
    for(let j=0;j<2;j++){
@@ -58,10 +66,13 @@ function pierMarketHazard(h){
     box(0,y,-.227,1.825,.063,.214,brass,6.51);
     for(let i=-3;i<=3;i++){
      const c=(i+j)%2?0xff9c39:0xf2d458;
+     modelPart(24+7*j+i);
      cyl(.224*i,y+.161,-.211,.142,.27,c,.845,8,4.24);
      cyl(.224*i,y+.319,-.211,.072,.065,linen,1,7,4.24)
     }
+    modelPart(2);
    }
+   modelPart(0);
    // Raised citrus emblem on the cabinet.
    rod([0,.673,.334],[0,.673,.374],.544,linen,1,18);
    rod([0,.673,.365],[0,.673,.383],.466,0xee8119,1,18);
@@ -72,15 +83,18 @@ function pierMarketHazard(h){
   }
   for(const a of signs){
    const x=a*.485,fruit=a>0?0xe87b17:0xffbf33;
+   modelPart(a<0?3:4);
    box(x,base+.146,-.044,.928,.292,.689,wood,3.03);
    box(x,base+.169,.303,.897,.119,.052,paint,3.62);
    round(x,base+.181,.329,.272,.058,.019,.021,ink);
    box(x,base+.286,-.04,.956,.059,.728,linen,3.04);
    for(let j=0;j<4;j++)for(const b of signs){
     const y=base+.298-.009*b+.005*cos(j*13.77);
+    modelPart((a<0?5:13)+2*j+(b>0));
     draw(fleck,x+(j-1.5)*.214,y,b*.148-.054,.213,.209,.219,j===v%4?0xe69215:fruit,4.17)
    }
   }
+  modelPart(stall?1:0)
  }
  if(!gate&&!stall)return;
  // The canvas panels meet at the ridge. Narrow hanging scallops flutter
@@ -279,14 +293,17 @@ function poolKit(c){
  const tubes=[0xf5892c,0xffefc6,0xe44b23];
  for(let j=0;j<3;j++){
   const x=.462+.029*sin(j*2),y=.144+.211*j;
+  modelPart(4+j);
   at(x,y,-.041,half,0,0,()=>draw(inletRing,0,0,0,1.192,1.192,1.277,tubes[j],4.03));
   cyl(x+.417,y+.073,.074,.06,.074,navy,1,6,4.03)
  }
  for(const a of signs)at(-.558+a*.198,.073,.122,0,a*.098,0,()=>{
+  modelPart(a<0?1:3);
   round(0,.003,.116,.261,.07,.754,.031,c,4.17);
   round(0,.049,-.209,.199,.132,.346,.043,graphite,4.23);
   round(0,.113,-.237,.131,.032,.186,.014,ink);
   for(const b of signs)rod([b*.098,.05,-.122],[b*.119,.041,.463],.028,linen,1,7,4.03)
  });
+ modelPart(2);
  beachBall(-.56,.214,-.46,.356)
 }
