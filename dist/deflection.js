@@ -93,10 +93,13 @@ function deflect(h,nose,spend){
  line.impacts=line.impacts.filter(o=>elapsed-o.at<contactLife).concat(q);
  if(spend)audio.fx('deflect',sound,side,kind,h)
 }
+// A wipeout pauses the course clock. Finish any earlier reactions
+// during the tumble, then wind them back with the recovered pose.
+function contactAge(q){return elapsed-q.at+runner.fall*fallDuration}
 function drawDeflections(){
  railHeat.power=0;
  for(const q of line.impacts){
-  const t=elapsed-q.at;
+  const t=contactAge(q);
   if(t<0||t>=contactLife)continue;
   if(roadContact.has(q.kind))trafficDeflection(q,t);
   else if(q.kind==='balloon')balloonDeflection(q,t);
@@ -108,7 +111,7 @@ function drawDeflections(){
  }
  if(runner.fall&&runner.collision){
   const q=runner.collision,t=runner.fall*fallDuration;
-  if(q.parts)rigidDeflection(q,t);
+  if(q.parts&&t<contactLife)rigidDeflection(q,t);
   impactSpray(q,t)
  }
 }
@@ -118,7 +121,7 @@ function drawDeflections(){
 function impactCamera(slope){
  if(!line.impacts.length)return;
  for(const q of line.impacts){
-  const t=elapsed-q.at;
+  const t=contactAge(q);
   if(!q.spend||t<0||t>.564)continue;
   const power=q.sound==='train'?1:q.sound==='metal'||q.sound==='rock'?.786:
    q.sound==='underwater'?.315:q.sound==='sand'||q.sound==='splash'?.42:.555;
@@ -209,7 +212,6 @@ function fractureGroup(q,mesh,x,y,z){
 }
 // A group can span multiple meshes and disjoint calls to a shared
 // builder. During ordinary rendering a tag doesn't change batching.
-let fractureFrames=null;
 function modelPart(n){
  if(fractureFrames)buildingBay=fractureFrames[n]??=new Map()
 }
@@ -221,14 +223,21 @@ function looseParts(q){
   fractureFrames=[];modelPart(0);
   M=identity;
   at(0,0,0,-angle,0,0,()=>at(-x,trackY-height(s),s-D,0,0,0,()=>hazard(q.h,s)));
-  const groups=[];
+  // Rewind shares immutable hits. Give each one a single compact
+  // store and free the builders' spare capacity.
+  let count=0;
+  for(const frame of fractureFrames)if(frame)for(const bucket of frame.values())count+=bucket.i;
+  const groups=[],m=new Float32Array(count);
+  let offset=0;
   for(const [slot,frame] of fractureFrames.entries())for(const [mesh,{i,u}] of frame||[]){
+   m.set(u.subarray(0,i),offset);
    for(let p=0;p<i;p+=mesh.stride){
     const j=fractureFrames.length>1?slot:fractureGroup(q,mesh,u[p+3],u[p+7],u[p+11]);
     const c=(Math.round(255*u[p+12])<<16)|(Math.round(255*u[p+13])<<8)|Math.round(255*u[p+14]);
     const items=groups[j]??=[];
-    items.push({mesh,m:u.slice(p,p+mesh.stride),c})
+    items.push({mesh,m,p:offset+p,c})
    }
+   offset+=i
   }
   return groups
  }finally{
@@ -236,18 +245,19 @@ function looseParts(q){
   [occlusion,layer,laneSubject,animalPass,seed]=prior
  }
 }
+function pieceCenter({m,p}){return [m[p+3],m[p+7],m[p+11]]}
 function drawPieces(items,coarse=null,fine=null){
  const frame=M,part=[];
- for(const {mesh,m,c} of items){
+ for(const {mesh,m,p,c} of items){
   for(let j=0;j<=8;j+=4){
    const x=frame[j],y=frame[j+1],z=frame[j+2];
-   for(let i=0;i<4;i++)part[j+i]=x*m[i]+y*m[i+4]+z*m[i+8];
+   for(let i=0;i<4;i++)part[j+i]=x*m[p+i]+y*m[p+i+4]+z*m[p+i+8];
    part[j+3]+=frame[j+3]
   }
   M=part;
-  const fade=occlusion;
-  if(m[16]>0&&m[16]<=1)occlusion=1-(1-fade)*(1-m[16]);
-  draw(mesh===coarse?fine:mesh,0,0,0,1,1,1,c,m[15],m[17],m[17],m[18]);
+  const fade=occlusion,mask=m[p+16],u=mesh.stride>17?m[p+17]:0;
+  if(mask>0&&mask<=1)occlusion=1-(1-fade)*(1-mask);
+  draw(mesh===coarse?fine:mesh,0,0,0,1,1,1,c,m[p+15],u,u,mesh.stride===19?m[p+18]:0);
   occlusion=fade
  }
  M=frame
@@ -276,7 +286,7 @@ function breakApart(q,t,push,hit){
     toss(k==='sled'?.51:.784,a*(j===2?-1:1)*1.735,.82);
     rx=spin*(k==='sled'?.62:3.72);ry=-x*.66;rz*=.61;break;
    default:
-    px=pieces[0].m[3];py=pieces[0].m[7];
+    [px,py]=pieceCenter(pieces[0]);
     toss(.82+.43*abs(wobble),dir*(1.72+wobble*.43),.67+.21*wobble)
   }
   const s=q.nose+z,back=D-s;

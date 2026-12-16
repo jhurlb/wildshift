@@ -4,7 +4,7 @@
 // between them stays in 3D and is occluded by the rider and equipment.
 function sprayFrame(){
  const f=cos(cam.pitch),s=sin(cam.pitch),c=cos(cam.roll),r=sin(cam.roll);
- const tan=Math.tan(cam.fov*.5),aspect=W/H,b=roadFrame(D);
+ const tan=Math.tan(cam.fov*.5),aspect=W/H,b=roadFrame(D),scratch={};
  return {
   unit:tan*min(aspect,1),
   point(x,y,d){
@@ -14,7 +14,7 @@ function sprayFrame(){
    // Invert the bend at the target, not the centre of the course.
    let z=pz,dx;
    for(let i=0;i<2;i++){
-    const a=roadFrame(D-z);
+    const a=roadFrame(D-z,scratch);
     dx=(px-a.x)/a.c;z=pz+a.s*dx
    }
    return [dx,cam.y+f*h-s*d,z]
@@ -181,7 +181,7 @@ const citrus=surface(20,18,(i,a)=>{
 function passingFruit(q,n,parts,t){
  const a=n===8?-1:1,stem=q.h.chapter===11;
  const fruit=parts.find(p=>p.mesh===fleck||p.mesh===pebble);
- const m=fruit.m,x=m[3],y=m[7],z=m[11],pitch=tilt(q.nose);
+ const [x,y,z]=pieceCenter(fruit),pitch=tilt(q.nose);
  const age=t/(a>0?.362:.292);
  if(age>1.084)return;
  const frame=sprayFrame(),d=(stem?1.198:1.038)*max(1,.409/frame.unit);

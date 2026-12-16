@@ -1251,7 +1251,11 @@ run(`{
     check(q&&q.kind===k&&q.spend&&h.hit&&!runner.shield&&runner.inv===1.65,k+' missed');
     check(events.length===before+1&&events[before][0]===q.sound&&events[before][1]===q.side&&events[before][2]===k,k+' sound');
     sounds.add(q.sound);
-    if(q.parts)check(q.parts.some(p=>p?.length),k+' lost load');
+    if(q.parts){
+     const pieces=q.parts.flat(),size=pieces.reduce((n,item)=>n+item.mesh.stride,0);
+     check(pieces.length&&new Set(pieces.map(p=>p.m)).size===1&&pieces[0].m.length===size,k+' contact storage');
+     check(new Set(pieces.map(p=>p.p)).size===pieces.length,k+' shared part offset')
+    }
     if(k==='snowman'){
      check(q.parts.length===4&&q.parts[3].some(p=>p.mesh===snowHat),'hat');
      check(q.parts[2].filter(p=>p.mesh===sphere).length===4,'eyes');
@@ -1304,6 +1308,14 @@ run(`{
  check(line.impacts.length===1&&line.impacts[0]===a&&!runner.shield&&hazards[0].hit,'rewind after');
  restoreFrame(reel.frames[0]);
  check(!line.impacts.length&&runner.shield&&!hazards[0].hit&&events.length===before+1,'rewind before');
+ // A previous save can still be moving when the clock stops for
+ // the next crash. Its last pose should never hang over the results.
+ restoreFrame(reel.frames[1]);
+ runner.fall=0;
+ const saved=visual();
+ runner.fall=1;
+ check(saved>0&&visual()===0,'frozen fragments on results');
+ runner.fall=0;check(visual()===saved,'lost fragments in rewind');
  // At the outside rail the third drum used to cross into a train.
  // Check the entire hub, then recheck with an immediate reserve boost.
  ready(0);play();hazards=[];tokens=[];

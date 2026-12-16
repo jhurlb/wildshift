@@ -39,7 +39,7 @@ function cliffKite(t,coat,breast,near,level=0){
    if(near>.01)for(let i=0;i<7;i++){
     const y=.157+.082*i;
     at(y*a,.018,.043,-.113,-a*(.076*i),0,()=>{
-     draw(crown,0,0,-.271,.139*near,.091*near,(.412-.007*i)*near,i>3?tips:coat,5.37)
+     draw(sphere,0,0,-.271,.139*near,.091*near,(.412-.007*i)*near,i>3?tips:coat,5.37)
     })
    }
    at(a*.749,0,.071,-.174,a*.168,a*wrist,()=>{
@@ -52,7 +52,7 @@ function cliffKite(t,coat,breast,near,level=0){
   at(.073*a,.012,-.296,-.078,-a*.268,0,()=>{
    draw(crown,0,0,-.356,.286,.085,.839,0x583328,5.38);
    if(near>.01)for(let i=0;i<4;i++)at(0,.011,-.133,0,a*(.099*i-.153),0,()=>{
-    draw(crown,0,0,-.301,.138*near,.056*near,(.781-.098*i)*near,coat,5.37)
+    draw(sphere,0,0,-.301,.138*near,.056*near,(.781-.098*i)*near,coat,5.37)
    })
   })
  }

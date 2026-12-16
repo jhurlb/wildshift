@@ -1560,7 +1560,7 @@ let occlusion=0,layer=1,animalPass=0,suitLight=0,laneSubject=0;
 // Store only the rigid fittings in each 10 m bay. The camera-relative
 // translation, current fade, shadows and reflections are reapplied on
 // every draw. Moving subjects and adaptive meshes stay out of this path.
-let buildingBay=null;
+let buildingBay=null,fractureFrames=null;
 function sceneryBays(){
  const slots=[];
  return (s,variant,build)=>{
@@ -1607,7 +1607,9 @@ function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
  if(buildingBay){
   let bucket=buildingBay.get(o);
   if(!bucket){
-   bucket={stride:o.stride,i:0,u:new Float32Array(o.stride*8)};
+   // Tagged loose parts are often only one or two instances.
+   const capacity=fractureFrames&&fractureFrames.length>1?2:8;
+   bucket={stride:o.stride,i:0,u:new Float32Array(o.stride*capacity)};
    buildingBay.set(o,bucket)
   }
   o=bucket
