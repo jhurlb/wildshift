@@ -3,7 +3,7 @@
 // generator separate from the course, particles and musical phrasing.
 const fieldRate=16000;
 const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
- rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,ice:2.7,whale:4.29,roar:2.12,fracture:4.09,
+ rail:2.4,road:2.18,launch:2.57,prop:2.19,fin:1.87,cycle:1.32,coping:.964,ice:2.7,whale:4.29,roar:2.12,fracture:4.09,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
  thunder:6.41,sleet:3.73,torrent:5.123,
  bowWave:3.327,scour:3.563,talus:1.527,relay:.563,
@@ -235,6 +235,15 @@ function fieldSample(name,rate,seconds){
    }
    case 'fin':y=(.67+.28*cos(t*11.31))*(2.38*rumble+.2*foam);break;
    case 'ice':y=(foam+.66*hiss)*(.57+.23*cos(37*t)+.19*sin(t*14))+.24*rumble;break;
+   case 'coping':{
+    // The edge catches at uneven intervals. Two short reflections
+    // carry that texture along the hollow rail.
+    const chatter=sin(152*t+sin(33*t)+.27*sin(97*t));
+    const rasp=.72+.24*chatter+.13*cos(597*t+1.1*chatter);
+    y=rasp*(.39*foam+.18*hiss+.44*rumble)+.29*low;
+    y+=.436*(raw[i-31]||0)-.183*(raw[i-13]||0);
+    break
+   }
    case 'cycle':y=.17*foam+.31*rumble;break;
    case 'rail':
     phase+=TAU*(81.7+.74*sin(7*t)+1.84*bass)/rate;
@@ -1048,7 +1057,8 @@ function createAmbience(ctx,output){
   const motor=wild?frontierEngine[i]:coastEngine[id];
   const load=r.load,bank=r.bank,drive=clamp((speed-18)/69),contact=r.grip*fade;
   if(motor){
-   const rev=motor*(.87+.32*drive+.18*(1-r.grip)-.136*load+.082*line.boost+.124*surge+.039*r.impact+.019*sin(7.1*time));
+   const lift=i===6?.146*line.wheelie:0;
+   const rev=motor*(.87+lift+.32*drive+.18*(1-r.grip)-.136*load+.082*line.boost+.124*surge+.039*r.impact+.019*sin(7.1*time));
    const engage=sec.start?step(0,.34,min(u,sec.end)/speed):1;
    add('engine','motor',(.09+.027*load+.008*drive)*engage,.11*bank,rev*trickRev(),810+370*rev+460*load)
   }
@@ -1131,8 +1141,21 @@ function createAmbience(ctx,output){
    add('trees','leaves',.04*fade*(.81+.18*cos(1.18*time)),.54*sin(time*.86),.84,3560)
   }
   crossingScene(sec);
+  if(line.grind>.004){
+   const pitch=id===2?.826:id===7?1.184:wild?.958:1.042;
+   add('coping','coping',(.065+.041*runner.low)*step(.004,.131,line.grind),
+     clamp(.134*runner.x-.14*r.bank,-.52,.52),pitch+.048*runner.low+.056*surge+.41*line.grind,4350)
+  }
+  if(line.wake){
+   // This wash leaves the lip with the rider. Measure from takeoff
+   // so the tail shortens under Boost and restores on rewind.
+   const t=(D-line.wake.at)/line.wake.speed;
+   add('spray','railSpray',.136*step(0,.038,t)*step(.29,.056,t),
+     -.18*runner.target,1.42-.54*t,5520,.263+t)
+  }
   if(wild?.cycle&&i!==6){
-   add('hub','cycle',fade*r.grip*(.023+.018*abs(r.bank)),.16,.78+min(.55,speed*.007),4180)
+   add('hub','cycle',fade*r.grip*(.023+.018*abs(r.bank)+.024*line.wheelie),
+     .16,.78+min(.55,speed*.007)+.236*line.wheelie,4180)
   }
   if(i===3||i===4){
    const blade=sin(r.stroke);

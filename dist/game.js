@@ -335,7 +335,7 @@ function tick(dt){
  if(before<last.finish-speedAt(last.finish)*1.24&&D>=last.finish-speedAt(last.finish)*1.24)audio.fx('approach',last.id);
  // At high speed the continuous wheel sound carries the fine texture.
  // Accent real deck joints at most once per frame, even on a late boost.
- if(pose.skate>.97&&pose.hop<.03&&p.jump<.02&&elapsed>=(line.nextSeam||0)&&floor(D/5)!==floor(before/5)){
+ if(pose.skate>.97&&pose.hop<.03&&p.jump<.02&&line.grind<.004&&elapsed>=(line.nextSeam||0)&&floor(D/5)!==floor(before/5)){
   line.nextSeam=max(elapsed-.02,line.nextSeam||0)+.1;
   audio.fx('seam')
  }

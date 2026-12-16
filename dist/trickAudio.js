@@ -432,6 +432,12 @@ function createTrickAudio(ctx,output,clip){
  }
  // At a transfer the new ride is already rolling. The shoe loads
  // the deck or pedal first, then the trucks or freehub take the weight.
+ // A single front tyre meets the road. Only suspended forks compress.
+ function wheelDown(i){
+  const side=clamp(.1*runner.x,-.31,.31);
+  voice('tyre',i===8?.119:.139,i===0?1.23:i===6?.78:.96,side);
+  if(i!==0)voice('strut',.082,i===6?.91:1.38,side,.018)
+ }
  function mount(id,perfect){
   const level=perfect?1.153:1.338;
   if(id===4||id===21){
@@ -642,5 +648,5 @@ function createTrickAudio(ctx,output,clip){
   source.playbackRate.setTargetAtTime(p.rate*(1.071-.177*u+.107*turn),now,.044);
   if(side)side.pan.setTargetAtTime(-a.dir*a.arc*turn*(a.whip?lobe:1),now,.029)
  }
- return {start,land,mount,deflect,spray,update,stop}
+ return {start,land,mount,wheelDown,deflect,spray,update,stop}
 }

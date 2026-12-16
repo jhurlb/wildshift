@@ -939,6 +939,7 @@ const audio=(()=>{
    return tricks.deflect(n,side,name,actor?.s??D,called,lane)
   }
   if(type==='mount')return tricks.mount(n,lane);
+  if(type==='wheelDown')return tricks.wheelDown(n);
   if(type==='land'){
    // Crossing the boundary precedes weight transfer. Use just a
    // short air release here, then sound the real surface at contact.

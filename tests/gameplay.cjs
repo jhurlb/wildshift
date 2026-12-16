@@ -982,10 +982,28 @@ run(`{
     runner.x=q.l*LANE
    }
    if(take)action(wake?'up':'down');
-   let lift=0,wheel=0;
-   for(let n=0;n<102;n++){
+   let lift=0,wheel=0,contacts=0;
+   const sound=audio.fx;
+   audio.fx=(type,id,...rest)=>{
+    if(type==='wheelDown'){
+     if(id!==sec.index||line.wheelie>.061||runner.airTime)throw Error('Early front contact');
+     contacts++
+    }else sound(type,id,...rest)
+   };
+   try{for(let n=0;n<102;n++){
     tick(1/120);
     lift=max(lift,line.grind);wheel=max(wheel,line.wheelie);
+    if(n===38&&take&&name==='WHEELIE'){
+     const paint=draw,hub=bicycleWheel,up=[0,cos(tilt(D)),sin(tilt(D))];
+     let front,rear;
+     draw=()=>{};
+     bicycleWheel=(x,y,z,r,thick)=>{
+      const rise=dot3(pointInFrame(M,[x,y,z]),up)-r-(thick>1.34?.0114:0);
+      if(z<0)front=rise;else rear=rise
+     };
+     try{avatar(runner,posture(D))}finally{draw=paint;bicycleWheel=hub}
+     if(!(front>.37&&front<.61&&abs(rear)<.006))throw Error('Wheel lift '+front+' / '+rear)
+    }
     if(n===29){
      if(wake&&take&&pickupY(row.at(-1))<2.7)throw Error('Flat launch trail');
      const prior=M;
@@ -996,7 +1014,8 @@ run(`{
       for(const batch of buildingBay.values())if(!batch.u.every(Number.isFinite))throw Error('Invalid bonus marker')
      }finally{buildingBay=null}
     }
-   }
+   }}finally{audio.fx=sound}
+   if(contacts!==+(take&&name==='WHEELIE'))throw Error('Front tyre accents '+name);
    if(wake&&(row.length<4||row.some(c=>!c.collected)||line.wake))throw Error('Unreachable wake pickups');
    if(!!f.bonus!==take||line.chain!==+take)throw Error('Missed or duplicated '+name);
    if((name==='GRIND')!==(lift>.162)||line.grind)throw Error('Coping height '+name);

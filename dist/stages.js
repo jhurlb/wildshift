@@ -355,7 +355,9 @@ function rideFeature(f,dt){
  if(f.move==='WHEELIE'){
   const pull=step(-.32,-.104,u)*step(.208,.038,u)*step(1.13,.206,x);
   const weight=pull*step(.021,.815,runner.low)*step(.42,0,runner.jump);
-  line.wheelie=coastSpring(line,'wheelie','wheelRate',weight,36,dt)
+  const before=line.wheelie;
+  line.wheelie=coastSpring(line,'wheelie','wheelRate',weight,36,dt);
+  if(before>.061&&line.wheelie<=.061&&f.bonus&&!runner.airTime)audio.fx('wheelDown',section(D).index)
  }
  if(f.move!=='LAUNCH'&&abs(u)<.28&&x<.88&&runner.low>.49&&!runner.jump&&!runner.inv&&!f.bonus){
   f.contact+=dt;
