@@ -120,7 +120,7 @@ function runLayout(w,h){
  const chip=min(252,right-left),mid=clamp(0,left+chip/2,right-chip/2);
  const strip=y-61,lower=strip-43;
  const bottom=-top+21;
- return {k,edge,r,chip,mid,y,strip,lower,bottom,compact:w/h<1.26}
+ return {k,edge,r,chip,mid,y,strip,lower,bottom}
 }
 function runHud(w,h){
  const layout=runLayout(w,h);
@@ -209,35 +209,58 @@ function badge(label,x,y,width,height,color,size,k,scale=1){
   }else fitText(label,0,.2,5,size,width-18,color,.04)
  },k*scale)
 }
-function lineHud({k,edge,lower,bottom,compact},t){
- const l=line,f=l.forks.get(t.start);
- let cue='',tone=seaGlassUI,wait=0;
- function timing(q,title,key,early,late,lead){
+// Preview the move, then show the input only while there is time to
+// perform it. A jump on course for the gate needs no second Up.
+function movePrompt(t){
+ const l=line,f=l.forks.get(t.start),p=runner;
+ let cue='',tone=seaGlassUI,wait=0,width=184;
+ function timing(q,title,key,early,late,lead,clearance=0){
   const left=(q.s-D)/speed,dir=['LEFT','CENTRE','RIGHT'][q.l+1];
-  if(left>early){wait=clamp((left-early)/(lead-early));tone=cream}
-  return dir+' / '+(wait||left<late?title:key+' NOW')
+  if(left<late)return '';
+  width=217;
+  if(left>early){
+   wait=clamp((left-early)/(lead-early));tone=cream;
+   return dir+' / '+title
+  }
+  if(clearance&&p.airTime&&!p.crouch){
+   const phase=(p.airTime+left)/.865;
+   if(phase<1&&4*phase*(1-phase)>clearance)return p.target===q.l?'':dir+' LANE'
+  }
+  if(!clearance&&key==='DOWN'&&p.crouch>0&&p.target===q.l&&p.crouch>left+.14)return '';
+  return dir+' / '+key+' NOW'
  }
  const timeTo=t.end/speedAt(t.finish);
- if(timeTo<1.6&&timeTo>.1){
-  const down=[1,3,5].includes(t.id);
-  const now=timeTo<.59;
-  wait=l.pass?0:clamp((timeTo-.59)/1.01);
-  cue=l.pass?'TRANSFER LOCKED':(down?'DOWN':'UP')+(now?' NOW':' AT LAUNCH');
+ if(timeTo<1.6&&(l.pass||timeTo>transferClose)){
+  const now=timeTo<transferOpen;
+  wait=l.pass?0:clamp((timeTo-transferOpen)/(1.6-transferOpen));
+  cue=l.pass?'TRANSFER LOCKED':transferKey(t.id).toUpperCase()+(now?' NOW':' AT LAUNCH');
   if(!now&&!l.pass)tone=white
  }else if(l.roll){
-  cue=l.roll.abort?'TUCK':l.roll.land?(runner.buffer==='up'?'JUMP QUEUED':runner.buffer?'DUCK QUEUED':'LOCKED'):
-   runner.airTime<landingWindow?'GET READY':'DOWN NOW';
+  const queued=p.buffer==='up'?'JUMP QUEUED':p.buffer?'DUCK QUEUED':'LOCKED';
+  cue=l.roll.abort?'TUCK':l.roll.land?queued:p.airTime<landingWindow?'GET READY':'DOWN NOW';
   const zone=l.roll.section;
-  if(zone&&!zone.wild&&coastLate[zone.id])cue=trickTitle(l.roll)+' / '+cue;
-  if(runner.airTime<landingWindow){tone=white;wait=clamp((landingWindow-runner.airTime)/landingWindow)}
+  if(zone&&!zone.wild&&coastLate[zone.id]){
+   cue=trickTitle(l.roll)+' / '+cue;width=264
+  }
+  if(p.airTime<landingWindow&&!l.roll.abort){tone=white;wait=clamp(1-p.airTime/landingWindow)}
  }else if(f){
-  const ahead=(f.gate.s-D)/speed,brass=(f.mid.s-D)/speed;
-  if(!f.choice&&ahead<1.8&&ahead>0)cue=timing(f.gate,'SIDE ROUTE','UP',.69,.093,1.8);
-  else if(f.choice===1&&brass<1.66&&brass>0){cue=timing(f.mid,'COMPASS','UP',.62,.12,1.66);tone=0xffca62}
-  else if((f.skill.s-D)/speed<1.45&&(f.skill.s-D)/speed>-.08&&!f.bonus)
-   cue=timing(f.skill,f.move,f.move==='LAUNCH'?'UP':'DOWN',f.move==='LAUNCH'?.34:.48,.04,1.45);
-  else if(!t.start&&elapsed>10&&elapsed<13&&!l.peak)cue='UP TWICE TO TRICK'
+  const ahead=(f.gate.s-D)/speed,brass=(f.mid.s-D)/speed,skill=(f.skill.s-D)/speed;
+  if(!f.choice&&ahead<1.8)cue=timing(f.gate,'SIDE ROUTE','UP',.69,.11,1.8,.35);
+  else if(f.choice===1&&!f.stamp&&brass<1.66&&brass>0){
+   cue=timing(f.mid,'COMPASS','UP',.62,.14,1.66,.48);tone=0xffca62
+  }else if(!f.bonus&&skill<1.45&&skill>-.08){
+   const lift=f.move==='LAUNCH';
+   cue=timing(f.skill,f.move,lift?'UP':'DOWN',lift?.34:.48,lift?-.08:.052,1.45)
+  }else if(!t.start&&elapsed>10&&elapsed<13&&!l.peak)cue='UP TWICE TO TRICK'
  }
+ if(!cue&&!usedControls&&elapsed>.6&&elapsed<4.4){
+  cue=globalThis.navigator?.maxTouchPoints>0?'SWIPE TO MOVE':'USE ARROW KEYS';tone=white
+ }
+ return {cue,tone,wait,width}
+}
+function lineHud({k,edge,lower,bottom},t){
+ const l=line,f=l.forks.get(t.start);
+
  // Race progress and move rewards remain visible even during an input
  // window. A launch or landing takes priority over the tutorial hint.
  if(f?.trial===1){
@@ -247,16 +270,17 @@ function lineHud({k,edge,lower,bottom,compact},t){
  }else if(f?.started&&f.idx<f.event.length){
   badge('GATES   '+f.won+' / '+f.event.length,edge-76,lower,152,30,0xffb16d,11.5,k)
  }
- if(!cue&&!usedControls&&elapsed>.6&&elapsed<4.4){
-  cue=globalThis.navigator?.maxTouchPoints>0?'SWIPE TO MOVE':'USE ARROW KEYS';tone=white
- }
+ const {cue,tone,wait,width}=movePrompt(t);
  if(cue){
-  const width=min(264,max(142,31+textWidth(cue)*12.8));
-  const x=compact&&!showFPS?0:-edge+width/2;
-  at(x*k,bottom*k,33,0,0,0,()=>{
+  // Put the next command below the riding line at a stable size.
+  // Reserve the FPS badge's real footprint, even on narrow phones.
+  const space=(2*edge-(showFPS?110:0))*k;
+  const scale=min(space/width,max(k,min(.986,H/407)));
+  const x=min(0,space-edge*k-width*scale/2);
+  at(x,bottom*k+20*(scale-k),33,0,0,0,()=>{
    round(0,0,0,width,39,2,4,hudInk);
-   fitText(cue,0,.8,5,12.8,width-18,tone,.04);
+   fitText(cue,0,.8,5,14,width-18,tone,.04);
    if(wait>0)for(const a of signs)box(a*(width-8)*wait*.25,-15,5,(width-8)*wait*.5,2,1,seaGlassUI)
-  },k)
+  },scale)
  }
 }

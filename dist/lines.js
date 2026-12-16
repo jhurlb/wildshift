@@ -94,13 +94,13 @@ function touchdown(){
   link('PERFECT '+title,6);
  }else link(title,3,true)
 }
-const landingWindow=.559;
+const landingWindow=.559,transferOpen=.59,transferClose=.11;
+const transferKey=id=>id===1||id===3||id===5?'down':'up';
 function lineInput(a){
  const p=runner,l=line,s=section(D),dt=s.end/speedAt(s.finish);
- const request=s.id===1||s.id===3||s.id===5?'down':'up';
  // During the handoff the rider is already airborne. Accent that
  // motion directly instead of stacking a second jump on top of it.
- if(a===request&&dt>.11&&dt<.59&&l.transfer!==s.finish){
+ if(a===transferKey(s.id)&&dt>transferClose&&dt<transferOpen&&l.transfer!==s.finish){
   l.transfer=s.finish;l.pass=1;l.launch=elapsed;audio.fx('spin');return true
  }
  if(a==='up'&&!p.airTime){

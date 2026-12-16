@@ -139,6 +139,8 @@ run(`{
   if(w/h>3.5||w/h<.34)continue;
   W=w;H=h;mode='play';
   showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
+  l.roll={land:true,section:section(D)};runner.buffer='down';frameCheck();
+  l.roll={};runner.buffer=null;
   showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
   const cruise=speed;
   speed=114.6;practice={slot:5,start:D-99};frameCheck();
@@ -870,6 +872,40 @@ run(`{
 }`)
 expect('score',32)
 console.log('Checked all ten pickup sounds and the 17-of-22 transition bonus.')
+
+// Keep the cue in sync with the actual handoff input window. Once
+// airborne on the correct line, another Up would start a trick.
+run(`{
+ for(const alt of [false,true]){
+  expedition=alt;ready();play();usedControls=true;
+  const track=courseAt(0);
+  for(const start of track.edges.slice(0,-1)){
+   const sec=section(start);
+   hazards=[];tokens=[];generate(sec);
+   const f=line.forks.get(start);
+   const command=(s,gap)=>{
+    D=s-gap*speedAt(s);speed=speedAt(D);elapsed=timeAt(D);
+    return movePrompt(section(D)).cue
+   };
+   line.pass=0;line.transfer=-1;
+   if(!command(f.gate.s,.4).endsWith('UP NOW'))throw Error('Missing side cue');
+   runner.target=f.gate.l;runner.airTime=.2;
+   if(command(f.gate.s,.23))throw Error('Redundant side jump');
+   runner.airTime=0;
+   if(command(f.gate.s,.055))throw Error('Expired gate hint');
+   f.choice=1;
+   if(!command(f.mid.s,.41).endsWith('UP NOW')||command(f.mid.s,.082))throw Error('Late compass hint');
+   f.stamp=true;
+   if(command(f.mid.s,.38))throw Error('Claimed compass hint');
+   const key=transferKey(sec.id);
+   if(!command(sec.finish,.82).endsWith('AT LAUNCH')||command(sec.finish,.105))throw Error('Early or late transfer');
+   if(command(sec.finish,.38)!==key.toUpperCase()+' NOW'||!lineInput(key)||
+      command(sec.finish,.072)!=='TRANSFER LOCKED')throw Error('Wrong transfer key')
+  }
+ }
+ expedition=false;ready()
+}`)
+console.log('Checked jump, compass and transfer instructions across all rides.')
 
 // Observe the real obstacle submission pass. A late double should be
 // fully visible at least 0.57 s before contact even at boost speed.
