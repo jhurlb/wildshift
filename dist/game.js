@@ -406,12 +406,18 @@ function camera(pose){
  // Keep mastheads, paddles and the outside wingtip below the HUD.
  // Extend the boom parallel to the grade, including the recovery climb.
  const glider=pose.wild?pose.fly:0;
- const sail=pose.wild===frontier[5]?1-pose.cross:pose.other===frontier[5]?pose.cross:0;
+ const weight=ride=>pose.wild===ride?1-pose.cross:pose.other===ride?pose.cross:0;
+ const sail=weight(frontier[5]),kayak=weight(frontier[3]),raft=weight(frontier[4]);
+ // Leave room for the stern at the trough of a stroke. On narrow screens
+ // the outside blade needs extra width during a double lane change.
+ const narrow=step(.61,.387,wide);
+ const stern=kayak*(.32+.6*narrow)+raft*(.09+.39*narrow);
  const arc=step(0,.95,followJump);
  const cabin=pose.kart+pose.jet,room=clamp(cabin+.33*pose.atv);
- const pull=glider*(1.34+.24*arc+.29*portrait)+sail*.41+arc*(.18+.434*room+.29*sail);
+ const pull=glider*(1.34+.24*arc+.29*portrait)+sail*.41+stern+arc*(.18+.434*room+.29*sail);
  cam.y+=arc*(.079+.183*room+.27*sail)+sail*.141-slope*pull;
- cam.z+=pull;cam.fov+=.051*glider+.021*sail+arc*(.014+.018*room+.022*sail);
+ cam.z+=pull;cam.fov+=narrow*(.124*kayak+.084*raft);
+ cam.fov+=.051*glider+.021*sail+arc*(.014+.018*room+.022*sail);
  cam.pitch-=arc*(.006+.013*room+.026*sail);
  if(runner.fall){
   const release=step(0,.45,runner.fall);
