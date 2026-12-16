@@ -517,7 +517,16 @@ function solveLeg(m,o,a,track,p){
   z+=tuck*(a===p.lead?-.267:-.012);
   x+=tuck*a*.066;
   y+=o.inline*.007*abs(turn);
-  if(!o.wild&&!o.studio){
+  if(m.ice&&!o.studio){
+   // Level the loaded blade along its length as the ankle banks.
+   // Its edge is .2185 m below the ankle and .0075 m off centre.
+   const [heading,camber]=inlineAngles(m,a);
+   const edge=sin(camber)*sin(heading),level=cos(camber);
+   const weight=step(.846,1,o.inline)*step(.21,.047,leap);
+   angle+=weight*atan2(edge,level);
+   const seat=.2185*sqrt(level*level+edge*edge)+.0075*abs(sin(camber)*cos(heading));
+   y+=weight*(seat-shoeHeight-.13-.007*abs(turn))
+  }else if(!o.wild&&!o.studio){
    const [heading,camber]=inlineAngles(m,a);
    // Roll onto the edge without losing the level wheelbase. Include
    // the low edge of each wheel as the heel lifts off the back pair.

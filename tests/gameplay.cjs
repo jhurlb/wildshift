@@ -2442,6 +2442,32 @@ for(let [type,jump,low,expected] of [[0,1,0,'fall'],[0,0,1,'fall'],[1,.8,0,'play
 }
 console.log("Knee alignment, both lead heels and beach collisions passed.")
 
+// Check the low edge at both ends of the actual skate. One blade
+// supports the rider even during a bank or a full tuck.
+run(`{
+ const blade=iceBlade,paint=draw;
+ let support,high=0;
+ try{
+  expedition=true;ready(frontierOrder.indexOf(10));play();
+  D=courseAt(0).edges[practice.slot]+232;elapsed=time=timeAt(D);speed=speedAt(D);
+  extend();hazards=[];tokens=[];draw=()=>{};
+  iceBlade=gear=>{
+   const up=axisOf(gear.track,1),y=dot3(up,axisOf(gear.track,3));
+   let edge=Infinity;
+   for(const x of [-.0075,.0075])for(const z of [-.2515,.1575])
+    edge=min(edge,dot3(up,pointInFrame(M,[x,-.1195,z]))-y);
+   support=min(support,edge);high=max(high,edge)
+  };
+  for(let i=0;i<204;i++){
+   if(i===24||i===123)action(i===24?'right':'left');
+   if(i===101)action('down');
+   tick(1/120);trackY=height(D);support=Infinity;avatar(runner,posture(D));
+   if(!(abs(support)<.001))throw Error('Lost skate edge '+support)
+  }
+  if(high<.085)throw Error('No heel recovery')
+ }finally{iceBlade=blade;draw=paint;expedition=false;ready()}
+}`)
+
 // Compare the three yacht prints to the centres of the rendered tires
 // in both directions. An airborne wheel must leave no new print.
 run(`{
