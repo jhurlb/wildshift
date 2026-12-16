@@ -611,7 +611,7 @@ const audio=(()=>{
    tick=floor(max(0,anchor?.tick??tick)/16)*16
   }
   lastLink=lastCompass=lastStrike=-1;
-  if(!muted)tone(ctx.currentTime,52,.196,.145,'sine',113,false,0,.023)
+  if(!muted&&!stalled())tone(ctx.currentTime,52,.196,.145,'sine',113,false,0,.023)
  }
  function playNote(t,key,level,pitch=1,side=0,send=false,gate=0){
   // A player can start before the title worker is finished. Let each
@@ -650,6 +650,7 @@ const audio=(()=>{
   })
  }
  let waiting=null,missedStart=false;
+ function stalled(){return ctx.state==='suspended'||ctx.state==='interrupted'}
  function windNoise(device){
   const b=device.createBuffer(1,2*device.sampleRate,device.sampleRate),n=b.getChannelData(0);
   for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
@@ -703,9 +704,12 @@ const audio=(()=>{
     w.connect(surface);surface.connect(surfaceGain);surfaceGain.connect(mixBus);
     // A device can become available partway through a run. Start the
     // score for the current ride, without replaying the missed effects.
-    if(missedStart){setLive(active,true);missedStart=false}
+    if(missedStart){
+     setLive(active,true);missedStart=false;
+     if(line.surge)surgeAt=max(0,elapsed-(boostSeconds-line.surge))
+    }
    }
-   if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume()?.catch(()=>{})
+   if(stalled())ctx.resume()?.catch(()=>{})
   }catch(e){ctx=null}
  }
  function tone(t,f,d,v,wave='sine',end=0,del=false,cut=0,attack=.008){
@@ -827,6 +831,14 @@ const audio=(()=>{
  }
  function update(){
   if(!ctx||!active||muted)return;
+  // The device clock stands still during a denied resume or a call.
+  // Drop stale attacks and rejoin a live Boost at its current age.
+  if(stalled()){
+   pendingJump=false;
+   if(notes.size)endPhrase();
+   if(jet)stopSurge();
+   return
+  }
   const now=ctx.currentTime,sec=section(D),k=sec.id;
   if(restorePassing)resumeStreet();
   for(const sound of passing)followSource(sound,now);
@@ -930,12 +942,12 @@ const audio=(()=>{
  function fx(type,n=0,lane=0,name='',actor){
   if(type==='surge'||type==='cancelSurge'){
    stopSurge();surgeAt=type==='surge'?elapsed-n:-10;
-   if(ctx&&active&&!muted)driveSurge(ctx.currentTime);
+   if(ctx&&active&&!muted&&!stalled())driveSurge(ctx.currentTime);
    return
   }
   if(ctx&&(type==='gridGreen'||type==='raceFinish'))return ambience.signal(type,n);
   if(ctx&&type==='rejoin')return rejoin();
-  if(!ctx||muted)return;let t=ctx.currentTime;
+  if(!ctx||muted||stalled())return;let t=ctx.currentTime;
   if(type==='cityWarning'){
    if(active)ambience.signal(type,n);
    return

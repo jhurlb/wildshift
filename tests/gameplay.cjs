@@ -40,8 +40,9 @@ function source(){return {playbackRate:param(),pan:param(),gain:param(),threshol
  if(this.buffer?.sampleRate===16000)fieldSources.push(this)
  if(this.buffer?.sampleRate===22050&&this.buffer.length===Math.round(22050*1.55))impacts.push(this)
 },stop(){this.stopped=true}}}
+let device;
 global.AudioContext=class {
-constructor(){this.currentTime=0;this.sampleRate=44100;this.createStereoPanner=this.createDynamicsCompressor=this.createOscillator=this.createGain=this.createBiquadFilter=this.createBufferSource=this.createDelay=source}
+constructor(){device=this;this.currentTime=0;this.sampleRate=44100;this.createStereoPanner=this.createDynamicsCompressor=this.createOscillator=this.createGain=this.createBiquadFilter=this.createBufferSource=this.createDelay=source}
 createBuffer(channels,length,sampleRate){let data=new Float32Array(length);if(sampleRate===24000)rendered.push(data);return {sampleRate,length,getChannelData:()=>data}}
 }
 // Exercise an upgrade with separate personal bests and an unlocked jacket.
@@ -59,6 +60,7 @@ assert.equal(run('muted'),true)
 assert.equal(run("choose('play');audio.update();mode"),'play')
 assert.equal(samples,openingSources)
 global.AudioContext=AudioDevice;
+run("audio.fx('surge');elapsed=.5;line.surge=boostSeconds-elapsed")
 run('audio.prime()')
 assert.equal(samples,openingSources,'Preparing audio must leave the title silent')
 run('audio.open()')
@@ -66,10 +68,24 @@ const openedSources=samples;
 run('audio.update()')
 assert.equal(samples,openedSources,'Recovery must respect the saved mute setting')
 listening=[]
-run('muted=false;audio.volume();audio.update()')
+run('muted=false;audio.volume()')
+device.state='suspended'
+run("for(let i=0;i<11;i++){audio.fx('coin',i);audio.update()}")
+assert.equal(listening.length,0,'Sounds queued while the audio clock was suspended')
+device.state='running'
+run('audio.update()')
 const firstKick=run("cueBank.get('floorKick')")
 assert(listening.some(s=>s.buffer===firstKick),'The score did not recover')
 assert(listening.some(s=>s.buffer?.sampleRate===16000),'The surroundings stayed quiet')
+assert.equal(boostVoices.at(-1).offset,.5,'A late device missed an active Boost')
+device.state='interrupted'
+listening=[]
+run("audio.update();audio.fx('ring');elapsed=.75;line.surge=boostSeconds-elapsed;audio.update()")
+assert.equal(listening.length,0,'Interruption queued a late pickup')
+assert(boostVoices.every(s=>s.stopped))
+device.state='running'
+run('audio.update()')
+assert.equal(boostVoices.at(-1).offset,.75,'An interrupted Boost fell out of sync')
 listening=null
 run('muted=true;audio.setLive(false);ready()')
 assert.equal(run('best'),14)
