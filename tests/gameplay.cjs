@@ -2000,8 +2000,20 @@ run(`{
 }`)
 console.log('Verified individual race entries, clean-win points, contact penalty, timing and rewind.')
 
-// Simulate a sustained slowdown, then enough good frames to recover all tiers.
-run('play();for(let i=0;i<210;i++)qualityControl(31)')
+// One missed presentation shouldn't lower detail for an entire row.
+// Frequent misses and sustained slowdowns must still step down promptly.
+run(`{
+ play();
+ for(const spike of [50,100,400]){
+  for(let i=0;i<90;i++)qualityControl(1000/60);
+  qualityControl(spike);
+  if(quality!==3||ss!==1536||geomDetail!==1)throw Error('Isolated frame dropped quality')
+ }
+ for(let i=0;i<60;i++)qualityControl(1000/60);
+ for(let i=0;i<18;i++)qualityControl(i%4?1000/60:1000/30)
+}`)
+expect('quality',2)
+run('for(let i=0;i<210;i++)qualityControl(31)')
 expect('quality',0)
 run('for(let i=0;i<8300;i++)qualityControl(1000/60)')
 expect('quality',3)

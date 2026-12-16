@@ -1390,7 +1390,10 @@ function qualityControl(ms){
  if(frameSum>600){displayFPS=Math.round(totalFrames*1000/frameSum);frameSum=totalFrames=0}
  if(mode!=='play')return;
  geomDetail=damp(geomDetail,detail,4.1,min(ms,50)*.001);
- frameCost=mix(frameCost,ms,.074);
+ // One late callback (a first impact, GC or a tab switch) should
+ // not resize the canvas and shadows for the next several seconds.
+ // Count at most two refreshes in this estimate. Keep the raw FPS.
+ frameCost=mix(frameCost,min(ms,1000/30),.074);
  fastFrames=frameCost<17.55?fastFrames+1:0;
  if(++frameCount<54)return;
  let next=quality;
