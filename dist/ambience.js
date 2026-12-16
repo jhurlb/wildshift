@@ -448,7 +448,8 @@ function prepareAmbience(){
 function createAmbience(ctx,output){
  const bus=ctx.createGain(),buffers=new Map(),live=new Map(),mixList=[];
  bus.gain.value=0;bus.connect(output);
- let focus=1,grid=-10,green=-10,flag=-10,place=9;
+ const calls=new Set();
+ let grid=-10,green=-10,flag=-10,place=9;
  const foreground=q=>q.name==='roar'||q.name==='fracture'||q.name.startsWith('streetWarn');
  function retire(v,now){
   v.gain.gain.setTargetAtTime(0,now,.026);
@@ -458,7 +459,7 @@ function createAmbience(ctx,output){
   if(reset)grid=green=flag=-10;
   const now=ctx.currentTime;
   for(const voice of live.values())retire(voice,now);
-  live.clear();focus=1;bus.gain.setTargetAtTime(0,now,.018)
+  live.clear();calls.clear();bus.gain.setTargetAtTime(0,now,.018)
  }
  function add(key,name,level,pan=0,rate=1,cutoff=6100,offset=0){
   if(level<.0004)return;
@@ -486,11 +487,11 @@ function createAmbience(ctx,output){
   live.set(q.key,v);
   return v
  }
- function mixFrame(now,warning){
-  // Preserve the loudest sources through a pack. Cap their combined
-  // power and leave extra room for an in-lane horn or a shouted warning.
+ function mixFrame(now){
+  // Reserve the first voices for events. Normalise the remaining bed
+  // only against itself, even in a pack or beneath the avalanche.
   if(mixList.length>8){
-   for(const q of mixList)q.priority=q.level*(live.has(q.key)?1.14:1)*(q.name==='whale'?1.85:1);
+   for(const q of mixList)q.priority=foreground(q)?2:q.level*(live.has(q.key)?1.14:1)*(q.name==='whale'?1.85:1);
    mixList.sort((a,b)=>b.priority-a.priority);mixList.length=8
   }
   let power=0;
@@ -498,18 +499,18 @@ function createAmbience(ctx,output){
    const v=live.get(q.key)||start(q,now);
    if(!v)continue;
    v.keep=true;
-   if(!foreground(q))power+=q.level*q.level;else if(warning)q.level*=.82;
+   if(!foreground(q))power+=q.level*q.level;
    // Avoid queueing identical filter and position commands every frame.
    if(v.rate!==q.rate)v.source.playbackRate.setTargetAtTime(v.rate=q.rate,now,.041);
    if(v.cutoff!==q.cutoff)v.filter.frequency.setTargetAtTime(v.cutoff=q.cutoff,now,.061);
-   if(v.level!==q.level)v.gain.gain.setTargetAtTime(v.level=q.level,now,.048);
+   if(v.level!==q.level)v.gain.gain.setTargetAtTime(v.level=q.level,now,foreground(q)?.009:.048);
    if(v.pan&&v.bearing!==q.pan)v.pan.pan.setTargetAtTime(v.bearing=q.pan,now,.035)
   }
   for(const [key,v] of live){
    if(!v.keep){retire(v,now);live.delete(key)}
    else v.keep=false
   }
-  bus.gain.setTargetAtTime((warning?.56:1)*min(1,.143/sqrt(power+.000001)),now,warning?.056:.32);
+  bus.gain.setTargetAtTime(min(1,.143/sqrt(power+.000001)),now,.32);
   mixList.length=0
  }
  function signal(type,n){
@@ -562,14 +563,13 @@ function createAmbience(ctx,output){
    const level=.049*stands+.008*engage+.041*launch+(.059+.038*step(7,1,place))*cheer;
    add('stands'+a,'grandstand',level,a*.72,1+a*.064,1540+1630*stands+1840*cheer,1.37+.89*a)
   }
-  focus=min(focus,1-.093*launch-.157*cheer)
  }
  // Rolling stock is heard along its full length. An anchored boat or
  // parked train never produces a moving engine or wheel sound.
  function moving(h){
   if(h.hit)return;
   if(h.race)return kartPass(h);
-  if(isCityScenario(h)){focus=min(focus,cityPass(h,add));return}
+  if(isCityScenario(h))return cityPass(h,add);
   if(!h.drive||h.s-D>58)return;
   let name,amp,rate=1;
   const wet=h.id===5;
@@ -691,7 +691,6 @@ function createAmbience(ctx,output){
      const pan=.89*x/Math.hypot(x,z,1.45);
      const rear=step(1,-14,z),level=.527*(1-.31*rear)/(1+.012*abs(x));
      add(v,'roar',level,pan,pace,4680-2410*rear,offset);
-     focus=min(focus,1-.47*step(0,.153,offset)*step(1.511,.748,offset))
     }
    }
    if(f.slides)for(const q of f.slides){
@@ -700,7 +699,6 @@ function createAmbience(ctx,output){
      if(offset<0||offset>=fieldLengths.fracture)return;
      const peak=step(.13,1.932,t)*step(4.007,2.489,t);
      add(key,'fracture',.393,q.a*(.336+.41*peak),pitch*pace,3770+1360*peak,offset);
-     focus=min(focus,1-(.29+.114*step(.705,.18,offset))*step(0,.067,offset)*step(3.894,2.341,offset))
     };
     front(q,timeAt(D)-q.at,q.a<0?1.031:.93);
     if(q.echo)front(q.echo,timeAt(D)-q.echo,1.097)
@@ -897,7 +895,7 @@ function createAmbience(ctx,output){
    add('packIce','floe',fade*(i===10?.039:.021),-.54,.69+.06*drive,1010)
   }
  }
- function update(now,warning,surge=0){
+ function update(now,surge=0){
   const sec=section(D),{id,index:i,wild}=sec,r=runner.ride;
   const sub=skyState.submerged||0;
   const rain=step(.016,.98,skyState.rain||0)**.54*(1-sub);
@@ -942,11 +940,19 @@ function createAmbience(ctx,output){
    const edge=i===10?sin(r.stroke):runner.edge;
    add('blade','ice',fade*r.grip*(.012+.051*edge*edge),.35*edge,i===10?1.19:.69,4510)
   }
-  focus=1;
-  for(const h of hazards)if(sub<1||h.id===5)moving(h);
+  // A struck vehicle can leave the active row between two audio
+  // updates. Keep its siren long enough to hear the passing note.
+  for(const h of hazards){
+   if(sub>=1&&h.id!==5)continue;
+   if(h.beep!==undefined&&isCityScenario(h))calls.add(h);
+   else moving(h)
+  }
+  for(const h of calls){
+   if(!cityPass(h,add,true))calls.delete(h)
+  }
   landmarks(sec,line.forks.get(sec.start));
   if(!wild&&(id===6||sec.next===6&&sec.end<max(56,.52*speed)||id===7&&elapsed-flag<2.61))raceTrack(sec,surge);
-  mixFrame(now,warning)
+  mixFrame(now)
  }
- return {update,stop,signal,focus:()=>focus}
+ return {update,stop,signal}
 }

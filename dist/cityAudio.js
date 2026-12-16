@@ -41,13 +41,17 @@ function citySample(name,rate,raw){
   if(name==='streetWarnPatrol'){
    // Two fast sweeps of an electronic yelp, with a shorter third tail.
    const lift=.5-.5*cos(tau*(3.68*t+.081*sin(11*t)));
-   p+=dt*(563+619*lift+4*body);
-   y=(.75+.23*lift)*(.82*sin(p)+.153*sin(2*p+.27)+.098*sin(3*p)+.049*spray)
+   p+=dt*(593+602*lift+4*body);
+   y=(.75+.23*lift)*(.794*sin(p)+.235*sin(2*p+.27)+.157*sin(3*p)+.067*spray)
   }else if(name==='streetWarnFire'){
    // A heavier mechanical rotor winds up, coasts and spins down.
    const rise=ramp(-.19,.43,t),pitch=294+432*rise-344*ramp(.47,1.11,t);
    p+=dt*pitch*(1+.009*sin(31*t)+.002*body);
    y=(.52+.43*rise)*(.76*sin(p)+.31*sin(2*p+.4)+.093*sin(3*p)+.074*sin(5*p));
+   // A short blast on the low air horn leads the slower rotor.
+   q+=dt*(187+5*rise+1.41*body);
+   const reed=ramp(0,.032,t)*ramp(.309,.136,t);
+   y+=reed*(.26*sin(q)+.143*sin(2*q+.2)+.11*sin(3*q)+.083*sin(5*q));
    y+=(.27+.14*sin(p))*(.24*spray+.147*sin(p/12))
   }else if(name==='streetWarnTram'){
    // Twin compressed-air reeds and the brake valve trailing the note.
@@ -109,37 +113,42 @@ function citySample(name,rate,raw){
 
 // Continuous sources are audible in adjacent lanes. A warning requires a
 // fresh in-lane stamp from trafficTick, which also survives pause/rewind.
-function cityPass(h,add){
- if(abs(h.s-D)>63)return 1;
+function cityPass(h,add,warning=false){
+ if(!warning&&abs(h.s-D)>63)return;
  const s=obstacleS(h),x=actorX(h,s)-runner.x;
  const v=closingSpeed(h,s);
  const kind=h.street,cab=cityCab(h),moving=!!h.drive;
  const trim=.966+.009*(h.variant??3);
  function source(key,name,z,amp,rate,cut,age=-1){
   const d=sqrt(z*z+x*x+4.81),ahead=z/d,side=x/d;
-  const range=age>=0?33:moving?44:32;
-  if(d>=range)return;
+  const alarm=age>=0,range=alarm?34:moving?44:32;
+  // Keep the exact cab for bearing and pitch. Limit only how fast
+  // the tail can recede, so a late boost cannot swallow the attack.
+  const reach=alarm&&z<0?min(d,2.3+66*age+18*step(.302,.378,age)):d;
+  if(reach>=range)return false;
   const pitch=rate*trim*clamp(passDoppler(343,ahead,side,v),.77,1.27);
-  const roll=step(range,.43*range,d)/sqrt(1+d*d*.012);
+  const roll=step(range,.43*range,reach)/sqrt(1+reach*reach*(alarm?.0023:.012));
   const pan=.91*x/sqrt(x*x+2.67+.023*z*z);
-  const filter=850+(cut-850)*step(-1,.24,ahead)*step(range,4,d);
+  const filter=850+(cut-850)*step(-1,.24,ahead)*step(range,4,reach);
   // Start late enough to hear a snatch of radio at the roadside stop.
   const offset=age>=0?age*pitch:kind==='stop'?.137+mod(h.s*.071,.593):
    mod(h.s*.079,fieldLengths[name]);
-  add(key,name,amp*roll,pan,pitch,filter,offset)
+  add(key,name,amp*roll,pan,pitch,filter,offset);
+  return true
  }
  const nose=s-D,z=nose+cab;
- if(kind==='pursuit')source('lead'+h.s+'_'+h.l,'road',nose+1.37,.073,1.29,3820);
- if(kind==='fire')source('hose'+h.s+'_'+h.l,'streetHose',nose+1,.101,1,4860);
- const contact=kind==='tram'?nose+clamp(-nose,0,obstacleDepth(h)):z+(moving?1.52:0);
- const level=kind==='fire'?.079:moving?.109:.118;
- source(h,cityBodies[kind],contact,level,moving?1:kind==='fire'?.64:.98,kind==='work'?3150:4170);
- if(h.beep===undefined||!moving)return 1;
+ if(!h.hit){
+  if(kind==='pursuit')source('lead'+h.s+'_'+h.l,'road',nose+1.37,.073,1.29,3820);
+  if(kind==='fire')source('hose'+h.s+'_'+h.l,'streetHose',nose+1,.101,1,4860);
+  const contact=kind==='tram'?nose+clamp(-nose,0,obstacleDepth(h)):z+(moving?1.52:0);
+  const level=kind==='fire'?.079:moving?.109:.118;
+  source(h,cityBodies[kind],contact,level,moving?1:kind==='fire'?.64:.98,kind==='work'?3150:4170)
+ }
+ if(!warning||!moving)return;
  const age=elapsed-h.beep;
- const warning=kind==='tram'?'streetWarnTram':kind==='engine'?'streetWarnFire':'streetWarnPatrol';
- const duration=cityLengths[warning];
- if(age<0||age>=duration||abs(z)>32)return 1;
- const ease=step(duration,duration-.18,age)*step(32,9,abs(z));
- source('call'+h.s+'_'+h.l,warning,z,.233*ease,1,3980,age);
- return 1-.192*ease
+ const call=kind==='tram'?'streetWarnTram':kind==='engine'?'streetWarnFire':'streetWarnPatrol';
+ const duration=cityLengths[call],end=duration-.18;
+ if(age<0||age>=duration)return false;
+ const amp=kind==='tram'?.412:kind==='engine'?.495:.446;
+ return source('call'+h.s+'_'+h.l,call,z,amp*step(duration,end,age),1,4920,age)
 }

@@ -125,7 +125,7 @@ function cueSample(name,rate,duration){
     const pitch=f0*(.79+.51*step(.043,.32,u)-.62*step(.36,.968,u)+.11*drift+.018*sin(39*t));
     phase=(phase+pitch/rate)%1;
     const breath=step(0,.045,u)*step(.26,.063,u);
-    const gate=step(k===0?.085:0,.21,u)*step(.995,.52,u);
+    const gate=step(k===0?.027:0,.149,u)*step(.995,.52,u);
     const excitation=gate*((phase<.49?sin(phase*TAU/.49):0)+.039*random())+breath*random()*(k===0?.55:.082);
     let v=0;
     for(let j=0;j<banks.length;j++){
@@ -182,14 +182,14 @@ function cueSample(name,rate,duration){
    }else if(kind==='wingsail'){
     // Air over a tensioned leading edge. A brief fabric ripple
     // follows the rush of the nose. Pitch shift comes from the pass.
-    const rush=step(.01,.343,t)*step(.932,.417,t);
+    const rush=step(.006,.157,t)*step(.932,.417,t);
     phase+=TAU*(239+92*step(.15,.418,t)-64*step(.46,.77,t)+21*hi)/rate;
-    const rattle=step(.296,.438,t)*step(.739,.495,t)*(.57+.42*sin(t*146+cos(t*56)));
-    x=rush*(3.24*lo+.937*hi+.146*sin(phase)+.073*sin(phase*3))+rattle*(.46*n+.36*hi)
+    const rattle=step(.088,.191,t)*step(.713,.327,t)*(.57+.42*sin(t*146+cos(t*56)));
+    x=rush*(3.24*lo+.937*hi+.167*sin(phase)+.119*sin(phase*3)+.108*sin(4.04*phase))+rattle*(.46*n+.36*hi)
    }else if(kind==='raptor'){
     const v=step(.03,.177,t),end=step(.224,.586,t);
     phase+=TAU*(1149+803*v-1174*end+73*sin(83*t)+34*hi)/rate;
-    const cry=step(.009,.129,t)*step(.617,.326,t);
+    const cry=step(.005,.082,t)*step(.617,.326,t);
     x=cry*(.639*sin(phase)+.176*sin(2*phase+.37)+.183*hi)*(.87+.13*sin(137*t))
       +step(.2,.476,t)*step(.73,.52,t)*(1.402*lo+.417*hi)+.177*(data[i-4019]||0)
    }else if(kind==='gull'){
@@ -227,8 +227,8 @@ function cueSample(name,rate,duration){
     const rev=49.3+2.64*u+1.11*sin(t*13);
     phase+=TAU*(rev+lo*3)/rate;
     const blades=.5+.5*cos(phase*2);
-    const engine=sin(phase)+.52*sin(phase*2)+.41*sin(phase*4)+.24*sin(phase*7)+.146*sin(phase*11);
-    x=Math.tanh(.77*engine)+.94*lo+.34*hi+blades*(.38*hi+.33*sin(phase*3))
+    const engine=sin(phase)+.52*sin(phase*2)+.41*sin(phase*4)+.24*sin(phase*7)+.197*sin(phase*11)+.128*sin(phase*17);
+    x=Math.tanh(.77*engine)+.94*lo+.34*hi+blades**3*(.58*hi+.43*sin(phase*3)+.183*sin(phase*19))
    }else{
     // In-lane marine contact. A jellybell flexes, two front flippers
     // cup water, or a broad wing displaces a deeper sheet of water.
@@ -239,13 +239,19 @@ function cueSample(name,rate,duration){
     phase+=TAU*(hz+lo*39)/rate;
     x=lo*(ray?5.64:3.27)*(.22+pulse)+hi*.36*pulse;
     x+=pulse*(.25*sin(phase)+.14*sin(2.02*phase))*(bell?.68:1);
+    if(ray){
+     // The fin's leading edge pushes a short pressure wave before
+     // the slower stroke. Keep a little of its texture on phone speakers.
+     const ripple=step(.003,.057,t)*step(.341,.077,t);
+     x+=ripple*(1.63*lo+.25*hi+.183*sin(phase*2.03)+.093*sin(phase*3.08))
+    }
     for(const [start,freq] of bubbles){
      const a=t-start;
      if(a>0&&a<.087)x+=(ray?.24:bell?.68:.42)*sin(TAU*freq*a*(1+2*a))*exp(-65*a)*step(0,.003,a)
     }
     x+=.22*(data[i-2730]||0)
    }
-   const sample=x*step(0,kind==='prop'?.115:.021,t)*step(1,.764,u);
+   const sample=x*step(0,kind==='prop'?.058:.021,t)*step(1,.764,u);
    data[i]=sample;peak=max(peak,abs(sample))
   }
   const gain=({fog:.312,gull:.16,prop:.262,wingsail:.218,raptor:.158,rival:.21,glide:.235,paddle:.221,plume:.19,porpoise:.185,surfer:.204})[kind]/peak;
@@ -352,7 +358,7 @@ const audio=(()=>{
  let ambience,fieldLevel,ctx,mixBus,musicBus,filter,music=false,echo,noise,effects,band,tick=0,when=0,wind,gust,surface,surfaceGain,active=false,prev=-1;
  let chords=scoreChords,performanceTrack;
  const held=[];
- let bandDelay,pump,drums,scoreFilter;
+ let bandDelay,pump,drums,scoreFilter,feedback;
  let tricks,pendingJump=false;
  // Each ride has a resonator of its own. The stereo lane positions and
  // all ten recordings can be reused over the whole run.
@@ -393,6 +399,38 @@ const audio=(()=>{
   };
   source.start(ctx.currentTime)
  }
+ // Short foreground cues can schedule notes half a second ahead.
+ // Cancel the whole phrase on a pause, retry or rewind, including its
+ // echo. The playing song has its own resumable clock.
+ const notes=new Map();
+ function strike(src,level,at){
+  notes.set(src,{level,at});
+  src.onended=()=>notes.delete(src);
+  src.start(at)
+ }
+ function noteDelay(){
+  if(!echo){
+   echo=ctx.createDelay();echo.delayTime.value=.342;
+   feedback=ctx.createGain();feedback.gain.value=.183;
+   echo.connect(feedback);feedback.connect(echo);feedback.connect(effects[2])
+  }
+  return echo
+ }
+ function endPhrase(){
+  const now=ctx.currentTime;
+  for(const [src,{level,at}] of notes){
+   const gain=level.gain;
+   if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(now);
+   else gain.cancelScheduledValues?.(now);
+   if(at>=now)gain.setValueAtTime(0,now);
+   else gain.setTargetAtTime(0,now,.005);
+   src.stop(at>=now?now:now+.026)
+  }
+  notes.clear();
+  if(echo){
+   echo.disconnect?.();feedback.disconnect?.();echo=feedback=null
+  }
+ }
  function pickup(t,n,lane,accent=false){
   const c=chords[t<changeAt?previousHarmony:harmony];
   const tones=[c[1]+12,c[2]+12,c[0]+24,c[3]+12,c[4]+12,c[1]+24];
@@ -401,12 +439,12 @@ const audio=(()=>{
   const k=section(D).id;
   src.buffer=clip('coin'+k);
   src.playbackRate.value=note(midi)/note(74);
-  const volume=(fast?.58:.88)*(n%4===0?1.08:.94);
+  const volume=(fast?.731:1.133)*(n%4===0?1.08:.94)*(k===5?1.19:1);
   env.gain.setValueAtTime(volume,t);
   env.gain.exponentialRampToValueAtTime(.0001,t+(k===5?.96:fast?.37:.72));
   src.connect(env);env.connect(effects[lane+1]);
-  if(accent||n%8===7)env.connect(echo);
-  src.start(t);lastStrike=t
+  if(accent||n%8===7)env.connect(noteDelay());
+  strike(src,env,t);lastStrike=t
  }
  // Each warning starts once, then follows its source even if the rider
  // dodges or the obstacle leaves the course's active list.
@@ -422,7 +460,11 @@ const audio=(()=>{
   const vehicle=closingSpeed(h,nose);
   const wave=h.id===5?1480:343;
   const doppler=clamp(passDoppler(wave,forward,side,vehicle),.78,1.24);
-  const level=(.84+.19*forward)/sqrt(1+.006*distance*distance);
+  // Preserve the initial syllable at high closing speeds. Only limit
+  // the decay of distance gain. Bearing and Doppler use the true nose.
+  const age=max(0,now-sound.start);
+  const reach=dz<0?min(distance,3.2+59*age):distance;
+  const level=(.84+.19*forward)/sqrt(1+.005*reach*reach);
   const brightness=(h.id===5?.35:1)*(2850+4750*step(-1,.35,forward));
   function target(param,value){
    if(initial)param.setValueAtTime(value,now);
@@ -436,17 +478,21 @@ const audio=(()=>{
    const bank=prop?step(0,.418,t)*step(.69,.47,t):cry?step(0,.075,t)*step(.196,.081,t):0;
    const distance=step(prop?.438:0,prop?.863:.428,t);
    target(src.playbackRate,pitch*(1+.218*bank-.217*distance));
-   target(gain.gain,.732-.59*distance);
+   target(gain.gain,sound.level*(.732-.59*distance));
    target(filter.frequency,(h.id===5?.35:1)*(6980-4510*distance));
    if(pan)target(pan.pan,q.side*.774*step(0,.239,t));
    return
   }
   target(src.playbackRate,pitch*doppler);
-  target(gain.gain,level*(sound.kind==='gull'||sound.kind==='raptor'?.65:1));
+  target(gain.gain,level*sound.level);
   target(filter.frequency,brightness);
   if(pan)target(pan.pan,h.id===5?.89*dx/sqrt(dx*dx+2.25+.015*dz*dz):.94*side)
   return pitch*doppler
  }
+ // Individual levels for the recorded pressure and register of each
+ // call. The high, narrow bird calls carry further than fin strokes.
+ const warningLevel={shout:1.04,surfer:1.21,prop:1.46,wingsail:1.83,raptor:.779,gull:.791,
+  rival:1.733,fog:1.18,paddle:1.76,glide:1.937,plume:1.947,porpoise:1.47};
  function playStreet(h,voice,kind,age=0){
   const src=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
   const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
@@ -454,7 +500,8 @@ const audio=(()=>{
   filter.type='lowpass';src.connect(filter);filter.connect(gain);
   gain.connect(pan||mixBus);if(pan)pan.connect(mixBus);
   const pitch=voice ? (h.shoutPitch??=.92+.156*Math.random()) : warningLengths[kind] ? .945+.016*(h.variant??3) : 1;
-  const sound={h,src,gain,pan,filter,pitch,kind};
+  const level=warningLevel[kind]??(h.id===0?1.248:1.313);
+  const sound={h,src,gain,pan,filter,pitch,kind,level,start:ctx.currentTime-age};
   const now=ctx.currentTime,offset=age*followSource(sound,now,true);
   if(offset>=src.buffer.length/src.buffer.sampleRate)return;
   if(offset)gain.gain.setValueAtTime(0,now);
@@ -569,13 +616,13 @@ const audio=(()=>{
  function playNote(t,key,level,pitch=1,side=0,send=false,gate=0){
   // A player can start before the title worker is finished. Let each
   // section of the band enter on its next beat without blocking a frame.
-  if(scoreLengths[key]&&!cueBank.has(key))return;
+  if(music&&scoreLengths[key]&&!cueBank.has(key))return;
   const src=ctx.createBufferSource(),amp=ctx.createGain();
   src.buffer=clip(key);src.playbackRate.value=pitch;
   amp.gain.value=level;src.connect(amp);
   const percussion=key==='floorKick'||key==='clap'||key==='hat'||key==='openHat'||key==='tom'||key==='rim';
   amp.connect((music?percussion?drums:band:effects)[side+1]);
-  if(send)amp.connect(music?bandDelay:echo);
+  if(send)amp.connect(music?bandDelay:noteDelay());
   if(music){
    const start=elapsed+t-ctx.currentTime;
    const whole=src.buffer.length/src.buffer.sampleRate/pitch,span=gate?min(gate,whole):whole;
@@ -592,7 +639,7 @@ const audio=(()=>{
    src.start(t);if(span<whole)src.stop(t+span+.002);
    return
   }
-  src.start(t)
+  strike(src,amp,t)
  }
  function spread(bus,amount){
   // Share the three image positions between notes and coin streaks.
@@ -606,8 +653,12 @@ const audio=(()=>{
   try{
    if(!ctx){
     ctx=new (window.AudioContext||window.webkitAudioContext)();
-    let master=ctx.createDynamicsCompressor();master.threshold.value=-17;master.ratio.value=5;master.connect(ctx.destination);
-    mixBus=ctx.createGain();mixBus.gain.value=muted?0:.58;mixBus.connect(master);
+    // Reserve the master for exceptional sums. The ordinary kick,
+    // warning and impact peaks stay below the start of the knee.
+    const master=ctx.createDynamicsCompressor();
+    master.threshold.value=-4.8;master.knee.value=2.6;master.ratio.value=12;
+    master.attack.value=.001;master.release.value=.073;master.connect(ctx.destination);
+    mixBus=ctx.createGain();mixBus.gain.value=muted?0:.5;mixBus.connect(master);
     fieldLevel=ctx.createGain();fieldLevel.gain.value=1.57;fieldLevel.connect(mixBus);
     ambience=createAmbience(ctx,fieldLevel);
     filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=14800;
@@ -619,11 +670,7 @@ const audio=(()=>{
     musicBus=ctx.createGain();musicBus.connect(scoreFilter);
     pump=ctx.createGain();pump.connect(musicBus);
     band=spread(pump,.891);drums=spread(musicBus,.45);effects=spread(filter,.43);
-    echo=ctx.createDelay();echo.delayTime.value=.342;
-    const fb=ctx.createGain();fb.gain.value=.226;
-    echo.connect(fb);fb.connect(echo);fb.connect(effects[2]);
-    // Keep the delay return on the music fader. A passing horn, pause or
-    // rewind ducks the returns at the same time as the original notes.
+    // Notes and their delay return use the same music clock.
     bandDelay=ctx.createDelay();bandDelay.delayTime.value=45/scoreTempo(startSpeed,0);
     const tape=ctx.createBiquadFilter(),back=ctx.createGain();
     tape.type='lowpass';tape.frequency.value=3720;back.gain.value=.266;
@@ -650,7 +697,7 @@ const audio=(()=>{
    if(cut>0)fl.frequency.exponentialRampToValueAtTime(max(100,cut*.23),t+d);
    osc.connect(fl);fl.connect(env)
   }else osc.connect(env);
-  env.connect(filter);if(del)env.connect(echo);osc.start(t);osc.stop(t+d+.01)
+  env.connect(filter);if(del)env.connect(noteDelay());strike(osc,env,t);osc.stop(t+d+.01)
  }
  function note(n){return 440*2**((n-69)/12)}
  // The band stays on one continuous clock for the whole run.
@@ -748,10 +795,9 @@ const audio=(()=>{
    src.onended=()=>{if(jet?.src===src){jet=null;surgeAt=-10}};
    src.start(now,age)
   }
-  const duck=passing.size?.43:clamp(.25+1.7*(ambience.focus()-.56),.38,1);
-  drive.update(sec,age,duck);
+  drive.update(sec,age);
   const pressure=.457+.213*step(.46,.13,age)+.153*step(2.73,3.09,age);
-  const target=pressure*duck*(1-.43*(skyState.submerged||0));
+  const target=pressure*(1-.43*(skyState.submerged||0));
   if(jet.target!==target){
    jet.target=target;jet.gain.setTargetAtTime(target,now,.017)
   }
@@ -781,8 +827,8 @@ const audio=(()=>{
    pendingJump=false;
    if(!line.roll)fx('jump',1)
   }
-  tricks.update(passing.size>0);
-  ambience.update(now,passing.size>0,driveSurge(now,sec));
+  tricks.update();
+  ambience.update(now,driveSurge(now,sec));
   const wet=skyState.wet||0,cut=r.load,roll=o.skate+o.inline;
   const spray=o.jet*(.046+.093*cut+.078*r.impact);
   const rumble=o.atv*(.052+.055*cut)+o.kart*(.024+.061*cut)+roll*(.035+.051*cut+.027*wet);
@@ -795,8 +841,6 @@ const audio=(()=>{
   const cutoff=14800*((1710-643*depth)/14800)**sub*(k===9?1-.48*p.low:1);
   filter.frequency.setTargetAtTime(cutoff,now,.044);
   scoreFilter.frequency.setTargetAtTime(16800*(.284-.087*depth)**sub,now,.154);
-  const alert=passing.size?.79:1-.36*(1-ambience.focus());
-  musicBus.gain.setTargetAtTime(alert,now,.061);
   if(performanceTrack)return recordedBar(now,sec);
   music=true;
   if(!tick&&!cueBank.has('floorKick'))when=now+.026;
@@ -809,12 +853,12 @@ const audio=(()=>{
  function reward(t,n,lane,name,flow,wet){
   const c=chords[t<changeAt?previousHarmony:harmony];
   const side=lane||((n&1)?1:-1),voice=wet?'glass':'chime';
-  const strength=(passing.size?.79:1)*(t-lastLink<.136?.67:1);
+  const strength=t-lastLink<.136?.75:1;
   const beat=stepTime();
   const pitch=i=>note(c[i]+12)/440;
   if(!name){
    // Each orange gate gives one note. Clearing the set awards a link.
-   playNote(t,'glass',.098*strength,pitch(clamp(n,1,4)),side);
+   playNote(t,'glass',.149*strength,pitch(clamp(n,1,4)),side);
    return
   }
   lastLink=t;
@@ -826,11 +870,11 @@ const audio=(()=>{
    const from=-Math.sign(runner.lineV)||-side;
    playNote(t,wet?'pearls':'brush',wet?.172:.225,wet?.92:.45,from)
   }
-  if(perfect){
+  if(perfect&&!flow){
    // Impact foley is tied to the equipment. Let the three-note answer
    // join the next sixteenth of the song, at most 136 ms away.
    const wait=mod(when-t,beat),first=t+(beat-wait<.012?0:wait);
-   const gain=strength*(wet?.564:1);
+   const gain=strength*(wet?.76:1.918);
    for(let i=0;i<3;i++){
     const at=first+i*beat,q=chords[at<changeAt?previousHarmony:harmony];
     playNote(at,wet?'glass':'pulse',gain*[.175,.129,.151][i],
@@ -844,7 +888,7 @@ const audio=(()=>{
    playNote(t,'pulse',.173*strength,note(c[0]+12)/note(64),0,true);
    for(let i=0;i<notes.length;i++){
     const last=i===notes.length-1;
-    playNote(t+i*spacing,compass?'glass':voice,(last?.198:.141)*strength,
+    playNote(t+i*spacing,compass?'glass':voice,(last?.224:.173)*strength,
      pitch(notes[i]),!i?-side:last?side:0,last)
    }
    if(flow){
@@ -855,7 +899,7 @@ const audio=(()=>{
    return
   }
   const f=pitch(n<5?n:3+(n%2));
-  playNote(t,voice,.158*strength,f,-side,true);
+  playNote(t,voice,.199*strength,f,-side,true);
   if(close||n>1){
    const top=close||n%5===0?2:1.5;
    playNote(t+beat*.59,'glass',.124*strength,f*top,side,n%5===0)
@@ -903,13 +947,18 @@ const audio=(()=>{
   if(type==='charged'){
    // A perfect transfer can fill the meter on the same frame.
    const overlap=line.landing?.perfect&&line.landing.entry;
-   return playNote(t,'charged',overlap?.31:.54)
+   const at=t+(overlap?.062:0),c=chords[at<changeAt?previousHarmony:harmony];
+   playNote(at,'charged',.697);
+   return playNote(at+.134,'acid',.246,note(c[1]+24)/note(64),1)
   }
   if(type==='boostCell'){
-   const root=note(chords[t<changeAt?previousHarmony:harmony][0]+12);
-   tone(t,root*.5,.22,.113,'triangle',root*2,false,2200,.018);
-   playNote(t,'charged',.34,.87,-1);
-   return playNote(t+.082,'charged',.43,1.19,1)
+   const c=chords[t<changeAt?previousHarmony:harmony],root=note(c[0]+12);
+   tone(t,root,.29,.144,'triangle',root*2.002,false,2400,.015);
+   playNote(t,'charged',.641,.87,-1);
+   playNote(t+.094,'charged',.74,1.19,1);
+   // Let the two mechanical catches hand off to the filter sweep.
+   playNote(t+.123,'acid',.234,note(c[1]+12)/note(64),-1);
+   return playNote(t+.208,'acid',.289,note(c[1]+24)/note(64),1)
   }
   const ride=section(D).id,water=!expedition&&ride===5;
   if(type==='style'||type==='flow')return reward(t,n,lane,name,type==='flow',water);
@@ -919,7 +968,7 @@ const audio=(()=>{
    if(type==='ring'||type==='approach'){
     const c=chords[t<changeAt?previousHarmony:harmony];
     const rise=type==='approach';
-    for(let i=1;i<5;i++)playNote(t+(i-1)*(rise?.19:.069),'glass',rise?.082:.119,
+    for(let i=1;i<5;i++)playNote(t+(i-1)*(rise?.19:.069),'glass',rise?.126:.139,
      note(c[i]+(rise?0:12))/440,i%2?1:-1,true);
     if(rise)playNote(t+.51,'pearls',.218,1.06,1);
     return
@@ -963,13 +1012,13 @@ const audio=(()=>{
    pickup(t,n,lane)
   }else if(type==='finishLine'){
    let f=note(chords[t<changeAt?previousHarmony:harmony][0]+24);
-   pickup(t,n,lane,true);tone(t+.047,f,.33,.087,'triangle',0,true,2150);
-   tone(t+.112,f*2,.46,.076,'sine',0,true)
+   pickup(t,n,lane,true);tone(t+.047,f,.33,.152,'triangle',0,true,2150);
+   tone(t+.112,f*2,.46,.148,'sine',0,true)
   }else if(type==='approach'){
    // Air intake, ice shimmer, spilling water, bridge hoist and a passing train.
    const f=[220,1046,137,98,330,155,230,439,294,164][n];
-   tone(t,0,1.16,.117,'noise',0,false,[2600,4800,1800,850,1600,920,2060,1440,1840,2600][n],.54);
-   tone(t,f,.66,.065,n===1?'sine':'triangle',f*[2,1.5,.5,1.48,.75,2.5,.49,.84,1.47,.654][n],true,2200,.24)
+   tone(t,0,1.16,.236,'noise',0,false,[2600,4800,1800,850,1600,920,2060,1440,1840,2600][n],.54);
+   tone(t,f,.66,.131,n===1?'sine':'triangle',f*[2,1.5,.5,1.48,.75,2.5,.49,.84,1.47,.654][n],true,2200,.24)
   }else if(type==='crash'){
    const sec=section(D);
    impact(sec.id,sec.wild?sec.index:-1)
@@ -992,14 +1041,14 @@ const audio=(()=>{
   else {
    if(type==='begin')return;
    const c=chords[t<changeAt?previousHarmony:harmony];
-   c.slice(1).forEach((nn,i)=>playNote(t+.036*i,'pulse',.130,
+   c.slice(1).forEach((nn,i)=>playNote(t+.057*i,'pulse',.321,
     note(nn+12)/note(64),i%2?1:-1,i===3))
   }
  }
  function setLive(b,reset=false){
   if(!ctx)return;
   stopImpact();
-  if(!b||reset){pendingJump=false;tricks.stop();hushBand();stopStreet();stopSurge();ambience.stop(reset)}
+  if(!b||reset){endPhrase();pendingJump=false;tricks.stop();hushBand();stopStreet();stopSurge();ambience.stop(reset)}
   let part;
   if(reset){
    part=scorePart(practice?.slot?section(courseAt(0).edges[practice.slot]):section(D));
@@ -1021,9 +1070,12 @@ const audio=(()=>{
  }
  function volume(){
   if(!ctx)return;
-  if(muted){pendingJump=false;tricks.stop();stopImpact();hushBand();stopStreet();stopSurge();ambience.stop()}
-  else if(active&&held.length)when=ctx.currentTime+.016;
-  mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.58:.32,ctx.currentTime,.027)
+  if(muted){endPhrase();pendingJump=false;tricks.stop();stopImpact();hushBand();stopStreet();stopSurge();ambience.stop()}
+  else if(active){
+   if(held.length)when=ctx.currentTime+.016;
+   musicBus.gain.setTargetAtTime(1,ctx.currentTime,.013)
+  }
+  mixBus.gain.setTargetAtTime(muted||mode==='pause'?0:active?.5:.31,ctx.currentTime,.027)
  }
  return {open,fx,setLive,volume,update}
 })();

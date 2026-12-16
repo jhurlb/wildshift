@@ -165,7 +165,7 @@ function createDriveAudio(ctx,bus,clip){
   voice.gain.setTargetAtTime(0,now,tail);
   voice.src.stop(now+tail*5.3);voice=null
  }
- function update(sec,age,duck){
+ function update(sec,age){
   const id=scorePart(sec),now=ctx.currentTime;
   if(voice&&voice.id!==id)stop(.035);
   if(!voice){
@@ -199,7 +199,7 @@ function createDriveAudio(ctx,bus,clip){
   }else if(id!==5){
    force=1+.08*(1-grip)-.13*load-.12*abs(turn)
   }
-  const level=.583*force*duck*(voice.side?1:.707)*(id===5?1.073:id===20?.862:1);
+  const level=.583*force*(voice.side?1:.707)*(id===5?1.073:id===20?.862:1);
   if(voice.level!==level)voice.gain.setTargetAtTime(voice.level=level,now,.017);
   if(voice.side&&voice.pan!==bearing)voice.side.pan.setTargetAtTime(voice.pan=bearing,now,.024)
  }

@@ -330,8 +330,8 @@ function trickRev(){
 }
 function createTrickAudio(ctx,output,clip){
  const bus=ctx.createGain(),voices=new Set();
- bus.gain.value=1;bus.connect(output);
- let active=null,quiet=false;
+ bus.gain.value=1.34;bus.connect(output);
+ let active=null;
  // A material, force and pitch at four physical events. The final
  // number on each airborne cue is its position in the animation.
  const kit=(push,turn,catchAt,contact,rush,rate)=>({push,turn,catchAt,contact,rush,rate});
@@ -390,7 +390,7 @@ function createTrickAudio(ctx,output,clip){
   const p=s.wild?frontier[s.index]:coast[s.id];
   const weight=clamp(speed/87),ramp=!!line.flight;
   const pitch=1+.047*sin(D*1.714)-.039*ramp+.029*weight;
-  const scale=(.924+.079*weight)*(ramp?1.14:1);
+  const scale=(1.184+.079*weight)*(ramp?1.13:1);
   const whip=s.wild?['atv','kart','jet'].includes(s.wild.rig):id===3||id===6||id===8;
   const arc=id===4||id===21?.39:id===1||id===17||id===5?.79:.58;
   return {t,p,id,dir,pitch,scale,whip,arc,prev:trickClock(t)}
@@ -433,7 +433,7 @@ function createTrickAudio(ctx,output,clip){
  // At a transfer the new ride is already rolling. The shoe loads
  // the deck or pedal first, then the trucks or freehub take the weight.
  function mount(id,perfect){
-  const level=perfect?.86:1;
+  const level=perfect?1.153:1.338;
   if(id===4||id===21){
    const long=id===21;
    voice('deck',(long?.218:.199)*level,long?.76:1.14,.18);
@@ -501,11 +501,11 @@ function createTrickAudio(ctx,output,clip){
   castle:[['pock',.067,.196,1.296,-1],['dirt',.192,.194,.812],['pock',.173,.19,1.014]]
  };
  function deflect(material,sign,kind,place=D,called=false,shoulder=sign){
-  // A live warning already ducks the movement bus. Leave room for
-  // the passing engine or voice when the object changes direction.
+  // Keep the first pressure pulse local. Send the moving object's
+  // response to the side where its parts actually land.
   const sub=material==='underwater',pace=clamp(speed/132),pan=Math.sign(sign)||0;
-  const pitch=.938+.086*pace+.041*sin(D*.271),gain=(.95+.05*pace)*(quiet?1.55:1);
-  const now=ctx.currentTime,weight=gain*(quiet?.83:1);
+  const pitch=.938+.086*pace+.041*sin(D*.271),gain=.937+.064*pace;
+  const now=ctx.currentTime,weight=gain*1.066;
   voice('aura',gain*(sub?.309:.334),pitch*(sub?.78:1),-.096*pan,0,0,now);
   // Start at the point of contact, then follow the moving part.
   // The audio clock keeps secondary beats separate even on a slow frame.
@@ -610,11 +610,8 @@ function createTrickAudio(ctx,output,clip){
     away(kind==='fir'?'buffet':'powder',.14,.17,.78);away('deck',.35,.14,.61);break;
   }
  }
- function update(warning){
+ function update(){
   const t=line.roll,now=ctx.currentTime;
-  if(warning!==quiet){
-   bus.gain.setTargetAtTime(warning?.49:1,now,warning?.016:.126);quiet=warning
-  }
   if(!t||t.abort){
    if(active){fade(active.sweep);active=null}
    return
@@ -631,7 +628,7 @@ function createTrickAudio(ctx,output,clip){
   // and rider instead expose their full area in one longer sweep.
   const force=a.whip?lobe*(1-.48*turn*turn):lobe*(.704+.296*lobe);
   const {source,gain,side}=a.sweep;
-  gain.gain.setTargetAtTime(p.rush*a.scale*force,now,.029);
+  gain.gain.setTargetAtTime(p.rush*1.346*a.scale*force,now,.029);
   source.playbackRate.setTargetAtTime(p.rate*(1.071-.177*u+.107*turn),now,.044);
   if(side)side.pan.setTargetAtTime(-a.dir*a.arc*turn*(a.whip?lobe:1),now,.029)
  }

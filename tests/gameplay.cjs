@@ -30,8 +30,10 @@ global.window=global;global.localStorage={getItem:k=>storage[k],setItem:(k,v)=>s
 global.document={getElementById:()=>({getContext:()=>mock,style:{},appendChild(){},append(){},addEventListener,setPointerCapture(){}}),createElement:()=>({setAttribute(k,t){pressed[t]=this},style:{},addEventListener(){},remove(){}}),addEventListener}
 let samples=0,rendered=[],ambient=[],streetSources=[],fieldSources=[],impacts=[]
 function param(){return {value:0,setValueAtTime(v,t){assert(Number.isFinite(v+t));this.value=v},exponentialRampToValueAtTime(v,t){assert(v>0&&Number.isFinite(v+t))},setTargetAtTime(v,t){assert(Number.isFinite(v+t));this.value=v}}}
+let listening=null
 const boostVoices=[]
-function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(t,offset=0){
+function source(){return {playbackRate:param(),pan:param(),gain:param(),threshold:param(),ratio:param(),knee:param(),attack:param(),release:param(),frequency:param(),delayTime:param(),connect(node){this.output=node},start(t,offset=0){
+ if(listening){listening.push(this);this.startTime=t}
  samples++;this.offset=offset
  if((this.buffer?.sampleRate===14700||this.buffer?.sampleRate===22050)&&this.buffer.length===Math.round(3.29*this.buffer.sampleRate))boostVoices.push(this)
  if(this.buffer?.sampleRate===32000&&ambient.includes(this.buffer.getChannelData(0)))streetSources.push(this)
@@ -2542,6 +2544,52 @@ run(`{
 }`)
 console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary jumps, abort and resume.')
 
+// Watch the live gain targets and source lifetimes. A late gesture can
+// start a new game while reward notes are still queued in Web Audio.
+{
+ run('expedition=false;ready();muted=false;play();audio.volume();hazards=[];tokens=[];audio.update()')
+ const bank=run('cueBank')
+ const oldPulse=bank.get('pulse')
+ try{
+  listening=[]
+  bank.delete('pulse')
+  run("audio.fx('ring')")
+  assert.equal(listening.length,4,'Cold Aura pickup missed its notes')
+  assert(listening.every(s=>s.buffer===bank.get('pulse')))
+  run('pause()')
+  assert(listening.every(s=>s.stopped),'Paused reward continued')
+  run('unpause()')
+  for(const stop of ['pause();unpause()', "choose('audio');choose('audio')", 'audio.setLive(true,true)']){
+   listening=[]
+   run("audio.fx('flow',5,1,'PERFECT SHIFT')")
+   assert(listening.some(s=>s.buffer===bank.get('unison')),'Lost Flow cue on a perfect landing')
+   assert(listening.some(s=>s.startTime>.34),'No scheduled answer')
+   const phrase=listening.slice()
+   run(stop)
+   assert(phrase.every(s=>s.stopped),'Delayed reward crossed '+stop)
+  }
+  listening=[]
+  run("line.charge=boostCost;fireBoost();audio.update()")
+  const push=listening.find(s=>s.buffer===bank.get('surge'))
+  const ride=listening.find(s=>s.buffer===bank.get('drive0'))
+  const kit=listening.find(s=>s.buffer===bank.get('floorKick'))
+  const master=kit.output.output
+  const levels=()=>[master.gain.value,push.output.gain.value,ride.output.gain.value]
+  const clean=levels()
+  assert(clean.every(v=>v>0)&&clean[0]===1)
+  run("audio.fx('horn',{id:0,s:D+3,l:0,type:0});audio.update()")
+  assert.deepEqual(levels(),clean,'A warning lowered the song or Boost')
+  run('pause()')
+  assert.equal(master.gain.value,0)
+  run('unpause();audio.update()')
+  assert.equal(master.gain.value,1,'Music stayed muted after pause')
+ }finally{
+  listening=null;bank.set('pulse',oldPulse);run('audio.setLive(false);ready()')
+ }
+}
+console.log('Verified cold pickup, interrupted reward phrases, Flow, steady music and Boost through an in-lane warning.')
+
+
 // Inspect the environmental mix independently of the in-lane warnings.
 // The audio mock exposes the most recent target for each parameter.
 {
@@ -2664,7 +2712,7 @@ console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary
  assert(playing().reduce((sum,s)=>sum+level(s)**2,0)*bus(engines[0])**2<.021)
  const normal=bus(engines[0])
  run('audio.fx("horn",hazards[0]);audio.update()')
- assert(bus(engines[0])<normal)
+ assert.equal(bus(engines[0]),normal,'Warning changed the ambient bed')
  run('choose("audio");audio.update()')
  assert(!playing().length)
  run('choose("audio");audio.update()')
@@ -2703,6 +2751,23 @@ console.log('Verified 22 trick sounds, deck catch, underwater pressure, ordinary
    assert(alerts()[0]?.offset>0,kind+' resumed at attack')
    drive(-44,0);assert(!alerts().length)
   }
+  // An emergency vehicle can be struck between trafficTick and
+  // audio.update. Its single stamped warning must outlive the row.
+  run(`{
+   ready();play();D=courseAt(0).city+300;time=elapsed=timeAt(D);speed=speedAt(D);
+   tokens=[];runner.shield=true;
+   const h={s:D+.15,l:0,id:7,type:0,street:'engine',variant:3};
+   h.drive={room:21,at:timeAt(h.s),speed:14};hazards=[h];weather(D);
+   trafficTick();detect();
+   if(!h.hit)throw Error('Expected emergency contact');
+   audio.update()
+  }`)
+  const emergency=alerts()[0]
+  assert(emergency&&label(emergency)==='streetWarnFire')
+  run('hazards=[];D+=21;elapsed+=.155;audio.update()')
+  assert.equal(alerts()[0],emergency)
+  run('D+=69;elapsed+=.57;audio.update()')
+  assert(!alerts().length)
   assert.equal(streetSources.length,prior,'Duplicate car horn')
   assert(run("!isCityScenario({street:'tram',id:7,chapter:0})&&signalFor({street:'bus',id:7,drive:{},type:0})==='horn'"))
   run('finish();ready()')
