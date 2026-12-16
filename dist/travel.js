@@ -507,8 +507,7 @@ function frontierRidePose(m,p,o){
   m.shoulder+=.208*spring
  }
  const pass=(1-(p.fall||0))*pressure;
- const drive=clamp((p.lineV||0)/14,-1,1),follow=p.roll||0;
- const push=sin(PI*(p.shift??1))*abs(drive);
+ const drive=r.transfer,follow=p.roll||0,push=r.effort;
  const corner=clamp(.575*r.bank+.422*follow+.284*drive,-1,1)*pass;
  const grip=(r.grip??1)*pass;
  const load=abs(corner),tuck=step(.012,.489,m.duck)*pass;

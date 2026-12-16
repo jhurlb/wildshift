@@ -11,7 +11,7 @@ function roadBend(s){
 }
 function newRide(){
  return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0,bite:0,rail:0,fin:0,
-  push:0,pushRate:0,effort:0,effortRate:0,transfer:0,transferRate:0,catch:0,catchRate:0,accent:0,bankRate:0,rackRate:0,yawRate:0}
+  jumpClock:0,diveAt:0,diveFrom:0,push:0,pushRate:0,effort:0,effortRate:0,transfer:0,transferRate:0,catch:0,catchRate:0,accent:0,bankRate:0,rackRate:0,yawRate:0}
 }
 function redirect(p,o,l){
  const span=abs(l-p.lineX/LANE),delta=l*LANE-p.lineX;
@@ -89,7 +89,17 @@ function rideTick(p,o,dt,oldV){
  // into the arc and holds the bank longer than the short wheelbase kart.
  const blend=coastWeight(o);
  const next=blend?laneTransfer(p,o,dt,heading,arc,force,grip,wet):null;
- if(blend===1){
+ if(o.wild){
+  // A second swipe can shorten the current turn in one tick. Let the
+  // wheels and body unload separately while the lane stays responsive.
+  const drive=clamp(p.lineV/14,-1,1),push=sin(PI*p.shift)*abs(drive);
+  r.transfer=coastSpring(r,'transfer','transferRate',drive,54,dt);
+  r.effort=coastSpring(r,'effort','effortRate',push,48,dt);
+  r.steer=coastSpring(r,'steer','rackRate',load*(.24+.76*grip),57+16*o.kart,dt);
+  r.bank=coastSpring(r,'bank','bankRate',turn*(air+(1-air)*(.36+.64*grip)),32+17*o.kart,dt);
+  const yaw=heading-.34*line.lean-(.146*wet+.116*quad+.077*o.kart+.039*air)*r.bank;
+  r.yaw=coastSpring(r,'yaw','yawRate',yaw,46+37*o.kart+12*wheels,dt)
+ }else if(blend===1){
   r.steer=next.steer;r.bank=next.bank;r.yaw=next.yaw
  }else{
   r.steer=damp(r.steer,load*(.24+.76*grip),29+10*o.kart,dt);
@@ -134,10 +144,18 @@ function ridingLine(r,o){
  return r.yaw*clamp(o.jet+o.atv+o.kart+o.skate+o.inline+o.fly+o.swim)
 }
 function jetBank(r){return r.roll-.396*r.bank}
+// Down can change the collision clock instantly. Keep the rider and
+// the vehicle on one visual clock that eases from the release pose.
+function airbornePhase(p){
+ const cut=p===runner&&line?.roll?.abort;
+ if(cut)return mix(cut.clock/.865,1,line.roll.returning);
+ const r=p.ride;
+ if(r.diveAt&&p.airTime>=r.diveAt){
+  const u=step(r.diveAt,.865,p.airTime);
+  return mix(r.diveFrom/.865,1,u)
+ }
+ return clamp(p.airTime/.865)
+}
 function bowAngle(p){
- // A cancelled wake flick starts its dive at the mirrored height.
- // Ease the bow from the trim at release instead of reversing pitch.
- const cut=!expedition&&p===runner&&line?.roll?.abort;
- const u=(cut?mix(cut.clock,.865,line.roll.returning):p.airTime)/.865;
- return p.ride.pitch+.247*p.jump*(1-2.39*u)
+ return p.ride.pitch+.247*p.jump*(1-2.39*airbornePhase(p))
 }

@@ -160,7 +160,14 @@ function steer(p,o,dt){
 }
 function poseTick(p,pose,dt){
  let runnerWeight=pose.run;
- const phase=p.stride;
+ const phase=p.stride,r=p.ride;
+ // A manual dive mirrors the ascending half of the jump in game.js.
+ // Remember where it started, including a release between render frames.
+ if(!p.airTime||!p.crouch||line?.roll?.abort)r.diveAt=0;
+ else if(p.airTime>r.jumpClock+dt*2.48+.00001){
+  r.diveAt=p.airTime;r.diveFrom=r.jumpClock
+ }
+ r.jumpClock=p.airTime;
  // Down can reverse the collision parabola immediately. Continue the
  // visual vault from the current pose while the player descends.
  if(!pose.wild&&(pose.id===0||pose.id===7)){
@@ -197,9 +204,7 @@ function rigPose(p,pose){
  const phase=p.stride/TAU,stepBeat=sin(p.stride),swing=cos(p.stride);
  const cycle=run&&!pose.wild&&!pose.studio&&!pose.neutral?sprintSample:strideSample;
  const feet=[cycle(phase+.5),cycle(phase)];
- const cut=p===runner&&line.roll?.abort;
- const clock=cut?mix(cut.clock,.865,line.roll.returning):p.airTime;
- const jumpPhase=clamp(clock/.865),tuck=step(.01,.32,jumpPhase)*step(.963,.59,jumpPhase);
+ const jumpPhase=airbornePhase(p),tuck=step(.01,.32,jumpPhase)*step(.963,.59,jumpPhase);
  const vaultPhase=easeReturn&&p.vaultClock&&pose.id===0?p.vaultClock/.865:jumpPhase;
  const vault=vaultPhase?sampleKeys(vaultKeys,vaultPhase*(vaultKeys.length-1),false):null;
  const soaring=run*step(0,.155,vaultPhase)*step(1,.827,vaultPhase)*(1-duck)*(easeReturn?step(0,.382,leap):1);

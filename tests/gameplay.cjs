@@ -315,6 +315,31 @@ run(`{
  ready()
 }`);
 
+// A fast turn back and an early Down change the game input on this
+// tick. Keep the load on the rider and the trim of the bow continuous.
+run(`{
+ const stepN=n=>{for(let i=0;i<n;i++)tick(1/240)};
+ for(const wild of [false,true]){
+  expedition=wild;
+  for(let i=0;i<rideList().length;i++){
+   ready(i);play();hazards=[];tokens=[];stepN(571);
+   action('right');stepN(31);
+   const r=runner.ride,load=r.effort,bank=r.bank;
+   action('left');stepN(1);
+   if(wild&&(!(load>.1)||abs(r.effort-load)>.12||abs(r.bank-bank)>.12))
+    throw Error('Lost steering load on reversal '+i);
+   stepN(120);action('up');stepN(43);
+   const trim=bowAngle(runner);
+   action('down');stepN(1);
+   if(!(runner.airTime>.5&&abs(bowAngle(runner)-trim)<.035))
+    throw Error('Pitch snapped on dive '+i);
+   stepN(78);
+   if(r.diveAt||runner.airTime)throw Error('Stale dive '+i)
+  }
+ }
+ expedition=false;ready()
+}`);
+
 // The impact clip and the rig use the ride's permanent ID, including
 // Frontier rides which share their handling with other vehicles.
 {
