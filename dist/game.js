@@ -357,7 +357,13 @@ function tick(dt){
  }
  lineTick(real,pose,last);trafficTick();detect(pose);movingEffects(dt,pose);traceBoost(pose);
  const r=p.ride;
- cam.x=damp(cam.x,p.x*(.763+.034*pose.jet+.046*pose.kart+.091*pose.fly),8.3+2*pose.kart-1.25*pose.snow,dt);
+ // Lead the damped camera into a lane change on narrow screens. Follow
+ // the glider's bank as the tip passes the pilot, with no extra roll.
+ const lead=p.lineV*(1-.21*line.thrust);
+ const wing=pose.wild?pose.fly*clamp((1.77-W/H)*1.39):0;
+ const follow=p.x*(.763+.034*pose.jet+.046*pose.kart+.091*pose.fly)+.054*step(.63,.44,W/H)*lead;
+ const aim=mix(follow,.976*p.x+.13*lead+.35*r.bank,wing);
+ cam.x=damp(cam.x,aim,8.3+2*pose.kart-1.25*pose.snow,dt);
  const roll=pose.snow*(.051*p.edge-.065*p.bearing)+p.roll*.013;
  const bank=r.bank*(.099*pose.fly+.051*pose.swim+.063*pose.jet+.027*pose.atv+.018*pose.kart+.044*pose.skate+.029*pose.inline);
  cam.roll=damp(cam.roll,.058*r.camber+roll+bank,7.8,dt)
@@ -414,7 +420,7 @@ function camera(pose){
  const stern=kayak*(.32+.6*narrow)+raft*(.09+.39*narrow);
  const arc=step(0,.95,followJump);
  const cabin=pose.kart+pose.jet,room=clamp(cabin+.33*pose.atv);
- const pull=glider*(1.34+.24*arc+.29*portrait)+sail*.41+stern+arc*(.18+.434*room+.29*sail);
+ const pull=glider*(1.34+.24*arc+.29*portrait+.46*step(.55,.422,wide))+sail*.41+stern+arc*(.18+.434*room+.29*sail);
  cam.y+=arc*(.079+.183*room+.27*sail)+sail*.141-slope*pull;
  cam.z+=pull;cam.fov+=narrow*(.124*kayak+.084*raft);
  cam.fov+=.051*glider+.021*sail+arc*(.014+.018*room+.022*sail);
