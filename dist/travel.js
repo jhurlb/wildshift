@@ -231,16 +231,22 @@ function sailPanel(u,v){
  const full=.185*sin(PI*u);
  return [v*(1.44*(1-u)+full),.624+u*2.8,.05*u+.19*sin(v*PI)*(1-u)]
 }
-function sailStrip(j){
- const out=[];
- for(let n=0;n<8;n++){
-  const p=(a,b)=>sailPanel((j+a)/9,(n+b)/8);
-  quad(out,p(0,0),p(0,1),p(1,1),p(1,0));
-  quad(out,p(0,0),p(1,0),p(1,1),p(0,1))
+// Windsurf-style monofilm between the reinforced foot and top. Split
+// the cloth along shared vertices so there is no second skin under
+// the window. Preserve the mast, battens and boom when the sail reefs.
+const yachtSail=(()=>{
+ const panels=[[],[],[],[]];
+ for(let j=0;j<18;j++)for(let k=0;k<14;k++){
+  const point=(a,b)=>sailPanel((j+a)/18,(k+b)/14);
+  const window=j>=4&&j<13&&k<12-(j===4||j===12?1:0);
+  const band=j===2||j===14||j>=4&&j<14&&k===13;
+  const index=window?3:band?1:j===3||j===13||j>=17?2:0;
+  const panel=panels[index];
+  quad(panel,point(0,0),point(0,1),point(1,1),point(1,0));
+  if(!window)quad(panel,point(0,0),point(1,0),point(1,1),point(0,1))
  }
- return mesh(out)
-}
-const canvasStrips=Array.from({length:9},(_,i)=>sailStrip(i));
+ return panels.map(p=>mesh(p))
+})();
 function sailCart(gear,turn,tuck,steer,dock){
  round(0,.244,0,.821,.259,1.91,.096,0x147783,4.02);
  rod([-.922,.233,.59],[.922,.233,.59],.066,alloy);
@@ -264,9 +270,15 @@ function sailCart(gear,turn,tuck,steer,dock){
   sail=M;
   if(gear.boost)gear.boost.sail=M;
   rod([0,.241,0],[0,3.46,.051],.063,graphite,.72,14);
-  for(let j=0;j<9;j++){
-   draw(canvasStrips[j],0,0,0,1,1,1,j===7||j===1?0x197788:j===2||j===8?cream:0xe9a139,3.63);
-   if(j%2===0)rod(sailPanel(j/9,0),sailPanel(j/9,1),.019,linen,1,6)
+  draw(yachtSail[0],0,0,0,1,1,1,0xeb9d25,3.63);
+  draw(yachtSail[1],0,0,0,1,1,1,0x116a76,3.63);
+  draw(yachtSail[2],0,0,0,1,1,1,cream,3.63);
+  const alpha=occlusion,pass=layer;
+  layer=2;occlusion=1-(1-alpha)*.398;
+  draw(yachtSail[3],0,0,0,1,1,1,0x3391a4,8.245);
+  occlusion=alpha;layer=pass;
+  for(const j of [4,13]){
+   for(let n=0;n<7;n++)rod(sailPanel(j/18,n/7),sailPanel(j/18,(n+1)/7),.017,linen,1,6)
   }
   rod([0,.62,0],[1.454,.62,0],.038,ink)
  }),1,reef,1);
@@ -353,6 +365,7 @@ function deltaWing(gear,o,turn,tuck){
 }
 function wildGear(p,o,m){
  const r=p.ride,gear=m.gear,phase=o.dt;
+ if(o.index===10&&p===runner&&!o.studio&&mode==='play'&&!p.fall)gear.traceIce=true;
  for(const next of [false,true]){
   const w=next?o.other:o.wild,i=frontier.indexOf(w);
   if(i===10||next&&o.cross<=0)continue;
@@ -419,6 +432,7 @@ function wildGear(p,o,m){
  gear.lock=1-step(0,.4,o.cross)
 }
 function iceBlade(gear,a){
+ if(gear?.traceIce)bladeTrace(a);
  if(gear?.boost)gear.boost[a]=M;
  for(let z of [-.117,.084])box(0,-.045,z,.056,.083,.069,carbon,4.12);
  round(0,-.092,-.047,.015,.055,.409,.007,alloy,6.52)
@@ -492,9 +506,20 @@ function cycleElbow(m,i,a,hint){
 }
 // Lateral speed loads the outside contact. The sprung body and steering
 // follow different parts of the same turn, including a mid-swipe reversal.
+function frontierSteering(p,o){
+ const r=p.ride,i=o.index;
+ const pass=(1-(p.fall||0))*(1-step(.029,.439,o.cross||0));
+ const drive=r.transfer;
+ const corner=clamp(.575*r.bank+.422*(p.roll||0)+.284*drive,-1,1)*pass;
+ const steering=clamp(.719*r.steer+.514*drive,-1,1);
+ // The stern or tail slides farther out than the steering axis. Share the
+ // actual angle with the wake, ski grooves and rear truck spray.
+ const slip=o.wild.water?(i===2?.132:i===4?.082:.055):i===7?.084:i===9?.081:i===11?.138:0;
+ return {pass,corner,steering,crab:-slip*corner}
+}
 function frontierRidePose(m,p,o){
  const r=p.ride,rig=o.index;
- const pressure=1-step(.029,.439,o.cross||0);
+ const {pass,corner,steering,crab}=frontierSteering(p,o);
  // Plant before leaving each cockpit, then draw the knees up over the rim.
  if(o.cross&&!o.studio){
   const water=o.wild.water||o.other.water;
@@ -506,16 +531,14 @@ function frontierRidePose(m,p,o){
   m.roll+=.081*spring;
   m.shoulder+=.208*spring
  }
- const pass=(1-(p.fall||0))*pressure;
- const drive=r.transfer,follow=p.roll||0,push=r.effort;
- const corner=clamp(.575*r.bank+.422*follow+.284*drive,-1,1)*pass;
+ const push=r.effort;
  const grip=(r.grip??1)*pass;
  const load=abs(corner),tuck=step(.012,.489,m.duck)*pass;
  const lean=corner*(.46+.54*grip);
  m.corner=corner;
  m.tuckLoad=tuck;
- m.steering=clamp(.719*r.steer+.514*drive,-1,1);
- m.chassisRoll=0;m.chassisLift=0;m.crab=0;
+ m.steering=steering;
+ m.chassisRoll=0;m.chassisLift=0;m.crab=crab;
  if(o.wild.cycle){
   const bmx=rig===0,road=rig===1,moto=rig===6;
   // Lean around the contact line. The crown of a narrow road tire and
@@ -551,7 +574,6 @@ function frontierRidePose(m,p,o){
   const fan=rig===2,raft=rig===4;
   const roll=r.roll-(fan?.214:raft?.146:.307)*lean;
   m.chassisRoll=roll;
-  m.crab=-(fan?.132:raft?.082:.055)*corner;
   m.yaw+=m.crab;
   m.roll=mix(m.roll,roll-(fan?.22:raft?.282:.191)*lean,pass);
   m.pelvis=mix(m.pelvis,(fan?.184:.117)*lean-.46*r.roll,pass);
@@ -581,7 +603,6 @@ function frontierRidePose(m,p,o){
  }else if(rig===7){
   // The wing banks around its suspension point, the pilot shifts underneath.
   m.chassisRoll=-.554*corner*(1-.792*tuck);
-  m.crab=-.084*corner;
   m.yaw+=m.crab;
   m.hips-=.309*tuck;
   m.cycleYaw=(r.yaw+m.crab)*pass;
@@ -598,7 +619,6 @@ function frontierRidePose(m,p,o){
   m.cycleBack=(.052+.259*tuck)*pass;
   m.lean-=.126*load+.546*tuck+.318*(tuck-m.duck*pass);
   m.shoulder=mix(m.shoulder,-.12*r.steer,pass);
-  m.crab=-.081*corner;
   m.cycleYaw=(r.yaw+m.crab)*pass;
   m.yaw+=m.crab
  }else if(rig===10){
@@ -615,7 +635,6 @@ function frontierRidePose(m,p,o){
   m.hips-=.119*load+.056*push+.047*tuck;
   m.lean-=.128*load+.111*tuck+.418*(tuck-m.duck*pass);
   m.shoulder-=.321*corner;
-  m.crab=-.138*corner;
   m.yaw+=m.crab
  }
  if(m.air&&!o.wild.cycle)frontierAirPose(m,p,o);

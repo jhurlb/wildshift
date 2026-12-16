@@ -2144,6 +2144,40 @@ for(let [type,jump,low,expected] of [[0,1,0,'fall'],[0,0,1,'fall'],[1,.8,0,'play
 }
 console.log("Knee alignment, both lead heels and beach collisions passed.")
 
+// Compare the three yacht prints to the centres of the rendered tires
+// in both directions. An airborne wheel must leave no new print.
+run(`{
+ const wheel=tire,emit=draw;
+ let seen=0,windows=0;
+ try{
+  expedition=true;ready(frontierOrder.indexOf(5));play();
+  D=courseAt(0).edges[practice.slot]+427;speed=speedAt(D);elapsed=time=timeAt(D);
+  extend();hazards=[];tokens=[];
+  draw=(mesh)=>{
+   if(mesh===yachtSail[3]){
+    if(layer!==2||occlusion<.45||occlusion>.78)throw Error('Sail obscures the next lane');
+    windows++
+   }
+  };
+  tire=(x,y,z)=>{
+   const t=tracks.at(-1),q=pointInFrame(M,[x,y,z]),a=abs(x)>.2?Math.sign(x):0;
+   const dx=a?t.x+a*t.dx:t.bowX,ds=a?t.s+a*t.ds:t.bowS;
+   if(!(Math.hypot(dx-q[0],D-ds-q[2])<.006))throw Error('Yacht track missed wheel');
+   seen++
+  };
+  for(let i=0;i<101;i++){
+   if(i===28||i===61)action(i===28?'left':'right');
+   tick(1/120);trackY=height(D);avatar(runner,posture(D))
+  }
+  const mark=tracks.at(-1);
+  action('up');for(let i=0;i<44;i++)tick(1/120);
+  if(mark!==tracks.at(-1)||seen!==303||windows!==101)throw Error('Missing yacht contacts or window')
+ }finally{
+  tire=wheel;draw=emit;expedition=false;ready()
+ }
+}`)
+console.log('Checked the clear sail panel and all three tire prints through a reversal.')
+
 // Include early cancellations and late half turns on a banked deck.
 run(`{
  const leg=solveLeg,paint=draw,quiet=muted;

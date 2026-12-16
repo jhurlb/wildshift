@@ -249,13 +249,23 @@ function shieldTrail(p,o,dt){
    sz:.019+.044*r,c:r>.71?0x7dfff9:0x25caff,life:.136+.154*r,spark:true})
  }
 }
-function snowTrace(p,dt,sled=false){
- const last=tracks.at(-1),r=p.ride;
+function snowTrace(p,dt,turn=null){
+ const last=tracks.at(-1),r=p.ride,sled=!!turn;
  const load=sled?r.load:p.pressure,edge=sled?-r.bank:p.edge;
- const bearing=sled?r.yaw:p.bearing,reach=sled?1.084:.51;
- const s=D-reach*cos(bearing),x=p.x+reach*sin(bearing);
+ const bearing=sled?r.yaw+turn.crab:p.bearing,reach=sled?1.084:.51;
+ const cs=cos(bearing),sn=sin(bearing),grade=sled?cos(tilt(D)):1;
+ const s=D-reach*cs*grade,x=p.x+reach*sn;
  if(!last||s-last.s>.154){
-  tracks.push({x,s,t:time,k:2,edge,slide:load,sled})
+  const cut={x,s,t:time,k:2,edge,slide:load,sled};
+  if(sled){
+   // Follow the heel of each steering ski. During a turn its arc differs
+   // from the centre belt by both the wheelbase and the steering input.
+   const angle=bearing-.389*turn.steering;
+   cut.tipX=p.x-.791*sn+.527*sin(angle);
+   cut.tipS=D+(.791*cs-.527*cos(angle))*grade;
+   cut.dx=.47*cs;cut.ds=.47*sn*grade
+  }
+  tracks.push(cut)
  }
  // Crystals leave the trailing edge tangent to the turn. A heavier
  // landing throws powder off both edges at once.
@@ -267,7 +277,7 @@ function snowTrace(p,dt,sled=false){
    const r=Math.random(),k=Math.random(),dust=r<.47;
    const strength=.156+1.13*cut+.91*land;
    const life=.155+.21*k;
-   particles.push({x:x+a*((sled?.249:.117)+.053*k),s:s+.19-r*.39,y:.071,
+   particles.push({x:x+a*((sled?.249*cs:.117)+.053*k),s:s+.19-r*.39+(sled?a*.249*sn*grade:0),y:.071,
     vx:a*(1.48+7.61*k)*strength+(sled?p.lineV:p.snowV)*.391,vy:.51+(3.3+5.38*r)*strength,vz:-speed*(.42+.245*r),
     life,age:0,sz:dust?(.217+.298*k)*(.74+.37*strength):.018+.054*k,c:r<.28?0xc7e2fc:r<.66?0xe2faff:0xffffff,powder:true,dust})
   }
@@ -279,7 +289,13 @@ function groove(u,v,w){
  if(v.sled){
   // A wide compacted belt between two narrow ski cuts.
   beam(point(u,0,.011),point(v,0,.011),.534*w,0x9cbcd9,cube,.017,2.63);
-  for(const a of signs)beam(point(u,a*.47,.013),point(v,a*.47,.013),.116*w,0xb2cfe6,cube,.016,2.63);
+  for(const a of signs){
+   const ski=p=>{
+    const s=p.tipS+a*p.ds;
+    return [p.tipX+a*p.dx,height(s)-trackY+.013,D-s]
+   };
+   beam(ski(u),ski(v),.116*w,0xb2cfe6,cube,.016,2.63)
+  }
   return
  }
  const width=(.238-.125*abs(v.edge)+.11*v.slide)*w;
@@ -291,30 +307,89 @@ function groove(u,v,w){
   rod(point(u,side,.022),point(v,side,.022),lip,cut>.44?0xe3f5ff:0xb9d8f5,1,5,2.62)
  }
 }
+// Loose grit comes off the single back tire. A loaded turn cuts a
+// darker furrow in soil. Smooth pavement only throws water when wet.
+function cycleTrace(i,p,dt){
+ const dirt=i===6||i===8,moto=i===6,wet=skyState.wet;
+ if(!dirt&&wet<.17)return;
+ const r=p.ride,load=clamp(r.load+.47*r.impact);
+ const rear=moto?.714:i===1?.541:.59;
+ const x=p.x+rear*sin(r.yaw),s=D-rear*cos(r.yaw)*cos(tilt(D));
+ if(dirt&&load>.086){
+  const last=tracks.at(-1);
+  if(!last||s-last.s>.154)tracks.push({x,s,t:time,k:8,cycle:true,moto,slide:load})
+ }
+ const damp=wet>.23;
+ const force=dirt?.23+.77*load:wet*(.51+.49*load);
+ let n=floor(dt*force*(38+39*geomDetail)+Math.random());
+ while(n-->0){
+  const q=Math.random(),wind=Math.random()-.5;
+  const dust=dirt&&!damp&&q<.31;
+  const color=dirt?(moto?0x9e7361:0x9e8460):0xb6d8ef;
+  particles.push({x,y:.027,s,vx:.291*p.lineV+wind*3.661,vy:.33+1.241*q+1.039*load,
+   vz:-speed*(.29+.216*q),life:.136+.064*q,sz:dust?.109+.194*q:.019+.036*q,
+   c:color,powder:dust,dust,age:0,chip:!dust&&dirt,droplet:!dirt})
+ }
+}
+// Each edge records its own contact after ankle IK, just as the underwater
+// wash samples the two nozzles. A lifted skate leaves a gap in its track.
+function bladeTrace(a){
+ let mark=tracks.at(-1);
+ if(!mark?.blades||mark.t!==time){
+  mark={s:D,t:time,k:7,blades:true};
+  tracks.push(mark)
+ }
+ const [x,y,z]=pointInFrame(M,[0,-.119,.139]),s=D-z;
+ const pressure=step(.056,.008,y+trackY-height(s));
+ if(pressure)mark[a]={x,s,pressure}
+}
+function iceCuts(u,v,w){
+ const prev=occlusion;
+ for(const a of signs){
+  const p=u[a],q=v[a];
+  if(!p||!q)continue;
+  const load=w*min(p.pressure,q.pressure);
+  const point=b=>[b.x,height(b.s)-trackY+.007,D-b.s];
+  occlusion=1-.796*load;
+  beam(point(p),point(q),.031,0xceeff7,cube,.009,1.805);
+  const size=.063*load;
+  if(cos(q.s*3.92)>.247)
+   draw(gem,q.x+.093*a,.043+.137*(1-w),D-q.s,size,size*.813,size*1.44,0xd6f3fe,1.805)
+ }
+ occlusion=prev
+}
 function trailTick(o,dt){
  const p=runner,r=p.ride;
  if(p.jump>=.03||o.hop>=.11)return;
  if(o.surf>.91){boreTrace(p,dt);return}
  if(o.snow>.93&&o.id===2){snowTrace(p,dt);return}
- if(o.wild?.cycle)return;
- if(o.index===9){snowTrace(p,dt,true);return}
+ if(o.index===10)return; // The ice blade itself records each edge.
+ if(o.wild&&(line.grind>.006||abs(line.kickY||0)>.012))return;
+ if(o.wild?.cycle){cycleTrace(o.index,p,dt);return}
+ const turn=o.wild?frontierSteering(p,o):null;
+ if(o.index===9){snowTrace(p,dt,turn);return}
  const jet=o.wild?.water||o.jet>.93&&o.id===3,atv=o.atv>.94,kart=o.kart>.93&&!jet;
  const skating=o.skate>.93||o.inline>.93;
  if(!(jet||atv||kart||skating))return;
  // Take a course-space print of the stern or rear axle. Keep each print
  // fixed to its surface, including when the chassis changes heading.
- const yaw=r.yaw+(o.skate>.93?.155*p.low:0),sn=sin(yaw),cs=cos(yaw);
- const kayak=o.index===3,tube=o.index===4||o.index===2;
- const back=kayak?1.134:tube?1.034:jet?.96:atv?.658:kart?.671:.41;
- const track=kayak?.309:tube?.818:jet?.426:atv?.656:kart?.688:.175;
- const s=D-back*cs,x=p.x+back*sn,impact=r.impact;
+ const yaw=r.yaw+(turn?turn.crab:o.skate>.93?.155*p.low:0),sn=sin(yaw),cs=cos(yaw);
+ const kayak=o.index===3,tube=o.index===4||o.index===2,salt=o.index===5,board=o.index===11;
+ const back=kayak?1.134:tube?1.034:jet?.96:salt?.59:board?.41*1.34:atv?.658:kart?.671:.41;
+ const track=kayak?.309:tube?.818:jet?.426:salt?.919:board?.216:atv?.656:kart?.688:.175;
+ const grade=o.wild?.grade?cos(tilt(D)):1;
+ const s=D-back*cs*grade,x=p.x+back*sn,impact=r.impact;
+ const dx=track*(board?cos(yaw+r.steer*.204):cs);
+ const dz=track*(board?sin(yaw+r.steer*.204):sn)*grade;
  const slide=clamp(r.load+.21*p.low+.32*impact),last=tracks.at(-1);
  if(!skating&&(!last||s-last.s>.158)){
-  tracks.push({x,s,t:time,k:o.id,slide,turn:r.bank,dx:track*cs,ds:track*sn,grade:o.index===4})
+  const mark={x,s,t:time,k:o.id,slide,turn:r.bank,dx,ds:dz,grade:o.index===4};
+  if(salt){mark.bowX=p.x-1.04*sn;mark.bowS=D+1.04*cs}
+  tracks.push(mark)
  }
  for(let a of signs){
   const outside=clamp(-a*r.bank),cut=slide*(.33+.91*outside);
-  const sx=x+a*track*cs,ds=s+a*track*sn;
+  const sx=x+a*dx,ds=s+a*dz;
   if(jet){
    const power=(.28+cut+.73*impact)*(kayak?.536:o.index===4?.783:1);
    const rate=(94+87*detail)*(1+.68*power)*(kayak?.68:1);
@@ -336,6 +411,12 @@ function trailTick(o,dt){
     particles.push({x:sx+a*(f-.5)*.29,s:ds,y:.058,vx:a*(.68+2.11*v+cut*3.1)+.54*p.lineV,
      vy:1.14+1.86*v+cut*2.56+1.24*impact,vz:-speed*(.49+.24*v),life:.14+.11*f,
      sz:dust?.133+.176*f:.019+.05*f,c:v<.54?0xb79469:v<.8?0xe9bf84:0xf1d2a3,chip:!dust,powder:dust,dust,age:0})
+   }
+  }else if(salt){
+   if(Math.random()<dt*(14+67*cut)){
+    const q=Math.random();
+    particles.push({x:sx,y:.031,s:ds,vx:.183*p.lineV+a*(.45+1.24*q),vy:.46+.88*q+1.11*cut,
+     vz:-speed*.417,life:.117+.073*q,sz:.026+.028*q,c:q<.5?0xe2ddc6:0xfaf7ed,chip:true})
    }
   }else if(kart||skating){
    const wet=skyState.wet>.26;
@@ -363,10 +444,31 @@ function drawTrails(){
  }
  for(let i=1;i<tracks.length;i++){
   let u=tracks[i-1],v=tracks[i];
-  if(v.k!==u.k||v.s-u.s>max(.7,speed*.02))continue;
+  if(v.k!==u.k||v.s-u.s>max(.7,speed*(v.blades?.057:.02)))continue;
   let jet=v.k===3,snow=v.k===2,w=step(9,3,D-v.s);
   if(w<.001)continue;
   if(snow){groove(u,v,w);continue}
+  if(v.blades){iceCuts(u,v,w);continue}
+  if(v.cycle){
+   const point=p=>[p.x,height(p.s)-trackY+.009,D-p.s];
+   const old=occlusion;
+   occlusion=1-.683*w*min(v.slide,u.slide);
+   beam(point(u),point(v),v.moto?.137:.089,v.moto?0x422e24:0x583922,cube,.011,3.27);
+   occlusion=old;continue
+  }
+  if(v.bowS!==undefined){
+   // Salt-crust impressions follow the yacht's three tire contacts.
+   const old=occlusion;
+   occlusion=1-w*(.249+.166*v.slide);
+   for(let a=-1;a<=1;a++){
+    const point=p=>{
+     const s=a?p.s+a*p.ds:p.bowS;
+     return [a?p.x+a*p.dx:p.bowX,height(s)-trackY+.008,D-s]
+    };
+    beam(point(u),point(v),a?.132:.089,0xb8b6aa,cube,.011,3.27)
+   }
+   occlusion=old;continue
+  }
   for(let a of signs){
    if(jet){
     // The sheet below handles aerated water. Reserve geometry for spray

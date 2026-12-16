@@ -462,6 +462,17 @@ void main(){
   vec3 foam=mix(vec3(.137,.501,.562),c,.54*crest+.46*lace)*(.693+.198*climate.x+.398*bubbles);
   res=vec4(foam,opacity*veil);return;
  }
+ if(g>8.241&&g<8.249){
+  // Clear tensioned film. Follow the camber and filter the crossed
+  // reinforcing fibres away once they project below a pixel.
+  vec2 fibres=(local.xy*mat2(1.,1.,1.,-1.))*4.63;
+  vec2 threads=1.-smoothstep(vec2(.0),vec2(.04),abs(fract(fibres)-.5));
+  threads*=1.-smoothstep(vec2(.049),vec2(.33),fwidth(fibres));
+  float rim=pow(1.-abs(dot(dir,n)),3.);
+  float sheen=.5+.5*sin(6.4*local.x+local.y*3.11+6.*n.x);
+  float glint=.187*sheen+rim*.6+.28*max(threads.x,threads.y);
+  res=vec4(mix(c,vec3(.955,.976,1.),glint),opacity*(.476+glint));return;
+ }
  if(g>8.26&&g<8.28){
   // Thin sheets of whitewater tear into spray at their upper edge.
   // Density travels with the expanding mesh, independent of the camera.
