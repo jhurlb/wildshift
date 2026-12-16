@@ -108,7 +108,10 @@ function rewindTick(dt){
   // The camera follows a continuous path even on 144 Hz displays.
   const u=clamp((clock-f.elapsed)/max(1e-7,g.elapsed-f.elapsed));
   time=mix(f.time,g.time,u);elapsed=clock;D=mix(f.D,g.D,u);speed=mix(f.speed,g.speed,u);
-  cam.roll=mix(f.roll,g.roll,u);cam.x=mix(f.x,g.x,u);
+  // Tilt once from the recorded bank. Render-only frames during a
+  // paused rewind must leave the horizon at its last sampled angle.
+  cam.roll=mix(f.roll,g.roll,u)+.048*rewindPower()*sin(TAU*reel.age/rewindDuration);
+  cam.x=mix(f.x,g.x,u);
   for(const k of ['x','jump','low','chest','bearing','roll','bank','edge','pressure','land'])
    runner[k]=mix(f.player[k],g.player[k],u);
   runner.stride=f.player.stride+u*mod(g.player.stride-f.player.stride,TAU);

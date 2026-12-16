@@ -210,10 +210,17 @@ function action(a){
   }
  }
  if(a==='up'){
-  if(!p.jump){p.lead=cos(p.stride)>=0?1:-1;p.airTime=.0001;p.crouch=0;audio.fx('jump')}
+  if(!p.jump){
+   // Keep the planted foot while the knees unfold from a slide.
+   if(!p.duckPhase)p.lead=cos(p.stride)>=0?1:-1;
+   p.airTime=.0001;p.crouch=0;audio.fx('jump')
+  }
   else if(p.airTime>.58)p.buffer=.165
  }
- if(a==='down'){if(!p.jump&&!p.crouch)p.lead=cos(p.stride)>=0?1:-1;p.crouch=.67;p.buffer=0;audio.fx('dive')}
+ if(a==='down'){
+  if(!p.jump&&!p.crouch&&!p.duckPhase)p.lead=cos(p.stride)>=0?1:-1;
+  p.crouch=.67;p.buffer=0;audio.fx('dive')
+ }
 }
 function notifyGame(message){note=message;noteTime=1.7}
 function puff(x,y,s,c,count=8,k=1){
@@ -441,7 +448,6 @@ function camera(pose){
   const w=rewindPower();
   cam.z+=1.81*w;cam.y+=w*(.847-1.81*slope);
   cam.fov+=.136*w;cam.pitch+=.031*w;
-  cam.roll+=.048*w*sin(TAU*reel.age/rewindDuration)
  }
 }
 // The second lap can move 260 m in one second. Open the view early

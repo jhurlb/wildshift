@@ -298,6 +298,23 @@ for(let i of run('courseAt(0).edges.slice(1,-1).map(s=>s+175)')){run('D='+i+';ex
 for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("mode","play")}
 console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play, pause/resume, jump and low clearance, shield, collision, retry and best storage passed.',samples,'audio sources started.')
 
+// The running slide plants one foot even while the stride clock advances.
+// Both an immediate jump and a second slide must launch from that foot.
+run(`{
+ for(const cmd of ['up','down']){
+  ready();play();action('down');const held=runner.lead;
+  for(let i=0;i<120;i++){
+   tick(1/120);
+   if(runner.duckPhase>.1&&cos(runner.stride)*held<0&&
+      (cmd==='up'?runner.low>.78:!runner.crouch))break
+  }
+  if(!runner.duckPhase||cos(runner.stride)*held>=0)throw Error('Slide test setup');
+  action(cmd);
+  if(runner.lead!==held)throw Error('Foot switched on '+cmd+' during a slide')
+ }
+ ready()
+}`);
+
 // The impact clip and the rig use the ride's permanent ID, including
 // Frontier rides which share their handling with other vehicles.
 {
@@ -340,7 +357,11 @@ console.log('Checked 22 wipeouts, contact shadows, distinct clips and mid-impact
  assert(points>0);assert(run("hot.has('rewind')"));
  key("KeyR");expect('mode','rewind');expect('reel.left',1);
  advance(.336);frame();const r=timer();assert(r[2]<stop);
- event.blur();advance(.35);assert.deepEqual(timer(),r);key("KeyP");
+ event.blur();advance(.35);assert.deepEqual(timer(),r);
+ const bank=run('cam.roll');
+ for(let i=0;i<4;i++)frame();
+ assert.equal(run('cam.roll'),bank,'Camera turning during a paused rewind');
+ key("KeyP");
  advance(.94);frame();expect('mode','play');
  assert(run('score')<points&&Math.abs(run('elapsed')-end+2)<.12);
  advance(4);frame();expect('mode','over');expect('score',points);
