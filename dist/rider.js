@@ -528,7 +528,7 @@ function pickupGear(p,o,m,worldSpace){
   const lag=leave<-.25?0:leave<.25?(leave+.25)**2:leave;
   const z=speedAt(pier)*lag-speedAt(beach)*parking;
   const x=-p.x*(1-step(-.86,-.12,dt));
-  const weight=step(.088,.314,dt)*step(-.226,-.47,leave);
+  const weight=step(.088,.314,dt)*step(-.226,-.395,leave);
   // The parking area is level, independently of the last wave.
   const riderSpace=M;
   M=worldSpace;

@@ -546,6 +546,13 @@ function solveLeg(m,o,a,track,p){
   const inside=max(0,w-dot3(out,C.map((u,j)=>u-center[j])));
   for(let j=0;j<3;j++)C[j]+=out[j]*amount*inside
  }
+ // Pull both heels toward the seat while leaving a sideways deck.
+ // A track-space tuck at this angle can put one foot behind both knees.
+ const gather=o.gather?step(0,.82,o.gather)*max(step(.11,.69,board),step(-13,-8.5,o.c)*step(4.8,1.73,o.c)):0;
+ if(gather){
+  C=mixPoint(C,[a*.238,-.511-.071*a,-.146-.095*a],gather);
+  angle=mix(angle,-.093+.082*a,gather)
+ }
  let binding=0,seated=0,quad=0;
  if(gear.deck){
   binding=gear.surfboard?gear.contact:o.wild?gear.lock:gear.binding;
@@ -578,7 +585,12 @@ function solveLeg(m,o,a,track,p){
   quad=quadContact(o);
   C=mixPoint(C,mount(gear.quad,a*.434,.401,-.013),quad);
   angle=mix(angle,0,quad);
-  if(o.overQuad)clearSeat(gear.quad,.456,o.overQuad*step(0,.16,1-quad))
+  if(o.overQuad){
+   // Keep the feet outside the rack as its suspension unloads.
+   const tuck=o.overQuad*step(.99,.29,quad);
+   C=mixPoint(C,[a*.457,-.579-.078*a,-.101-.104*a],tuck);
+   clearSeat(gear.quad,.456,o.overQuad*step(0,.16,1-quad))
+  }
  }
  if(gear.kart){
   const weight=kartContact(o);
@@ -636,6 +648,7 @@ function solveLeg(m,o,a,track,p){
   const axis=[0,4,8].map(i=>-deck[i]+.61*deck[i+1]-.71*deck[i+2]);
   pole=mixPoint(pole,[0,1,2].map(i=>dot3(axisOf(M,i),axis)),.615*m.air.grab)
  }
+ if(gather)pole=mixPoint(pole,[a*.353,.59,-.948],gather);
  if(m.bikeAir)pole=pedalPole(m,a,pole);
  if(o.kart&&!o.wild){
   // The kneecaps point up and out on either side of the wheel. Express
@@ -762,13 +775,20 @@ function solveArm(m,o,a,p){
  function grasp(frame,x,y,z,index,t,axis=frame){
   if(t<=0)return;
   hand=mixPoint(hand,mount(frame,x,y,z),t);
-  gear.control={frame:axis,index,t:step(o.wild?.928:.74,1,t)}
+  gear.control={frame:axis,index,t:step(o.wild?.928:gear.quad?.9:.74,1,t)}
  }
  if(gear.jet){
   const bar=jointFrame(gear.jet,0,1.13,-.46,0,-.219*m.r.steer,0);
   grasp(bar,a*.389,0,0,0,jetContact(o))
  }
- if(gear.quad)grasp(gear.quad,a*.394,1.156,-.479+a*m.r.steer*.079,0,step(3.26,8,o.shore)*step(-5,-9,o.e));
+ if(gear.quad){
+  grasp(gear.quad,a*.394,1.156,-.479+a*m.r.steer*.079,0,step(3.26,8,o.shore)*step(-6.5,-9,o.e));
+  // Carry the wrists around the knees as the quad drops away.
+  const lift=step(-8.4,-6.62,o.e)*step(.85,-4.64,o.e);
+  hand[0]+=a*.274*lift;
+  hand[1]+=.326*lift;
+  hand[2]-=.19*lift
+ }
  if(gear.kart)grasp(gear.wheel,a*.247,0,0,1,step(.61,6,o.f)*step(-6.314-.916*p.jump,-9,o.street));
  if(gear.scooter)grasp(gear.scooter,a*.419,0,0,1,step(.066,.561,o.swim));
  if(o.inline>0)hand=mixPoint(hand,[a*(.425+.213*abs(turn)+.16*m.effort),.211+.24*duck+.209*a*m.drive,
