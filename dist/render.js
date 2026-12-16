@@ -766,6 +766,19 @@ void main(){
     float dots=1.-smoothstep(.081,.192,length(q));
     vec3 spot=g<5.345?vec3(.92,.762,.447):vec3(.819,.872,.911);
     c=mix(c,spot,.76*life*dots*(1.-smoothstep(.3,.74,fwidth(uv.x))));
+   }else if(g>5.373){
+    // Follow the curved quill of a loose feather. Each side sweeps
+    // toward the tip. Filter the barbs before they get subpixel.
+    float t=(local.y+.148)/.395;
+    float side=local.z-.021+.104*t*t;
+    float w=abs(side)/(1.+.296*t*sign(side));
+    float stem=t-1.423*w;
+    float barb=stem*45.+1.6*w+.19*grain;
+    float strand=cos(6.28318*barb)*(1.-smoothstep(.17,.56,fwidth(barb)));
+    float shaft=1.-smoothstep(.001,.0037+min(.004,fwidth(w)),w+.0017*stem);
+    c*=.948+.16*strand+.112*cos(23.*stem+6.*w)+.14*smoothstep(.74,1.,stem);
+    c=mix(c,vec3(1.,.857,.624),.75*shaft);
+    emission+=.056*hemi*(.43+.57*strand);
    }else if(g>5.36){
     float strand=sin(97.*local.z+11.*local.y+8.*grain);
     c*=1.+.106*strand*life;

@@ -34,7 +34,7 @@ const flightVane=surface(12,24,(i,t)=>{
 function looseFeather(hawk,j){
  const dark=j%4<2,quill=dark?0xfbd5a6:0xcb9966;
  const base=hawk?dark?0x553530:j%3?0xd99451:0xffe8c0:dark?0x435369:0xfffbef;
- draw(flightVane,0,0,0,1,1,1,base,5.37);
+ draw(flightVane,0,0,0,1,1,1,base,5.375);
  let p=[0,-.237,.024];
  for(let k=0;k<4;k++){
   const f=k*.31,v=[0,f*.395-.148,.021-.104*f*f];
@@ -162,7 +162,9 @@ function mistOnLens(q,t,eye){
 function impactSpray(q,t){
  if(t<=0||t>.746)return;
  const old=occlusion,pass=layer,light=animalPass;
- layer=2;
+ // A turning feather has solid front and back faces. Keep depth
+ // writes on for the vane and quill, even when fading at the edge.
+ layer=q.kind==='bird'?1:2;
  switch(q.kind){
   case 'snowman':case 'snowFir':case 'snowBank':
    powderBurst(q,t);

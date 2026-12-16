@@ -1283,7 +1283,14 @@ run(`{
     }
     const light=['snowman','snowFir','snowBank','bird','jelly','fire','well'].includes(k);
     const spray=t=>visual(()=>{
-     impactSpray(q,t);
+     const submit=draw;
+     try{
+      draw=(mesh,...args)=>{
+       if(mesh===flightVane&&occlusion)check(layer<2,'feather depth writes');
+       submit(mesh,...args)
+      };
+      impactSpray(q,t)
+     }finally{draw=submit}
      if(k==='bird'&&t===.223)check(buildingBay.has(flightVane),'wing feathers')
     });
     const bits=spray(.223);
