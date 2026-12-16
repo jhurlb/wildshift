@@ -124,7 +124,12 @@ function wingScatter(q,t,eye){
   const arc=f*(1-f),w=(near?1.06:.761)*min(1.26,eye.unit*2.23)*(.68+.432*u);
   // A lofted vane first cups the air, then stalls and rolls flat.
   const beat=j*1.7+f*(8.27+2.1*v);
-  const px=mix(q.x+a*(.184+.491*u),x,f)+a*arc*(near?.212:2.16)+arc*sin(beat);
+  // The rider's wake entrains the spray after the initial burst.
+  // Carry its centre with a dodge so the vanes split around the
+  // view instead of sweeping across the newly selected lane.
+  const drift=step(.16,.813,f);
+  const wake=mix(q.x,cam.x,drift);
+  const px=mix(wake+a*(.184+.491*u),x,f)+arc*(a*(near?1.04:2.16)+sin(beat));
   const py=mix(y0+(u-.5)*.624,y,f)+arc*(.963+3.773*u+1.797*sin(j*3.719)+.331*sin(beat));
   const pz=mix(q.d-q.nose-v,z,f);
   occlusion=1-.984*step(0,.13,f)*step(1.074,.937,f);
