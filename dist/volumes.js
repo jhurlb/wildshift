@@ -89,8 +89,7 @@ vec4 releaseVolume(vec3 ray,float opacity,vec3 params,bool hot){
  }
  return vec4(acc/max(.009,1.-trans),opacity*(1.-trans));
 }
-vec3 upperSky(vec3 ray){
- vec3 air=atmosphere(ray);
+vec3 cirrus(vec3 ray,vec3 air){
  float above=smoothstep(.015,.28,ray.y);
  if(above<.001||hasMaterial<.5)return air;
  // A high, wind-sheared cirrus layer above the navigable clouds.
@@ -103,6 +102,9 @@ vec3 upperSky(vec3 ray){
  return mix(air,hemi*.68+sunlight*.32,above*wisps*(.11+.27*climate.x));
 }
 
+vec3 upperSky(vec3 ray){
+ return cirrus(ray,atmosphere(ray)+discGlow(ray));
+}
 // Self-shadow and density samples share the same 3D turbulence field.
 float cloudBody(vec3 p,vec3 key,float mip){
  vec3 v=p*vec3(1.15,.78,.93);
@@ -166,6 +168,7 @@ vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
  light+=sunlight*trans*(.053+.29*pow(facing,4.));
  float distanceFade=1.-exp2(-max(0.,dist-8.)*(.003+.004*climate.y));
  light=mix(light,haze,distanceFade);
+ if(color.a>1.31)light+=discGlow(ray)*trans*1.06;
  if(color.a<1.31){
   vec3 tint=color.a<1.285?mix(vec3(.39,.201,.089),vec3(.98,.712,.39),lit/alpha):vec3(.84,.944,1.);
   if(color.a<1.26)tint=mix(vec3(.24,.22,.21),vec3(.76,.67,.63),lit/alpha);

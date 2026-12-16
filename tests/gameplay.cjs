@@ -3036,6 +3036,20 @@ run(`{
   const a=shell(mix(lake,dive,.418),-2.4,5.1,4.2),b=shell(mix(lake,dive,.508),2.4,2.9,7.1);
   if(!a.some(p=>p.at(-1)===1.37)||!a.some(p=>p.at(-1)===-1.45)||
      JSON.stringify(a)!==JSON.stringify(b))throw Error('Horizon moved with camera')
+  // Cross the North Pass snow line at about two metres per frame.
+  // Check both the submitted curtain and the strength used on the ice.
+  expedition=true;
+  const north=courseAt(0).summit;
+  let arc=0;
+  draw=o=>{if(o===polarLights)arc=u.aurora};
+  for(let d=north-320;d<=north;d+=2){
+   const prev=arc;
+   arc=0;D=d;speed=speedAt(d);trackY=height(d);weather(d);
+   bindAtmosphere(viewBounds().basis);heavens();
+   if(!(abs(arc-prev)<.04))throw Error('Aurora popped on the North Pass approach at '+d)
+  }
+  if(!(arc>.5))throw Error('Aurora missing over North Pass')
+
  }finally{
   [D,speed,time,elapsed,trackY,expedition,quality,draw,layer,occlusion,seed,uniform]=old;
   Object.assign(cam,camera);weather(D)

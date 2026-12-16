@@ -235,17 +235,14 @@ const frontierSurface=`
      emission+=hemi*vec3(.012,.066,.117)*(1.-frost);
    }
    vec3 image=atmosphere(reflection);
-   if(!pan&&day<.65&&cloudDeck.z>0.){
+   if(!pan&&aurora>0.){
      // Intersect the reflected ray with the same undulating auroral arc.
      // Rough ice breaks up the fine filaments, sheltered pools stay clear.
      float q=(atan(reflection.x,-reflection.z)+.052*sin(flow.y*.058))/1.28+.029*warp.x;
      float radius=144.+10.*sin(4.1*q)+7.2*sin(8.1*q);
      float foot=5.1*sin(4.*q+.57)+6.*cos(7.*q)+4.5*sin(1.86*q);
      float h=clamp((radius*reflection.y/max(.23,length(reflection.xz))-foot)/34.+.19*warp.y,0.,1.);
-     float stream=.69+.19*sin(154.*q+flow.y*.56)+.12*sin(316.*q+h*3.1-flow.y*.42);
-     float veil=smoothstep(0.,.09,h)*pow(1.-h,2.5)*(1.-smoothstep(.69,.95,abs(q)));
-     vec3 light=mix(vec3(.025,.74,.51),vec3(.43,.17,.86),smoothstep(.06,.56,h));
-     image+=light*stream*veil*(1.-smoothstep(.08,.65,day))*cloudDeck.z*(1.-wet*.71);
+     image+=polarGlow(q,h);
    }
    if(capture.z>.001){
      vec4 seen=reflectionAt(.003*field.rb+warp*.004);

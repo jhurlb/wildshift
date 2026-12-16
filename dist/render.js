@@ -173,14 +173,14 @@ void main(){
  gl_Position=vec4(xy*view.y/vec2(view.z,1.),d*1.0006-.24007,d);
  // Put the angular clouds beyond all terrain but in front of the stars.
  if(bank&&angular)gl_Position.z=gl_Position.w*.999903;
- // Stars and aurora must lie behind the entire distant cloud bank.
- if(col.a< -1.38)gl_Position.z=gl_Position.w*(col.a< -2.5?.999947:col.a< -1.5?.99998:.999931);
+ // The globe occludes stars. Both lie behind the distant cloud bank.
+ if(col.a< -1.38)gl_Position.z=gl_Position.w*(col.a< -2.5?.999947:col.a< -1.5?.99998:col.a< -1.44?.999924:.999931);
 }`;
 const fragment=`#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 in vec3 world,normal,sm,local,modelRay,airLine;
-uniform vec3 airOrigin,bulbRay[10];
+uniform vec3 airOrigin,bulbRay[10],disc;
 in vec4 color;
 in float localY;
 #ifdef STUDIO
@@ -191,7 +191,7 @@ out vec4 res;
 uniform vec3 sky,haze,eye,sunlight,flow,riderContact,contactPoint,solar,climate,hemi,groundLight,locals;
 uniform vec3 region,airData,frontBeam,backBeam,storm,cloudDeck;
 uniform highp int pass;
-uniform float shadowStep,immersed,fieldTime,approachLight;
+uniform float shadowStep,immersed,fieldTime,approachLight,aurora;
 uniform vec3 laneVisibility;
 uniform vec3 backspin;
 uniform vec3 leftPipe,rightPipe;
@@ -242,6 +242,43 @@ vec3 atmosphere(vec3 dir){
  return c;
 }
 ${submergedShader}
+// Work in radii of the visible globe, whose elevation is lower than
+// the broad daylight key. The ray, limb and vapour stay in sky space.
+vec3 discGlow(vec3 ray){
+ vec3 r=ray*max(0.,dot(ray,disc))-disc;
+ float q=dot(r,r);
+ vec3 tint=mix(vec3(.46,.68,.96),sunlight,climate.x);
+ return tint*cloudDeck.z*(.31/(.69+q)+.076/(1.+q*.062));
+}
+vec3 discSurface(vec3 ray,vec3 body){
+ // Intersect the sight line with the near face of the closed sphere.
+ // Both sides use the same depth band, irrespective of triangle order.
+ vec3 p=ray*dot(ray,disc)-disc;
+ float face=sqrt(max(0.,1.-dot(p,p)));
+ vec3 sun=body*mix(vec3(1.,.94,.864),vec3(1.056,1.055,1.043),mix(face,sqrt(face),.42));
+ float dawn=smoothstep(.18,.74,climate.x);
+ if(dawn>=1.)return sun;
+ vec3 east=normalize(vec3(-disc.z,0.,disc.x)),up=normalize(cross(east,disc));
+ vec3 stone=vec3(dot(p,east),dot(p,up),face);
+ // Fixed basalt basins on the near hemisphere. Rough their shorelines
+ // with the same 3D field used for vapour, sampled in rock coordinates.
+ float basin=texture(vapour,stone*.473+vec3(.37,.217,.81),-.81).r-.5;
+ float rock=texture(vapour,stone*1.54,-.96).r-.5;
+ float dust=texture(vapour,stone*3.46,-.94).r-.5;
+ vec2 x=stone.xy;
+ vec2 a=(x+vec2(.43,-.23))*vec2(2.43,2.38);
+ vec2 b=(x-vec2(.17,.39))*vec2(4.16,3.91);
+ vec2 d=(x-vec2(.451,.097))*vec2(3.98,4.62);
+ vec2 e=(x+vec2(.23,.19))*vec2(3.6,4.9);
+ float sea=min(min(dot(a,a),dot(e,e)),min(dot(b,b),dot(d,d)));
+ float basalt=1.-smoothstep(.36,1.36,sea+basin*3.12+rock*2.45);
+ float light=clamp(.81*face+.32*x.y-.41*x.x+.264,0.,1.);
+ vec3 regolith=vec3(1.064,1.044,1.008)-basalt*vec3(.176,.144,.115);
+ regolith+=.19*basin+.37*rock+.335*dust;
+ vec3 moon=mix(.89*haze,body*regolith,.45+.55*sqrt(light));
+ return mix(moon,sun,dawn);
+}
+
 // The overhead cloud base extends ahead of the rain shaft. Its leading
 // edge advances up the sky as the rider enters. Ray is in world space, so
 // neither the cloud texture nor the wind rotates on bends.
@@ -264,7 +301,7 @@ vec3 overcast(vec3 air,vec3 ray){
  base+=hemi*(.071*seam+.09*(ragged-.5));
  float sheet=max(0.,dot(ray,vec3(sign(storm.y)*.42,.327,-.846)));
  base+=vec3(.215,.274,.327)*abs(storm.y)*pow(sheet,6.)*(.316+.684*depth);
- base=mix(haze,base,overhang);
+ base=mix(haze,base,overhang)+discGlow(ray)*(.94-.87*depth);
  float density=smoothstep(.128,.923,cover+(depth-.5)*.263);
  return mix(air,base,density*smoothstep(-.113,-.019,ray.y));
 }
@@ -327,6 +364,23 @@ vec3 aerial(vec3 c,vec3 dir,float d){
  milk+=sunlight*(.04+.24*pow(sun,10.))*(.32+.68*day);
  return mix(c,milk,clamp(mist,0.,.83));
 }
+// The 3D curtain and its reflection share one folded lower hem. Uneven
+// bands of rays climb from the turquoise fringe into a violet afterglow.
+vec3 polarGlow(float q,float h){
+ float t=flow.y;
+ float roll=sin(19.*q+.161*t),fold=cos(38.*q-.18*t);
+ float x=q+.009*roll+.006*fold+h*(.016*roll-.012*fold);
+ float base=.053+.022*roll+.018*fold;
+ float rise=max(0.,h-base);
+ float fine=sin(544.*x+2.44*h-.319*t);
+ float silk=.693+.094*roll+.096*fold+.092*sin(112.*x+.23*t)+.115*sin(238.*x-.32*t)+.068*fine;
+ float hem=1.-smoothstep(.016,.114,abs(rise-.104-.058*fold));
+ float veil=smoothstep(0.,.057,rise)*pow(1.-h,2.23)*(1.-smoothstep(.69,.95,abs(q)));
+ vec3 light=mix(vec3(.056,.691,.492),vec3(.439,.237,.851),smoothstep(.103,.614,h));
+ light+=vec3(.135,.283,.197)*hem;
+ return light*silk*veil*aurora;
+}
+
 ${volumeShader}
 ${waterShader}
 void main(){
@@ -404,15 +458,14 @@ void main(){
   float q=atan(local.x,-local.z)/1.28;
   float foot=8.+5.1*sin(4.*q+.57)+6.*cos(7.*q)+4.5*sin(1.86*q);
   float h=clamp((local.y-foot)/34.,0.,1.);
-  float filaments=.69+.19*sin(154.*q+flow.y*.56)+.12*sin(316.*q+h*3.1-flow.y*.42);
-  float veil=smoothstep(0.,.09,h)*pow(1.-h,2.5)*(1.-smoothstep(.69,.95,abs(q)));
-  vec3 glow=mix(vec3(.025,.74,.51),vec3(.43,.17,.86),smoothstep(.06,.56,h));
-  res=vec4(aerial(overcast(base+glow*filaments*veil*(1.-smoothstep(.08,.65,climate.x))*cloudDeck.z*(1.-climate.y*.71),dir),dir,dist),1.);return;
+  vec3 glow=polarGlow(q,h);
+  res=vec4(aerial(overcast(base+glow,dir),dir,dist),1.);return;
  }
  if(g< -1.5){res=vec4(aerial(overcast(upperSky(dir),dir),dir,dist),1.);return;}
  if(g< -1.38){
   // Keep the disc, stars and aurora behind exactly the same stratus.
-  vec3 body=cloudDeck.z<1.?mix(upperSky(dir),c,cloudDeck.z):c;
+  vec3 source=g< -1.44?discSurface(dir,c):c;
+  vec3 body=cirrus(dir,mix(atmosphere(dir),source,cloudDeck.z));
   res=vec4(aerial(overcast(body,dir),dir,dist),1.);return;
  }
  if(g>1.23&&g<1.45){res=cloudVolume(dir,dist,opacity,c);return;}
@@ -1654,9 +1707,9 @@ function prism(points,indices,profile=false){
  if(indices)for(let [i,j,k] of indices){tri(o,A[i],A[j],A[k],[0,0,1]);tri(o,B[i],B[k],B[j],[0,0,-1])}
  return mesh(o,null,profile)
 }
-const cube=prism([[.5,.5],[-.5,.5],[-.5,-.5],[.5,-.5]]);
-// A separate instance stream keeps volume blending out of the solid pass.
-const cloudCell=prism([[.5,.5],[-.5,.5],[-.5,-.5],[.5,-.5]]);
+// Separate streams let the same box shape serve three different passes.
+const unitBox=()=>prism([[.5,.5],[-.5,.5],[-.5,-.5],[.5,-.5]]);
+const cube=unitBox(),skyHull=unitBox(),cloudCell=unitBox();
 function roundedPrism(){
  const points=[];
  for(let i=0;i<4;i++)for(let j=0;j<=5;j++){
@@ -1681,6 +1734,7 @@ function tubeGeom(n){
  return tubeCache[n]??=lathe([[-.5,0],[-.5,.5],[.5,.5],[.5,0]],n,false,true)
 }
 function globe(n,smooth){let a=[];for(let i=0;i<=n;i++){let t=PI*i/n-half;a.push([.5*sin(t),i&&i<n?.5*cos(t):0])}return lathe(a,n*2,smooth)}
+const skyGlobe=globe(24,true);
 const sphere=globe(7,true),rock=globe(4,false),gem=globe(3,false);
 const identity=[1,0,0,0,0,1,0,0,0,0,1,0];let M=identity;
 function transform(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){
@@ -1813,6 +1867,7 @@ const bulbRays=new Float32Array(30);
 function bindAtmosphere(b){
  const x=b.x+b.c*cam.x+b.s*cam.z,z=b.c*cam.z-b.s*cam.x;
  uniform('airOrigin',[x,z-D,skyState.blackout||0]);
+ uniform('disc',skyState.disc);uniform('aurora',skyState.aurora);
  const grid=skyState.grid>0;
  if(grid?skyState.grid<=.01:skyState.lamps[0]<=.14||skyState.lamps[1]>=14)return;
  const offset=grid?15:5,spacing=grid?40:10;
@@ -1942,8 +1997,11 @@ function flush(ui=false){
   if(!ui)visibleInstances(o,o,view,cast);
   if(o.separate)uploadBatch(o,o.depthData,o.casters);
   else if(o.i)uploadBatch(o,o.u,o.i);
-  active.push(o)
+  if(o!==skyHull)active.push(o)
  }
+ // Let solid scenery fill the depth buffer before shading the sky.
+ // Clouds, glass and spray still blend over the finished background.
+ if(skyHull.i)active.push(skyHull);
  for(let pass of ui?[2]:cast?[1,0]:[0]){
   gl.bindFramebuffer(gl.FRAMEBUFFER,pass===1?fb:null);
   gl.viewport(0,0,pass===1?ss:canvas.width,pass===1?ss:canvas.height);

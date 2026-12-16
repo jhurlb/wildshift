@@ -125,21 +125,28 @@ function weather(d,immersion){
   if(expedition)frontierEvent.light(sec,fx);
   else if(k===2)pal.haze=fade(pal.haze,0xe2f0ff,.67*fx)
  }
+ // Position in globe radii. Keep the low twilight elevation in sync
+ // with the water glint and the scattering through intervening clouds.
+ const elevation=mix(.037,.079+abs(sun[1]-.172)*.41,skyState.day);
+ const k=149/((5+3*gold)*Math.hypot(sun[0],elevation,sun[2]));
+ skyState.disc=[sun[0]*k,elevation*k,sun[2]*k];
+ // The first flurries reach the glider before the mountain pass.
+ // Bring the curtain and its reflection up together across that front.
+ const polar=expedition?step(.024,.137,skyState.snowfall):step(.153,.36,geomDetail);
+ skyState.aurora=polar*(1-step(.08,.65,skyState.day))*skyState.deck[2]*(1-.71*skyState.wet)
 }
 function heavens(){
+ draw(skyHull,0,0,0,444,444,444,0xffffff,-2);
  if(skyState.submerged>.99)return;
- const {sun,day,gold,rain}=skyState;
+ const {disc,day,gold,rain}=skyState;
  const br=1-rain*.82;
  const body=fade(0xd8edff,fade(0xffb243,0xfffbe3,day),step(.24,.78,day));
  const c=fade(pal.haze,body,br);
- const radius=10+gold*6;
- // Keep the disc just above the horizon at twilight.
- const elevation=mix(.037,.079+abs(sun[1]-.172)*.41,day);
- const distance=149/Math.hypot(sun[0],elevation,sun[2]);
- ball(sun[0]*distance,elevation*distance,sun[2]*distance,radius,radius,radius,c,-1.45);
+ const r=5+3*gold;
+ draw(skyGlobe,disc[0]*r,disc[1]*r,disc[2]*r,2*r,2*r,2*r,c,-1.45);
  // The last trace of the arc and the stars is already transparent.
  if(skyState.deck?.[2]===0)return;
- if(day<.65&&(expedition?skyState.snowfall>.1:quality>0)){
+ if(skyState.aurora>0){
   at(0,-8,0,0,.052*sin(time*.058),0,()=>draw(polarLights,0,0,0,1,1,1,0xffffff,-3))
  }
  if(day<.62){
@@ -148,7 +155,7 @@ function heavens(){
    const az=(rnd()-.5)*2.96,elev=.72*rnd()-.13;
    const x=144*sin(az)*cos(elev),y=144*sin(elev),z=-144*cos(az)*cos(elev);
    let size=(.09+rnd()*.5)*(.81+.18*sin(i+time*2.1));
-   draw(gem,x,y,z,size,size,size,fade(pal.sky,0xe6fbff,(1-day/.62)*(.46+.5*rnd())*br),-1.45)
+   draw(gem,x,y,z,size,size,size,fade(pal.sky,0xe6fbff,(1-day/.62)*(.46+.5*rnd())*br),-1.42)
   }
  }
 }
@@ -535,7 +542,7 @@ function distanceScenery(){
   }
   occlusion=0
  }
- heavens();box(0,0,0,444,444,444,0xffffff,-2)
+ heavens()
 }
 function barrier(low=true,wood=false){
  for(let a of signs){

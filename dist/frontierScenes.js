@@ -456,7 +456,7 @@ function frontierDistance(){
   })
  }
  occlusion=0;layer=1;
- heavens();box(0,0,0,444,444,444,0xffffff,-2)
+ heavens()
 }
 
 // Intertwined prop roots are a single 3D instanced mesh. The flare, knee
