@@ -3244,9 +3244,20 @@ run(`{
    variants.add(voices.join(' '))
   }
   if(variants.size!==22)throw Error('Repeated ride sounds');
+  // A regular jump loads the ride once at each end. The flight rigs
+  // never touch ground. Surf and reef use their separate wet cues.
+  const hops=['tread/tread sail edge/powder paddle/foam deck/wheels - tyre/tyre wheels/wheels dirt/strut -',
+    'tyre/tyre grip/tyre foam/foam paddle/hull foam/foam wheels/tyre strut/strut cloth strut/strut edge/powder blade/blade deck/wheels'];
+  for(const far of [false,true]){
+   const rides=far?frontierOrder:order;
+   for(const [slot,ride] of rides.entries()){
+    configureTrickTest(far,slot);action('up');advanceTrickAudio(110);
+    const expected=hops[+far].split(' ')[ride];
+    if((heard.map(v=>v.name).join('/')||'-')!==expected||heard.some(v=>v.phase>=0))
+     throw Error('Unexpected ordinary contact for '+ride+' '+JSON.stringify(heard))
+   }
+  }
   const park=order.indexOf(4);
-  configureTrickTest(false,park);action('up');advanceTrickAudio(110);
-  if(heard.length)throw Error('Trick accent on ordinary jump');
   configureTrickTest(false,park);action('trick');advanceTrickAudio(32);action('down');advanceTrickAudio(94);
   if(heard.some(q=>q.name==='deck'&&q.phase>0))throw Error('Catch after abort');
   configureTrickTest(false,park);action('up');advanceTrickAudio(24);action('right');advanceTrickAudio(33);

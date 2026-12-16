@@ -1090,6 +1090,11 @@ function createAmbience(ctx,output){
    add('fabric','wing',fade*(.046+.062*billow),-.53*bank,.76+.29*billow,2180+1540*billow);
    if(i===5)add('turbines','prop',.028*fade*(.45+.55*step(15,0,abs(mod(u,30)-15))),.62,.58,680)
   }
+  if(!wild&&id===0&&runner.low){
+   // The skid lasts only as long as the heel is planted.
+   add('heel','grit',.082*contact*step(.16,.94,runner.low),-.13*runner.lead,
+     .796+.287*drive+.127*surge,2390+830*drive,mod(time,fieldLengths.grit))
+  }
   if((!wild&&id===8)||i===6||i===8){
    add('gravel','grit',contact*(.039+.052*load),-.38*bank,(i===8?.86:.72)+.31*drive,2470+1590*load)
   }

@@ -430,14 +430,36 @@ function createTrickAudio(ctx,output,clip){
    case 20:hit(a,['tread',.106,1.33],-.16);break
   }
  }
- // At a transfer the new ride is already rolling. The shoe loads
- // the deck or pedal first, then the trucks or freehub take the weight.
+ // Ordinary inputs have a single, lighter contact. Reserve the
+ // rotation, catch and second axle for a committed trick.
+ function move(sec,type){
+  const id=sec.wild?10+sec.index:sec.id;
+  const kit=sec.wild?frontier[sec.index]:coast[sec.id];
+  const pitch=1+.043*sin(1.581*D)+.031*step(21,112,speed);
+  const side=clamp(.076*runner.x,-.22,.22);
+  if(type==='dive'){
+   // A dive can begin in midair, before the surface is within reach.
+   if(runner.airTime)return voice('cloth',.105,1.16*pitch,side);
+   if(sec.id===1||id===15)return voice('sail',.159,(id===17?.714:1.12)*pitch,side);
+   if(sec.id===3)return voice('paddle',.134,(id===13?.857:1.21)*pitch,side);
+   if(id===0)return voice('grip',.102,.683*pitch,side);
+   if(id===4||id===21)return voice('grip',.134,.956*pitch,side);
+   if(id===2||id===7||id===19||id===20)return voice('edge',.153,(id===2||id===19?.721:1.236)*pitch,side);
+   return voice('cloth',.132,.857*pitch,side)
+  }
+  const land=type==='touchdown';
+  if(!land&&id===4)return voice('deck',.159,1.248*pitch,side);
+  const cue=land?kit.contact:kit.push;
+  if(cue)voice(cue[0],cue[1]*(land?.918:.874),pitch*cue[2],side)
+ }
  // A single front tyre meets the road. Only suspended forks compress.
  function wheelDown(i){
   const side=clamp(.1*runner.x,-.31,.31);
   voice('tyre',i===8?.119:.139,i===0?1.23:i===6?.78:.96,side);
   if(i!==0)voice('strut',.082,i===6?.91:1.38,side,.018)
  }
+ // At a transfer the new ride is already rolling. The shoe loads
+ // the deck or pedal first, then the trucks or freehub take the weight.
  function mount(id,perfect){
   const level=perfect?1.153:1.338;
   if(id===4||id===21){
@@ -648,5 +670,5 @@ function createTrickAudio(ctx,output,clip){
   source.playbackRate.setTargetAtTime(p.rate*(1.071-.177*u+.107*turn),now,.044);
   if(side)side.pan.setTargetAtTime(-a.dir*a.arc*turn*(a.whip?lobe:1),now,.029)
  }
- return {start,land,mount,wheelDown,deflect,spray,update,stop}
+ return {start,land,move,mount,wheelDown,deflect,spray,update,stop}
 }

@@ -965,7 +965,7 @@ const audio=(()=>{
    playNote(t+.123,'acid',.234,note(c[1]+12)/note(64),-1);
    return playNote(t+.208,'acid',.289,note(c[1]+24)/note(64),1)
   }
-  const ride=section(D).id,water=!expedition&&ride===5;
+  const sec=section(D),ride=sec.id,water=!expedition&&ride===5;
   if(type==='style'||type==='flow')return reward(t,n,lane,name,type==='flow',water);
   if(type==='ring'&&t-lastCompass<.035)return;
   if(water){
@@ -1025,11 +1025,11 @@ const audio=(()=>{
    tone(t,0,1.16,.236,'noise',0,false,[2600,4800,1800,850,1600,920,2060,1440,1840,2600][n],.54);
    tone(t,f,.66,.131,n===1?'sine':'triangle',f*[2,1.5,.5,1.48,.75,2.5,.49,.84,1.47,.654][n],true,2200,.24)
   }else if(type==='crash'){
-   const sec=section(D);
-   impact(sec.id,sec.wild?sec.index:-1);
+   impact(ride,sec.wild?sec.index:-1);
    tricks.spray(runner.collision)
   }else if(type==='jump'||type==='dive'){
-   tone(t,0,.27,.124,'noise',0,false,2050,.066);tone(t,type==='jump'?235:470,.234,.068,'sine',type==='jump'?785:122)
+   tricks.move(sec,type);
+   tone(t,0,.27,.111,'noise',0,false,type==='jump'?2420:1560,.063)
   }else if(type==='seam'){
    tone(t,199,.048,.043,'triangle',99,false,1100,.002);
    tone(t+.027,0,.051,.036,'noise',0,false,1610,.001)
@@ -1037,12 +1037,11 @@ const audio=(()=>{
    tone(t,114+9*n,.062,.057,'sine',61,false,0,.0015);
    tone(t+.004,0,.054,.032,'noise',0,false,1300+260*n,.002)
   }else if(type==='touchdown'){
-   tone(t,132,.132,.174,'triangle',52,false,0,.003);
-   tone(t+.004,0,n===3?.38:n===2?.25:.11,.14,'noise',0,false,n===3?2320:n===2?3200:1240,.011)
+   tricks.move(sec,type);
+   tone(t,121,.135,.082,'sine',53,false,0,.003)
   }else if(type==='shift'){
-   let surface=section(D).id;
-   tone(t,0,surface===1?.26:.144,.069,'noise',0,false,1230,.027);
-   if((surface===4||surface===2)&&runner.jump<.1)tone(t,0,.21,.072,'noise',0,false,surface===4?2430:4490,.032)
+   tone(t,0,ride===1?.26:.144,.069,'noise',0,false,1230,.027);
+   if((ride===4||ride===2)&&runner.jump<.1)tone(t,0,.21,.072,'noise',0,false,ride===4?2430:4490,.032)
   }
   else {
    if(type==='begin')return;
