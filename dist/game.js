@@ -6,6 +6,7 @@ let hazards=[],tokens=[],particles=[],through=0,usedControls=false,failureTip=''
 const distance=()=>max(0,floor(D-(practice?.start??startD)));
 function put(s,l,type,id,color){hazards.push({s,l,type,id,color,hit:false})}
 function money(s,l,y=1.04,ring=false,line=null){tokens.push({s,l,y,ring,line,collected:false})}
+const coinGap=s=>max(2.7,speedAt(s)*.079);
 const cruisingHeight=id=>id===1||id===5?1.5:1.04;
 function transitionLine(edge,lane,side){
  // Rejoin the last safe lane, weave twice, then follow the actual launch arc.
@@ -109,7 +110,7 @@ function generate(sec){
    if(sec.wild)h.chapter=sec.index;
    scheduleActor(h,section(h.s),base+(rows[row-1]??8),base+(rows[row+1]??len-1.6*speedAt(finish)),counts[h.type]++)
   }
-  const gap=max(2.7,speedAt(base+u)*.079);
+  const gap=coinGap(base+u);
   let special=ringRows.has(row);
   for(let j=-3;j<=4;j++){
    let y=cruisingHeight(id);
@@ -231,7 +232,7 @@ function puff(x,y,s,c,count=8,k=1){
 // Pickups shatter around the rider along the rim. Starting every spark
 // at the centre formed an opaque mass between the camera and the board.
 function pickupBurst(o,ring){
- const x=o.l*LANE,s=o.s,h=o.y+(section(s).id===9?boreLevel(x,D-s):0);
+ const x=o.l*LANE,s=o.s,h=pickupY(o)+(section(s).id===9?boreLevel(x,D-s):0);
  const n=ring?22:o.boost?16:5,offset=2.41*combo+s;
  for(let j=0;j<n;j++){
   const a=offset+j*TAU/n,dx=cos(a),dy=sin(a),v=.68+.32*sin(j*13.117+s);
@@ -269,7 +270,7 @@ function detect(pose=posture(D)){
  for(let o of tokens){
   if(o.collected||abs(o.s-D)>1.06||abs(p.x-o.l*LANE)>1.08)continue;
   let y=o.line?o.y:cruisingHeight(section(o.s).id);
-  if(!o.ring&&abs(o.y-(y+jumpHeight(pose,1.8)*p.jump-.41*p.low))>1.13)continue;
+  if(!o.ring&&abs(pickupY(o)-(y+jumpHeight(pose,1.8)*p.jump-.41*p.low))>1.13)continue;
   o.collected=true;
   if(o.ring){
    if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('AURA ON')}
@@ -536,7 +537,7 @@ function frame(dt){
   // A rival may cross a future reward line before we catch it.
   for(const s of rewardTraffic[o.l+1])occlusion=max(occlusion,step(2.36,1.38,abs(s-o.s)));
   if(occlusion>=1)continue;
-  let x=o.l*LANE,z=D-o.s,y=height(o.s)-trackY+o.y+.068*sin(o.s*.29+time*2.3);
+  let x=o.l*LANE,z=D-o.s,y=height(o.s)-trackY+pickupY(o)+.068*sin(o.s*.29+time*2.3);
   if(!expedition&&o.s>oTrack.bore&&o.s<oTrack.beach)y+=boreLevel(x,z);
   if(o.line&&o.line.count<17)transferMarker(x,y-.54,z);
   if(o.ring)auraRing(x,y,z,1.04,time*.85);

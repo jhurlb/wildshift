@@ -222,6 +222,12 @@ function movePrompt(t){
    wait=clamp((left-early)/(lead-early));tone=cream;
    return dir+' / '+title
   }
+  // A wave launch checks lane contact at takeoff, unlike a gate
+  // that can still be reached by steering during the jump.
+  if(title==='LAUNCH'){
+   if(p.airTime)return '';
+   if(!launchLane(q))return dir+' LANE'
+  }
   if(clearance&&p.airTime&&!p.crouch){
    const phase=(p.airTime+left)/.865;
    if(phase<1&&4*phase*(1-phase)>clearance)return p.target===q.l?'':dir+' LANE'

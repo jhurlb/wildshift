@@ -96,6 +96,17 @@ function touchdown(){
 }
 const landingWindow=.559,transferOpen=.59,transferClose=.11;
 const transferKey=id=>id===1||id===3||id===5?'down':'up';
+const launchLane=q=>abs(runner.x-q.l*LANE)<1.06;
+// When a rider catches the wake, carry this row of pickups into the arc.
+// Use distance from takeoff so a mid-air Boost cannot outrun the trail.
+// The immutable launch record rewinds with the player and the row.
+function pickupY(o){
+ const w=line.wake;
+ if(!w||o.l!==w.l||o.s<w.at||o.s>w.end)return o.y;
+ const t=clamp((o.s-w.at)/(.865*w.speed));
+ const rise=clamp(.85*(o.s-w.at)/w.speed,.069,.314);
+ return o.y+w.height*4*t*(1-t)*step(w.at,w.at+rise*w.speed,D)
+}
 function lineInput(a){
  const p=runner,l=line,s=section(D),dt=s.end/speedAt(s.finish);
  // During the handoff the rider is already airborne. Accent that
@@ -105,8 +116,11 @@ function lineInput(a){
  }
  if(a==='up'&&!p.airTime){
   const f=l.forks.get(s.start);
-  if(f?.move==='LAUNCH'&&abs(p.x-f.skill.l*LANE)<1.06&&abs(f.skill.s-D)/speed<.36&&!f.bonus){
-   l.lift=.59;f.bonus=true;link('WAVE LAUNCH',5)
+  if(f?.move==='LAUNCH'&&launchLane(f.skill)&&abs(f.skill.s-D)/speed<.36&&!f.bonus){
+   const {s,l:lane}=f.skill;
+   l.lift=.59;
+   l.wake={at:D,l:lane,speed,height:1.97+l.lift,end:s+4*coinGap(s)+.01};
+   f.bonus=true;link('WAVE LAUNCH',5)
   }
  }
  // The first late Down sticks the trick. A fresh input can prepare
@@ -166,6 +180,7 @@ function lineTick(dt,o,last){
  // they age out. Release this run's copy after the last impact fades.
  if(l.impacts.length&&elapsed-l.impacts.at(-1).at>=contactLife)l.impacts=[];
  if(!p.airTime)l.lift=0;
+ if(l.wake&&D>l.wake.end+4)l.wake=null;
  l.flash=max(0,l.flash-dt);l.accent=max(0,l.accent-dt*2.9);
  l.flow=max(0,l.flow-dt);
  if(!l.flow&&elapsed>=l.until)l.chain=0;

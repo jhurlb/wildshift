@@ -427,25 +427,87 @@ function featureLane(f,v,range){
 }
 function featureModel(f){
  const q=f.skill,z=D-q.s,v=speedAt(q.s);
- const range=sightRange(),length=.29*v;
+ const range=sightRange(),length=(f.move==='LAUNCH'?.362:.29)*v;
  if(z>length+10||z< -range-41-length)return;
  const old=occlusion,subject=laneSubject;
  laneSubject=range>96?2:0;
- if(f.move==='LAUNCH'||f.move==='SKIM')featureCurrent(f,v,range);
+ if(f.move==='LAUNCH')markedWake(f,v,range);
+ else if(f.move==='SKIM')skimCurrent(f,v,range);
  else featureLane(f,v,range);
  occlusion=old;laneSubject=subject
 }
-
-
-function featureCurrent(f,v,range){
- const q=f.skill,z=D-q.s;
- if(z>6||z< -range-41)return;
- const x=q.l*LANE;
- occlusion=step(range,range+41,-z);
- const p=(dx,dy,d)=>[x+dx,height(q.s+d)-trackY+dy,z-d];
- const low=f.move!=='LAUNCH';
- for(let j=-1;j<=1;j++)for(const a of signs){
-  const y=low?.71:.2;
-  girder(p(a*.52,y,1.54*j),p(0,y+(low?-.31:.29),1.54*j),.083,.06,0xe7b064,3.93)
+// The crest belongs to the surface. The two ends can ride different
+// parts of the bore, even at the sharp bend beside the oyster sheds.
+function markedWake(f,v,range){
+ const {s,l}=f.skill,x=l*LANE,span=.166*v;
+ const water=(u,d)=>bayLevel(d)-trackY+(f.id===9?boreLevel(u,D-d):waveY(u,d,time));
+ for(const side of signs){
+  const u=x+1.176*side;
+  for(const mark of [s-2*span,s]){
+   if(mark-D>range+41||D-mark>7)continue;
+   occlusion=step(range,range+41,mark-D);
+   at(u,water(u,mark),D-mark,.16*sin(2.86*time+x),0,.09*side,()=>{
+    cyl(0,.013,0,.346,.219,0x153e54,.79,10,4.21);
+    cyl(0,.149,0,.268,.113,vermilion,.791,10,4.08);
+    cyl(0,.228,0,.213,.068,cream,.837,10,3.93);
+    cyl(0,.302,0,.182,.087,0xf6ab27,.685,10,4.08)
+   })
+  }
+  for(let i=-2;i<=0;i++){
+   const d=s+i*span;
+   if(D-d>6||d-D>range+41)continue;
+   occlusion=step(range,range+41,d-D);
+   let last=[x,water(x,d+.794)+.041,D-d-.794];
+   for(let j=1;j<=7;j++){
+    const a=j/7,phase=3.62*time+j*2.412+i*6.04+side;
+    const dx=x+side*(.98*a+.032*sin(phase)),point=d+.794-1.88*a*a+.055*cos(phase);
+    const y=water(dx,point),r=.105+.03*sin(phase);
+    const edge=[dx,y+.061+.025*cos(phase),D-point];
+    // A broken, aerated lip caps each trough. The
+    // leading shoulder tapers away just inside the buoy.
+    const spread=.78+.292*sin(2*phase);
+    beam(last,edge,spread*.4,0x3db1c5,gem,r*1.21,5.71);
+    rod(last,edge,r*1.27,0xe8fdff,.83,6,1.841);
+    draw(gem,dx-side*.067,y+.061,D-point+.156,.211,r,.672*spread,0x94d8de,5.71);
+    last=edge;
+    // Small flecks blow out from the shoulder of each wake.
+    const age=mod(phase*.62,1),puff=.083*sin(PI*age);
+    draw(gem,dx+side*.184*age,y+.113+puff*2.36,D-point+.242*age,puff,puff,puff*1.25,cream,1.85)
+   }
+  }
+ }
+}
+// Split streamers leave the middle clear for the coin trail. Bubbles
+// climb through the current in the reef. In air the tips trail off.
+function skimCurrent(f,v,range){
+ const {s,l}=f.skill,x=l*LANE,under=f.id===5;
+ const span=clamp(.247*v,8,36);
+ if(s-D>range+41+span||D-s>span+4)return;
+ const p=(side,t)=>{
+  const d=s+span*t;
+  const y=1.361-.924*cos(t*half)+.068*sin(3.7*time+4*t);
+  return [x+side*(1.053+.159*t*t+.049*sin(5*t+time*3)),bayLevel(d)-trackY+y,D-d]
+ };
+ for(const side of signs){
+  let a=p(side,-1);
+  for(let i=0;i<22;i++){
+   const t=(i+1)/11-1,b=p(side,t);
+   occlusion=max(step(range,range+41,-a[2]),step(.24,2.511,b[2]));
+   if(occlusion<1){
+    const w=.107*step(1.026,.29,abs(t-.046));
+    const h=mod(i*.313+.973*time+.11*side,1);
+    if(under){
+     const r=.176*sin(h*PI)*(.691+.309*cos(9*i));
+     draw(gem,b[0]+.138*side*sin(6*h),b[1]+.89*h,b[2],r,r*.93,r,0xc2fbff,3.93)
+    }
+    const width=w*(under?.85:.512+.243*h);
+    rod(a,b,width,under?0x63ebee:0x9bfff3,t<0?1.21:.846,5,3.93);
+    if(i%5===3){
+     const tail=[b[0]+side*.204,b[1]+.19,b[2]+.423];
+     girder(tail,b,.081,.069,cream,3.93)
+    }
+   }
+   a=b
+  }
  }
 }

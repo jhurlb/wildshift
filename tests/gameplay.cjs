@@ -925,15 +925,24 @@ run(`{
    const f=line.forks.get(sec.start),q=f.skill;
    if(f.move!==name)throw Error('Feature suited to wrong ride '+name);
    all.add(f.move);f.choice=1;
-   hazards=[];tokens=[];through=sec.finish;
+   hazards=[];through=sec.finish;
    elapsed=time=timeAt(q.s)-.31;D=positionAt(time);speed=speedAt(D);
+   const wake=name==='LAUNCH',row=tokens.filter(o=>o.l===q.l&&o.s>D&&o.s<=q.s+4*coinGap(q.s)+.001);
+   tokens=wake?row.slice():[];
    runner.x=runner.lineX=runner.from=q.l*LANE;runner.target=q.l;
-   if(take)action(name==='LAUNCH'?'up':'down');
+   if(wake){
+    if(!movePrompt(section(D)).cue.endsWith('UP NOW'))throw Error('Late water cue');
+    runner.x+=1.26;
+    if(movePrompt(section(D)).cue.endsWith('UP NOW'))throw Error('Wrong lane for takeoff');
+    runner.x=q.l*LANE
+   }
+   if(take)action(wake?'up':'down');
    let lift=0,wheel=0;
    for(let n=0;n<102;n++){
     tick(1/120);
     lift=max(lift,line.grind);wheel=max(wheel,line.wheelie);
     if(n===29){
+     if(wake&&take&&pickupY(row.at(-1))<2.7)throw Error('Flat launch trail');
      const prior=M;
      trackY=height(D);buildingBay=new Map();
      try{
@@ -943,6 +952,7 @@ run(`{
      }finally{buildingBay=null}
     }
    }
+   if(wake&&(row.length<4||row.some(c=>!c.collected)||line.wake))throw Error('Unreachable wake pickups');
    if(!!f.bonus!==take||line.chain!==+take)throw Error('Missed or duplicated '+name);
    if((name==='GRIND')!==(lift>.162)||line.grind)throw Error('Coping height '+name);
    if((take&&name==='WHEELIE')!==(wheel>.92)||line.wheelie>.002)throw Error('Wheel contact '+name)
