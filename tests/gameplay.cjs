@@ -2196,6 +2196,8 @@ run(`{
    const pos=o.kart?mount(f,.247*a,0,0):o.jet?mount(f,.389*a,0,0):o.atv?
     mount(f,.394*a,1.156,-.479+a*m.r.steer*.079):mount(f,.419*a,0,0);
    close(result.Q,pos,'Hand missed control');
+   if((o.jet===1||o.atv===1)&&Math.hypot(...result.P.map((v,i)=>v-pos[i]))<.172)
+    throw Error('Shoulder folded into the bars');
    hands++
   }
   return result

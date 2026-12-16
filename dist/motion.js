@@ -267,6 +267,29 @@ function rigPose(p,pose){
   frontierRidePose(m,p,pose)
  }
  if(m.air)airBody(m,p,pose);
+ if(!pose.wild&&(jet||atv)){
+  // Crouch away from the bars instead of folding the shoulders into
+  // the grips. Follow the vehicle's jump and steering from the saddle.
+  const fit=m.saddle=jet?jetContact(pose):quadContact(pose);
+  m.cycleYaw=r.yaw*fit;
+  m.cyclePitch=(jet?bowAngle(p):.197*leap*cos(jumpPhase*PI))*fit;
+  if(jet)m.lean-=m.cyclePitch;
+  const bank=jet?jetBank(r):.062*r.bank;
+  const low=step(.478,1.025,-m.lean)*fit;
+  if(m.lean<-.945)m.lean+=fit*(-.945-.08*Math.tanh((-.945-m.lean)/.08)-m.lean);
+  m.cycleBack=(m.cycleBack||0)+.228*low;
+  m.pelvis=mix(m.pelvis,jet?-.855*bank:.017*m.turn,.594*low);
+  // Resolve the seat along its banked normal. The rear of the ski
+  // rises under the rider as they shift back into a tuck.
+  const seat=jet?.918+.112*m.cycleBack:1.109;
+  const cushion=jet?r.heave:m.shock;
+  const floor=cushion+(seat+sin(bank)*m.pelvis)/cos(bank);
+  m.hips+=fit*max(0,floor-(m.base+m.hips-jump));
+  m.roll=mix(m.roll,bank,.705*low);
+  m.spine=(m.spine||0)+(.117*r.bank+.108*p.chest)*.5*low;
+  m.shoulder*=1-.84*low;
+  m.neckLift=(m.neckLift||0)+.13*low
+ }
  if(!pose.wild&&pose.kart){
   // Settle into the bucket. Keep the hips on its centreline as the
   // chassis swings out, and let the shoulder turn follow the wheel
@@ -719,10 +742,6 @@ function solveArm(m,o,a,p){
   for(let j=0;j<3;j++)hand[j]+=lift*dot3(axisOf(ground,1),axisOf(M,j))
  }
  let elbow=mixPoint([a*(.36+.65*o.kart+.31*o.atv+.24*o.jet),-.66,1.09-.51*o.kart],[a*.27,-cos(upper),-sin(upper)],walking);
- if(gear.jet&&!o.wild){
-  const brace=jetContact(o)*step(.016,.224,m.leap);
-  elbow=mixPoint(elbow,[a*1.819,.241,.612],brace)
- }
  if(o.kart&&!o.wild){
   // Raise the bend plane over the shin as that hand rotates down.
   // The basis follows the chassis, independent of the shoulders.
@@ -762,6 +781,13 @@ function solveArm(m,o,a,p){
  if(m.coastDrive)coastDriveArms(m,o,a,hand,elbow);
  if(m.waterLoad)waterBoostArms(m,o,a,hand,elbow);
  if(m.air)({hand,elbow}=airArms(m,o,p,a,hand,elbow));
+ if(m.saddle&&(gear.jet||gear.quad)){
+  // Keep the elbow bend outside the knee, even when a landing turns
+  // the line from shoulder to grip almost parallel to the torso.
+  const frame=gear.jet||gear.quad;
+  const pole=[0,4,8].map(i=>a*frame[i]-.179*frame[i+1]+.58*frame[i+2]);
+  elbow=mixPoint(elbow,[0,1,2].map(i=>dot3(axisOf(M,i),pole)),m.saddle)
+ }
  // Carry the wrist around the knee through takeoff, tuck and landing.
  if(m.glide&&(m.leap||m.duck||p.land>.002)&&gear[a]){
   const knee=mount(gear.hip,...gear[a].B);
