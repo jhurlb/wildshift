@@ -6,7 +6,9 @@ const trickClips={
  strut:.313,tyre:.194,dirt:.249,blade:.291,edge:.243,powder:.427,
  hull:.224,foam:.462,paddle:.332,cloth:.189,sail:.368,
  air:1.417,wash:1.563,eddy:.361,
- aura:.216,brake:.411,metal:.273,ice:.319,rock:.328,wood:.301,produce:.336,wing:.308
+ aura:.216,brake:.411,metal:.273,ice:.319,rock:.328,wood:.301,produce:.336,wing:.308,
+ carriage:.782,buck:.431,scatter:.259,rigging:.192,shriek:.837,holler:.747,
+ whoop:.776,bawl:.72,yelp:.338,skid:.548,buffet:.443,plunge:.506
 };
 // This whole function also runs inside the sample worker.
 function trickSample(name,rate,duration){
@@ -16,7 +18,51 @@ function trickSample(name,rate,duration){
  let seed=435197+n;
  const random=()=>{seed=Math.imul(1664525,seed)+1013904223|0;return seed/2147483648};
  let bass=0,low=0,band=0,high=0,prev=0;
- for(let i=0;i<n;i++){
+ // A clipped intake and two different vowel shapes. Drive the moving
+ // vocal resonances with a glottal pulse, breath and unstable closure.
+ function rider(bright,hoarse){
+  const brief=name==='yelp',tract=bright?(hoarse?.98:1.09):brief?1.04:hoarse?1.055:.954;
+  const bands=[153,197,277,364].map((w,i)=>{
+   const r=exp(-PI*w/rate);
+   return {r,a:0,b:0,k:0,level:(1-r)*[.78,.84,1.06,.67][i]}
+  });
+  let phase=0,flutter=0,drift=0,cycle=1,strength=1,seal=.16,z1=0,z2=0;
+  for(let i=0;i<n;i++){
+   const t=i/rate,u=t/duration,q=random();
+   flutter+=.097*(q-flutter);drift+=.006*(q-drift);
+   const lift=ramp(.016,bright?.168:.21,u),close=ramp(.55,1,u);
+   const split=exp(-((u-(hoarse?.612:bright?.398:.54))**2)/.0013);
+   const jaw=ramp(0,.165,u)*(1-.43*close)-.21*split;
+   const pitch=hoarse?(bright?239+165*ramp(.019,.323,u)-84*close+41*sin(17*u):
+     206+166*lift-116*ramp(.269,.817,u)+36*sin(21*u))-46*split:
+     bright?298+224*lift-79*split-132*close-38*ramp(.22,.44,u):
+     brief?185+179*lift-133*ramp(.22,.957,u):151+169*lift-47*split-108*close+22*sin(13*u);
+   phase+=pitch*cycle*(1+.018*sin(39*t+1.27*sin(27*t))+.177*drift)/rate;
+   if(phase>=1){phase--;cycle=1+(.037+.089*split)*random();strength=.84+.24*random();seal=.124+.047*random()}
+   // The glottis shuts faster than it opens. A brief register break
+   // lets rough aspiration through the tongue and mouth.
+   const open=(hoarse?.444:.386)+.04*drift-.066*jaw;
+   const pulse=phase<open?sin(PI*phase/open):phase<open+seal?-open/seal*sin(PI*(phase-open)/seal):0;
+   const air=ramp(0,.026,u)*(1-ramp(.032,.118,u));
+   const gate=ramp(.028,.104,u)*(1-.42*split)*(.86+.091*sin(65*t)+.23*flutter);
+   const x=gate*(strength*pulse+q*((hoarse?.673:.514)+.577*split+.21*close))+air*q*.81;
+   if(!(i&7)){
+    const shape=[476+399*jaw,bright!==hoarse?1910-443*jaw:757+397*jaw,2416+339*jaw,3430+193*jaw];
+    for(let j=0;j<4;j++)bands[j].k=2*bands[j].r*cos(TAU*shape[j]*tract/rate)
+   }
+   let v=0;
+   for(const b of bands){
+    const y=b.k*b.a-b.r*b.r*b.b+b.level*(x-z2);
+    b.b=b.a;b.a=y;v+=y
+   }
+   z2=z1;z1=x;
+   const range=(1-.54*ramp(.21,.83,u))*ramp(1,.62,u);
+   data[i]=range*(.76*Math.tanh(v*2.41)+.105*x+.079*air*q)
+  }
+ }
+ if(name==='shriek'||name==='holler'||name==='yelp')rider(name==='shriek',false);
+ else if(name==='whoop'||name==='bawl')rider(name==='whoop',true);
+ else for(let i=0;i<n;i++){
   const t=i/rate,q=random(),a=TAU*t;
   bass+=.018*(q-bass);low+=.081*(q-low);band+=.297*(q-band);high+=.663*(q-high);
   const body=low-bass,grain=band-low,air=high-band;
@@ -25,6 +71,55 @@ function trickSample(name,rate,duration){
   const sink=1-exp(-98*t);
   let y;
   switch(name){
+   case 'buck':{
+    // A short pressure front in the underframe, followed by a
+    // hollow return. Keep enough upper body for a phone speaker.
+    const chamber=sin(56*a+2.87*(1-exp(-41*t)))+.49*sin(a*117+1.7*low)+.24*sin(a*171+4.1*bass);
+    const burst=ramp(0,.006,t)*exp(-11.42*t);
+    y=burst*(.71*chamber+2.79*bass+1.46*body)+exp(-38*t)*(.51*grain+.23*air);
+    y+=.26*(data[i-899]||0)-.16*(data[i-1627]||0);break
+   }
+   case 'scatter':{
+    const call=t<.129?t:t-.129,k=t<.129?1:.78;
+    const throat=TAU*call*k*(1333-1871*call)+1.83*sin(119*call)+2.31*low;
+    y=ramp(0,.018,call)*ramp(.117,.048,call)*(.31*sin(throat)+.139*sin(2*throat)+.69*grain);
+    break
+   }
+   case 'carriage':{
+    // Front and rear wheelsets break contact. The shell shudders
+    // around the coupling as the displaced air rolls past.
+    const truck=exp(-34*t)+.88*exp(-55*abs(t-.042))+.68*exp(-51*abs(t-.099))+.46*exp(-62*abs(t-.173));
+    const shell=sin(73*a+5.72*sink)+.62*sin(127*a+2.61*low)+.31*sin(246*a);
+    const shunt=.31*sin(412*a)+.22*sin(765*a)+.19*sin(1553*a);
+    const rush=ramp(0,.117,t)*exp(-3.83*t);
+    y=truck*(shunt+.77*body+.87*grain+.51*air)+exp(-7.1*t)*.49*shell
+      +rush*(2.34*bass+2.08*body+.681*grain)*(.78+.23*cos(a*17+3.2*low));
+    y+=.32*(data[i-711]||0)-.197*(data[i-1133]||0);break
+   }
+   case 'rigging':{
+    // Two lashings part, with a splinter of wicker in the return.
+    const crack=exp(-136*t)+.84*ramp(.035,.037,t)*exp(-119*max(0,t-.037));
+    const line=exp(-19*t)*sin(247*a+18.2*(1-exp(-192*t))+3.18*body);
+    y=crack*(1.64*grain+1.5*air+.44*sin(a*1456))+.27*line+.24*(data[i-257]||0);break
+   }
+   case 'skid':{
+    // A loaded tyre chatters and unloads. Engine races under it.
+    const rev=a*117-24.41*(1-exp(-17*t));
+    const tyre=sin(a*(774-481*t)+5.1*sin(119*t)+3.7*body);
+    y=ramp(0,.024,t)*ramp(.54,.122,t)*((.13*tyre+.48*grain+.319*air)*(.63+.39*cos(2.51*rev))
+      +.21*sin(rev)+.14*sin(2*rev+1.26*low)+.61*body);break
+   }
+   case 'buffet':{
+    // A rapid pair of wing strokes as a flock scatters.
+    const wing=exp(-22*abs(t-.052))+.81*exp(-21*abs(t-.178))+.44*exp(-19*abs(t-.309));
+    y=wing*(.97*body+.44*grain+.28*air)*(.73+.32*cos(a*56+2.38*low));break
+   }
+   case 'plunge':{
+    // Displaced water closes over a pocket of trapped air.
+    const lip=ramp(0,.021,t)*exp(-15*t);
+    y=lip*(1.76*body+.72*grain+.35*sin(121*a+4.1*sink))
+      +ramp(0,.094,t)*exp(-7.66*t)*(1.38*bass+.72*body+.11*grain);break
+   }
    case 'aura':{
     // A taut skin unloads, then the air rolls back over the rim.
     const fold=ramp(0,.009,t)*exp(-22*t),snap=exp(-89*t);
@@ -161,7 +256,7 @@ function trickSample(name,rate,duration){
    }
   }
  }
- if(name==='wash'||name==='eddy'||name==='paddle'){
+ if(name==='wash'||name==='eddy'||name==='paddle'||name==='plunge'){
   // Cavitation sheds small pressure pulses at irregular intervals.
   const deep=name!=='paddle';
   for(let i=0;i<(name==='wash'?82:13);i++){
@@ -234,6 +329,10 @@ function createTrickAudio(ctx,output,clip){
  function fade(v){
   if(!v||!voices.delete(v))return;
   const now=ctx.currentTime;
+  // Do not let a queued splash or shout start during the fade.
+  if(v.at>=now){
+   v.gain.gain.setValueAtTime(0,now);v.source.stop(now);return
+  }
   v.gain.gain.setTargetAtTime(0,now,.008);
   v.source.stop(now+.045)
  }
@@ -241,14 +340,14 @@ function createTrickAudio(ctx,output,clip){
   for(const v of voices)fade(v);
   active=null
  }
- function voice(name,level,rate,pan,delay=0,offset=0){
+ function voice(name,level,rate,pan,delay=0,offset=0,clock=ctx.currentTime){
   const source=ctx.createBufferSource(),gain=ctx.createGain(),side=ctx.createStereoPanner?.();
   source.buffer=clip('move'+name);source.playbackRate.value=rate;
   source.connect(gain);gain.gain.value=level;
   if(side){gain.connect(side);side.pan.value=pan;side.connect(bus)}else gain.connect(bus);
-  const v={source,gain,side};
+  const v={source,gain,side,at:clock+delay};
   voices.add(v);source.onended=()=>voices.delete(v);
-  source.start(ctx.currentTime+delay,offset);
+  source.start(v.at,offset);
   return v
  }
  function stance(t){
@@ -335,19 +434,114 @@ function createTrickAudio(ctx,output,clip){
   sand:['dirt',.183,.87,'cloth',.173,.97],splash:['foam',.221,1.18,'paddle',.143,1.07],
   underwater:['eddy',.209,.9,'paddle',.127,.71]
  };
- function deflect(material,sign){
-  // The movement bus ducks under warnings. Preserve a softer pulse
-  // when the horn or shout is still passing the rider.
+ function deflect(material,sign,kind,place=D){
+  // A live warning already ducks the movement bus. Leave room for
+  // the passing engine or voice when the object changes direction.
   const sub=material==='underwater',pace=clamp(speed/132),pan=Math.sign(sign)||0;
   const pitch=.938+.086*pace+.041*sin(D*.271),gain=(.95+.05*pace)*(quiet?1.55:1);
-  voice('aura',gain*(sub?.309:.334),pitch*(sub?.78:1),-.096*pan);
+  const now=ctx.currentTime,weight=gain*(quiet?.83:1);
+  voice('aura',gain*(sub?.309:.334),pitch*(sub?.78:1),-.096*pan,0,0,now);
+  // Start at the point of contact, then follow the moving part.
+  // The audio clock keeps secondary beats separate even on a slow frame.
+  function away(name,delay,level,rate=1,side=1,drop=.13,turn=.047,seat=0){
+   const at=now+delay,v=voice(name,level*weight,rate,.143*side*pan+seat,delay,0,now);
+   v.side?.pan.setTargetAtTime(.76*side*pan+.43*seat,at,.103);
+   v.source.playbackRate.setTargetAtTime(rate*(1-drop),at+turn,.077+.389*turn)
+  }
+  if(kind==='balloon'){
+   // The canopy lifts against the falling basket. Each rider catches
+   // a breath separately, then both recede as the basket drops away.
+   // The row position is stable across frame rates and rewind.
+   // These are still the left and right faces, in animation order.
+   const pair=floor(place/7),left=pair&1,right=pair&2;
+   const pilot=(left?.979:1.03)+.06*sin(pair*2.056);
+   const passenger=(right?1.017:1.008)+.054*cos(.741*pair);
+   away('rigging',.055,.267,1,.52,0);
+   away('sail',.094,.212,.79,-.89,-.39);
+   away(left?'whoop':'shriek',.13,.267,pilot,.87,.248,.144,-.087);
+   away(right?'bawl':'holler',.23,.232,passenger,.87,.243,.094,.087);
+   return
+  }
+  if(kind==='train'||kind==='tram'){
+   const tram=kind==='tram';
+   away('carriage',0,.214,tram?1.05:1,1,.206,.128);
+   away('brake',.039,.163,tram?1.18:.94,-.38,.21);
+   away('buck',.08,tram?.157:.239,tram?1.17:.944,.33,.082);
+   away(tram?'metal':'wheels',.174,.152,tram?1.34:.863,.69);
+   if(!tram)away('wheels',.281,.132,1.177,-1);
+   return
+  }
+  if(kind==='fire'||kind==='well'||kind==='steam'){
+   const vapor=kind==='steam';
+   away('metal',.011,.183,.93);
+   away(vapor?'brake':'foam',kind==='fire'?.04:.06,.189,.79,-.63);
+   away(vapor?'edge':'plunge',.192,.171,vapor?.69:1.07);return
+  }
+  if(kind==='jelly'||kind==='ray'||kind==='turtle'){
+   const ray=kind==='ray',jet=kind==='jelly';
+   away('eddy',.016,.189,jet?1.37:ray?.75:.97,-.29);
+   away(ray?'eddy':'plunge',ray?.19:jet?.12:.063,ray?.266:.207,jet?1.34:ray?.62:.84,1,.19);
+   if(kind==='turtle')away('paddle',.268,.137,.73,-.62);
+   return
+  }
   const detail=debris[material];
   if(!Array.isArray(detail))return;
   const [name,level,rate,extra,amount,shift]=detail;
-  const tail=voice(name,gain*level,pitch*rate,.157*pan,.012);
-  tail.side?.pan.setTargetAtTime(.72*pan,ctx.currentTime+.018,.068);
-  tail.source.playbackRate.setTargetAtTime(pitch*rate*(.95-.075*pace),ctx.currentTime+.021,.084);
-  if(extra)voice(extra,amount*gain,pitch*shift,.46*pan,.049-.021*pace)
+  const tail=voice(name,gain*level,pitch*rate,.157*pan,.012,0,now);
+  tail.side?.pan.setTargetAtTime(.72*pan,now+.018,.068);
+  tail.source.playbackRate.setTargetAtTime(pitch*rate*(.95-.075*pace),now+.021,.084);
+  if(extra)voice(extra,amount*gain,pitch*shift,.46*pan,.049-.021*pace,0,now);
+  switch(kind){
+   case 'plane':away('wing',.203,.175,.88,1,-.47);away('wing',.45,.149,1.32,1,.44);break;
+   case 'bird':
+    away('buffet',.039,.204,1.21*pitch,-.91);
+    if(!quiet)away('scatter',.077,.137,pitch);
+    break;
+   case 'pilot':away('sail',.044,.127,1.21,-1);away('yelp',.14,.191,1.16);break;
+   case 'guest':case 'parasol':case 'surfer':case 'rescue':
+    if(!quiet)away('yelp',kind==='rescue'?.095:.075,.171,pitch*(kind==='guest'?.94:1.09));
+    if(kind==='parasol')away('sail',.09,.197,.94,-1);
+    if(kind==='rescue')away('yelp',.17,.14,.77,-.46);
+    if(kind==='surfer'){away('deck',.06,.118,.83,-1);away('plunge',.69,.199,1.17)}
+    break;
+   case 'boat':away('hull',.048,.209,.72);away('tyre',.097,.108,1.46,-1);away('foam',.815,.223,1.32);break;
+   case 'porpoise':away('eddy',.08,.161,1.34);away('plunge',.74,.206,1.2);break;
+   case 'floats':away('rigging',.045,.127,1.31);away('paddle',.51,.177,1.27,-1);away('paddle',.66,.154,.97);break;
+   case 'pier':case 'snag':case 'planks':case 'driftwood':
+    away('wood',.04,.159,kind==='pier'?.79:1.1,-.79);
+    away('paddle',.23,.144,1.11);away('plunge',.36,.124,.98,-.51);break;
+   case 'car':case 'engine':case 'pursuit':case 'bus':case 'kart':{
+    const kart=kind==='kart',bus=kind==='bus',engine=kind==='engine';
+    away('skid',.013,.147,kart?1.33:bus?.76:1);
+    if(kart){away('wheels',.079,.143,1.31,-1);away('tyre',.5,.151,.97,-1)}
+    else if(bus)for(let i=0;i<3;i++)away('hub',.08+.06*i,.144,1.32-.22*i,i===1?1:-1);
+    else if(kind==='pursuit')away('metal',.107,.144,1.39,-1);
+    else{
+     away('metal',engine?.04:.06,.119,engine?.86:1.43,-.77);
+     away('metal',engine?.11:.12,.098,engine?1.05:1.19,.74)
+    }
+    break
+   }
+   case 'stop':away('cloth',.07,.148,1.46,-.72);away('buffet',.22,.144,1.44);break;
+   case 'fir':case 'snowFir':
+    away('rigging',.045,.197,.69,-.61);
+    away(kind==='fir'?'buffet':'powder',.14,.17,.78);away('deck',.35,.14,.61);break;
+   case 'snowman':case 'snowBank':case 'castle':
+    away(kind==='castle'?'dirt':'powder',.124,.146,1.24,-1);
+    if(kind==='snowman')away('cloth',.183,.133,.89);break;
+   case 'ice':case 'iceGate':case 'salt':case 'basalt':
+    away(kind==='salt'?'dirt':name,.152,.138,pitch*1.24,-1);break;
+   case 'cart':case 'stall':
+    away('wood',.051,.146,.82,-1);away('produce',.211,.119,1.26,-.61);break;
+   case 'awning':case 'snowGate':away('sail',.064,.18,1.14,-1);break;
+   case 'tubes':case 'cooler':case 'board':
+    away(kind==='tubes'?'tyre':kind==='cooler'?'hull':'deck',.052,.169,1.27,-.75);
+    away(kind==='tubes'?'tyre':'ply',.278,.112,.99);break;
+   case 'reels':case 'pipes':case 'sled':away('wheels',.094,.161,.92,-1);break;
+   case 'pallet':case 'sleepers':case 'log':case 'timber':away('deck',.137,.159,.77,-1);break;
+   case 'feeder':case 'work':case 'sign':case 'scaffold':case 'gantry':
+    away('metal',.129,.154,pitch*.79,-1);break
+  }
  }
  function update(warning){
   const t=line.roll,now=ctx.currentTime;

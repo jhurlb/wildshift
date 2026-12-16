@@ -1231,7 +1231,7 @@ run(`{
   check(s===seed,'changed scenery seed');
   return count
  };
- audio.fx=(name,material,dir)=>{if(name==='deflect')events.push([material,dir])};
+ audio.fx=(name,material,dir,kind)=>{if(name==='deflect')events.push([material,dir,kind])};
  for(expedition of [false,true]){
   ready();play();
   const edges=courseAt(0).edges;
@@ -1247,7 +1247,7 @@ run(`{
     runner.shield=true;runner.inv=0;detect();detect();
     const q=line.impacts[0];
     check(q&&q.kind===k&&q.spend&&h.hit&&!runner.shield&&runner.inv===1.65,k+' missed');
-    check(events.length===before+1&&events[before][0]===q.sound&&abs(events[before][1])===1,k+' sound');
+    check(events.length===before+1&&events[before][0]===q.sound&&events[before][1]===q.side&&events[before][2]===k,k+' sound');
     sounds.add(q.sound);
     if(q.parts)check(q.parts.some(p=>p?.length),k+' lost load');
     if(k==='snowman')check(q.parts.length===4,'hat');
@@ -1266,7 +1266,7 @@ run(`{
  runner.x=LANE;runner.shield=true;detect();
  check(line.impacts.length===2&&!line.impacts[1].spend&&runner.shield&&events.length===before+1,'duplicate pulse');
  pause();const t=elapsed;tick(.33);check(elapsed===t,'pause');unpause();
- for(let i=0;i<72;i++)tick(1/120);
+ for(let i=0;i<Math.ceil(120*contactLife)+2;i++)tick(1/120);
  check(!line.impacts.length,'retained fragments');
  restoreFrame(reel.frames[1]);
  check(line.impacts.length===1&&line.impacts[0]===a&&!runner.shield&&hazards[0].hit,'rewind after');
@@ -1275,6 +1275,34 @@ run(`{
  audio.fx=fx;ready()
 }`)
 console.log('Verified Aura reactions, finite part transforms, material sounds, immunity, pause, expiry and rewind.')
+
+// Verify the geometry that leaves the balloon, including the two riders,
+// and the still-attached position when revisiting the frame before a snap.
+run(`{
+ for(expedition of [false,true]){
+  ready();play();
+  const s=courseAt(0).edges[expedition?7:1]+146;
+  const h={s,id:1,l:-1,variant:2,type:0,chapter:expedition?7:undefined};
+  D=s;time=elapsed=timeAt(s);speed=speedAt(s);trackY=height(D);
+  hazards=[h];tokens=[];runner.x=-LANE;runner.shield=true;detect();
+  const q=line.impacts[0];
+  function balloonFrame(t){
+   elapsed=time=q.at+t;D=positionAt(time);trackY=height(D);
+   buildingBay=new Map();
+   try{
+    balloonDeflection(q,t);
+    const faces=buildingBay.get(guestFace),silk=buildingBay.get(gores[0]).u;
+    if(faces.i!==2*guestFace.stride)throw Error('Missing balloon passengers');
+    return [silk[7],faces.u[7],faces.u[7+guestFace.stride]]
+   }finally{buildingBay=null}
+  }
+  const joined=balloonFrame(.038),top=balloonFrame(.151),fall=balloonFrame(.469);
+  if(fall[0]-top[0]<4||fall[1]>top[1]-1.5||fall[2]>top[2]-1.5||
+     joined.some((v,i)=>v!==balloonFrame(.038)[i]))throw Error('Balloon separation or rewind')
+ }
+ expedition=false;ready()
+}`)
+console.log('Verified both balloon rigs separate, carry their passengers down and reassemble on rewind.')
 
 // Check the optics on both shores. The channel is continuous even at
 // changes in slope. A passive school never inherits the hazard light.

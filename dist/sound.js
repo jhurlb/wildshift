@@ -428,6 +428,19 @@ const audio=(()=>{
    if(initial)param.setValueAtTime(value,now);
    else param.setTargetAtTime(value,now,.021)
   }
+  if(sound.departure){
+   // Continue the same in-lane call after contact. A banking propeller
+   // surges during the roll before it falls away from the listener.
+   const q=sound.departure,t=now-q.at,prop=sound.kind==='prop';
+   const cry=sound.kind==='shout'||sound.kind==='surfer';
+   const bank=prop?step(0,.418,t)*step(.69,.47,t):cry?step(0,.075,t)*step(.196,.081,t):0;
+   const distance=step(prop?.438:0,prop?.863:.428,t);
+   target(src.playbackRate,pitch*(1+.218*bank-.217*distance));
+   target(gain.gain,.732-.59*distance);
+   target(filter.frequency,(h.id===5?.35:1)*(6980-4510*distance));
+   if(pan)target(pan.pan,q.side*.774*step(0,.239,t));
+   return
+  }
   target(src.playbackRate,pitch*doppler);
   target(gain.gain,level*(sound.kind==='gull'||sound.kind==='raptor'?.65:1));
   target(filter.frequency,brightness);
@@ -863,7 +876,13 @@ const audio=(()=>{
   if(type==='spin'&&line.roll){
    tricks.start(line.roll,pendingJump);pendingJump=false;return
   }
-  if(type==='deflect')return tricks.deflect(n,lane);
+  if(type==='deflect'){
+   if(!active)return;
+   for(const sound of passing)if(sound.h.hit&&!sound.departure)
+    sound.departure={at:t,side:lane};
+   const q=line.impacts?.at(-1);
+   return tricks.deflect(n,lane,name,q?.kind===name?q.h.s:D)
+  }
   if(type==='mount')return tricks.mount(n,lane);
   if(type==='land'){
    // Crossing the boundary precedes weight transfer. Use just a
@@ -873,7 +892,7 @@ const audio=(()=>{
   }
   if(type==='touchdown'&&lane?.section)return tricks.land(lane);
   if(line.roll&&(type==='dive'||type==='shift'||type==='seam'||type==='stride'))return;
-  if(type==='reverse'){stopImpact();return runTape(n)}
+  if(type==='reverse'){tricks.stop();stopImpact();return runTape(n)}
   if(type==='charged'){
    // A perfect transfer can fill the meter on the same frame.
    const overlap=line.landing?.perfect&&line.landing.entry;

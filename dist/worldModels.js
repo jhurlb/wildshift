@@ -98,22 +98,6 @@ function envelopePanel(cut){
  return mesh(o)
 }
 const gores=[envelopePanel(0),envelopePanel(1)];
-function wickerBalloon(){
- for(let j=0;j<2;j++)draw(gores[j],0,0,0,1,1,1,j?linen:0xb84620,3.66);
- cyl(0,5.29,0,.412,.059,oxide,.951,20,3.63);
- for(const a of signs)for(const b of signs){
-  rod([a*.398,.926,b*.389],[a*.181,1.861,b*.191],.028,navy,1,7);
-  rod([a*.189,1.807,b*.19],[a*.623,2.834,b*.66],.012,0x68534b,1,6)
- }
- cyl(0,1.81,0,.638,.142,0x473638,1,20,4.12);
- cyl(0,1.47,0,.235,.183,graphite,1,10,4.22);
- draw(crown,0,1.67,0,.162+.021*cos(time*8),.35,.162,orange,3.93);
- round(0,.71,0,.812,.819,.812,.092,0xb17a48,5.53);
- for(let i=0;i<3;i++)round(0,.301+i*.398,0,.866,.079,.862,.034,0x4d3725,4.63);
- for(const a of signs)for(const b of signs)box(.35*a,.731,.408*b,.059,.779,.028,0x643518,4.62);
- rod([-.335,1.346,0],[.335,1.346,0],.049,graphite);
- for(let a of signs)rod([a*.335,1.05,.334],[a*.335,1.346,0],.032,alloy)
-}
 
 // Wildlife. Use continuous section sweeps through the spine and separate
 // lifting surfaces. Joint roots overlap inside the body throughout the stroke.

@@ -473,9 +473,7 @@ function barrier(low=true,wood=false){
  }
 }
 function balloon(x,y,z,s){
- at(x,y+.16*sin(time*1.8+z),z,0,0,.05*sin(time),()=>{
-  wickerBalloon()
- },s)
+ at(x,y,z,0,0,0,()=>balloonRig(null,step(87,26,abs(M[11]))),s)
 }
 const birdColors=[cream,0xb7c2c6,0x967c67,0xded4be];
 function bird(y,t,sz,c=cream){
@@ -556,7 +554,7 @@ function hazard(o,s=obstacleS(o)){
   }
   if(id===1){
    animalPass=16;
-   if(type===0)balloon(0,-.34,0,.91);
+   if(type===0)balloonRig(o,step(52,18,abs(offset)/(.597+.403*geomDetail)));
    if(type===1)mountainFlight(o,s);
    if(type===2)at(0,2.63+.052*sin(phase*2),0,0,0,.125*sin(phase*1.6),()=>plane(liveries[o.variant]));
    animalPass=0

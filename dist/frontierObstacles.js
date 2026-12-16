@@ -299,27 +299,6 @@ const wildHazard=(()=>{
    }
   },span)
  }
- function balloonPass(v,t,detail){
-  const color=[0xbf4628,0xd48321,0x396d86,0x953a35][v%4],burn=step(.1,.88,sin(t*1.93));
-  at(0,-.32+.139*sin(time*1.8+v),0,0,.164*sin(.733*t),.036*sin(t),()=>{
-   for(let j=0;j<2;j++)draw(gores[j],0,0,0,1,1,1,j?linen:color,3.66);
-   cyl(0,5.291,0,.412,.06,color,.93,12,3.63);
-   cyl(0,1.81,0,.636,.134,ink,1,12,4.12);
-   cyl(0,1.409,0,.226,.191,alloy,1,8,4.22);
-   draw(fleck,0,1.596,0,.167,.218+.227*burn,.167,orange,3.93);
-   round(0,.712,0,.842,.833,.834,.103,0xa9703b,5.53);
-   for(let j=0;j<3;j++)round(0,.308+.394*j,0,.881,.091,.874,.046,0x483529,4.63);
-   rod([-.28,1.32,0],[.28,1.32,0],.068,graphite);
-   for(const a of signs)for(const b of signs){
-    rod([a*.381,1.03,b*.374],[a*.193,1.814,b*.191],.039,rope,1,6);
-    rod([a*.191,1.036,b*.208],[a*.235,1.324,0],.033,graphite);
-    if(detail){
-     rod([a*.191,1.812,b*.192],[a*.626,2.833,b*.661],.02*detail,0x543625,1,5);
-     draw(pebble,a*.41,.776,b*.324,.243,.422*detail,.227,0xdbb16c,5.53)
-    }
-   }
-  },.91)
- }
  // The brine well sits on a salt-encrusted plinth. A handwheel is
  // connected to the valve stem above the two flanged take-offs.
  function brineWell(v,detail,spin=0){
@@ -532,7 +511,7 @@ const wildHazard=(()=>{
   const i=h.chapter,type=h.type,v=h.variant??0;
   const dist=abs(s-D)/(.597+.403*geomDetail),detail=step(52,18,dist);
   if(i===7){
-   if(!type)balloonPass(v,h.s+time,detail);
+   if(!type)balloonRig(h,detail);
    else if(type===1)birdPass(i,h,s,detail);
    else at(0,2.558,0,0,.039*sin(time+h.s),.123*sin(time+.766*v),()=>plane(liveries[v]),.966,1,1);
    return

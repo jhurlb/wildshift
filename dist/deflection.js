@@ -52,7 +52,7 @@ const contactSounds={
  boat:'splash',pier:'splash',floats:'splash',surfer:'splash',porpoise:'splash',snag:'splash',driftwood:'splash',planks:'splash',
  jelly:'underwater',turtle:'underwater',ray:'underwater'
 };
-const contactLife=.58;
+const contactLife=1.2;
 const breakable=new Set([
  'snowman','pallet','reels','pipes','salt','basalt','ice','snowBank','castle','planks',
  'board','cooler','tubes','stall','cart','work','scaffold','gantry','steam','snowGate',
@@ -70,15 +70,31 @@ function deflect(h,nose,spend){
  // Rows may be culled within two frames at race speed. The immutable
  // contact list lives on the run and can be shared by rewind samples.
  line.impacts=line.impacts.filter(o=>elapsed-o.at<contactLife).concat(q);
- if(spend)audio.fx('deflect',sound,side)
+ if(spend)audio.fx('deflect',sound,side,kind)
 }
 function drawDeflections(){
  for(const q of line.impacts){
   const t=elapsed-q.at;
   if(t<0||t>=contactLife)continue;
-  collisionBody(q,t);
-  impactWake(q,t)
+  if(q.kind==='balloon')balloonDeflection(q,t);
+  else collisionBody(q,t);
+  if(t<.57)impactWake(q,t)
  }
+}
+
+// Positive advance moves down the course from the contact point.
+// Keep the same height, bank and bend as the current length of track.
+function impactLocal(q,advance,draw){
+ const s=q.nose+advance;
+ at(q.x,height(s)-trackY,D-s,tilt(s),0,0,draw)
+}
+// Draw the original model at the local origin, cancelling its normal
+// course transform without changing its animation or phase seed.
+function impactModel(q,model=q.h){
+ const s=obstacleS(q.h);
+ at(0,0,0,-tilt(s),0,0,()=>{
+  at(-actorX(model,s),trackY-height(s),s-D,0,0,0,()=>hazard(model,s))
+ })
 }
 
 // Use the actual models, including working props, wingbeats, skippers,
@@ -86,7 +102,7 @@ function drawDeflections(){
 // the renderer turns it around a bend. Large bodies never follow the eye.
 function collisionBody(q,t){
  const {h,kind:k,side:a}=q,s=obstacleS(h),travel=D-q.d;
- const airborne=k==='bird'||k==='plane'||k==='pilot'||k==='balloon';
+ const airborne=k==='bird'||k==='plane'||k==='pilot';
  const low=h.id===5||h.id===9||k==='floats';
  // Transfer part of the closing momentum to a free body. Drag on
  // clothing and water sheds it quickly. Trees and moorings stay put.
@@ -114,11 +130,10 @@ function collisionBody(q,t){
   occlusion=before
  }
  switch(k){
-  case 'bird':case 'pilot':case 'plane':case 'balloon':{
-   const wing=k==='plane',canopy=k==='balloon';
-   const bank=canopy?.143:wing?.74:.96;
-   move(a*push*(canopy?1.15:2.46),push*(canopy?3.8:wing?2.71:2.39),.5*kick,
-    canopy?-.08*hit:-.51*hit,a*.48*push,-a*bank*hit,canopy?5:wing?2.64:1.47);
+  case 'bird':case 'pilot':case 'plane':{
+   const wing=k==='plane';
+   move(a*push*2.46,push*(wing?2.71:2.39),.5*kick,
+    -.51*hit,a*.48*push,-a*(wing?.74:.96)*hit,wing?2.64:1.47);
    break
   }
   case 'jelly':case 'turtle':case 'ray':{
