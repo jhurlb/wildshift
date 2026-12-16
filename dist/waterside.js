@@ -4,7 +4,7 @@
 function pierMarketHazard(h){
  const gate=h.type===2,stall=!h.type,v=h.variant||0;
  const paint=[0x117767,0xc83f25,0x1a5980,0xbc4639][v%4];
- const brass=0xbf8646,wood=0xa8713b;
+ const brass=0xbf8646,wood=0xa8713b,enamel=v%2?0x0a4751:0x16304c;
  const detail=step(48,17,abs(M[11])/(.61+.39*geomDetail));
  if(gate){
   // Ballasted legs outside even the skater's trailing hand. The cloth
@@ -13,7 +13,7 @@ function pierMarketHazard(h){
    const x=a*1.302;
    box(x,.074,-.026,.221,.148,.799,graphite,6.28);
    cyl(x,.196,-.026,.174,.201,brass,.85,9,6.51);
-   cyl(x,1.364,-.026,.108,2.373,paint,.836,10,6.32);
+   cyl(x,1.364,-.026,.108,2.373,paint,.836,10,6.217);
    for(const y of [.709,1.695,2.37])cyl(x,y,-.026,.124,.074,brass,1,8,6.51);
    rod([x,2.432,-.434],[x,2.436,.316],.099,wood,1,7,3.04);
    beam([x,2.261,-.026],[a*1.067,2.426,-.026],.066,brass)
@@ -36,11 +36,11 @@ function pierMarketHazard(h){
    if(detail){
     rod([x,.125,z],[x,.125,z+b*.069],.123*detail,alloy,1,8,6.51);
     modelPart(0);
-    box(x,.182,z+b*.074,.061*detail,.138,.027,graphite)
+    box(x,.197,z+b*.074,.061*detail,.16,.027,graphite)
    }
   }
   modelPart(0);
-  round(0,.281,-.036,2.062,.133,.786,.039,paint,6.32);
+  round(0,.301,-.036,2.062,.091,.786,.034,stall?paint:enamel,6.217);
   box(0,.332,.361,2.013,.043,.032,brass,6.51);
   const base=stall?1.047:.345;
   if(stall){
@@ -64,7 +64,7 @@ function pierMarketHazard(h){
    round(0,1.825,-.354,1.864,1.536,.081,.092,paint,3.03);
    for(const a of signs)box(a*.917,1.835,-.235,.084,1.539,.207,wood,3.04);
    for(let j=0;j<2;j++){
-    const y=1.469+.42*j;
+    const y=1.493+.42*j;
     box(0,y,-.227,1.825,.063,.214,brass,6.51);
     for(let i=-3;i<=3;i++){
      const c=(i+j)%2?0xff9c39:0xf2d458;
@@ -82,18 +82,42 @@ function pierMarketHazard(h){
     const a=j*PI/3;
     rod([0,.673,.384],[sin(a)*.236,.673+cos(a)*.236,.384],.018*detail,linen,1,5)
    }
+  }else{
+   // The folded push bar is part of the chassis. Its amber reflectors
+   // break up the outline of the low load against the sunset planks.
+   for(const a of signs){
+    rod([a*.946,.302,.326],[a*.893,.682,.524],.057,brass,1,8,6.51);
+    rod([a*.902,.679,.521],[a*.609,.679,.521],.066,enamel,1,8,6.217);
+    box(a*.82,.296,.369,.269,.063,.032,0xff9926,6.86)
+   }
+   rod([-.66,.679,.521],[.66,.679,.521],.072,0xfff1c7,1,10,-1.137)
   }
   for(const a of signs){
-   const x=a*.485,fruit=a>0?0xe87b17:0xffbf33;
+   const x=a*.485,fruit=a>0?0xff7213:v%2?0xd2c828:0xffc818;
    modelPart(a<0?3:4);
-   box(x,base+.146,-.044,.928,.292,.689,wood,3.03);
-   box(x,base+.169,.303,.897,.119,.052,paint,3.62);
-   round(x,base+.181,.329,.272,.058,.019,.021,ink);
-   box(x,base+.286,-.04,.956,.059,.728,linen,3.04);
+   // A recessed tray with a real open top. The fruit rests on the tray
+   // and the raised rims stay with each crate when the load scatters.
+   const sides=stall?wood:enamel,material=stall?3.03:6.217;
+   box(x,base+.093,-.024,.879,.186,.593,sides,material);
+   for(const b of signs)box(x+b*.447,base+.146,-.024,.034,.292,.598,sides,material);
+   box(x,base+.144,-.322,.928,.288,.022,sides,material);
+   box(x,base+.146,.286,.922,.292,.038,sides,material);
+   box(x,base+.137,.307,.906,.234,.031,stall?paint:0x95fce1,stall?3.62:-1.137);
+   round(x,base+.163,.323,.272,.057,.018,.021,ink);
+   box(x,base+.284,.295,.949,.06,.063,stall?linen:enamel,stall?3.04:6.217);
+   if(!stall&&detail){
+    const logo=x+.309*a;
+    rod([logo,base+.122,.322],[logo,base+.122,.334],.137*detail,0xf1781a,1,12,4.21);
+    at(logo,base+.172,.334,0,0,-a*.49,
+     ()=>draw(crown,a*.026,.032,0,.088,.041,.017,enamel,4.21),detail)
+   }
    for(let j=0;j<4;j++)for(const b of signs){
-    const y=base+.298-.009*b+.005*cos(j*13.77);
+    const y=base+.289+.002*cos(j*13.77+b);
     modelPart((a<0?5:13)+2*j+(b>0));
-    draw(fleck,x+(j-1.5)*.214,y,b*.148-.054,.213,.209,.219,j===v%4?0xe69215:fruit,4.17)
+    const u=x+(j-1.5)*.214,z=b*.148-.054;
+    ball(u,y,z,.207,.209,.208,j===v%4?0xff9d10:fruit,4.17);
+    if(detail&&(j+b+v)%3===0)at(u,y+.099,z,.164,v+j,.329*a,
+     ()=>draw(crown,.033,.012,0,.113,.021,.052,0x458738,1.63),detail)
    }
   }
   modelPart(stall?1:0)

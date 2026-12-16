@@ -187,7 +187,7 @@ const citrus=surface(20,18,(i,a)=>{
 });
 function passingFruit(q,n,parts,t){
  const a=n===8?-1:1,stem=q.h.chapter===11;
- const fruit=parts.find(p=>p.mesh===fleck||p.mesh===pebble);
+ const fruit=parts.find(p=>p.mesh===sphere||p.mesh===fleck||p.mesh===pebble);
  const [x,y,z]=pieceCenter(fruit),pitch=tilt(q.nose);
  const age=t/(a>0?.362:.292);
  if(age>1.084)return;
