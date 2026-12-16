@@ -649,7 +649,7 @@ const audio=(()=>{
    p.pan.value=amount*side;p.connect(bus);return p
   })
  }
- let waiting=null;
+ let waiting=null,missedStart=false;
  function windNoise(device){
   const b=device.createBuffer(1,2*device.sampleRate,device.sampleRate),n=b.getChannelData(0);
   for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
@@ -701,8 +701,11 @@ const audio=(()=>{
     surface=ctx.createBiquadFilter();surface.type='bandpass';
     surfaceGain=ctx.createGain();surfaceGain.gain.value=0;
     w.connect(surface);surface.connect(surfaceGain);surfaceGain.connect(mixBus);
+    // A device can become available partway through a run. Start the
+    // score for the current ride, without replaying the missed effects.
+    if(missedStart){setLive(active,true);missedStart=false}
    }
-   if(ctx.state==='suspended')ctx.resume()
+   if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume()?.catch(()=>{})
   }catch(e){ctx=null}
  }
  function tone(t,f,d,v,wave='sine',end=0,del=false,cut=0,attack=.008){
@@ -1070,7 +1073,7 @@ const audio=(()=>{
   }
  }
  function setLive(b,reset=false){
-  if(!ctx)return;
+  if(!ctx){active=b;missedStart||=reset;return}
   stopImpact();
   if(!b||reset){endPhrase();pendingJump=false;tricks.stop();hushBand();stopStreet();stopSurge();ambience.stop(reset)}
   let part;

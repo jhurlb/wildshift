@@ -50,12 +50,30 @@ Object.assign(storage,{
  'skybreak.log':JSON.stringify({stamps:1,coat:1,duels:2,flow:4})
 })
 let run=s=>vm.runInThisContext(s)
-const openingSources=samples;
+// A device may be unavailable at load and on the first gesture. Keep the
+// run live and make sure the next input restores the mix without a pause.
+const openingSources=samples,AudioDevice=global.AudioContext;
+global.AudioContext=class {constructor(){throw Error('Audio device not ready')}};
 for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
+assert.equal(run('muted'),true)
+assert.equal(run("choose('play');audio.update();mode"),'play')
+assert.equal(samples,openingSources)
+global.AudioContext=AudioDevice;
+run('audio.prime()')
 assert.equal(samples,openingSources,'Preparing audio must leave the title silent')
+run('audio.open()')
+const openedSources=samples;
+run('audio.update()')
+assert.equal(samples,openedSources,'Recovery must respect the saved mute setting')
+listening=[]
+run('muted=false;audio.volume();audio.update()')
+const firstKick=run("cueBank.get('floorKick')")
+assert(listening.some(s=>s.buffer===firstKick),'The score did not recover')
+assert(listening.some(s=>s.buffer?.sampleRate===16000),'The surroundings stayed quiet')
+listening=null
+run('muted=true;audio.setLive(false);ready()')
 assert.equal(run('best'),14)
 assert.equal(run('shieldStyle'),4,'Aura should replace pre-update styles')
-assert.equal(run('muted'),true)
 assert.deepEqual(run('journal'),{stamps:1,coat:1,duels:2,flow:4})
 run("choose('frontier')")
 assert.equal(run('best'),876)
