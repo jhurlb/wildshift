@@ -169,7 +169,8 @@ function trafficTick(){
   if(sound==='shout')h.call=elapsed;
   else h.beep=elapsed;
   warningTimes.set(sound,elapsed);
-  if(!scene)audio.fx(sound,h)
+  // A late frame can carry this row out of range before audio.update().
+  audio.fx(scene?'cityWarning':sound,h)
  }
 }
 

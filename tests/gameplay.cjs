@@ -2780,6 +2780,45 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
   assert.equal(alerts()[0],emergency)
   run('D+=69;elapsed+=.57;audio.update()')
   assert(!alerts().length)
+  // At fourth-tour speed a single slow frame can cross the entire
+  // warning window, consume Aura and cull the row before audio.update.
+  const latePass=run(`state=>{
+   ready(9);play();
+   let tr=courseAt(0);
+   for(let i=0;i<3;i++)tr=courseAt(tr.finish);
+   hazards=[];generate(section(tr.city));
+   const h=hazards.find(h=>h.street==='pursuit'&&h.drive);
+   hazards=[h];tokens=[];through=tr.finish;
+   runner.x=runner.lineX=runner.from=h.l*LANE;runner.target=h.l;
+   const approach=gap=>{D=h.s-gap;time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);weather(D)};
+   if(state==='fail'){approach(143);recordFrame(true)}
+   approach(13);runner.shield=state!=='fail';
+   if(state==='mute')choose('audio');
+   audio.update();
+   const dt=.079,n=Math.ceil(dt*max(120,speed/.61));
+   for(let j=0;j<n;j++)tick(dt/n);
+   if(h.beep===undefined||state!=='fail'&&(!h.hit||hazards.includes(h)))throw Error('Late warning setup');
+   audio.update();audio.update()
+  }`)
+  latePass('play')
+  assert.equal(alerts().length,1,'Culled pursuit lost its siren')
+  assert(label(alerts()[0])==='streetWarnPatrol'&&alerts()[0].offset>0,'Culled siren lost its place')
+  run('pause()');assert(!alerts().length)
+  run('unpause();audio.update()')
+  assert(!alerts().length,'Stale siren after pause')
+  latePass('mute');assert(!alerts().length)
+  run('choose("audio");audio.update()')
+  assert(!alerts().length,'Muted pass leaked after unmute')
+  latePass('fail')
+  assert(run('canRewind()')&&!alerts().length,'Siren continued into a failure')
+  run('rewindRun();rewindTick(rewindDuration);audio.update()')
+  assert(!alerts().length&&run('hazards[0].beep===undefined'),'Rewound siren replayed early')
+  drive(6,run('hazards[0].l'))
+  assert.equal(alerts().length,1,'Restored actor did not warn on its next approach')
+  run('D+=3;time=elapsed=timeAt(D);choose("audio");audio.update()')
+  assert(!alerts().length,'Live siren survived mute')
+  run('choose("audio");audio.update();trafficTick();audio.update()')
+  assert(alerts().length===1&&alerts()[0].offset>0,'Live siren restarted on unmute')
   assert.equal(streetSources.length,prior,'Duplicate car horn')
   assert(run("!isCityScenario({street:'tram',id:7,chapter:0})&&signalFor({street:'bus',id:7,drive:{},type:0})==='horn'"))
   run('finish();ready()')

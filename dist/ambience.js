@@ -514,7 +514,8 @@ function createAmbience(ctx,output){
   mixList.length=0
  }
  function signal(type,n){
-  if(type==='gridGreen'){grid=section(D).track.circuit;green=elapsed;flag=-10}
+  if(type==='cityWarning')calls.add(n);
+  else if(type==='gridGreen'){grid=section(D).track.circuit;green=elapsed;flag=-10}
   else{flag=elapsed;place=n||9}
  }
  function bend(s){return step(.001,.0083,abs(roadBend(s+6)))}
@@ -940,8 +941,8 @@ function createAmbience(ctx,output){
    const edge=i===10?sin(r.stroke):runner.edge;
    add('blade','ice',fade*r.grip*(.012+.051*edge*edge),.35*edge,i===10?1.19:.69,4510)
   }
-  // A struck vehicle can leave the active row between two audio
-  // updates. Keep its siren long enough to hear the passing note.
+  // Restore stamped calls after pause or rewind. The Set also holds
+  // calls from trafficTick whose rows have already passed.
   for(const h of hazards){
    if(sub>=1&&h.id!==5)continue;
    if(h.beep!==undefined&&isCityScenario(h))calls.add(h);

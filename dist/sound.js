@@ -914,6 +914,10 @@ const audio=(()=>{
   if(ctx&&(type==='gridGreen'||type==='raceFinish'))return ambience.signal(type,n);
   if(ctx&&type==='rejoin')return rejoin();
   if(!ctx||muted)return;let t=ctx.currentTime;
+  if(type==='cityWarning'){
+   if(active)ambience.signal(type,n);
+   return
+  }
   // X requests a jump and a trick in one input turn. Wait for both
   // signals before choosing either the ordinary hop or the tail pop.
   if(type==='jump'&&!n){pendingJump=active;return}
