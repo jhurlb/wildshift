@@ -995,6 +995,28 @@ run(`{
 }`)
 console.log('Checked jump, compass and transfer instructions across all rides.')
 
+// A second swipe across the whole channel used to overlap the Down
+// gesture for a perfect landing and send the surfer into driftwood.
+run(`{
+ let checked=0;
+ for(const alt of [false,true]){
+  expedition=alt;ready();play();
+  for(let s=0;section(s).round<4;s=section(s).finish){
+   const sec=section(s);
+   if(featureMove(sec)!=='LAUNCH')continue;
+   hazards=[];tokens=[];generate(sec);
+   const {skill,rows}=line.forks.get(sec.start),i=rows.indexOf(skill);
+   for(const q of [rows[i-1],rows[i+1]]){
+    if(abs(q.l-skill.l)!==1||hazards.some(h=>h.s===q.s&&h.l===q.l))
+     throw Error('No single-swipe path at wave launch '+skill.s)
+   }
+   checked++
+  }
+ }
+ if(checked!==20)throw Error('Expected five wave launches on each lap');
+ expedition=false;ready()
+}`)
+
 // Follow the optional move in its marked lane, then pass through without
 // taking it. An aerial or a duck should still be read by the normal input
 // path, and no bike should lift both tires onto a board rail.

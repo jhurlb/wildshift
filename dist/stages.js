@@ -17,7 +17,7 @@ function featureMove({id,wild,index}){
  if(!id)return 'SLIDE';
  return id===2||id===4||id===7?'GRIND':'TUCK'
 }
-function stagePlan(sec,rows){
+function stagePlan(sec,rows,move,skill){
  const {start,id,len}=sec;
  const gate=rows[floor(rows.length*.245)],mid=rows[floor(rows.length*.568)];
  if(!gate||!mid)return;
@@ -36,8 +36,6 @@ function stagePlan(sec,rows){
  const item=sec.wild?9+sec.index:id===9?21:id;
  const title=sec.wild?.path||linesByRide[id][0];
  const incident=sec.wild?.event||linesByRide[id][1];
- const skill=rows[floor(rows.length*.434)];
- const move=featureMove(sec);
  const plan={skill,move,contact:0,start,id,gate,mid,rows,from,to,rise,ramp,item,title,event,incident,won:0,
   stamp:false,choice:0,gap:13,trial:0,elapsed:0,idx:0};
  if(!sec.wild&&id===7&&event.length){

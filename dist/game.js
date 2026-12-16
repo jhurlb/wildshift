@@ -77,11 +77,15 @@ function generate(sec){
  }
  const rings=max(2,Math.round(rows.length/10));
  const ringRows=new Set(Array.from({length:rings},(_,j)=>floor(rows.length*(j+.5)/rings)));
+ const move=featureMove(sec),feature=floor(rows.length*.434);
  const counts=[0,0,0];
  for(;row<rows.length;row++){
   u=rows[row];
   let next=lanes.filter(a=>a!==trail);
   let safe=next[floor(dice()*2)];
+  // Leave one swipe for the takeoff and one for the landing. Keep the
+  // random draw so the rest of the obstacle sequence stays in sync.
+  if(move==='LAUNCH'&&trail&&(row===feature||row===feature+1))safe=0;
   if(!base&&row===0)safe=1;
   let options=lanes.filter(a=>a!==safe);
   const pairGrid=circuit&&[1,4,8,12,15,19,22].includes(row);
@@ -126,7 +130,7 @@ function generate(sec){
   if(type===1&&row%2)for(let j=-2;j<=2;j++)money(base+u+j*gap*.92,block,(id===1||id===5?3.04:2.66)-.201*j*j);
   path.push({s:base+u,l:safe,ring:special});trail=safe
  }
- stagePlan(sec,path);
+ stagePlan(sec,path,move,path[feature]);
  if(!sec.wild&&id===7)reserveCurbs(sec);
  if(circuit)Object.assign(line.forks.get(base),{place:counts[0]+1,starters:counts[0]+1,passedAt:-10});
  transitionLine(finish,trail,dice()>.5?1:-1);
