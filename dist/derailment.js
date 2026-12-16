@@ -38,7 +38,7 @@ function railPart(x,y,z){
 function railWheels(q,t){
  const {parts,burst}=q;
  const fade=occlusion,pass=layer;
- const pairs=burst?4:1;
+ const pairs=burst?4:1,pitch=tilt(q.nose),c=cos(pitch),b=sin(pitch);
  for(let i=0;i<pairs;i++)for(const a of signs){
   const wheels=parts[carriage.axle+i*2+(a>0?1:0)];
   if(!wheels)continue;
@@ -47,16 +47,21 @@ function railWheels(q,t){
   const hit=(a===q.side?.174:.281)+i*(.037+.028*scatter);
   const age=max(0,u),gap=max(0,age-hit);
   const h=gap?max(0,gap*(6.1-16.5*gap)):age*(hit-age)*(32+16*scatter);
-  const x=.799*a,z=-1.36-i*2.03;
+  // Use the recorded hub as the pivot. On a crest the axle was
+  // already displaced relative to the nose when the Aura opened.
+  const x=.799*a,hub=wheels.find(v=>abs(v.m[v.p+3]-x)<.001);
+  const [,y,z]=pieceCenter(hub||wheels[0]);
+  const station=q.nose-b*y-c*z;
+  const seat=height(q.nose)+c*y-b*z-railLevel(station);
   const pace=1-exp(-6.34*age);
   const spread=clamp(q.x+x+a*(2.965+.28*i+.71*scatter)*pace,-4.39,4.39);
-  const advance=(D-q.d)*exp(-(.81+.14*scatter)*age)+(2.17+.764*scatter)*pace-z;
-  const near=D-q.nose-advance;
+  const s=station+(D-q.d)*exp(-(.81+.14*scatter)*age)+(2.17+.764*scatter)*pace;
+  const near=D-s;
   occlusion=max(step(.422,.617,t),step(cam.z-3.59,cam.z-.76,near));
   if(occlusion>=1)continue;
-  impactLocal(q,advance,()=>{
-   at(spread-q.x,.613+h,0,-24*age,a*(1.2*pace+3.57*gap),a*.482*sin(17*gap),()=>{
-    at(-x,-.613,-z,0,0,0,()=>drawPieces(wheels));
+  at(q.x,railLevel(s)-trackY,near,0,0,0,()=>{
+   at(spread-q.x,seat+h,0,pitch-24*age,a*(1.2*pace+3.57*gap),a*.482*sin(17*gap),()=>{
+    at(-x,-y,-z,0,0,0,()=>drawPieces(wheels));
     // The bright machined face is on the inboard side of the wheel.
     rod([-.096*a,0,0],[-.128*a,0,0],.508,0x9b9086,1,16,6.51);
     rod([-.124*a,0,0],[-.174*a,0,0],.288,graphite,1,12,6.29);

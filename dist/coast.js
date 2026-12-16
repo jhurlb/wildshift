@@ -301,7 +301,29 @@ function operatorCab(){
   }
  })
 }
-function train({flash=0,travel=0,stripe=vermilion}={}){
+// The steel is straight between the two ends of each ten-metre bay.
+// A tangent to the mathematical curve at the nose can leave the last
+// axle a handspan above the rails as a carriage enters Low Station.
+function railLevel(s){
+ const a=10*floor(s/10);
+ return mix(height(a),height(a+10),(s-a)*.1)
+}
+function trainFrame(s){
+ const f=line.forks.get(section(s).start);
+ if(f?.choice!==1||s+9<=f.from||s>=f.to+1)return;
+ // Include the last partial bay beyond either end of the incline.
+ if(s>=f.from+f.ramp+10&&s+9<=f.to-f.ramp-10)return;
+ const first=railLevel(s+1.36),last=railLevel(s+7.45);
+ const grade=(last-first)/6.09,pitch=Math.atan(grade),c=cos(pitch);
+ const y=first-1.36*grade,axles=[];
+ // Let each wheelset travel on its suspension when spanning a joint.
+ for(let i=0;i<4;i++){
+  const d=(1.36+i*2.03)*c;
+  axles.push(.613+(railLevel(s+d)-y-d*grade)/c)
+ }
+ return {y,pitch,axles}
+}
+function train({flash=0,travel=0,stripe=vermilion,axles}={}){
  round(0,2.056,-5.198,2.427,2.812,7.57,.605,0x9c9a92,6.51);
  round(0,2.398,-5.232,2.451,1.186,7.492,.149,0x20252a,6.33);
  draw(cabBottom,0,0,0,1,1,1,0xa69f8e,6.51);
@@ -358,7 +380,7 @@ function train({flash=0,travel=0,stripe=vermilion}={}){
    const pt=q=>[1.234*a*sin(q),d,.401-.919*(1-cos(q))+.008];
    for(let i=0;i<10;i++)rod(pt(i*.151),pt((i+1)*.151),.008*trim,j===1?carbon:alloy,1,5,6.51)
   }
-  for(let j=0;j<4;j++)tire(a*.799,.613,-1.36-j*2.03,.326,.206,carbon,travel);
+  for(let j=0;j<4;j++)tire(a*.799,axles?.[j]??.613,-1.36-j*2.03,.326,.206,carbon,travel);
   for(let j=0;j<3;j++)box(a*.54,.803+j*.071,.342,.455,.027,.068,0x3b4143)
  }
  // Recessed vestibule on the unpowered end, inside the coupler length.

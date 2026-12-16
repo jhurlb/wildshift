@@ -1663,9 +1663,9 @@ console.log('Verified both balloon rigs separate, carry their passengers down an
 // On the open causeway the whole car rolls above its wheels. Inside
 // Low Station the cab separates and the middle of the track opens up.
 run(`{
- for(const covered of [false,true]){
+ for(const site of [0,1,2]){
   expedition=false;ready();play();
-  const f=line.forks.get(0),s=covered?f.from+43:92;
+  const f=line.forks.get(0),s=[92,f.from+43,f.to-5.5][site],covered=site>0;
   f.choice=covered?1:-1;
   D=s;time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
   hazards=[];tokens=[];put(s,0,0,0,vermilion);runner.shield=true;
@@ -1674,6 +1674,25 @@ run(`{
   if(q.burst!==covered||!q.parts[carriage.cab].some(p=>p.mesh===cabGlass)||
      q.parts.length!==carriage.axle+8||q.parts.slice(-8).some(g=>g.length<4))
    throw Error('Carriage partition or headroom');
+  // At the lip of the exit the rear wheels are already on level steel.
+  // Compare all eight hubs before and after detaching the wheelsets.
+  function hubs(draw){
+   buildingBay=new Map();
+   try{
+    draw();
+    const wheel=tubeGeom(16),{u,i}=buildingBay.get(wheel),out=[];
+    for(let j=0;j<i;j+=wheel.stride)if(abs(abs(u[j+1])-.206)<.001){
+     const at=D-u[j+11],a=10*floor(at/10),grade=(height(a+10)-height(a))*.1;
+     const gap=(u[j+7]+trackY-height(a)-grade*(at-a))/Math.hypot(1,grade);
+     if(abs(gap-.613)>.004)throw Error('Wheel lifted off the steel at '+at);
+     out.push([u[j+3],u[j+7],at])
+    }
+    if(out.length!==8)throw Error('Missing wheelset');
+    return out.sort((a,b)=>a[0]-b[0]||a[2]-b[2]).flat()
+   }finally{buildingBay=null}
+  }
+  const attached=hubs(()=>hazard(q.h)),loose=hubs(()=>drawDeflections());
+  if(attached.some((v,i)=>abs(v-loose[i])>.001))throw Error('Wheel jumped on Aura contact');
   function inspect(t){
    elapsed=time=q.at+t;D=positionAt(time);trackY=height(D);weather(D);
    const p=posture(D);camera(p);

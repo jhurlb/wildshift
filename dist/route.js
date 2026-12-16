@@ -580,7 +580,8 @@ function hazard(o,s=obstacleS(o)){
  let {id,type,l}=o,x=actorX(o,s),offset=D-s;
  if(type&&o.chapter===undefined&&(id===0||id===2))return courseObstacle(o,x,s);
  const phase=time+o.s;
- at(x,height(s)-trackY,offset,tilt(s),0,0,()=>{
+ const rails=id===0&&o.chapter===undefined?trainFrame(s):null;
+ at(x,(rails?.y??height(s))-trackY,offset,rails?.pitch??tilt(s),0,0,()=>{
   if(o.chapter!==undefined)return wildHazard(o,s);
   if(id===9){
    animalPass=16;
@@ -590,7 +591,7 @@ function hazard(o,s=obstacleS(o)){
   if(id===8)return strandObstacle(o,s);
   if(id>=5)return newHazard(o,s);
   if(id===0){
-    train({flash:headlamps(o),travel:o.s-s,stripe:o.coach?vermilion:o.color});
+    train({flash:headlamps(o),travel:o.s-s,stripe:o.coach?vermilion:o.color,axles:rails?.axles});
     if(o.coach){
      round(0,1.982,-9.225,2.16,2.531,.58,.273,carbon);
      at(0,0,-13.5,0,0,0,coach)
