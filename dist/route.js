@@ -168,6 +168,12 @@ function bayLevel(s){
  return mix(height(a),height(a+10),(s-a)*.1)
 }
 function here(s,fn){let grade=(height(s+5)-height(s-5))*.1;at(0,(height(s+5)+height(s-5))*.5-trackY,D-s,Math.atan(grade),0,0,fn,1,1,sqrt(1+grade*grade))}
+// Keep buildings, trees and masts vertical on sloping ground.
+function plumb(fn){
+ const old=M;
+ M=[old[0],0,0,old[3],0,1,0,old[7],0,0,1,old[11]];
+ fn();M=old
+}
 function starShape(n,r=.46){let p=[],t=[];for(let i=0;i<2*n;i++){let a=PI*i/n,k=i%2?.5*r:.5;p.push([-sin(a)*k,cos(a)*k])}
  for(let j=1;j<2*n;j+=2){let q=(j+2)%(2*n);t.push([j,(j+1)%(2*n),q]);if(j>1&&q>1)t.push([1,j,q])}
  return prism(p,t)

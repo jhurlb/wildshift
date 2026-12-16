@@ -2868,6 +2868,35 @@ run(`(buffers=>{
 })`)(meshBuffers)
 console.log('Verified elevated train clearance across the return to the tracks.')
 
+// A low tip used to reach the snowboarder's outer lane in Cedar Bowl.
+// Inspect the rotated branches above the actual grade, including snow.
+run(`(buffers=>{
+ const emit=draw,trees=new Set(trailFirs.flatMap(t=>[...t.green,...t.white]));
+ expedition=false;ready();play();
+ const first=courseAt(0).summit;
+ D=first;extend();
+ const f=line.forks.get(first);f.choice=1;
+ let count=0;
+ try{
+  draw=(o,x,y,z,w,h,d)=>{
+   if(!trees.has(o))return;
+   if(abs(M[5]-1)>1e-6)throw Error('Fir leaning with the piste');
+   const v=buffers.get(o.vertices);
+   for(let i=0;i<v.length;i+=6){
+    const X=M[3]+M[0]*(x+w*v[i])+M[2]*(z+d*v[i+2]);
+    if(!(abs(X)>5.7))throw Error('Bough inside the Cedar Bowl markers at '+D)
+   }
+   count++
+  };
+  for(let s=first+5;s<f.to;s+=10)if(stageAt(s)){
+   D=s;trackY=height(s);seed=(s+202)*45871;
+   here(s,()=>sideRoute(s,section(s)))
+  }
+  if(count<100)throw Error('Missing Cedar Bowl forest')
+ }finally{draw=emit;ready()}
+})`)(meshBuffers)
+console.log('Checked the snow-laden boughs over both edges of Cedar Bowl.')
+
 // Long, irregular spurs need actual vertex clearance at the reservoir.
 // A bounds check on the instance origins misses their tallest points.
 run(`(buffers=>{

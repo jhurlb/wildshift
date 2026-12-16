@@ -272,6 +272,8 @@ function sideRoute(s,sec){
  if(!sec.wild&&alt===7)return skyWalk(s,sec);
  if(!sec.wild&&alt===8)return duneTrack(s,sec);
  const k=floor(u/10),near=abs(s-D)<56;
+ // Carry the mountain under the taller trees outside Cedar Bowl.
+ if(alt===2)box(0,-9,0,26,15.4,10,0x83b7d2);
  for(const a of signs){
   const x=5.88*a;
   if(alt===0||alt===6){
@@ -305,11 +307,25 @@ function sideRoute(s,sec){
    if(snow&&yetiClearing(sec,s,a))continue;
    boulder(a*10,-.87,0,8,3.75,11,snow?ice:0x616634);
    for(let i=0;i<3;i++){
-    const z=(i-1)*3.42,xx=a*((snow&&yetiClearing(sec,s,a,27)?10.1:6.92)+rnd()*4.37);
-    if(snow)pine(xx,.23,z,7+6*rnd(),true);
-    else {palm(xx,0,z,6+4*rnd(),a);bush(xx,.89,z,2.72)}
+    const z=(i-1)*3.42;
+    if(snow){
+     const clear=yetiClearing(sec,s,a,27);
+     const xx=a*(clear?10.1+2.22*rnd():8.37+3.37*rnd()),h=8.48+6*rnd();
+     const id=s*.623+a*31.01+i*11.23;
+     // Seat the trunk on the grade before straightening its axis.
+     at(0,0,z,0,0,0,()=>plumb(()=>trailFir(xx,-1.11,0,h,true,.864,id,clear?9.05:5.76)))
+    }else{
+     const xx=a*(6.92+rnd()*4.37);
+     palm(xx,0,z,6+4*rnd(),a);bush(xx,.89,z,2.72)
+    }
    }
-   if(k%2===0)for(let i=0;i<4;i++)draw(softPuff,a*(5.9+i),1.1+i*.42,i,1.61,1.25,2.3,snow?0xe7ffff:0x538335,3.49)
+   if(snow){
+    // Wind packs a drift against the uphill roots. Both shoulders
+    // intersect the bank, leaving the piste markers clear.
+    const gust=sin(k*2.86+4.73*a),z=2.61*cos(k*4.37+a);
+    draw(crag[0],a*8.87,-.47,z,6.03,3.91+gust,7.71,0xc6daec,2.69);
+    if(gust>0)draw(crag[0],a*7.51,-.35,z-1.62,3.83,2.14+.61*gust,4.72,0xe1edf9,2.69)
+   }else if(k%2===0)for(let i=0;i<4;i++)draw(softPuff,a*(5.9+i),1.1+i*.42,i,1.61,1.25,2.3,0x538335,3.49)
   }else if(alt===4){
    pierArcade(s,sec,a)
   }else{

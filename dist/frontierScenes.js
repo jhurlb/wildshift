@@ -183,13 +183,6 @@ function freightYard(k,a,v,near,fine,branch,end){
  if(k%2===0)stack(13.794,1+(crane?v%3:v%4))
 }
 
-// Buildings and masts are plumb even when the road curves down a grade.
-// Only the ground and its attached guardrails use the tilted section.
-function plumb(fn){
- const old=M;
- M=[old[0],0,0,old[3],0,1,0,old[7],0,0,1,old[11]];
- fn();M=old
-}
 function harbourBeacon(x,y,h){
  cyl(x,y+h*.45,0,2.573,h*.956,limestone,.673,12,6.06);
  cyl(x,y+h*.72,0,2.031,.16*h,oxide,.941,12,6.18);
@@ -869,88 +862,6 @@ function sandstoneSlot(k,a,v,near,branch,airshow,u,end){
   draw(stacks[(v+3)%5].stack[0],x,top-2.357,0,7.371+.132*v,2.911+.36*sin(k),8.612,0xb9754b,2.676);
   if(near&&v%2===1)draw(riverReeds,x-.78,top-.39,.51,2.841,1.131*near,2.144,0x697044,3.51)
  }
-}
-// Two crown shapes for the mountain trails. Boughs spiral around
-// a tapered trunk, with a short wind-bent leader and hanging tips.
-// Keep the main crown through every detail level. Extra sprays
-// grow from their own branch collars as the camera approaches.
-const trailFirs=[0,1].map(kind=>{
- const bark=[],leaves=[],caps=[],green=[],white=[];
- const axis=y=>[.047*y*y+.009*y*sin(y*11),y,(kind?-.031:.039)*y*y];
- const ring=(y,a,r)=>{
-  const p=axis(y);
-  return [p[0]+r*sin(a),y,p[2]+r*cos(a)]
- };
- const wood=[[-.064,.046],[.119,.04],[.33,.025],[.638,.016],[.925,.006],[.996,.001]];
- const p=(i,j)=>{
-  const [y,r]=wood[i];
-  return ring(y,TAU*j/6+.142*i,r*(j%2||i>1?1:1.205))
- };
- for(let j=0;j<6;j++)for(let i=0;i<5;i++){
-  quad(bark,p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j))
- }
- const base=kind?.283:.388;
- for(let j=0;j<4;j++){
-  const y=base*(.613+j*.141),a=j*2.399;
-  const tip=ring(y-.027+.031*sin(5.377*j),a,.086+.044*sin(j*1.372));
-  const top=axis(y+.012),bottom=axis(y-.016);
-  for(const side of signs){
-   const arm=ring(y,a+side*.31,.034);
-   tri(bark,top,tip,arm);tri(bark,bottom,arm,tip)
-  }
- }
- let extent=0;
- for(let level=0;level<3;level++){
-  const old=level?leaves.slice():null,dust=level?caps.slice():null;
-  const n=[31,41,61][level];
-  for(let i=0;i<n;i++){
-   const j=i+level*47+kind*137;
-   const t=(i+.32+.184*cos(j*6.873))/n;
-   const a=2.399963*j+.14*cos(j*3.471),u=sin(a),v=cos(a);
-   const height=.997-(.997-base)*pow(1-t,1.246),p=axis(height);
-   const span=(.285+.057*kind)*(1-.88*pow(t,1.571))*(1+.228*sin(j*3.654)-level*.128);
-   const drop=(.147+.052*kind)*(1-.695*t)*(1+.33*cos(j*1.867));
-   const bend=.123*sin(3.774*j);
-   const point=(r,w,h)=>{
-    const d=span*r,x=span*(w+bend*r*r);
-    const q=[p[0]+d*u+x*v,height+h*drop,p[2]+d*v-x*u];
-    extent=max(extent,Math.hypot(q[0],q[2]));return q
-   };
-   const root=point(.018,0,.016),ridge=point(.49,0,.09);
-   const tip=point(1,0,-.459-.16*cos(j*2.483));
-   const start=leaves.length,snow=caps.length;
-   for(const side of signs){
-    const w=side*(.311+.093*sin(j*4.413+side));
-    const shoulder=point(.518,w,-.25),wing=point(.836,w*.61,-.389),tail=point(.722,w*.97,-.781-.232*sin(j*4.132+side));
-    const top=[u+side*.61*v,.785,v-side*.61*u],shade=[u+side*.75*v,-.12,v-side*.75*u];
-    tri(leaves,root,ridge,shoulder,top);
-    tri(leaves,ridge,shoulder,wing,top);
-    tri(leaves,ridge,wing,tip,top);
-    tri(leaves,wing,shoulder,tail,shade);
-    const lift=(q,h)=>[q[0],q[1]+h,q[2]];
-    const rootIce=lift(root,.0008),peak=lift(ridge,.0068),edge=lift(shoulder,.0012);
-    tri(caps,rootIce,peak,edge,top);
-    tri(caps,peak,edge,lift(wing,.0009),top);
-    tri(caps,peak,lift(wing,.0009),lift(tip,.0008),top)
-   }
-   if(level)for(const [next,last,from] of [[leaves,old,start],[caps,dust,snow]])
-    for(let k=from;k<next.length;k+=6)last.push(...p,next[k+3],next[k+4],next[k+5])
-  }
-  green.push(mesh(leaves,old));white.push(mesh(caps,dust))
- }
- return {trunk:mesh(bark),green,white,extent}
-});
-function drawTrailFir(tree,w,h,level,tint,snow){
- draw(tree.trunk,0,0,0,w,h,w,0x573a28,3.03);
- drawLOD(tree.green,level,0,0,0,w,h,w,tint,3.53);
- if(snow)drawLOD(tree.white,level,0,0,0,w,h,w,0xc8ddeb,2.69)
-}
-function trailFir(x,y,z,h,snow,thin,id){
- const tree=trailFirs[+(sin(5.763*id)>.23)];
- const tint=fade(snow?0x204638:0x183d2e,snow?0x3d685e:0x315337,.5+.5*cos(id*3.316));
- const w=min(h*thin,(x-5.051)/tree.extent);
- const level=geomLevel(Math.hypot(M[11]+z,x),5,22,49);
- at(x,y,z,0,id*2.399963,0,()=>drawTrailFir(tree,w,h,level,tint,snow))
 }
 function slopeFir(x,y,z,h,snow,thin=.794){
  const w=min(h*thin,(x-4.879)*2.38);

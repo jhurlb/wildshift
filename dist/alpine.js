@@ -29,7 +29,12 @@ function alpineBackdrop(s,sec){
    for(let i=-1;i<=1;i++){
     const xx=treeLine+rnd()*(tram?1.9:2.64);
     const ht=3.19+rnd()*(tram?1.94:5.41);
-    if(i===0||rnd()>.19+.38*open)pine(a*xx,-1,i*3.33,ht,rnd()>.78*valley)
+    if(i===0||rnd()>.19+.38*open){
+     const snow=rnd()>.78*valley,id=s*.629+a*19.33+i*7.623;
+     // A visitor's clearing would push a trunk into the lift tower.
+     if(tram&&clearing)continue;
+     trailFir(a*xx,-1.24,i*3.33,ht+.41,snow,.76+.088*cos(id),id,6.225)
+    }
    }
   }
   if(lodge&&abs(lodge.delta)<=32&&u%20===5&&!clearing){
