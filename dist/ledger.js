@@ -221,8 +221,8 @@ function movePrompt(t){
   // A gate can enter the countdown two occupied rows ahead.
   // Reveal its lane only once a fresh lane change will clear the
   // previous vehicle's tail, including moving and staggered traffic.
-  // A snowboard needs a longer carve before entering the next lane.
-  const previous=f.rows[f.rows.indexOf(q)-1],reach=D+speed*(t.id===2?.13:.08);
+  // The runner and karts enter the next lane faster than other rides.
+  const previous=f.rows[f.rows.indexOf(q)-1],reach=D+speed*(t.id===0||t.id===6?.08:.13);
   const blocked=previous&&(reach<previous.s||hazards.some(h=>!h.hit&&h.s>=previous.s&&h.s<q.s&&
    (h.l-previous.l)*(h.l-q.l)<=0&&obstacleS(h,reach)+obstacleDepth(h)>reach));
   if(left>early||blocked){
