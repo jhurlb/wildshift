@@ -11,7 +11,7 @@ function roadBend(s){
 }
 function newRide(){
  return {yaw:0,steer:0,bank:0,load:0,grip:1,heave:0,pitch:0,roll:0,shock:0,impact:0,stroke:0,camber:0,trim:0,altitude:0,bite:0,rail:0,fin:0,
-  jumpClock:0,diveAt:0,diveFrom:0,push:0,pushRate:0,effort:0,effortRate:0,transfer:0,transferRate:0,catch:0,catchRate:0,accent:0,bankRate:0,rackRate:0,yawRate:0}
+  pass:0,passRate:0,jumpClock:0,diveAt:0,diveFrom:0,push:0,pushRate:0,effort:0,effortRate:0,transfer:0,transferRate:0,catch:0,catchRate:0,accent:0,bankRate:0,rackRate:0,yawRate:0}
 }
 function redirect(p,o,l){
  const span=abs(l-p.lineX/LANE),delta=l*LANE-p.lineX;

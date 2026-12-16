@@ -158,6 +158,19 @@ function steer(p,o,dt){
  p.bearing=damp(p.bearing,target,contact?34:9,dt);
  p.pressure=damp(p.pressure,contact*clamp(.61*abs(p.edge)+.51*abs(vx)/12+.38*p.low+3.7*max(0,p.land)),21,dt)
 }
+// An escape at the last moment needs a tighter stride than an open lane.
+function closeVehicle(p,pose){
+ const dir=Math.sign(p.lineV),reach=.26*speed;
+ let close=0;
+ for(const h of hazards){
+  if(h.hit||h.type||h.id!==pose.id||h.s>D+reach)continue;
+  const side=(p.x-h.l*LANE)*dir;
+  if(side<0||side>=LANE)continue;
+  const z=obstacleS(h)-D;
+  if(z+obstacleDepth(h)>0)close=max(close,step(reach,.1*speed,z)*step(LANE,1.48,side))
+ }
+ return close*dir
+}
 function poseTick(p,pose,dt){
  let runnerWeight=pose.run;
  const phase=p.stride,r=p.ride;
@@ -180,7 +193,10 @@ function poseTick(p,pose,dt){
  // visual vault from the current pose while the player descends.
  if(!pose.wild&&(pose.id===0||pose.id===7)){
   p.jointJump=p.crouch?max(p.jump,(p.jointJump||0)-4.56*dt):p.jump;
-  p.vaultClock=p.crouch&&p.jointJump?min(p.airTime||.865,(p.vaultClock||0)+2.48*dt):p.airTime
+  p.vaultClock=p.crouch&&p.jointJump?min(p.airTime||.865,(p.vaultClock||0)+2.48*dt):p.airTime;
+  // Finish the step smoothly even after the vehicle leaves the scene.
+  const pass=p.shift<1?closeVehicle(p,pose):0;
+  if(pass||abs(r.pass)+abs(r.passRate)>.00001)r.pass=coastSpring(r,'pass','passRate',pass,37,dt)
  }
  p.stride=mod(phase+dt*TAU*cadence()*runnerWeight*(1-.74*p.low)*(1-.91*p.jump),TAU);
  // Match the leading foot to mid-stance during the fully airborne part
@@ -355,6 +371,14 @@ function coastPose(m,p,o){
  const seated=o.atv+o.kart+o.jet;
  m.yaw+=.145*(cut-p.cut)*(1-seated);
  m.shoulder-=.31*(cut-p.cut)*(1-seated-.76*o.air);
+ if((o.run||o.inline)&&abs(r.pass)>.0001){
+  // Lead with the hips and recover the outside skate under the body.
+  const stride=(m.walking+o.inline*(1-m.duck))*(1-m.leap);
+  const tuck=m.dodge=Math.sign(r.pass)*ease(abs(r.pass))*stride;
+  m.pelvis+=.181*tuck;
+  m.hips-=.021*abs(tuck);
+  m.roll-=.058*tuck
+ }
  if(o.run){
   const u=m.sprint=m.walking*k;
   m.roll+=u*(.165*m.turn-.351*drive-.143*push+.162*plant);
@@ -536,6 +560,7 @@ function solveLeg(m,o,a,track,p){
   z=mix(z,-.041-.207*a,weight);
   angle=mix(angle,-.376+.211*a,weight)
  }
+ if(m.dodge)x=mix(x,a*.133,abs(m.dodge))+.269*m.dodge;
  let C=mount(track,x,y,z);
  // While straddling a banked saddle the heel must clear the actual
  // fairing. Track-space offsets alone would cut through the inside panel.
@@ -901,6 +926,10 @@ function solveArm(m,o,a,p){
   if(o.surf)hand[1]+=.184*clear;
   if(o.inline)hand[0]+=a*.198*clear;
   elbow[0]+=a*.471*clear
+ }
+ if(m.dodge&&a*m.dodge<0){
+  hand=mixPoint(hand,[a*.239,mix(hand[1],.413,.68),mix(hand[2],-.32,.49)],abs(m.dodge));
+  elbow=mixPoint(elbow,[a*.208,-.52,.601],abs(m.dodge))
  }
  let E=bendJoint(P,hand,elbow,.373,.368);
  return {P,E,Q:hand}
