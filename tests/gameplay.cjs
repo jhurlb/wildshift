@@ -2726,6 +2726,23 @@ run(`{
  must(Math.abs(trickPhase(line.roll)-angle)<.08,'Cancel snapped the rider around');
  advance(60);
  must(!line.chain&&!line.roll,'Interrupted trick rewarded');
+ // Two distinct taps, one for the landing and one for the next gate.
+ // Reversing a queued direction must still produce exactly one move.
+ for(const cmd of ['up','down'])for(const boosted of [false,true]){
+  play();hazards=[];tokens=[];
+  if(boosted){line.charge=boostCost;action('boost')}
+  action('trick');
+  while(runner.airTime<.599)advance(1);
+  action('down');
+  must(line.roll.land&&!runner.buffer&&!runner.low,'Lock consumed a second input');
+  action(cmd==='up'?'down':'up');action(cmd);
+  must(line.roll.land&&runner.buffer===cmd&&!runner.crouch,'Queued move interrupted landing');
+  advance(43);
+  must(line.perfect===1&&line.roll===null&&!runner.buffer,'Landing lost the lock or replayed a move');
+  must(cmd==='up'?runner.jump>.3&&!runner.low:runner.low>.6&&!runner.jump,'Lost queued '+cmd);
+  advance(130);
+  must(!runner.airTime&&!runner.crouch&&!runner.buffer,'Landing fired twice')
+ }
  play();hazards=[];tokens=[];
  put(D+1,1,0,0,0);const h=hazards[0];
  runner.x=1.21;D=h.s;detect();

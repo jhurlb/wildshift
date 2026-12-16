@@ -148,7 +148,7 @@ function ready(slot=null){
   practice={slot,start:D}
  }
  particles=[];hazards=[];tokens=[];usedControls=false;resetTrails();resetTraffic();extend();
- Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,collision:null,airTime:0,buffer:0,pace:0});
+ Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,collision:null,airTime:0,buffer:null,pace:0});
  cam.x=0;cam.roll=0;mode='home';
  if(practice){runner.age=step(0,.42,elapsed);weather(D)}
 }
@@ -215,11 +215,10 @@ function action(a){
    if(!p.duckPhase)p.lead=cos(p.stride)>=0?1:-1;
    p.airTime=.0001;p.crouch=0;audio.fx('jump')
   }
-  else if(p.airTime>.58)p.buffer=.165
  }
  if(a==='down'){
   if(!p.jump&&!p.crouch&&!p.duckPhase)p.lead=cos(p.stride)>=0?1:-1;
-  p.crouch=.67;p.buffer=0;audio.fx('dive')
+  p.crouch=.67;p.buffer=null;audio.fx('dive')
  }
 }
 function notifyGame(message){note=message;noteTime=1.7}
@@ -343,7 +342,7 @@ function tick(dt){
  
  const oldV=p.lineV;
  steer(p,pose,dt);
- p.crouch=max(0,p.crouch-dt);p.inv=max(0,p.inv-real);p.buffer=max(0,p.buffer-dt);
+ p.crouch=max(0,p.crouch-dt);p.inv=max(0,p.inv-real);
  if(p.airTime){
   if(line.roll?.abort)diveTrick(line.roll,p,dt);
   else{
@@ -356,7 +355,10 @@ function tick(dt){
    touchdown();p.jump=p.airTime=0;if(pose.id!==1&&pose.id!==5)p.landVelocity=7.33;
    if(!line.landing)line.landing={entry:false,perfect:!!trick?.land&&!trick.abort};
    if(trick||pose.id!==1&&pose.id!==5)audio.fx('touchdown',pose.id,trick)
-   if(p.buffer>0)action('up')
+   if(p.buffer){
+    const move=p.buffer;p.buffer=null;
+    action(move)
+   }
   }
  }
  tickKickers(p,pose,before,dt);

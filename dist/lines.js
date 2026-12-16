@@ -94,6 +94,7 @@ function touchdown(){
   link('PERFECT '+title,6);
  }else link(title,3,true)
 }
+const landingWindow=.559;
 function lineInput(a){
  const p=runner,l=line,s=section(D),dt=s.end/speedAt(s.finish);
  const request=s.id===1||s.id===3||s.id===5?'down':'up';
@@ -108,10 +109,17 @@ function lineInput(a){
    l.lift=.59;f.bonus=true;link('WAVE LAUNCH',5)
   }
  }
- if(a==='down'&&l.roll&&!l.roll.abort){
-  if(p.airTime>=.559){l.roll.land=true;return true}
-  releaseTrick(l.roll,p)
+ // The first late Down sticks the trick. A fresh input can prepare
+ // the next obstacle without cutting this rotation short. One slot
+ // per landing lets a last-second correction replace a queued move.
+ if(p.airTime>=landingWindow){
+  if(a==='up'){p.buffer=a;return true}
+  if(a==='down'&&l.roll&&!l.roll.abort){
+   if(l.roll.land)p.buffer=a;else l.roll.land=true;
+   return true
+  }
  }
+ if(a==='down'&&l.roll&&!l.roll.abort)releaseTrick(l.roll,p);
  if(p.airTime&&(a==='left'||a==='right'||a==='up'||a==='trick')){
   startTrick(a==='left'?-1:a==='right'?1:0);
   if(a==='up'&&l.roll)return true

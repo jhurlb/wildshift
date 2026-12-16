@@ -225,10 +225,11 @@ function lineHud({k,edge,lower,bottom,compact},t){
   cue=l.pass?'TRANSFER LOCKED':(down?'DOWN':'UP')+(now?' NOW':' AT LAUNCH');
   if(!now&&!l.pass)tone=white
  }else if(l.roll){
-  cue=l.roll.abort?'TUCK':l.roll.land?'LOCKED':runner.airTime<.559?'GET READY':'DOWN NOW';
+  cue=l.roll.abort?'TUCK':l.roll.land?(runner.buffer==='up'?'JUMP QUEUED':runner.buffer?'DUCK QUEUED':'LOCKED'):
+   runner.airTime<landingWindow?'GET READY':'DOWN NOW';
   const zone=l.roll.section;
   if(zone&&!zone.wild&&coastLate[zone.id])cue=trickTitle(l.roll)+' / '+cue;
-  if(runner.airTime<.559){tone=white;wait=clamp((.559-runner.airTime)/.559)}
+  if(runner.airTime<landingWindow){tone=white;wait=clamp((landingWindow-runner.airTime)/landingWindow)}
  }else if(f){
   const ahead=(f.gate.s-D)/speed,brass=(f.mid.s-D)/speed;
   if(!f.choice&&ahead<1.8&&ahead>0)cue=timing(f.gate,'SIDE ROUTE','UP',.69,.093,1.8);
