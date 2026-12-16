@@ -3278,7 +3278,37 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
   assert(playing('kart27')[0].playbackRate.value>1.09,'Missed green while muted')
   run("finish();ready()")
  }
- console.log('Verified ambient levels, adjacent passes, rain, creature strokes, whale continuity, voice cap, warning priority, pause and mute.')
+ // Sample the true air-traffic passes. A rescue helicopter stays
+ // to the right and recedes. The air show splits across the stereo field.
+ for(const slot of [-1,7,1]){
+  const station=run(`(()=>{
+   expedition=${slot>=0};ready();play();
+   D=courseAt(0).edges[${slot<0?1:slot}]+5;speed=speedAt(D);extend();
+   hazards=[];const sec=section(D),f=line.forks.get(sec.start);f.fx=1;
+   if(!expedition)return sec.start+valleyStation(3,sec.len);
+   const mark=f.event[1];
+   return sec.index===7?frontierEvent.liftStation(mark,.42):mark.s+29
+  })()`)
+  const listen=d=>run(`D=${station+d};trackY=height(D);speed=speedAt(D);
+   time=elapsed=timeAt(D);weather(D);audio.update()`)
+  listen(-31)
+  if(slot===1){
+   listen(0)
+   const formation=playing('prop');
+   assert.equal(formation.length,3)
+   assert(Math.min(...formation.map(pan))<-.25&&Math.max(...formation.map(pan))>.53)
+   assert(!playing('rotor').length)
+  }else{
+   const v=playing('rotor')[0],approach=v.playbackRate.value;
+   listen(0)
+   assert(level(v)>.099&&pan(v)>.53&&!playing('prop').length,'Rescue at '+slot)
+   listen(21)
+   assert(!v.stopped&&approach-v.playbackRate.value>.12,'Rotor did not pass')
+  }
+  listen(221);assert(!playing('rotor').length&&!playing('prop').length)
+  run('finish();expedition=false;ready()')
+ }
+ console.log('Verified ambient levels, adjacent passes, rain, creature strokes, whale continuity, rescue aircraft, voice cap, warning priority, pause and mute.')
 }
 
 // Measure the actual WebGL commands issued by the renderer over a

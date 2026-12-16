@@ -373,12 +373,17 @@ function airship(x,y,z){
 // Map every encounter to one scenery tile. The sky bridges and wind
 // markers own the space directly over the lanes.
 const valleyStations=[.08,.224,.411,.792];
+function valleyStation(i,len){return 20*floor(valleyStations[i]*len/20)+10}
 function valleyEncounter(u,len,range=0){
  for(let i=0;i<valleyStations.length;i++){
-  const at=20*floor(valleyStations[i]*len/20)+10;
+  const at=valleyStation(i,len);
   if(abs(u-at)<=range&&bridgeApproach(at)>34)return i+1
  }
  return 0
+}
+function rescuePosition(){
+ const t=time*.73;
+ return [13.3+.54*sin(t),3.93+.531*cos(t),.86*cos(.8*t)]
 }
 function valleyTraffic(s,u,end){
  const flyby=valleyEncounter(u,u+end);
@@ -390,7 +395,7 @@ function valleyTraffic(s,u,end){
  }
  if(flyby===4){
   const t=time*.73;
-  at(13.3+.54*sin(t),3.93+.531*cos(t),.86*cos(.8*t),
+  at(...rescuePosition(),
     .043*cos(t),-.683+.124*sin(t*.63),-.046*sin(t),alpineRescue)
  }
 }

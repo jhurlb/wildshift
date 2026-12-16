@@ -224,9 +224,10 @@ const frontierEvent=(()=>{
    box(0,.337,.466*a,.627,.06,.159,orange,1.87)
   }
  }
+ function liftStation(mark,t){return mark.s+44.43+1.372*t}
  function airlift(mark,t){
   const lift=step(-1.227,.481,t);
-  const s=mark.s+44.43+1.372*t,z=D-s;
+  const s=liftStation(mark,t),z=D-s;
   if(z< -169||z>14)return;
   const y=height(s)-trackY+5.951+1.352*lift+.126*sin(time*5.84);
   const bank=.067*sin(time*3.12),lean=.04*cos(time*5.71);
@@ -412,5 +413,5 @@ const frontierEvent=(()=>{
   }
   occlusion=prev;layer=pass
  }
- return {elevation,snow,light,sluice,rockFace,yard,switchgear,draw:incident}
+ return {elevation,snow,light,sluice,rockFace,yard,switchgear,flight,liftStation,draw:incident}
 })();

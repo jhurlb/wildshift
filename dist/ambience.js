@@ -7,7 +7,7 @@ const fieldLengths={rain:4.71,surf:6.37,leaves:4.53,reef:3.89,water:2.76,
  impeller:2.83,coral:4.23,hull:3.79,wing:3.66,canopy:4.18,crowd:4.47,grit:2.81,
  thunder:6.41,sleet:3.73,torrent:5.123,
  kart11:1.41,kart34:1.46,kart46:1.51,kart58:1.56,kart64:1.61,kart73:1.66,kart86:1.71,kart91:1.76,kart27:1.81,
- grandstand:4.67,skid:1.42,
+ grandstand:4.67,skid:1.42,rotor:3.1416,
  hoist:2.347,vault:2.727,fumarole:3.187,plywood:1.971,
  motor:2.22,floe:4.95,breakers:7.41,railSpray:2.93,colony:6.53,...cityLengths};
 function fieldSample(name,rate,seconds){
@@ -201,6 +201,18 @@ function fieldSample(name,rate,seconds){
     phase+=TAU*(81.7+.74*sin(7*t)+1.84*bass)/rate;
     y=2.32*bass+1.4*rumble+.61*foam+.127*hiss+
       .081*sin(phase*2)+.048*sin(phase*5.106)+.026*sin(phase*12.84);break;
+   case 'rotor':{
+    // Three blades at 24 radians per second. One blade loads a little
+    // harder on every turn. A second, much shorter beat is the tail.
+    const turn=24*t,pass=turn*3+.091*sin(4*t),load=.81+.156*cos(turn);
+    const chop=(.5+.5*cos(pass))**6,tail=(.5+.5*cos(78*t))**4;
+    const beat=load*chop;
+    const slap=beat*(.36*sin(5*pass)+.29*sin(9*pass)+.128*sin(13*pass));
+    const wash=(.19+beat)*(2.42*rumble+.611*foam+.121*hiss)+(.19+.73*tail)*bass;
+    phase+=TAU*(688+5.34*sin(2*t)+7*sin(6*t)+63*bass)/rate;
+    y=wash+slap+.047*sin(phase)+.019*sin(phase*2.317)+tail*(.17*foam+.09*sin(624*t));
+    y+=.221*(raw[i-623]||0)+.163*(raw[i-1756]||0);break
+   }
    case 'launch':case 'road':case 'prop':{
     const boat=name==='launch',plane=name==='prop';
     phase+=TAU*(boat?43:plane?52:64)*(1+.016*sin(t*5.11)+.021*low)/rate;
@@ -650,6 +662,17 @@ function createAmbience(ctx,output){
   const offset=age*rate;
   if(offset>=0&&offset<fieldLengths.whale)add(key,'whale',amp,pan,rate,1450,offset)
  }
+ // A helicopter is a world source, never a lane warning. Widen the
+ // audible approach a little on late laps without pitching up the rotor.
+ function rotor(x,z,winch=false){
+  const reach=clamp(.96*speedAt(D),69,176);
+  if(abs(z)>reach)return;
+  const lateral=x-runner.x;
+  const pan=.815*lateral/Math.hypot(lateral,6,.27*z);
+  const strength=step(reach,7,abs(z)),rear=z/Math.hypot(z,lateral,6);
+  add('rescue','rotor',strength*(winch?.126:.108),pan,1-.091*rear,
+   (1270+2540*strength)*(1-.24*rear),mod(time,fieldLengths.rotor))
+ }
  function landmarks(sec,f){
   const {id,index,track}=sec;
   if(!expedition){
@@ -697,8 +720,14 @@ function createAmbience(ctx,output){
    if(id===1){
     // Tire noise travels across the bridge deck overhead. The traffic
     // is separated from the flight path and never gives a warning.
-    const bridge=sec.u<465?205:725,t=(sec.u-bridge)/speed;
-    add('overpass','road',.104*step(1.64,.09,abs(t)),.68*clamp(t,-1,1),.97-.091*t,1790)
+    const bridge=sec.u<(flightBridges[0]+flightBridges[1])*.5?flightBridges[0]:flightBridges[1];
+    const t=(sec.u-bridge)/speed;
+    add('overpass','road',.104*step(1.64,.09,abs(t)),.68*clamp(t,-1,1),.97-.091*t,1790);
+    const u=valleyStation(3,sec.len);
+    if(abs(sec.u-u)<178&&valleyEncounter(u,sec.len)===4){
+     const [x,,z]=rescuePosition();
+     rotor(x,sec.u-u+z)
+    }
    }
    if(id===4){
     const t=(sec.u-175)/speed;
@@ -760,7 +789,21 @@ function createAmbience(ctx,output){
   }
   if(!fx)return;
   if(k===0)add('express','rail',.086*fx*step(1.86,.15,abs(t)),.56*clamp(t,-1,1),1-.08*t,3100);
-  if(k===1)add('flyby','prop',.062*fx*step(2.29,.18,abs(t-.62)),.43*sin(1.7+t),.97-.088*t,2760);
+  if(index===7){
+   const age=timeAt(D)-timeAt(mark.s);
+   rotor(7.462,D-frontierEvent.liftStation(mark,age),true)
+  }else if(index===1){
+   // The lead plane reaches the rider before its two wingmen peel
+   // away. Use their individual paths for sound as well as smoke.
+   const age=timeAt(D)-timeAt(mark.s);
+   if(age>-2.23&&age<2.73)for(let a=-1;a<=1;a++){
+    const [x,y,z]=frontierEvent.flight(mark,a,age),dx=x-runner.x;
+    const d=Math.hypot(dx,y,z),gain=step(129,10,d)*fx;
+    const pan=.93*dx/Math.hypot(7,dx,.19*z);
+    add('plane'+a,'prop',(a?.047:.073)*gain,pan,1+.029*a-.114*z/max(1,d),
+     1330+2110*gain,.94+.52*a)
+   }
+  }
   if(k===5){
    const ring=Math.round((D-f.event[0].s)/33),z=D-f.event[0].s-33*ring;
    const side=ring%2?1:-1;
