@@ -66,10 +66,18 @@ function tower(x,z,w,h,d,c,detailLevel){
 // intersection open if any part of a lane obstacle extends into its path.
 function crossingVehicle(s,sec){
  const line=s+2;
- if(hazards.some(h=>h.s<line+2.66&&h.s+obstacleDepth(h)>line-2.66))return;
+ let next=Infinity;
+ for(const h of hazards){
+  if(h.s<line+2.66&&h.s+obstacleDepth(h)>line-2.66)return;
+  if(h.s>=line&&h.s<next)next=h.s
+ }
  const a=sec.u%120===25?1:-1,bus=sec.u%180===85;
- const ahead=timeAt(line)-timeAt(D);
- const x=a*22*((bus?1.013:.84)-ahead);
+ const now=timeAt(line),ahead=now-timeAt(D);
+ // If the next decision sits just beyond the junction, send cross
+ // traffic earlier. The *tail* must clear all three lanes in time to
+ // see the avenue, even in a boost. Keep the normal pace on open blocks.
+ const extra=next<Infinity?max(0,.51-(timeAt(next)-now)):0;
+ const x=a*22*((bus?1.013:.84)+extra-ahead);
  if(abs(x)<31)return {x,a,bus}
 }
 function crossTraffic(s,sec){

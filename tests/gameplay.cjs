@@ -1730,6 +1730,15 @@ run(`{
    const end=h.s+obstacleDepth(h)+(h.drive?.room||0);
    const next=h.s+mod(25-(h.s-sec.start),60);
    if(end>next-3.99||h.s<next-54.51)throw Error('Obstructed zebra crossing '+role);
+   // A cross street must not put a passing bus in front of the
+   // next obstacle just as the player has to start the turn.
+   const before=D;
+   D=positionAt(timeAt(h.s)-.89);
+   for(let s=next-60;s+2>D;s-=60){
+    const car=crossingVehicle(s,section(s));
+    if(car&&car.x*car.a-(car.bus?7.84:4.06)<4.4)throw Error('Blind intersection before '+role)
+   }
+   D=before;
    if(!plan.rows.some(r=>r.s===h.s&&r.l!==h.l))throw Error('Obstructed city route');
    if(role==='tram'&&(h.l!==0||end>plan.from&&h.s<plan.to))throw Error('Tram off its conductor');
    if(role==='scaffold'&&(!h.l||h.l>0&&portPromenade(section(h.s))))throw Error('No adjacent storefront');
