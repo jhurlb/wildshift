@@ -21,11 +21,20 @@ On the title screen, choose **Coast Run** to start on foot or **Frontier** to st
 | Speed boost | Shift | Tap the full Boost meter |
 | Start a trick | X or tap Up twice | Swipe up twice |
 | Perfect landing | Down at the cue | Swipe down at the cue |
+| Rewind a crash | R | Rewind |
 | Pause or resume | P or Escape | Pause or Resume |
 | Toggle audio | M | Speaker |
 | Toggle measured frame rate | F | — |
 
-You can steer in midair and swipe down to cut a jump short. A turquoise lightning ring gives you an **Aura** that absorbs one hit. Another ring while protected awards 15 coins. After an unprotected hit, press **R** or tap **Rewind** during the fall or on the results screen. You have two saves per run.
+You can steer in midair and swipe down to cut a jump short. Select **?** on the title screen to see the controls and all three pickups.
+
+| Pickup | What it does |
+| --- | --- |
+| Gold coin | Adds five points and charges the Boost meter. |
+| Turquoise lightning ring | Gives you an **Aura** that deflects one hit. A second ring while protected pays 15 coins. |
+| Orange double chevrons | Banks a full **Boost** and keeps your existing charge. The thin bar under the meter shows the reserve. |
+
+The orange ring appears every two or three rides. You can store two full Boosts. A third pays 15 coins. On an Aura save, loose cargo scatters, animals veer away and the rider clears a path through larger obstacles. You have 1.65 seconds to recover without spending another Aura.
 
 Choose **Protection** in **Gear + Log** or **Pause** to preview the five styles on your current ride. **Use Aura** saves the look. **Cancel** or Escape keeps your previous choice. Every style has the same protection.
 
@@ -33,36 +42,38 @@ Follow the coin trails through three curving lanes. At each ride change, a trail
 
 ## Scoring and routes
 
+Earn one point per metre, five per coin and style points for moves. **Best Runs** keeps the top ten scores for each tour on this device. Distance breaks a tie, followed by the longest chain. Rewinding a crash restores the previous leaderboard until you finish the run again.
+
 - **Race Kite.** At the start of each ride, collect coins and perform moves to catch the teal ghost. A coin counts once toward the target. A successful move counts twice. Kite follows the open lanes and can pass through you. Win the race for 12 bonus coins.
 - **Take the side route.** Watch for a lane name and a pair of teal chevrons. Move into that lane, wait for **UP NOW** and jump through. Jump again at the brass compass farther along the route. Staying low at the first gate keeps you on the main course. Both paths rejoin before the event.
-- **Build Flow.** Jump low obstacles, slide under high ones, or cut close to an obstacle and clear its tail. Link three moves with less than 4.8 seconds between them for seven seconds of double coins and style awards. More moves extend Flow, up to nine seconds. A shield save breaks the chain.
+- **Build Flow.** Jump low obstacles, slide under high ones, or cut close to an obstacle and clear its tail. Link three moves with less than 4.8 seconds between them for seven seconds of double coins. More moves extend Flow, up to nine seconds. After three simple spins, vary your moves or time a landing to keep the chain going. An Aura save breaks the chain.
 - **Rewind a crash.** Press **R** or tap **Rewind** during the wipeout or on the results screen. Each run gets two chances to replay about two seconds. Your position, Flow, boost, coins and gates all roll back together. You can enter your next move as the rewind ends.
-- **Save a boost.** Coins and moves fill the meter under the sound controls. Press **Shift** or tap the gold button for three seconds of extra speed, up to 25% faster. Coins along the route are worth one more while boosted, including during Flow. Pick a clear stretch. A collision cuts the boost, and it offers no protection.
+- **Use Boost.** Coins and moves fill the meter under the sound controls. Press **Shift** or tap the full meter to ride up to 25% faster for three seconds. Each coin on the route pays one extra while boosted, including during Flow. A hit cuts the burst short. You still need an Aura for protection.
 - **Take a ramp.** Line up with the chevrons on a snow jump, dune or timber ramp. The lip launches you automatically. Collect all three coins for Big Air. Hold Down to roll over it or follow the main coin trail to bypass it.
 - **Stick the landing.** Start a trick early in a jump with a second Up or a lane change. You can still steer. Tap Down when **DOWN NOW** appears to earn six coins for a perfect landing. Diving early cancels the trick. On the ground, tap Down just before steering to drift or carve. At marked features, follow the cue to grind, skim, tuck or launch.
 - **Escape the event.** Follow all three orange gates for a 15-coin bonus on each ride. Copper Strand keeps the gates in clear view. Watch for a crossing express, an avalanche or a blackout. Wind affects balance and slick surfaces slow the start of a lane change.
-- **Time the transfer.** Tap Up or Down at the launch cue to earn another 10 coins. You still change equipment if you miss. The music drops back before each launch and adds a countermelody as Flow builds.
+- **Time the transfer.** Tap Up or Down at the launch cue to earn another 10 coins. You still change equipment if you miss. The music plays through the handoff. A timed accent marks your arrival.
 
-The Field Log under **Tours + Gear** shows one slot per ride, in travel order. A new compass fills its slot permanently when browser storage is available. Collect 1, 3, 6, 10, 15 and 21 distinct compasses to unlock six jacket colors. Select a swatch to wear it. Repeat finds still earn a bonus.
+The Field Log under **Gear + Log** shows all 22 rides in travel order. A new compass fills its slot permanently when browser storage is available. Collect 1, 3, 6, 10, 15 and 21 distinct compasses to unlock six jacket colors. Select a swatch to wear it. Repeat finds still earn a bonus.
 
 ## Coast Run
 
 | Place | Ride | What to look for |
 | --- | --- | --- |
 | Cliffside | Running | Oncoming express trains, viaducts and the cliff launch |
-| Cloud Sea | Wingsuit | Oncoming gulls and prop planes, balloons and the ice arch |
+| Cloud Sea | Wingsuit | Flocks of kites, speed wings, prop planes, balloons and the ice arch |
 | Frostline | Snowboard | Snowmen, a roaring yeti, cable cars and waterfalls |
 | Glass Bay | Jet ski | Moving and anchored launches, whitecaps and a breaching whale |
 | Tidal Gardens | Sea scooter | Coral, turtles, jellyfish and rays moving in both directions |
 | Tidal Bore | Surfboard | A moving river wave, waiting surfers, paddlers, driftwood and diving gulls |
-| Copper Strand | ATV | Walkers, dogs on leads, joggers, sunbathers, coolers and shade gates |
-| Sunset Pier | Skateboard | The boarding wheel, waterfront kiosks, the Arcade and a moving light show |
-| Port Circuit | Go-kart | A slower racing pack and a final slalom before the covered exit |
-| High Street | Inline skates | Oncoming cars and buses, cross traffic and crowds |
+| Copper Strand | ATV | Walkers, dogs on leads, joggers, sunbathers, coolers and rescue crews |
+| Sunset Pier | Skateboard | A Ferris wheel on the pier, waterfront kiosks, the Arcade and a light show |
+| Port Circuit | Go-kart | 31 rivals, the pit road and a floodlit finish |
+| High Street | Inline skates | Cars, buses, trams, work crews, police stops and fire engines |
 
 The first lap takes about 5 minutes 37 seconds. Speed starts at 18.6 m/s and gains 0.32 m/s each second of play. Without a boost, you reach 114.6 m/s at five minutes and 210.6 m/s at ten minutes. There is no speed cap or reset between rides. Each lap adds distance to maintain ride time and arranges a new pattern of obstacles. The HUD tracks distance, coins, protection and progress through the current ride.
 
-The beach begins about 3 minutes 34 seconds into the first lap. Steer around beachgoers and occupied loungers. Jump the coolers or duck under the teal shade gates. The ATV leaves twin ruts in the sand, and its wheels follow the course as the rider jumps off at the pier.
+The beach begins about 3 minutes 34 seconds into the first lap. Steer around beachgoers and occupied loungers. Jump coolers and sandcastles. Duck under the boards carried by rescue crews. The ATV leaves twin ruts in the sand, and its wheels follow the course as the rider jumps off at the pier.
 
 Some trains are parked, including the one on the starting platform. Oncoming trains, cars and buses can sound a warning when you are in their lane and their front is within 18 meters. Beachgoers in your lane can shout within 12 meters. People on the sidewalk stay quiet. Change lanes early to avoid the warning and clear the entire vehicle. The coin line shows a safe route.
 
@@ -99,7 +110,7 @@ Every ride uses the same three lanes. A second input can redirect a turn before 
 - On the bay, the bow and both sides of the hull follow the same surface as the water. Steering loads the outside spray. A jump breaks the wake and landing throws water out again.
 - The quad’s body moves on its suspension while the tires follow the sand. Ruts start under the rear wheels. Watch for runners, dog walkers, surfers and guests carrying coolers.
 - On the pier the board leans over its two trucks. On the street the skater alternates the planted foot and recovery stroke.
-- The kart’s front wheels and steering wheel turn together. The loaded rear tire leaves a darker trace. Rival karts travel in your direction and run at about 52–60% of your speed after leaving the grid. The pack clears before the final barrier section.
+- The kart’s front wheels and steering wheel turn together. The loaded rear tire leaves a darker trace. Rivals travel in your direction at about 65–71% of your speed after leaving the grid. Each clean overtake earns 10 points. An Aura save costs the chance to pass that rival. Finish first for another 250 points, second or third for 120, or farther back for 50.
 
 On Frostline, a lateral input starts a carve. You can redirect it before reaching the next lane. The board follows the rider’s speed and path, rolls onto its edge, and leaves a groove and a fan of snow. Steering in the air still works. Landings compress the knees before the rider regains balance.
 
@@ -123,11 +134,13 @@ The jet ski and the waves share a displacement function. Foam follows the hull�
 
 In the game, train wheels roll over paired joints and engine pitch follows the passing vehicle. The stereo rain builds with the visible shower and softens under cover. Flipper movements stir the water, and the second phrase of the whale call carries through the dive. The volume of each paddle stroke follows the blade as it dips on the left or right. You can also hear breaking waves, a waterfall, leaves, bicycle hubs and edges cutting across snow or ice.
 
-The submerged score shifts to a half-time pulse. Motor resonance, bubbles and whale calls replace open-air wind. A jellyfish makes a soft pulse, a turtle beats its flippers twice and a ray sweeps past. The mix changes with depth and opens up as you break the surface.
+The music keeps its pulse underwater as depth softens the high notes. Motor resonance, bubbles and whale calls replace open-air wind. A jellyfish makes a soft pulse, a turtle beats its flippers twice and a ray sweeps past. The mix changes with depth and opens up as you break the surface.
 
 The environmental mix follows up to eight sources at a time. It leaves extra room for nearby warnings. Pause and mute fade out those sources, and resuming partway through a whale call picks up the phrase in progress.
 
-Web Audio synthesizes the score and effects. The train’s air horn combines five tones, an air rush and short reflections from the viaduct. Cars and buses have distinct horns. Three crowd calls use synthesized vowel sounds. Once a warning begins, its pitch, loudness and stereo position follow the source through the pass. The Doppler shift depends on both the rider’s motion and the vehicle’s speed. The snowboard’s edge pressure controls the tone and volume of sliding snow. Each ride has its own pickup sound, with a short attack, a ringing overtone and a lighter second strike. The pitch follows the current chord, the stereo position follows the lane, and long streaks add echo accents.
+The soundtrack draws on all 15 stems of Wildshift Volumes 1, 2 and 3. A continuous 104-bar arrangement blends the drums, bass, guitar and synths across rides. The music starts near 110 BPM and approaches 130 as speed builds. Even with Boost it stays below 140 BPM. The recordings are built into the offline copy. A synthesized score covers playback if decoding fails.
+
+Web Audio creates the effects. The train’s air horn combines five tones, an air rush and short reflections from the viaduct. Cars and buses have distinct horns. Three crowd calls use synthesized vowel sounds. Once a warning begins, its pitch, loudness and stereo position follow the source through the pass. The Doppler shift depends on both the rider’s motion and the vehicle’s speed. The snowboard’s edge pressure controls the tone and volume of sliding snow. Each ride has its own pickup sound, with a short attack, a ringing overtone and a lighter second strike. The pitch follows the current chord, the stereo position follows the lane, and long streaks add echo accents.
 
 ## Materials and level of detail
 
@@ -143,9 +156,9 @@ For development, type **DEVMODE** on the title screen within five seconds, start
 
 Press **F** during a run to check the frame rate. The game targets 60 FPS and adjusts resolution, geometry, weather density and shadow quality across four tiers. Performance depends on the GPU, browser, display and power settings.
 
-After building, run `node tests/gameplay.cjs` to exercise the packaged game with simulated input, storage, graphics and audio APIs. Tests cover the controls, five laps without shield assistance, timing, rider transforms, knee alignment, slides, beach collisions, strap constraints, bonus scoring, pickup waveforms, 4K allocation, cloud density and placement, shoreline geometry, reflection settings, mesh correspondence and graphics adaptation. The suite also checks ride timing and reversals, rear-wheel and hull contact, airborne trails, moving and parked traffic, beach activities, racing pace, both swimming directions, all seven new proximity cues, the opening galleries and quays, snowboard edge changes and landings, shield particles, vehicle motion, lane and distance checks, Doppler pitch, stereo direction and crowd responses.
+After building, run `node tests/gameplay.cjs` to exercise the packaged game with simulated input, storage, graphics and audio APIs. Tests cover the controls, five laps without Aura assistance, timing, rider transforms, knee alignment, slides, beach collisions, strap constraints, bonus scoring, pickup waveforms, 4K allocation, cloud density and placement, shoreline geometry, reflection settings, mesh correspondence and graphics adaptation. The suite also checks ride timing and reversals, rear-wheel and hull contact, airborne trails, moving and parked traffic, beach activities, racing pace, both swimming directions, proximity cues, the opening galleries and quays, snowboard edge changes and landings, Aura particles and deflections, vehicle motion, lane and distance checks, Doppler pitch, stereo direction and crowd responses.
 
-A second automated rider completes both tours without shields, takes all 21 side routes, reaches every compass and passes all three event gates on every ride. The tests also exercise Kite, Flow, close calls, canceled tricks, perfect landings, transfers and unlocks.
+A second automated rider completes both tours with and without Boost, skips all Aura saves, takes all 22 side routes, reaches every compass and passes all three event gates on every ride. The tests also exercise Kite, Flow, close calls, canceled tricks, perfect landings, transfers and unlocks.
 
 The Frostline tests check snowman collisions, randomized sightings, lane clearance and the timing and direction of the roar. The audio tests check loop seams, passing trains, rainfall, launches, marine life, whale calls across a pause, the number of simultaneous sources, warning priority and mute.
 
