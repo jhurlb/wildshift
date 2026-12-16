@@ -62,14 +62,14 @@ function scorePage(w,h){
  at(0,0,60,0,0,0,()=>{
   plate(0,0,0,2*half,2*tall);
   fitText('BEST RUNS',-half+25,tall-36,12,29,228,white,.103,-1);
-  fitText('ON THIS DEVICE',half-25,tall-36,12,10,123,muted,0,1);
+  fitText('ON THIS DEVICE',half-25,tall-36,12,11.6,123,muted,0,1);
   for(const a of signs){
    const wild=a>0,id=wild?'frontierScores':'coastScores',name=wild?'FRONTIER':'COAST RUN';
    const x=a*96,y=tall-84;
-   const q=hit(id,name+' scores',x*s,y*s,181*s,43*s);
+   const q=hit(id,name+' scores',x*s,y*s,181*s,48*s);
    hot.get(id).setAttribute('aria-pressed',String(wild===viewTour));
    at(x,y,9,0,0,0,()=>{
-    round(0,0,0,181,43,3,5,viewTour===wild?accent:0x303e46);
+    round(0,0,0,181,48,3,5,viewTour===wild?accent:0x303e46);
     text3(name,0,0,5,14.3,viewTour===wild?hudInk:white,.04)
    },min(q,1.034))
   }
@@ -78,8 +78,8 @@ function scorePage(w,h){
    text3('NO RUNS YET',0,18,13,22,accent,.07);
    fitText('FINISH A '+(viewTour?'FRONTIER':'COAST')+' RUN TO SET THE FIRST SCORE',0,-18,12,11,372,white)
   }else for(let col=0;col<columns;col++)at(col?208:columns===1?0:-208,tall-132,11,0,0,0,()=>{
-   for(const [x,t] of [[-154,'RANK'],[-27,'POINTS'],[64,'DIST'],[133,'COINS'],[181,'CHAIN']])
-    text3(t,x,0,3,9.3,muted,0,1);
+   for(const [x,t] of [[-154,'RANK'],[-27,'POINTS'],[64,'DIST'],[122,'COINS'],[181,'CHAIN']])
+    text3(t,x,0,3,10.6,muted,0,1);
    for(let j=0;j<10/columns;j++){
     const i=j+5*col,row=rows[i],y=-(j+1)*gap;
     const current=boardOrigin==='over'&&row&&row===runResult?.row;
@@ -90,12 +90,12 @@ function scorePage(w,h){
     if(!row){text3('-',-27,y,4,13,muted,0,1);continue}
     fitText(rowPoints(row),-27,y,4,15.2,112,tint,.035,1);
     fitText(row.metres+' M',64,y,4,11.3,82,white,0,1);
-    fitText(row.coins,133,y,4,11.5,60,0xffca75,0,1);
+    fitText(row.coins,122,y,4,11.5,50,0xffca75,0,1);
     fitText(row.peak,181,y,4,11.5,38,seaGlassUI,0,1)
    }
   });
-  fitText('1 PT PER METRE  /  5 PER COIN  /  LINK MOVES FOR BONUSES',0,-tall+95,11,10.8,half*2-40,cream);
-  fitText('25 PTS X CHAIN UP TO 5  /  PERFECT +100  /  CHALLENGE +150',0,-tall+75,11,9.7,half*2-40,muted)
+  fitText('1 PT PER METRE  /  5 PER COIN  /  LINK MOVES FOR BONUSES',0,-tall+99,11,12,half*2-40,cream);
+  fitText('25 PTS X CHAIN UP TO 5  /  PERFECT +100  /  CHALLENGE +150',0,-tall+79,11,11.7,half*2-40,muted)
  },s);
  playButton('scoreBack',boardOrigin==='over'?'RESULTS':'BACK',0,(39-tall)*s,.83*s)
 }
