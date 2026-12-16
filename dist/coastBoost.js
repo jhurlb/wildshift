@@ -100,7 +100,8 @@ function coastDrivePose(m,p,o){
  o.boostGear=m.gear;
  m.gear.boost={k:wing?k:k*planted,strike,feet:run||id===7,plane:run?m.base-m.jump-o.hop:0};
  const open=wing?step(.136,.759,line.surge):1;
- const load=m.coastDrive=k*open*step(.629,.024,m.duck)*step(.387,.014,m.leap)*
+ const brace=snow?(1-m.duck)*step(.743,.016,m.leap):step(.629,.024,m.duck)*step(.387,.014,m.leap);
+ const load=m.coastDrive=k*open*brace*
   step(.44,.026,off)*(1-.646*m.effort)*(1+.287*strike);
  if(!load)return;
  if(run){
@@ -149,8 +150,8 @@ function coastDriveArms(m,o,a,hand,elbow){
   // the hip, so releasing a boost doesn't swing it through the pack.
   const tuck=clamp(w*(.837-.397*abs(m.edge)));
   hand[0]=mix(hand[0],a*(a>0?.531:.489),tuck);
-  hand[1]=mix(hand[1],a>0?.156:.179,tuck);
-  hand[2]=mix(hand[2],a>0?-.334:.058,tuck);
+  hand[1]=mix(hand[1],a>0?.156:.238,tuck);
+  hand[2]=mix(hand[2],a>0?-.334:.092,tuck);
   elbow[0]+=.232*w*a
  }else{
   // The skating arm recovers behind the hip while its opposite drives.

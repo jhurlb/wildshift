@@ -190,6 +190,10 @@ function airArms(m,o,p,a,hand,elbow){
    target=mount(g.deck,x,y,z);
    g.railGrip={a,x,y,z};
    weight=k.grab;
+   // Swing around the bent knee on the way to the rail and back.
+   // The blend reaches the measured grip exactly at full extension.
+   hand[0]+=a*.412*weight;
+   hand[1]+=.226*weight;
    bend=[a*1.437,.211,.241]
   }else target=[a*.794,.921,.059]
  }

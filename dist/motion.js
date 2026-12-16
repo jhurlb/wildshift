@@ -195,6 +195,11 @@ function poseTick(p,pose,dt){
 function launchLoad(o){
  return !o.wild&&!o.studio&&o.a>-8&&o.a<17?step(-8,-3.94,o.a)*step(16,5,o.a):0
 }
+// Ease the crouch into its limit as the board comes up to meet the rider.
+function boardKneeRoom(m,minHeight,weight){
+ const start=minHeight+.074;
+ if(m.hips<start)m.hips=mix(m.hips,start-.074*Math.tanh((start-m.hips)/.074),weight)
+}
 function rigPose(p,pose){
  const {fly,snow,jet,skate,hop,air,a,end,swim,kart,inline,atv}=pose;
  const board=snow+skate+(pose.surf||0),run=pose.run*p.age,duck=p.low*(1-.83*(pose.gather||0))*(1-launchLoad(pose));
@@ -267,6 +272,15 @@ function rigPose(p,pose){
   frontierRidePose(m,p,pose)
  }
  if(m.air)airBody(m,p,pose);
+ if(pose.surf){
+  // Follow the banking deck on a low cutback. Keep both knees over
+  // the board until the rider rolls the shoulders into an aerial grab.
+  const stay=pose.surf*(1-(m.air?.grab||0));
+  const low=step(.68,.35,m.hips)*stay;
+  boardKneeRoom(m,.51,stay);
+  m.pelvis=mix(m.pelvis,-.674*sin((r.rail||0)+m.breaker.bank),.918*low);
+  m.yaw=mix(m.yaw,r.yaw+1.381,.434*low)
+ }
  if(skate){
   // A deep carve, boost and crouch can stack. Keep the pelvis over
   // the trucks as the knees fold, then extend through the pop so the
@@ -276,7 +290,7 @@ function rigPose(p,pose){
   const pop=k?step(0,.112,k.u)*step(.48,.222,k.u)*k.force:0;
   const balance=mix(step(.682,.391,m.hips),1,rise)*weight;
   const low=.51+.14*rise+.136*pop;
-  if(m.hips<low+.074)m.hips=mix(m.hips,low+.074-.074*Math.tanh((low+.074-m.hips)/.074),weight);
+  boardKneeRoom(m,low,weight);
   m.pelvis*=1-.55*balance;
   m.roll*=1-.55*balance;
   if(k)m.pelvis-=k.a*.109*step(.031,.159,k.u)*step(.61,.247,k.u)*k.force*weight
@@ -594,6 +608,13 @@ function solveLeg(m,o,a,track,p){
  const spread=m.transfer?mix(splay,.153,m.transfer):splay;
  const legPlane=mixPoint([a*spread,.23,-1],[a*.026,-1,-.05],o.fly+o.swim);
  let pole=mixPoint(legPlane,hinge,o.run);
+ if(o.surf&&a>0&&m.air?.grab&&gear.deck){
+  // The lead foot points down the line. Keep its knee over the toe
+  // throughout the grab, independently of the twist in the shoulders.
+  const deck=gear.deck;
+  const axis=[0,4,8].map(i=>-deck[i]+.61*deck[i+1]-.71*deck[i+2]);
+  pole=mixPoint(pole,[0,1,2].map(i=>dot3(axisOf(M,i),axis)),.615*m.air.grab)
+ }
  if(m.bikeAir)pole=pedalPole(m,a,pole);
  if(o.kart&&!o.wild){
   // The kneecaps point up and out on either side of the wheel. Express
@@ -659,12 +680,12 @@ function solveArm(m,o,a,p){
   hand[2]+=.209*o.skate*m.drive
  }
  if(o.surf&&gear.surfboard){
-  const balance=m.r.bank,inside=a*balance;
+  const balance=mix(m.r.bank,-1.77*(m.r.rail||0),.58),inside=a*balance;
   const reach=[a*(.819+.132*abs(balance)-.13*duck),
    .431+.276*inside+.134*a+.142*sin(time*2.3+a*1.8)-.38*duck,
    -.198+.21*a-.32*balance];
   const rail=mount(gear.deck,-a*.29,.097,-a*.589);
-  const grab=step(.24,.82,duck)*step(.51,.17,o.hop)*(.56+.44*abs(balance))*step(.02,-.62,inside-.117);
+  const grab=duck*step(.51,.17,o.hop)*(.56+.44*abs(balance))*step(.062,-.715,inside-.117);
   hand=mixPoint(hand,mixPoint(reach,rail,grab),o.surf);
   // Flare the elbow around the front knee before reaching for a rail.
   const low=o.surf*duck;
@@ -769,7 +790,7 @@ function solveArm(m,o,a,p){
   const pole=[0,4,8].map(i=>a*frame[i]+rise*frame[i+1]);
   elbow=mixPoint(elbow,[0,1,2].map(i=>dot3(axisOf(M,i),pole)),brace)
  }
- if(o.surf)elbow=mixPoint(elbow,[a*1.07,.206,.125],duck*o.surf);
+ if(o.surf)elbow=mixPoint(elbow,[a*1.07,.174,.512],duck*o.surf);
  if(o.wild&&gear.bars&&gear.lock){
   // The elbows tuck alongside the ribs. The bend pole belongs to the
   // handlebar frame so a low torso cannot flip the elbows up over the back.
