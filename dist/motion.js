@@ -167,6 +167,14 @@ function poseTick(p,pose,dt){
  else if(p.airTime>r.jumpClock+dt*2.48+.00001){
   r.diveAt=p.airTime;r.diveFrom=r.jumpClock
  }
+ // A solo jump can span a transfer. Remember the takeoff even if a
+ // dive changes its clock or another jump starts on the landing tick.
+ if(pose.wild){
+  if(!p.airTime)r.takeoff=null;
+  else if(!r.jumpClock||p.airTime<r.jumpClock){
+   r.takeoff=pose.dt>=0&&!pose.cross?null:pose.dt-min(dt,p.airTime)
+  }
+ }
  r.jumpClock=p.airTime;
  // Down can reverse the collision parabola immediately. Continue the
  // visual vault from the current pose while the player descends.
@@ -521,7 +529,10 @@ function solveLeg(m,o,a,track,p){
  if(m.transfer){
   const weight=m.transfer*(1-.84*o.fly);
   x=mix(x,a*.245,weight);
-  y+=weight*(.145-.062*a);
+  // Keep a stagger through the crest, then reach down for the
+  // new rig instead of straightening both legs together mid-vault.
+  const tuck=(o.atv+o.kart+o.jet)*step(.163,.462,o.cross);
+  y+=weight*(.145-.062*a+.229*tuck);
   z=mix(z,-.041-.207*a,weight);
   angle=mix(angle,-.376+.211*a,weight)
  }
@@ -597,6 +608,16 @@ function solveLeg(m,o,a,track,p){
   const g=gear.pegs;
   C=mixPoint(C,mount(g.frame,...g.points[a>0?1:0]),gear.lock);
   angle*=1-gear.lock
+ }
+ if(m.solo&&gear.pegs){
+  const float=.583*m.solo*(1-(m.transfer||0));
+  C=mixPoint(C,[a*.288,-.554-.073*a,.081-.173*a],float);
+  angle=mix(angle,-.237+.135*a,float)
+ }
+ if(m.clearBar){
+  const forward=o.index===5?.141:.117;
+  C=mixPoint(C,[a*.324,-.364-.057*a,forward-.109*a],m.clearBar);
+  angle=mix(angle,-.141+.077*a,m.clearBar)
  }
  if(m.air&&(o.run||o.inline||m.air.cue?.prone))({C,angle}=airLeg(m,o,p,a,C,angle));
  // Build a forward knee bend perpendicular to the hip-to-ankle vector
@@ -741,7 +762,7 @@ function solveArm(m,o,a,p){
  function grasp(frame,x,y,z,index,t,axis=frame){
   if(t<=0)return;
   hand=mixPoint(hand,mount(frame,x,y,z),t);
-  gear.control={frame:axis,index,t:step(.74,1,t)}
+  gear.control={frame:axis,index,t:step(o.wild?.928:.74,1,t)}
  }
  if(gear.jet){
   const bar=jointFrame(gear.jet,0,1.13,-.46,0,-.219*m.r.steer,0);
@@ -766,12 +787,22 @@ function solveArm(m,o,a,p){
   const q=m.blades[a>0?1:0];
   hand=mixPoint(hand,[a*q[6],q[7],q[8]],m.glide*(1-.892*m.effort))
  }
- if(m.transfer){
+ const vault=m.transfer||0;
+ const loose=gear.bars&&m.solo?mix(vault,1,m.solo):vault;
+ if(loose){
   const t=step(-.271,.292,o.dt);
   const swing=[a*(.782+.071*a*(1-t)),.369-.092*a,-.166-.144*a-.176*t];
-  hand=mixPoint(hand,swing,m.transfer)
+  hand=mixPoint(hand,swing,loose)
  }
- if(gear.bars)grasp(gear.bars.frame,...gear.bars.points[a>0?1:0],0,gear.lock);
+ if(gear.bars){
+  grasp(gear.bars.frame,...gear.bars.points[a>0?1:0],0,gear.lock);
+  // The hands sweep past the knees on the release and catch.
+  if(o.cross||m.solo){
+   const sweep=step(.973,.698,gear.lock)*step(.329,.144,o.cross)*step(.029,.076,o.cross+(m.solo||0));
+   hand[0]+=a*.251*sweep;
+   hand[1]+=.084*sweep
+  }
+ }
  const braking=!o.wild&&!o.studio&&!lead?step(.25,.715,m.slide)*step(.44,0,o.hop):0;
  if(board+o.inline>.01||braking){
   // Keep fingers clear of the board and road in a tight tuck.

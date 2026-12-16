@@ -2417,6 +2417,61 @@ run(`{
  fourWheeler=vehicle
 }`)
 
+// Every occupied cockpit keeps both hands and feet on the controls.
+// Check the release separately, with bent knees passing under the wrists.
+run(`{
+ const arm=solveArm,leg=solveLeg,face=head,paint=draw,quiet=muted;
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+ const knees=[],hands=[];
+ let fixed,catching=0,samples=0;
+ expedition=true;muted=true;draw=()=>{};
+ const check=(g,a,p,part)=>{
+  if(g&&fixed&&distance(p,pointInFrame(g.frame,g.points[a>0?1:0]))>.001)
+   throw Error('Lost '+part+' on '+section(D).wild.ride)
+ };
+ solveLeg=(m,o,a,t,p)=>{
+  const z=leg(m,o,a,t,p);
+  fixed=m.gear.lock===1;
+  knees[a]=pointInFrame(M,z.B);
+  check(m.gear.pegs,a,pointInFrame(M,z.C),'foothold');
+  return z
+ };
+ solveArm=(m,o,a,p)=>{
+  const z=arm(m,o,a,p);
+  hands[a]=pointInFrame(M,z.Q);
+  check(m.gear.bars,a,hands[a],'grip');
+  if(!fixed&&o.dt<0&&o.cross>.08&&o.cross<.3){
+   catching++;
+   if(distance(hands[a],knees[a])<.146)throw Error('Wrist through knee on release')
+  }
+  return z
+ };
+ head=()=>{
+  if(!fixed)return;
+  const h=pointInFrame(M,[0,.078,-.039]);
+  for(const a of signs)if(distance(h,hands[a])<.246)throw Error('Hand through visor on '+section(D).wild.ride);
+  samples++
+ };
+ for(const i of [2,3,4,5,7,8])for(const transfer of [false,true]){
+  ready(i);play();
+  const s=section(courseAt(0).edges[i]);
+  D=transfer?positionAt(timeAt(s.finish)-1.13):s.start+.587*s.len;
+  elapsed=time=timeAt(D);speed=speedAt(D);extend();
+  hazards=[];tokens=[];runner.age=1;
+  for(const f of line.forks.values())f.kickers=[];
+  if(i!==7){line.charge=boostCost;action('boost')}
+  if(!transfer)for(let n=0;n<62;n++)tick(1/120);
+  const moves=transfer?{20:'right',41:'left',61:'left'}:{9:'down',40:'right',55:'trick',82:'left',142:'down'};
+  for(let n=0;n<169;n++){
+   if(moves[n])action(moves[n]);
+   tick(1/120);trackY=height(D);avatar(runner,posture(D))
+  }
+ }
+ if(!catching||samples<800)throw Error('Missing active cockpit or release');
+ solveArm=arm;solveLeg=leg;head=face;draw=paint;muted=quiet;expedition=false;ready()
+}`)
+console.log("Checked cockpit clearance, controls and boot contact through six Frontier rides and transfers.")
+
 // The character and gear are evaluated in every handoff, including while
 // the rider changes lanes, lands, crouches or jumps across the boundary.
 run(`{

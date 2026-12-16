@@ -11,8 +11,8 @@ const racingRim=surface(28,8,(i,t)=>{
  const q=i*TAU/8;
  return [.093*sin(q),(.91+.09*cos(q))*cos(t),(.91+.09*cos(q))*sin(t)]
 });
-function bicycleWheel(x,y,z,r,thick,accent){
- at(x,y,z,-D/r,0,0,()=>{
+function bicycleWheel(x,y,z,r,thick,accent,travel=D){
+ at(x,y,z,-travel/r,0,0,()=>{
   draw(racingRim,0,0,0,r*thick,r,r,ink,4.12);
   draw(racingRim,0,0,0,r*.81,r*.834,r*.834,graphite,6.52);
   const axle=thick>1.8?.118:.096;
@@ -39,7 +39,7 @@ function grabBar(gear,y,z,width,turn){
 }
 // Rotation about +X must decrease. The top of each wheel and crank
 // advances toward the vanishing point (-Z), including on the left side.
-function crankAngle(i){return -.4-time*(i===1?9:7.7)}
+function crankAngle(i,clock=time){return -.4-clock*(i===1?9:7.7)}
 function cycleModel(i,gear,steer,air=null){
  const moto=i===6,bmx=i===0,road=i===1;
  const wheel=bmx?.265:.345,span=moto?.714:road?.541:.59;
@@ -49,7 +49,7 @@ function cycleModel(i,gear,steer,air=null){
  const seat=moto?.961:.935,crank=[0,.337,.067],head=[0,.79,-.44+(.79-barY)*Math.tan(rake)],saddle=[0,seat,.104];
  const pipe=(a,b,w=.057,col=c)=>rod(a,b,w,col,1,12,4.03);
  const hub=[0,wheel,span];
- bicycleWheel(...hub,wheel,tireWidth,c);
+ bicycleWheel(...hub,wheel,tireWidth,c,gear.travel);
  pipe(crank,head,.089);pipe(crank,saddle,.061,graphite);pipe(head,saddle,.061);
  for(const a of signs){
   // Run the rear stays past the tire, inside the crank arms.
@@ -71,7 +71,7 @@ function cycleModel(i,gear,steer,air=null){
  const frontSpan=road?.604:i===8?.61:span;
  function fork(){
   const side=moto?.111:road?.066:.087;
-  bicycleWheel(0,wheel,-frontSpan,wheel,tireWidth,c);
+  bicycleWheel(0,wheel,-frontSpan,wheel,tireWidth,c,gear.travel);
   pipe([-side,head[1],head[2]],[side,head[1],head[2]],moto?.078:.056,graphite);
   for(const a of signs){
    const front=[a*side,wheel,-frontSpan],yoke=[a*side,head[1],head[2]];
@@ -119,7 +119,7 @@ function cycleModel(i,gear,steer,air=null){
   for(const a of signs)round(.238*a,.658,.106,.026,.203,.3,.012,cream,4.01)
  }
  const pedals=[];
- const phase=moto?0:crankAngle(i)+(air?.crank||0);
+ const phase=moto?0:crankAngle(i,gear.pedalTime)+(air?.crank||0);
  if(!moto)pipe([-.107,crank[1],crank[2]],[.107,crank[1],crank[2]],.06,alloy);
  for(const a of signs){
   const y=crank[1]+(moto?0:a*cos(phase)*.153),z=crank[2]+(moto?0:a*sin(phase)*.153);
@@ -253,8 +253,9 @@ const yachtSail=(()=>{
 function sailCart(gear,turn,tuck,steer,dock){
  round(0,.244,0,.821,.259,1.91,.096,0x147783,4.02);
  rod([-.922,.233,.59],[.922,.233,.59],.066,alloy);
- for(let a of signs)tire(.919*a,.235,.59,.234,.151,cream,D);
- at(0,.235,-1.04,0,-.389*steer,0,()=>tire(.001,0,0,.234,.122,cream,D));
+ const axle=-(gear.travel??D);
+ for(let a of signs)tire(.919*a,.235,.59,.234,.151,cream,axle);
+ at(0,.235,-1.04,0,-.389*steer,0,()=>tire(.001,0,0,.234,.122,cream,axle));
  round(0,.382,.134,.628,.096,.521,.04,ink,4.12);
  at(0,.59,.38,.251,0,0,()=>round(0,0,0,.61,.54,.083,.04,carbon,4.12));
  for(let a of signs){
@@ -306,7 +307,7 @@ function snowSled(gear,steer){
  rod([-.242,.466,1.048],sledOutlet,.136,alloy,1,12,6.52);
  rod([-.243,.462,1.119],[-.243,.462,1.142],.106,ink,1,12);
  for(let j=0;j<10;j++)
-  box(0,.047,.031+.112*mod(j-D*8.93,10),.551,.069,.042,ink,4.12);
+  box(0,.047,.031+.112*mod(j+(gear.travel??D)/.112,10),.551,.069,.042,ink,4.12);
  for(const a of signs){
   const droop=gear.air?.droop||0;
   const ballJoint=[a*.471,.096-droop,-.8];
@@ -366,49 +367,80 @@ function deltaWing(gear,o,turn,tuck){
  rod([-.206,bar-.128,-1.334],[.206,bar-.128,-1.334],.054,ink);
  gear.bars={frame:M,points:signs.map(a=>[a*.467,bar,-1.054])}
 }
+// Sample the same ten-metre planes as here(). The two axle contacts
+// ease the pitch through a grade change under a detached vehicle.
+function transferTrack(d){
+ const s=10*floor(d/10);
+ return mix(height(s),height(s+10),(d-s)*.1)
+}
 function wildGear(p,o,m){
  const r=p.ride,gear=m.gear,phase=o.dt;
+ // A jump off the departing mount never carries the incoming one
+ // into the air. Close the grip as the soles reach the new mount.
+ const solo=p.airTime&&r.takeoff!=null&&o.index!==7&&!o.studio?
+  phase>=0&&r.takeoff<0?1:step(.455,.392,abs(r.takeoff)):0;
+ m.solo=solo*step(0,.55,p.jump);
+ const unlock=step(.009,.282,o.cross);
  if(o.index===10&&p===runner&&!o.studio&&mode==='play'&&!p.fall)gear.traceIce=true;
  for(const next of [false,true]){
   const w=next?o.other:o.wild,i=frontier.indexOf(w);
   if(i===10||next&&o.cross<=0)continue;
   const leaving=next?phase>=0:phase<0;
-  let entry=o.cross?(leaving?1:-1)*21*max(0,.36+(leaving?phase:-phase))**2:0;
-  // Hold a waiting craft on its own side of the waterline, even as
-  // later laps cover more metres during the same transfer animation.
-  // A glider also has a short solid runway across each cliff edge.
-  const berth=next&&expedition&&!o.studio&&(o.wild.water!==w.water||o.index===7);
-  if(berth){
-   const sec=section(o.s);
-   const gap=min(sec.u,sec.end)+(o.index===7?-13.5:2.214)-abs(entry);
-   const soft=.283*step(0,.077,abs(phase));
-   entry+=(leaving?.5:-.5)*(gap+Math.hypot(gap,soft))
+  const free=next?1:max(unlock,m.solo);
+  const side=leaving?1:-1,age=side*phase;
+  const reach=2.722,release=.36;
+  let entry=0;
+  if(o.cross){
+   if(i===7){
+    // A released glider sails ahead as the rider drops to the sled.
+    // Pulling it back over the rider would clip the helmet with the bar.
+    entry=(leaving?-.61:-1)*21*max(0,.36+age)**2
+   }else if(next&&!o.studio){
+    // Wait on the correct side of the seam at any speed. Match the
+    // position and velocity of the cubic at the instant of exchange.
+    const sec=section(o.s),edge=phase<0?sec.finish:sec.start;
+    const stop=2.214,roll=reach-stop;
+    const rate=max(0,speedAt(edge)-3*reach/release);
+    entry=side*(abs(o.s-edge)+stop+roll*exp(-rate*age/roll))
+   }else entry=side*reach*max(0,1+age/release)**3;
+   // The salt crust shelves out over the water. Leave the bow afloat
+   // while the rider clears the fan and jumps to the yacht.
+   if(i===2&&leaving)entry+=3.016*step(-.15,0,age)
   }
-  // A released glider sails ahead as the rider drops to the sled.
-  // Bringing it back over the rider would pull the bar through the helmet.
-  if(i===7&&leaving)entry*=-.61;
   const turn=next?0:m.corner,tuck=next?0:m.tuckLoad;
-  const lean=next?0:m.chassisRoll,lift=next?0:m.chassisLift;
+  const lean=next?0:m.chassisRoll,lift=next?(i===6||i===8?.0114:0):m.chassisLift;
   const bike=!next&&m.bikeAir;
-  const steer=next?r.steer:m.steering,yaw=bike?m.cycleYaw:r.yaw+(next?0:m.crab);
+  const steer=next?0:m.steering*(1-free),yaw=bike?m.cycleYaw:r.yaw*(1-free)+(next?0:m.crab);
   // With the pilot's weight off the bar, the wing flares above the
   // chase camera. Keep both the lift and pitch tangent at release.
   const flare=i===7&&leaving?step(-.112,.261,phase):0;
-  const seat=w.water?r.heave:i===7?o.hop*1.56-1.034*tuck+4.771*flare:lift;
   const mount=next?{}:gear;
+  mount.travel=o.s-entry;
+  // The last two bays of the coastal road are a ribbed launch slip.
+  const deck=i===1&&leaving&&o.cross ? .024*step(21.1,19.72,section(mount.travel).end):0;
+  const seat=w.water?r.heave*(1-free):i===7?o.hop*1.56-1.034*tuck+4.771*flare:lift+deck;
+  if(o.cross&&w.cycle){
+   // Coast on the freewheel as the feet leave the pedals. Integrating
+   // the cadence ramp keeps both pedal angles continuous at the seam.
+   const pedal=max(0,age+.32);
+   mount.pedalTime=time-side*(pedal<.22?pedal*pedal/.44:pedal-.11)
+  }
   // Gear approaches along the course as the rider springs between seats.
-  const v=next?step(0,.19,o.cross):1,old=occlusion;
+  const v=next?step(0,.19,o.cross)*step(166,118,-entry)*step(16,10,entry):1,old=occlusion;
+  if(!v)continue;
   occlusion=1-(1-old)*v;
   // Heading rotates around the road normal. Banking inside that frame keeps
   // both axles grounded even when a steering correction opposes the lean.
   const pivot=i===7?1.65:0;
-  const pitch=bike?m.cyclePitch:w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI)+.294*flare;
-  const liftOff=next?m.jump*step(.247,.019,abs(phase)):m.jump;
-  const vehicle=()=>at(0,liftOff+seat+pivot,berth?0:entry,0,yaw,0,()=>at(0,0,0,pitch,0,lean,()=>{
+  const airborne=i===7?(next?step(.247,.019,abs(phase)):1):next?0:(1-unlock)*(1-solo);
+  const pitch=airborne*(bike?m.cyclePitch:w.water?bowAngle(p):.167*m.leap*cos(m.jumpPhase*PI))+.294*flare;
+  const liftOff=m.jump*airborne;
+  const placed=free&&i!==7&&!o.studio;
+  const vehicle=()=>at(0,liftOff+seat+pivot,placed?0:entry,0,yaw,0,()=>at(0,0,0,pitch,0,lean,()=>{
    if(bike)at(0,1.069+bike.lift,.073,bike.pitch,bike.tail,bike.bank,()=>at(0,-1.069,-.073,0,0,0,()=>cycleModel(i,mount,steer,bike)));
    else if(w.cycle)cycleModel(i,mount,steer);
    if(w.water){
-    const dock=next?1:step(.042,.219,o.cross);
+    const dock=next?1:max(step(.042,.219,o.cross),m.solo);
     const fold=leaving?0:next?1:step(.613,.296,phase);
     // Start the fan as its cage locks upright. Integrate the spool-up
     // so the angle joins the running motor without a jump.
@@ -421,18 +453,29 @@ function wildGear(p,o,m){
    if(i===9)snowSled(mount,steer);
    if(i===11){
     if(mount.boost)mount.boost.trucks=M;
-    skateDeck(r,mount,D,1.34)
+    const trucks=free?{bank:r.bank*(1-free),steer:r.steer*(1-free)}:r;
+    skateDeck(trucks,mount,mount.travel,1.34)
    }
   }));
-  if(berth){
-   const d=o.s-entry;
-   // Follow the grade under the parked wheels instead of extending
-   // the current tangent through the incoming landing.
-   at(0,0,0,-tilt(o.s),0,0,()=>at(0,height(d)-height(o.s),entry,tilt(d),0,0,vehicle))
+  if(placed){
+   const d=mount.travel,angle=tilt(o.s);
+   const fore=i===5?1.04:i===9?.793:w.water?1.04:.633;
+   const aft=i===9?1.076:w.water?.97:.59;
+   let front=transferTrack(d+fore),back=transferTrack(d-aft);
+   if(next&&w.water){
+    // The free hull settles in its own water, away from the rider’s wake.
+    const wash=step(0,.063,age);
+    front+=wash*waveY(p.x,d+fore,time);
+    back+=wash*waveY(p.x,d-aft,time)
+   }
+   const grade=(front-back)/(fore+aft);
+   const y=mix(-entry*Math.tan(angle),back+grade*aft-height(o.s),free);
+   const slope=mix(angle,Math.atan(grade),free);
+   at(0,0,0,-angle,0,0,()=>at(0,y,entry,slope,0,0,vehicle))
   }else vehicle();
   occlusion=old
  }
- gear.lock=1-step(0,.4,o.cross)
+ gear.lock=(1-unlock)*(1-m.solo)
 }
 function iceBlade(gear,a){
  if(gear?.traceIce)bladeTrace(a);
@@ -523,12 +566,24 @@ function frontierSteering(p,o){
 function frontierRidePose(m,p,o){
  const r=p.ride,rig=o.index;
  const {pass,corner,steering,crab}=frontierSteering(p,o);
+ // Leave the pedals and grips together. The route hop leads the
+ // release for the camera, so compress against the seat first.
+ if(o.hop&&rig!==7&&!o.studio){
+  const launch=step(.478,0,abs(o.dt))*(o.wild.water&&o.other.water?.56:1.08);
+  m.base+=launch-o.hop
+ }
  // Plant before leaving each cockpit, then draw the knees up over the rim.
  if(o.cross&&!o.studio){
   const water=o.wild.water||o.other.water;
   const spring=m.transfer=step(.054,.369,o.cross);
   m.transferGrip=step(0,.088,o.cross);
   m.base+=(water?.341:.143)*spring;
+  // Fold the heels under the hips before the departing controls
+  // pass under them. Vault from the bucket of the three-wheeler.
+  if(o.dt<0&&(o.wild.cycle||rig===9||rig===5||rig===2)){
+   m.clearBar=step(.068,.172,o.cross)*step(.461,.316,o.cross);
+   if(rig===5)m.base+=.262*m.clearBar
+  }
   m.hips+=.134*spring*(o.kart+o.jet);
   m.lean-=spring*(.263-.198*o.fly);
   m.roll+=.081*spring;
@@ -614,10 +669,12 @@ function frontierRidePose(m,p,o){
   // The wing banks around its suspension point, the pilot shifts underneath.
   m.chassisRoll=-.554*corner*(1-.792*tuck);
   m.yaw+=m.crab;
-  m.hips-=.202*tuck;
+  // Follow the control frame through the first half of a duck,
+  // then settle beneath the keel without overreaching on a turn.
+  m.hips-=.202*tuck+.231*(tuck-m.duck*pass);
   m.cycleYaw=(r.yaw+m.crab)*pass;
   m.yaw=mix(m.yaw,m.cycleYaw,pass);
-  m.pelvis=mix(m.pelvis,.083*corner,pass);
+  m.pelvis=mix(m.pelvis,.044*corner,pass);
   m.roll=mix(m.roll,-.592*corner,pass);
   m.shoulder=mix(m.shoulder,-.045*corner,pass)
  }else if(rig===9){
