@@ -325,7 +325,7 @@ void main(){
  bool laneActor=masked>1.5;
  float opacity=(laneActor?3.:1.)-masked;
  float arc=0.;
- if(masked>3.5){
+ if(masked>3.5&&masked<9.5){
   // The Aura parts a narrow path through a long vehicle. Advance a
   // fractured edge over the actual metal, leaving the rider in view.
   // One pair of mask units per lane, without an extra uniform or pass.
@@ -365,6 +365,17 @@ void main(){
 #endif
  float dist=length(dir);
  dir/=max(.001,dist);
+ if(masked>9.5){
+  // A single cool glass finish across the whole pacer, including
+  // footwear and mount. Preserve depth against passing obstacles.
+  vec3 face=normalize(normal);
+  float edge=1.-abs(dot(dir,face));
+  float luma=dot(c,vec3(.228,.672,.1));
+  float light=clamp(.234+.328*face.y+.418*luma+.184*dot(face,solar),0.,1.);
+  vec3 tint=mix(vec3(.109,.332,.552),vec3(.187,.946,.891),light);
+  tint+=vec3(.644,.588,.511)*edge*edge;
+  res=vec4(tint,(11.-masked)*(.632+.439*edge));return;
+ }
  if(color.a>54.){
   float rim=1.-abs(dot(normalize(normal),dir));
   float light=.12+.25*clamp(normal.y,0.,1.)+.71*rim*rim;

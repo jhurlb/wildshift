@@ -146,13 +146,22 @@ function stageTick(sec,dt){
  const start=sec.start+(sec.start?1.8:3.35)*speedAt(sec.start||startD);
  const finish=f.gate.s-1.8*speedAt(f.gate.s);
  if(!f.trial&&D>=start&&D<finish){
-  f.trial=1;const available=tokens.filter(o=>!o.ring&&!o.boost&&o.s>=start&&o.s<finish&&o.y<1.75).length;
-  f.goal=max(4,min(floor(available*.84),Math.round((finish-start)/speed*3.49)));
-  l.trialScore=0
+  // Follow the actual coin line. Two-lane cuts cost more trailing
+  // coins than a single step, especially on the tighter later laps.
+  const available=tokens.filter(o=>!o.ring&&!o.boost&&!o.line&&!o.collected&&o.s>=start&&o.s<finish&&o.y<1.75).length;
+  let cuts=0;
+  for(let i=1;i<f.rows.length&&f.rows[i].s<finish;i++)
+   if(f.rows[i].s>start&&abs(f.rows[i-1].l-f.rows[i].l)===2)cuts++;
+  f.goal=max(4,Math.round(.728*available-1.65*cuts));
+  f.trial=1;l.trialScore=0
  }
  if(f.trial===1){
   f.elapsed=clamp((D-start)/(finish-start));
-  f.gap=damp(f.gap,clamp(9+4*f.elapsed-16*l.trialScore/f.goal,-9,16),4.5,dt);
+  // Keep Kite just ahead until the target is earned. Give the closing
+  // push its own follow-through instead of dropping out mid-trial.
+  const pace=l.trialScore/f.goal;
+  const lead=pace>=1?-2:clamp(13+8*f.elapsed-17*pace,4.6,18);
+  f.gap=damp(f.gap,lead,4.5,dt);
   if(D>=finish){
    const win=l.trialScore>=f.goal;
    if(win){l.wins++;if(!practice){journal.duels++;storeJournal()}link('KITE BEATEN',12)}
@@ -180,27 +189,38 @@ function stageTick(sec,dt){
  }
 }
 function pacedRider(f){
- if(f.trial!==1||f.gap< -2.3)return;
- const alpha=step(0,.12,f.elapsed)*step(1,.91,f.elapsed)*step(-2,3,f.gap);
- if(alpha<.01)return;
+ if(f.trial!==1||f.gap< -1.2)return;
  const s=D+f.gap;
  let j=0;
  while(f.rows[j+1]&&s>f.rows[j+1].s)j++;
  const a=f.rows[j],b=f.rows[j+1]||a;
- const k=step(a.s+.34*(b.s-a.s),b.s-1,s);
- const x=mix(a.l,b.l,k)*LANE,u=(f.elapsed-.49)*6;
- const jump=abs(u)<1?1-u*u:0;
- const q={...runner,echo:true,x,age:1,inv:0,shield:false,low:0,land:0,fall:0,
-  stride:runner.stride+1.2,airTime:jump?(u+1)*.4325:0,jump,roll:(b.l-a.l)*k*(1-k),ride:newRide()};
- q.ride.stroke=runner.ride.stroke+1.3;
- const before=occlusion,depth=layer;
- occlusion=1-alpha*.51;layer=1;
+ const t=clamp((s-a.s)/(b.s-a.s||1)),k=step(.264,.974,t);
+ const x=mix(a.l,b.l,k)*LANE;
+ // As the player passes, fade the pacer before it can fill the chase
+ // camera. Give a side-by-side overtake more room than a direct pass.
+ const clear=step(1.42,3.268,abs(x-runner.x));
+ const room=step(mix(1.836,-1.2,clear),mix(5.692,2.381,clear),f.gap);
+ const alpha=step(0,.12,f.elapsed)*step(1,.91,f.elapsed)*room;
+ if(alpha<.01)return;
+ // Derive the bank, the steering and the load from this rider's own
+ // lane change. They stay independent even if the player turns back.
+ const change=b.l-a.l,drive=clamp(.726*change*sin(k*PI),-1,1);
+ const ride=newRide(),load=abs(drive);
+ ride.stroke=runner.ride.stroke+1.3;
+ ride.bank=.721*drive;ride.steer=.684*drive;ride.transfer=drive;
+ ride.yaw=-.216*drive;ride.effort=ride.load=load;
+ const q={...runner,echo:true,x,age:1,inv:0,shield:false,low:0,land:0,fall:0,ride,
+  stride:runner.stride+1.2,airTime:0,jump:0,crouch:0,duckPhase:0,jointJump:0,vaultClock:0,
+  target:b.l,from:a.l*LANE,lineX:x,lineV:13*drive,shift:k,cut:.39*drive,
+  roll:drive,edge:.68*drive,bearing:-.29*drive,pressure:load,bank:ride.bank,chest:.357*drive};
+ const before=occlusion,depth=layer,subject=laneSubject;
+ occlusion=1-alpha*.476;layer=1;laneSubject=10;
  const pose=posture(s);
  at(0,height(s)-trackY,D-s,tilt(s)-tilt(D),0,0,()=>{
   avatar(q,pose);
-  at(x,2.77+jump*1.83,0,0,0,PI,()=>draw(flag,0,0,0,.37,.28,.055,0x6ef9ea,3.93))
+  at(x,2.77,0,0,0,PI,()=>draw(flag,0,0,0,.37,.28,.055,0x6ef9ea,3.93))
  });
- occlusion=before;layer=depth
+ occlusion=before;layer=depth;laneSubject=subject
 }
 function stageScene(){
  if(mode==='home'||mode==='help'||mode==='log')return;

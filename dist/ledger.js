@@ -240,8 +240,9 @@ function lineHud({k,edge,lower,bottom,compact},t){
  // Race progress and move rewards remain visible even during an input
  // window. A launch or landing takes priority over the tutorial hint.
  if(f?.trial===1){
-  const progress=min(f.goal,floor(l.trialScore))+' / '+f.goal;
-  badge('KITE   '+progress,edge-76,lower,152,30,seaGlassUI,11.5,k)
+  const lead=l.trialScore>=f.goal;
+  const progress=lead?'AHEAD OF KITE':'KITE   '+floor(l.trialScore)+' / '+f.goal;
+  badge(progress,edge-76,lower,152,30,lead?0xffca62:seaGlassUI,11.5,k)
  }else if(f?.started&&f.idx<f.event.length){
   badge('GATES   '+f.won+' / '+f.event.length,edge-76,lower,152,30,0xffb16d,11.5,k)
  }

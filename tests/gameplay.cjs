@@ -2748,6 +2748,10 @@ run(`{
     const t=(q.s-D)/speed;
     if(t>.4&&t<.413&&!runner.airTime)action('up')
    }
+   if(f.trial===1&&line.trialScore<f.goal){
+    must(f.gap>=4.59,'Kite fell behind before the target on '+f.title);
+    must(f.goal>=4&&Number.isInteger(f.goal),'Invalid Kite target')
+   }
    if(D>f.mid.s+3)must(f.stamp,'Missed compass '+f.title);
    if(D>=f.event[0].s&&D<f.event.at(-1).s){
     if(!alt&&(sec.id===8||sec.id===1))must(!f.incident&&f.fx===0,'Unexpected event on '+f.title);
@@ -2761,7 +2765,7 @@ run(`{
    if(elapsedFrames%491===0)frame(1/60);
    must(elapsedFrames<60000,'Tour did not finish')
   }
-  must(line.wins>0,'No winnable Kite trial');
+  must(line.wins===keys.size,'Open coin line missed a Kite target '+line.wins+'/'+keys.size);
   if(boosted)must(uses>10,'Not enough boosts to test the course');
   must(keys.size===(alt?frontierOrder.length:order.length)&&line.stamp===keys.size,'Incorrect stage or compass count')
  }
