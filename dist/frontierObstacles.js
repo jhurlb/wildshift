@@ -32,6 +32,7 @@ const wildHazard=(()=>{
   for(let j=-1;j<=1;j++)box(j*.849,.088,0,.192,.195,1.721,cedar,3.04);
   box(0,.205,0,2.093,.111,1.797,0xa87d52,3.04);
   for(let j=0;j<2;j++){
+   modelPart(j+1);
    const y=.756+j*.986;
    round(0,y,0,1.944,.999,1.662,.107,j===0?coat:wood[v%3],j?3.04:4.23);
    for(const a of signs){
@@ -46,14 +47,19 @@ const wildHazard=(()=>{
    }
   }
   for(const a of signs){
-   for(const b of signs)box(.623*a,1.216,.893*b,.079,2.129,.041,brass,5.37);
-   box(a*.623,2.261,0,.079,.032,1.81,brass,5.37);
-   if(detail)round(a*.623,.536,.921,.125*detail,.135,.041,.022,graphite,6.31)
+   for(const b of signs){
+    modelPart((a<0?3:6)+(b>0));
+    box(.623*a,1.216,.893*b,.079,2.129,.041,brass,5.37);
+    if(b>0&&detail)round(a*.623,.536,.921,.125*detail,.135,.041,.022,graphite,6.31)
+   }
+   modelPart(a<0?5:8);
+   box(a*.623,2.261,0,.079,.032,1.81,brass,5.37)
   }
  }
  function pipes(v,detail){
   box(0,.072,0,2.249,.158,.896,0x795336,3.03);
   for(let j=0;j<2;j++){
+   modelPart(j+1);
    const y=.289+.261*j,c=j?heads[v%4]:0x515c61;
    rod([-1.137,y,0],[1.137,y,0],.293,c,1,12,4.21);
    for(let a of signs){
@@ -62,7 +68,10 @@ const wildHazard=(()=>{
    }
   }
   for(let a of signs){
-   round(.676*a,.367,0,.085,.688,.371,.033,safety,5.34);
+   modelPart(a<0?3:4);
+   // The buckle follows the outside of the pipe bundle.
+   for(const b of signs)round(.676*a,.401,b*.169,.085,.616,.038,.016,safety,5.34);
+   round(.676*a,.711,0,.085,.037,.364,.018,safety,5.34);
    if(detail)box(a*.676,.164,.203,.123*detail,.103,.062,alloy,6.3)
   }
  }

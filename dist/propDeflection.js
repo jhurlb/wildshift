@@ -33,5 +33,6 @@ function rigidDeflection(q,t){
    y:t*(9.579-13.77*t),rx:3.1*t,ry:-a*2.13*t,rz:a*10.45*t,fade:step(.395,.681,t)})
  }else if(beachProps.has(k))beachCargo(q,t,cast);
  else if(gateProps.has(k))gateDeflection(q,t,cast);
+ else if(freightProps.has(k))freightDeflection(q,t,cast);
  layer=pass;occlusion=initial
 }

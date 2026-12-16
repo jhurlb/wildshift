@@ -56,25 +56,38 @@ function trackCrew(h,style,near){
   // Portable feeder set, strapped replacement sleepers, cable reels.
   box(0,.54,0,2.233,.124,.756,graphite,6.52);
   if(style===0){
+   modelPart(1);
    round(0,.757,-.033,1.976,.383,.578,.063,coat,6.22);
+   modelPart(2);
    round(0,.775,.256,1.632,.25,.04,.029,carbon,6.29);
    for(const a of signs)draw(serviceGrille,a*.465,.796,.285,1,1,1,alloy,6.52);
+   modelPart(3);
    box(0,.952,-.09,.472,.041,.213,graphite,6.29)
   }else if(style===1){
-   for(let j=0;j<2;j++)round(.018*j,.67+j*.166,-.018,2.162-j*.068,.161,.588,.017,j?0x98603b:0x634031,3.04);
+   for(let j=0;j<2;j++){
+    modelPart(j+1);
+    round(.018*j,.67+j*.166,-.018,2.162-j*.068,.161,.588,.017,j?0x98603b:0x634031,3.04)
+   }
    for(const a of signs){
+    modelPart(a<0?7:8);
     box(a*.676,.772,-.012,.111,.362,.635,0x316468,6.29);
     box(a*.676,.831,.316,.149,.089,.034,alloy,6.53)
    }
   }else{
-   for(const i of lanes)cableReel(i*.683,.787,-.031,.381,near);
+   for(const i of lanes){
+    modelPart(2+i);
+    cableReel(i*.683,.787,-.031,.381,near)
+   }
+   modelPart(0);
    for(const a of signs)box(a*.947,.715,0,.092,.271,.587,coat,6.22)
   }
   for(const a of signs){
-   box(a*1.073,.742,-.037,.116,.453,.501,coat,6.22);
+   modelPart(a<0?4:5);
+   box(a*1.073,.7855,-.037,.116,.365,.501,coat,6.22);
    box(a*1.073,.954,-.037,.163,.057,.496,0xfbe1a4,1.91)
   }
-  serviceStrip(.651,.367,false,near);
+  modelPart(6);
+  serviceStrip(.651,.447,false,near);
   return
  }
  // A rolling scaffold, inspection bridge or cable lift. Outriggers tuck

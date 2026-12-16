@@ -56,6 +56,7 @@ const contactLife=1.2;
 const roadContact=new Set(['kart','car','tram','engine','bus','pursuit','stop','fire']);
 const beachProps=new Set(['cart','stall','castle','board','cooler','tubes']);
 const gateProps=new Set(['work','scaffold','sign','gantry','awning','snowGate','timber','iceGate']);
+const freightProps=new Set(['feeder','sleepers','reels','pallet','pipes']);
 const breakable=new Set([
  'snowman','pallet','reels','pipes','salt','basalt','ice','snowBank','castle','planks',
  'board','cooler','tubes','stall','cart','work','scaffold','gantry','steam','snowGate',
@@ -72,6 +73,16 @@ function deflect(h,nose,spend){
  let side=h.l||Math.sign(x-runner.x)||((h.variant||0)%2?1:-1);
  if(!h.l&&hazards.some(o=>o!==h&&!o.hit&&o.l===side&&abs(obstacleS(o)-nose)<8))side=-side;
  const q={kind,sound,side,spend,at:elapsed,d:D,x,nose,h:{...h}};
+ if(freightProps.has(kind)){
+  q.clearance=Infinity;
+  for(const o of hazards){
+   if(o.s>h.s+.5)q.clearance=min(q.clearance,o.s-nose);
+   if(o===h||o.hit||abs(h.l-o.l)!==1)continue;
+   const gap=obstacleS(o)-nose;
+   if(gap>4||gap< -obstacleDepth(o))continue;
+   if(o.l<h.l)q.leftBusy=true;else q.rightBusy=true
+  }
+ }
  if(kind==='train'){
   q.burst=railCovered(q);
   if(!q.burst)q.side=side=1
@@ -90,7 +101,7 @@ function drawDeflections(){
   if(roadContact.has(q.kind))trafficDeflection(q,t);
   else if(q.kind==='balloon')balloonDeflection(q,t);
   else if(q.kind==='train')railDeflection(q,t);
-  else if(q.kind==='snowman'||beachProps.has(q.kind)||gateProps.has(q.kind))rigidDeflection(q,t);
+  else if(q.kind==='snowman'||beachProps.has(q.kind)||gateProps.has(q.kind)||freightProps.has(q.kind))rigidDeflection(q,t);
   else if(!livingDeflection(q,t))collisionBody(q,t);
   if(t<.57)impactWake(q,t);
   if(q.spend)impactSpray(q,t)
@@ -187,13 +198,6 @@ function fractureGroup(q,mesh,x,y,z){
   case 'snowman':
    if(abs(x)>.58)return 1;
    return y>2.5?3:y>2?2:y>.96?1:0;
-  case 'pallet':
-   if(abs(abs(x)-.623)<.01&&abs(z)>.86)return 3;
-   return y<.259?0:y<1.257?1:2;
-  case 'reels':
-   if(y<.531||z>.301||abs(x)>.911)return 0;
-   return 2+Math.round(x/.683);
-  case 'pipes':return y<.156?0:y<.42?1:2;
   case 'salt':case 'basalt':case 'ice':
    if(y<.077)return 0;
    return x<-.36?1:x>.36?2:y<.94&&!q.h.type?3:4;
@@ -264,20 +268,13 @@ function breakApart(q,t,push,hit){
    rx=spin*(1.63+.43*wobble);ry=-drift*.41*spin;rz=-drift*.58*spin
   };
   if(j)switch(k){
-   case 'pallet':
-    py=j===1?.756:1.752;
-    toss(j===1?.85:1.55,j===1?-a*1.96:a*2.23,j===1?.61:.82);
-    rx*=.49;rz*=.58;break;
    case 'steam':
     py=2.414;rx=1.63*hit;rz=a*.142*hit;
     y=hit*.91;z=.43*hit;break;
-   case 'log':case 'driftwood':case 'pipes':case 'feeder':case 'sleepers':case 'sled':
-    py=k==='feeder'||k==='sleepers'?.71:.39;
+   case 'log':case 'driftwood':case 'sled':
+    py=.39;
     toss(k==='sled'?.51:.784,a*(j===2?-1:1)*1.735,.82);
     rx=spin*(k==='sled'?.62:3.72);ry=-x*.66;rz*=.61;break;
-   case 'reels':
-    px=(j-2)*.683;py=.787;toss(1.84-.89*abs(j-2),j===2?a*1.01:(j-2)*1.678,.94);
-    rz=spin*3.81;break;
    default:
     px=pieces[0].m[3];py=pieces[0].m[7];
     toss(.82+.43*abs(wobble),dir*(1.72+wobble*.43),.67+.21*wobble)

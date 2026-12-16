@@ -1269,7 +1269,7 @@ run(`{
     check(count>0&&visual()===count,k+' contact');
     // Check the actors themselves after the opening flash, even when
     // the game has already discarded the original traffic row.
-    if(roadContact.has(k)||beachProps.has(k)||gateProps.has(k)||k==='snowman'||['guest','parasol','rescue','surfer','porpoise','boat','floats','jelly',
+    if(roadContact.has(k)||beachProps.has(k)||gateProps.has(k)||freightProps.has(k)||k==='snowman'||['guest','parasol','rescue','surfer','porpoise','boat','floats','jelly',
       'ray','turtle','bird','plane','pilot'].includes(k)){
      const actor=q.parts?rigidDeflection:roadContact.has(k)?trafficDeflection:livingDeflection;
      const shot=t=>{
@@ -1304,6 +1304,23 @@ run(`{
  check(line.impacts.length===1&&line.impacts[0]===a&&!runner.shield&&hazards[0].hit,'rewind after');
  restoreFrame(reel.frames[0]);
  check(!line.impacts.length&&runner.shield&&!hazards[0].hit&&events.length===before+1,'rewind before');
+ // At the outside rail the third drum used to cross into a train.
+ // Check the entire hub, then recheck with an immediate reserve boost.
+ ready(0);play();hazards=[];tokens=[];
+ D=34*5+.85;time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
+ put(D,-1,1,0,0);put(D,0,0,0,0);put(D+20,0,1,0,0);
+ runner.x=-LANE;runner.shield=true;detect();
+ const reels=line.impacts[0];
+ check(reels.kind==='reels'&&reels.rightBusy&&!reels.leftBusy&&reels.clearance===20,'rail clearance');
+ for(const extra of [0,boostGain])for(const u of [.089,.183,.257,.346]){
+  D=reels.d+speed*(u+extra*boostIntegral(u));
+  let drum=false;
+  freightDeflection(reels,u,(n,p)=>{
+   if(n!==3)return;
+   drum=true;check(p.px+p.x+.191<LANE*.5,'reel in train')
+  });
+  check(drum,'lost near reel')
+ }
  // An unprotected hit has the same light debris. Keep it out of
  // earlier samples on rewind and out of a fresh run.
  for(const id of [2,1]){
