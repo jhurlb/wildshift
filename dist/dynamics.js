@@ -57,26 +57,29 @@ function waveY(x,s,t){
  let z=-s;
  return .049*sin(.89*x+z*.71+t*2.44)+.029*sin(1.44*x-z*1.22+t*3.54)+.014*cos(x*3.03+z*2.19+t*5.33)
 }
-function waterTile(n,skin=false){
+function waterTile(n,skin=false,rows=n){
  // Match all vertices shared by neighbouring tiles, including the tops
  // of the side walls. A straight cap would emerge through every trough.
  // The translucent sheet has the same central span plus two outer strips.
  const data=[],cols=n*4,wing=skin?10:0,w=cols+wing*2;
  const x=i=>!skin?i/cols-.5:i<wing?i/(wing*3)-.5:
     i>wing+cols?.5-(w-i)/(wing*3):((i-wing)/cols-.5)/3;
- const p=(i,j)=>[x(i),.5,j/n-.5];
- for(let i=0;i<w;i++)for(let j=0;j<n;j++)quad(data,p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j),[0,1,0]);
+ const p=(i,j)=>[x(i),.5,j/rows-.5];
+ for(let i=0;i<w;i++)for(let j=0;j<rows;j++)quad(data,p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j),[0,1,0]);
  if(skin)return mesh(data);
  const wall=(v,b,direction)=>quad(data,[v[0],-.5,v[2]],[b[0],-.5,b[2]],b,v,direction);
  for(const a of signs){
-  const col=a<0?0:w,row=a<0?0:n;
-  for(let j=0;j<n;j++)wall(p(col,j),p(col,j+1),[a,0,0]);
+  const col=a<0?0:w,row=a<0?0:rows;
+  for(let j=0;j<rows;j++)wall(p(col,j),p(col,j+1),[a,0,0]);
   for(let i=0;i<w;i++)wall(p(i,row),p(i+1,row),[0,0,a])
  }
  quad(data,[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,-1,0]);
  return mesh(data)
 }
 const seaSurface=[waterTile(7),waterTile(15),waterTile(25)];
+// Keep every shared edge vertex. Only the interior wave rows drop out
+// beyond the detailed banks, where each ten-metre bay is a few pixels.
+const farWater=[waterTile(7,false,1),waterTile(11,false,1),waterTile(15,false,1)];
 // Only the free surface is translucent. Draw it after all opaque geometry.
 const seaGlass=waterTile(15,true);
 function waterline(){

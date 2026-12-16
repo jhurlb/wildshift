@@ -101,19 +101,24 @@ function wildWeather(s){
 }
 function frontierWorld(close){
  const first=max(5,Math.ceil((D-27)/10)*10+5);
- for(let s=first;s<D+166;s+=10){
-  if((s-D<61)!==close)continue;
-  const sec=section(s);
-  occlusion=step(118,166,s-D);
-  seed=(s+97)*41761;
+ // Keep the physical surface under late-lap traffic and rewards.
+ // Far bays share the existing meshes and grade, without building
+ // distant streets, spectators, trees, lane guides or moving props.
+ const reach=close?61:max(166,sightRange()+48);
+ for(let s=first;s<D+reach;s+=10){
+  if(!close&&s-D<61)continue;
+  const sec=section(s),d=s-D;
+  if(d>=166&&sec.index===7&&min(sec.u,sec.end)>110)continue;
+  occlusion=step(118,166,d);
+  if(d<166)seed=(s+97)*41761;
   here(s,()=>{
-   wildTrack(s,sec);
-   frontierScene(s,sec,stageAt(s))
+   wildTrack(s,sec,reach);
+   if(d<166)frontierScene(s,sec,stageAt(s))
   })
  }
  occlusion=0
 }
-function wildTrack(s,sec){
+function wildTrack(s,sec,reach=166){
  const {index:i,wild:w,u,end}=sec,flight=i===7;
  const mat=[6.06,3.32,2.16,2.16,2.16,2.628,2.674,0,2.671,2.6,2.644,3.32][i];
  const adjacent=u<end?sec.prev:sec.after;
@@ -129,8 +134,22 @@ function wildTrack(s,sec){
                   0x9d5733,step(77,0,end));
  if(i===10)ground=fade(w.ground,0xe2eff3,step(53,0,min(u,end)));
  if(i===5&&u<83)ground=fade(w.ground,0x94b8b8,step(83,0,u));
+ const fadeOut=occlusion;
+ if(reach>166)occlusion=step(reach-48,reach,s-D);
+ const beforeSubject=laneSubject;
+ if(speed>103&&s-D>21)laneSubject=-2;
  if(w.water){
-  draw(quality?inlandWater:seaSurface[0],0,-.62,0,42,1.24,10,ground,2.16);
+  const surface=fadeOut===1?farWater[quality?1:0]:quality?inlandWater:seaSurface[0];
+  draw(surface,0,-.62,0,42,1.24,10,ground,2.16)
+ }else if(!flight){
+  const span=i===1||i===11?11.6:i===0?96:82;
+  draw(span>30?broadCourseTile:cube,0,-1.2,0,span,2.4,10,ground,mat);
+ }
+ if(flight)gliderShelf(s,sec,fadeOut);
+ laneSubject=beforeSubject;
+ occlusion=fadeOut;
+ if(fadeOut===1)return;
+ if(w.water){
   for(let a of signs){
    box(a*38,-.564,0,34,1,10,0x266281,2.105);
    if(u%20===15){
@@ -139,8 +158,6 @@ function wildTrack(s,sec){
    }
   }
  }else if(!flight){
-  const span=i===1||i===11?11.6:i===0?96:82;
-  draw(span>30?broadCourseTile:cube,0,-1.2,0,span,2.4,10,ground,mat);
   // Support the settlement and the two lips of the ravine down to the valley floor.
   if(i===11){
    const y=branchHeight(s,sec);
@@ -152,7 +169,7 @@ function wildTrack(s,sec){
    }
   }
   if(i===9&&u<110||i===6&&end<110)box(0,-24,0,81.94,46,10,i===9?0x69747a:0x79533c,3.45)
- }else gliderShelf(s,sec);
+ }
  frontierGuides(s,sec);
  frontierHandoff(s,sec)
 }
@@ -160,6 +177,15 @@ function wildTrack(s,sec){
 // Stable course coordinates let the glints move with the eye without the
 // fractures swimming underneath. Both surfaces use the same optional mirror.
 const frontierSurface=`
+ // A negative lane mask identifies the supporting road or water.
+ // Retain more haze here than on the actors, and merge the shoulders
+ // with the horizon before the detailed banks and guardrails end.
+ if(masked<-.5){
+   opacity-=2.;
+   float bed=1.-smoothstep(3.65,pavement?5.8:13.,abs(world.x));
+   float k=.5*bed*laneVisibility*smoothstep(41.,105.,dist);
+   fog=mix(fog,min(fog,hazeAmount(approachDepth(dist))),k);
+ }
  float ash=0.;
  if(abs(g-2.628)<.0005||abs(g-2.644)<.0005){
    bool pan=g<2.63;

@@ -1249,9 +1249,32 @@ function peakRelay(x,y,z){
  draw(rock,x,y+8.113,z,.446,.514,.446,fade(oxide,0xff481b,light),3.93)
 }
 
+// The bare face below the marked snow shelf is a ribbed fall of blue
+// ice. Match adjoining rows, taper the crests to leave room above the
+// lip, and sink the broken toe into the meltwater at the valley floor.
+const glacierFace=Array.from({length:6},(_,k)=>{
+ const out=[],cap=[];
+ const point=(i,row)=>{
+  if(!k&&row===1/3)row+=.074*sin(i*1.615)+.041*sin(i*.71)+.071*cos(i*.427);
+  const t=k+row,f=step(0,1.861,t),x=i-9;
+  const edge=step(5,9,abs(x)),rib=.51+.49*cos(3.927*i+.87*t+2*sin(t*2.641+i*2.171));
+  const h=(1.514+4.77*edge)*rib+.413*sin(4.17*t+i)-.531;
+  const toe=step(4.72+.44*sin(i*2.397),6,t);
+  const w=7.7+f*(6.85+1.557*sin(.917*t+.2*x)+2.177*toe);
+  return [x*w/9+.361*f*sin(5.14*t+4.779*i),f*h-10*toe,10*row-5]
+ };
+ for(let i=0;i<18;i++)for(let j=0;j<3;j++)
+  quad(k||j?out:cap,point(i,j/3),point(i,(j+1)/3),point(i+1,(j+1)/3),point(i+1,j/3));
+ for(const i of [0,18])for(let j=0;j<3;j++){
+  const a=point(i,j/3),b=point(i,(j+1)/3);
+  quad(out,a,b,[b[0],-24,b[2]],[a[0],-24,a[2]],[i?1:-1,0,0])
+ }
+ return {ice:mesh(out),cap:cap.length?mesh(cap):null}
+});
+
 // Hold each shore level under its departing/arriving vehicle. The lip
 // follows the changing grade exactly, then curves down to the river bed.
-function gliderShelf(s,sec){
+function gliderShelf(s,sec,bankFade=occlusion){
  const landing=sec.end<sec.u,d=min(sec.u,sec.end);
  const apron=clamp(.34*speedAt(landing?sec.finish:sec.start),17,41);
  if(d>apron+69)return;
@@ -1264,14 +1287,28 @@ function gliderShelf(s,sec){
  plumb(()=>{
   at(0,(back+front)*.5,0,0,0,0,()=>{
    M[6]=slope+(back-front)/10;
-   box(0,-1.98,0,15.4,3.96,10,landing?frontier[9].ground:0x9d5733,landing?2.6:2.674);
-   box(0,-20.59,0,15.319,37.91,10,rock,3.45)
+   const lip=floor((d-apron-5)/10);
+   if(landing&&lip>=0){
+    const face=glacierFace[lip];
+    if(!face)return;
+    draw(face.ice,0,0,0,1,1,1,lip?0x86b3c8:0xd0e5f4,2.636);
+    if(face.cap)draw(face.cap,0,0,0,1,1,1,frontier[9].ground,2.6)
+   }else{
+    box(0,-1.98,0,15.4,3.96,10,landing?frontier[9].ground:0x9d5733,landing?2.6:2.674);
+    box(0,-20.59,0,15.319,37.91,10,rock,3.45)
+   }
   });
-  for(const a of signs){
+  if(d<apron+14)for(const a of signs){
+   if(landing&&a>0&&d<26)continue;
+   if(landing){
+    const h=1.362*sin(.183*d+a);
+    draw(pebble,a*11.611,top(d)-3.23,1,9.317,9.77+h,10.52,0xb3d8e2,h>0?2.69:2.636)
+   }else draw(pebble,a*11.611,top(d)-1.43,1,9.317,6.17,10.52,0x8a5e48,3.45)
+  }
+  occlusion=bankFade;
+  if(bankFade<1)for(const a of signs){
    const flank=stacks[mod(floor(s/10)+a,5)].stack[0];
-   draw(flank,a*20.84,-45,0,25.786,47+top(d),17,rock,3.45);
-   if(d<apron+14&&!(landing&&a>0&&d<26))draw(pebble,a*11.611,top(d)-1.43,1,9.317,6.17,10.52,
-      landing?0xd0e5f4:0x8a5e48,landing?2.6:3.45)
+   draw(flank,a*20.84,-45,0,25.786,47+top(d),17,rock,3.45)
   }
  })
 }
