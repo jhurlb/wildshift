@@ -946,6 +946,33 @@ run(`{
 }`)
 console.log('Checked boosted late-tour doubles, far fade and opening visibility.')
 
+// The runner can clear a whole train in the time it takes the chase
+// camera to leave the centre lane. Check the opaque and faded passes.
+run(`{
+ const saved=hazard;
+ try{
+  expedition=false;ready();play();D=246;time=elapsed=timeAt(D);speed=speedAt(D);
+  runner.x=LANE;runner.target=1;cam.x=.56;
+  const seen=[];
+  hazard=(h,s)=>seen.push([h.l,occlusion]);
+  const look=(v,at)=>{
+   hazards=[0,-1].map(l=>({...v,l,type:0,s:D-at}));
+   seen.length=0;frame(0);
+   if(!seen.some(([lane,fade])=>lane===-1&&fade===0))throw Error('Adjacent vehicle faded');
+   return seen.find(([lane])=>lane===0)?.[1]??1
+  };
+  for(const h of [{id:0,coach:true},{id:7,bus:true,street:'bus'},{id:7,street:'tram'},{id:8,chapter:9}]){
+   if(look(h,-.4)||look(h,0)||look(h,4.72)!==1)throw Error('Camera passed into an obstacle');
+   const mid=look(h,1.73);
+   if(mid<=0||mid>=1)throw Error('Camera cut instead of fading');
+   cam.x=LANE*.763;
+   if(look(h,4.72))throw Error('Faded a clear sightline');
+   cam.x=.56
+  }
+ }finally{hazard=saved;ready()}
+}`)
+console.log('Verified the chase camera at a late train, bus, tram and tree dodge.')
+
 // Check both sides of the old deletion boundary by watching the full cantilever
 // in course coordinates, independently of the shadow and colour passes.
 run(`{

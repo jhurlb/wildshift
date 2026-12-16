@@ -495,10 +495,15 @@ function frame(dt){
   // Keep moving through the arch without letting it block the chase camera.
   if(passed>.02&&h.type===2&&h.clearedUnder===undefined)h.clearedUnder=abs(h.l*LANE-runner.x)<1.54;
   let hide=h.clearedUnder?step(.03,1.73,passed):h.id===1&&!h.type?step(.2,3.4,passed):0;
-  // A safe cut behind the tail can put the chase camera inside the cab.
-  if(h.drive||h.race||(h.id===0||h.street||h.chapter===11)&&!h.type){
-   const behind=passed-obstacleDepth(h);
-   hide=max(hide,step(-.25,2.1,behind)*step(2.42,1.3,abs(h.l*LANE-cam.x)))
+  // In a late dodge the rider clears the nose while the chase
+  // camera is still in the old lane. Keep the approach opaque, then
+  // clear tall objects before the lens crosses the front face.
+  if(passed>0){
+   const gap=abs(actorX(h,nose)-cam.x);
+   if(!h.race&&h.type!==1)hide=max(hide,step(.38,min(3.37,cam.z-1.32),passed)*step(2.05,1.51,gap));
+   // Also cover a cut back into the lane directly behind the tail.
+   if(h.drive||h.race||(h.id===0||h.street||h.chapter===11)&&!h.type)
+    hide=max(hide,step(-.25,2.1,passed-obstacleDepth(h))*step(2.42,1.3,gap))
   }
   // Clear the stationary contact from the tumble, then bring it
   // back with the first frames of a rewind.
