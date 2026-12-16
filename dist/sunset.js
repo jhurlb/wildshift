@@ -39,18 +39,24 @@ function pierEdge(s,sec,a){
  pierLamp(a*5.408,0,a,post)
 }
 function pierSurface(s,sec){
- // The subdeck sits just below the board faces even after their fade.
- coastBed(s,cube,0,-.394,10.519,.747,10,0x563a30,3.04);
+ // The shaded subdeck picks up the average plank colour as the boards
+ // fade. Give both the same haze to avoid a dark strip at the join.
+ const distant=speed>103&&s-D>21;
+ const deck=distant?fade(0x563a30,0xa47755,occlusion*(.36+.64*skyState.day)):0x563a30;
+ coastBed(s,cube,0,-.394,10.519,.747,10,deck,3.04);
  if(occlusion===1)return;
  const near=step(33,14,abs(M[11])/(.55+.45*geomDetail));
  const rise=branchHeight(s,sec);
  pierGantry(s,sec);
  if(sec.u===25)pierEntry();
+ const before=laneSubject;
+ if(distant)laneSubject=-2;
  for(let i=0;i<14;i++){
   const z=(i-6.5)*10/14;
   box(0,-.192,z,10.53,.384,.702,pick([0x9b7155,0x996e4d,0xb8855d]),3.03);
   if(near)for(const a of signs)cyl(a*4.01,.012,z,.058*near,.028,0x622d20,1,7,3.14)
  }
+ laneSubject=before;
  box(0,-.861,0,10.641,.41,.652,0x573831,3.04);
  for(const a of signs){
   pierPile(a*4.635,rise,.77);
