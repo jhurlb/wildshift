@@ -677,10 +677,15 @@ function solveArm(m,o,a,p){
    hand[1]+=clearance*max(0,knee[1]+.034-hand[1])
   }
  }
+ let fold=0;
  if(o.snow){
   const inside=max(0,a*m.edge);
   hand[1]-=inside*.514+.076*m.pressure;
   hand[2]+=.26*inside+.19*m.bearing;
+  // Bring the trailing forearm in as the hips cross the fall line.
+  // Both arms tuck through a gate, then open for the next edge.
+  fold=mix(.367*duck,1,step(.008,.696,-a*p.roll))*o.snow*step(.88,.15,m.leap+o.hop);
+  hand=mixPoint(hand,[a*.496,.274+.123*duck,a>0?-.343:.137+.134*duck],fold)
  }
  hand=mixPoint(hand,[a*1.045-.098*m.drive,.541+.045*sin(time*2.88+a)-.16*duck-.11*a*m.drive,
                      -.013+.119*a*m.drive],o.fly);
@@ -788,12 +793,18 @@ function solveArm(m,o,a,p){
  if(m.glideHand){
   // Keep a bent elbow through recovery, even in a deep tuck.
   const turn=mixPoint([a*.273,hand[2]-.129,.652-hand[1]],[a*.403,-.425,.782],m.effort);
-  elbow=mixPoint(elbow,turn,m.glideHand);
+  elbow=mixPoint(elbow,turn,m.glideHand)
+ }
+ if(m.glideHand||o.snow&&!gear.control){
   const d=Math.hypot(hand[0]-P[0],hand[1]-P[1],hand[2]-P[2]);
-  if(d>.634)hand=mixPoint(P,hand,mix(1,(.634+.093*Math.tanh((d-.634)/.093))/d,m.glideHand))
+  if(d>.634)hand=mixPoint(P,hand,mix(1,(.634+.093*Math.tanh((d-.634)/.093))/d,m.glideHand||o.snow))
  }
  if(m.coastDrive)coastDriveArms(m,o,a,hand,elbow);
  if(m.waterLoad)waterBoostArms(m,o,a,hand,elbow);
+ if(o.snow&&!gear.control){
+  const brace=a>0?[.711,.273,-.35]:[-.425,.105,.92];
+  elbow=mixPoint(elbow,brace,.46*o.snow+.54*fold)
+ }
  if(m.air)({hand,elbow}=airArms(m,o,p,a,hand,elbow));
  if(m.saddle&&(gear.jet||gear.quad)){
   // Keep the elbow bend outside the knee, even when a landing turns

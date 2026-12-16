@@ -145,11 +145,12 @@ function coastDriveArms(m,o,a,hand,elbow){
   hand[2]+=.054*w;
   elbow[0]+=.218*a*w
  }else if(o.id===2){
-  // Lead with the nose-side hand. Let the outside arm open on edge.
+  // Let the outside arm open on edge. Keep the trailing glove beside
+  // the hip, so releasing a boost doesn't swing it through the pack.
   const tuck=clamp(w*(.837-.397*abs(m.edge)));
-  hand[0]=mix(hand[0],a*(a>0?.531:.411),tuck);
+  hand[0]=mix(hand[0],a*(a>0?.531:.489),tuck);
   hand[1]=mix(hand[1],a>0?.156:.179,tuck);
-  hand[2]=mix(hand[2],a>0?-.334:.393,tuck);
+  hand[2]=mix(hand[2],a>0?-.334:.058,tuck);
   elbow[0]+=.232*w*a
  }else{
   // The skating arm recovers behind the hip while its opposite drives.
