@@ -870,6 +870,88 @@ function sandstoneSlot(k,a,v,near,branch,airshow,u,end){
   if(near&&v%2===1)draw(riverReeds,x-.78,top-.39,.51,2.841,1.131*near,2.144,0x697044,3.51)
  }
 }
+// Two crown shapes for the mountain trails. Boughs spiral around
+// a tapered trunk, with a short wind-bent leader and hanging tips.
+// Keep the main crown through every detail level. Extra sprays
+// grow from their own branch collars as the camera approaches.
+const trailFirs=[0,1].map(kind=>{
+ const bark=[],leaves=[],caps=[],green=[],white=[];
+ const axis=y=>[.047*y*y+.009*y*sin(y*11),y,(kind?-.031:.039)*y*y];
+ const ring=(y,a,r)=>{
+  const p=axis(y);
+  return [p[0]+r*sin(a),y,p[2]+r*cos(a)]
+ };
+ const wood=[[-.064,.046],[.119,.04],[.33,.025],[.638,.016],[.925,.006],[.996,.001]];
+ const p=(i,j)=>{
+  const [y,r]=wood[i];
+  return ring(y,TAU*j/6+.142*i,r*(j%2||i>1?1:1.205))
+ };
+ for(let j=0;j<6;j++)for(let i=0;i<5;i++){
+  quad(bark,p(i,j),p(i,j+1),p(i+1,j+1),p(i+1,j))
+ }
+ const base=kind?.283:.388;
+ for(let j=0;j<4;j++){
+  const y=base*(.613+j*.141),a=j*2.399;
+  const tip=ring(y-.027+.031*sin(5.377*j),a,.086+.044*sin(j*1.372));
+  const top=axis(y+.012),bottom=axis(y-.016);
+  for(const side of signs){
+   const arm=ring(y,a+side*.31,.034);
+   tri(bark,top,tip,arm);tri(bark,bottom,arm,tip)
+  }
+ }
+ let extent=0;
+ for(let level=0;level<3;level++){
+  const old=level?leaves.slice():null,dust=level?caps.slice():null;
+  const n=[31,41,61][level];
+  for(let i=0;i<n;i++){
+   const j=i+level*47+kind*137;
+   const t=(i+.32+.184*cos(j*6.873))/n;
+   const a=2.399963*j+.14*cos(j*3.471),u=sin(a),v=cos(a);
+   const height=.997-(.997-base)*pow(1-t,1.246),p=axis(height);
+   const span=(.285+.057*kind)*(1-.88*pow(t,1.571))*(1+.228*sin(j*3.654)-level*.128);
+   const drop=(.147+.052*kind)*(1-.695*t)*(1+.33*cos(j*1.867));
+   const bend=.123*sin(3.774*j);
+   const point=(r,w,h)=>{
+    const d=span*r,x=span*(w+bend*r*r);
+    const q=[p[0]+d*u+x*v,height+h*drop,p[2]+d*v-x*u];
+    extent=max(extent,Math.hypot(q[0],q[2]));return q
+   };
+   const root=point(.018,0,.016),ridge=point(.49,0,.09);
+   const tip=point(1,0,-.459-.16*cos(j*2.483));
+   const start=leaves.length,snow=caps.length;
+   for(const side of signs){
+    const w=side*(.311+.093*sin(j*4.413+side));
+    const shoulder=point(.518,w,-.25),wing=point(.836,w*.61,-.389),tail=point(.722,w*.97,-.781-.232*sin(j*4.132+side));
+    const top=[u+side*.61*v,.785,v-side*.61*u],shade=[u+side*.75*v,-.12,v-side*.75*u];
+    tri(leaves,root,ridge,shoulder,top);
+    tri(leaves,ridge,shoulder,wing,top);
+    tri(leaves,ridge,wing,tip,top);
+    tri(leaves,wing,shoulder,tail,shade);
+    const lift=(q,h)=>[q[0],q[1]+h,q[2]];
+    const rootIce=lift(root,.0008),peak=lift(ridge,.0068),edge=lift(shoulder,.0012);
+    tri(caps,rootIce,peak,edge,top);
+    tri(caps,peak,edge,lift(wing,.0009),top);
+    tri(caps,peak,lift(wing,.0009),lift(tip,.0008),top)
+   }
+   if(level)for(const [next,last,from] of [[leaves,old,start],[caps,dust,snow]])
+    for(let k=from;k<next.length;k+=6)last.push(...p,next[k+3],next[k+4],next[k+5])
+  }
+  green.push(mesh(leaves,old));white.push(mesh(caps,dust))
+ }
+ return {trunk:mesh(bark),green,white,extent}
+});
+function drawTrailFir(tree,w,h,level,tint,snow){
+ draw(tree.trunk,0,0,0,w,h,w,0x573a28,3.03);
+ drawLOD(tree.green,level,0,0,0,w,h,w,tint,3.53);
+ if(snow)drawLOD(tree.white,level,0,0,0,w,h,w,0xc8ddeb,2.69)
+}
+function trailFir(x,y,z,h,snow,thin,id){
+ const tree=trailFirs[+(sin(5.763*id)>.23)];
+ const tint=fade(snow?0x204638:0x183d2e,snow?0x3d685e:0x315337,.5+.5*cos(id*3.316));
+ const w=min(h*thin,(x-5.051)/tree.extent);
+ const level=geomLevel(Math.hypot(M[11]+z,x),5,22,49);
+ at(x,y,z,0,id*2.399963,0,()=>drawTrailFir(tree,w,h,level,tint,snow))
+}
 function slopeFir(x,y,z,h,snow,thin=.794){
  const w=min(h*thin,(x-4.879)*2.38);
  const level=geomLevel(Math.hypot(M[11]+z,x),5,22,49);
@@ -969,9 +1051,17 @@ function alpineTrail(k,a,v,near,fine,branch,u,end,snow){
   return
  }
  plumb(()=>{
-  slopeFir(8.179+.147*v,-.154,1.117,depth*(7.91+.494*v),dust,branch?.821:.679);
-  if(v%3!==0)slopeFir(12.867,.616,-2.19,depth*(8.948+v*.541),dust);
-  if(v%3===0||branch)slopeFir(18.716,-.821,1.78,depth*(16.43+v*.69),dust,.951)
+  const id=11*k+4*a;
+  const cabin=a>0?5:13;
+  const clear=snow&&!branch?(k%17===cabin-1?1:k%17===cabin+1?-1:0):0;
+  const young=sin(id*3.461),gap=1.08*cos(id*5.379);
+  trailFir(9.037+gap+(!dust&&v%3===1?.953:0),-.16,clear?1.074*clear:2.71*young,
+     depth*(11.79+3.79*sin(id*2.682)),dust,.81,id);
+  if(v%3!==0)trailFir(13.474+.89*young,.06,clear?.418*clear:-2.06+.91*sin(id*.894),
+     depth*(13.39+4.919*cos(id*4.322)),dust,.755,id+1);
+  if(v%3===0||branch)trailFir(18.716+1.452*young,-.362,clear?1.739*clear:3.061*cos(id*3.543),
+     depth*(20.03+5.74*cos(id*4.798)),dust,.842,id+2);
+  if(!dust)draw(pebble,20.739,-1.128,0,14.43,7.266+3.611*cos(id*1.84),16.752,0x36482c,3.45)
  });
  if(snow||dust){
   if(v%4===1)snowMarker(5.924,.31);
@@ -982,10 +1072,12 @@ function alpineTrail(k,a,v,near,fine,branch,u,end,snow){
    rod([7.823,1.352,3.981],[7.824,1.355,4.019],.521,0xb18554,1,9,3.03)
   }
   if(near)for(let j=0;j<4;j++){
-   const z=j*2.05-3.162;
-   const x=6.11+.551*sin(v+j);
-   draw(riverReeds,x,-.069,z,1.733,near*(.729+.461*sin(3*j+v)),1.614,0x678040,3.51);
-   if(fine)draw(broadLeaves,x+.163,.313,z,2.041,1.29*fine,2.722,0x4d692c,3.51)
+   const b=1.748*k+1.916*a+2.237*j;
+   const z=j*2.23-3.41+.318*cos(b);
+   const x=6.391+.773*sin(b),thick=.61+.358*sin(b*1.337);
+   draw(riverReeds,x,-.069,z,1.699*near,near*thick,1.362*near,0x5c7840,3.51);
+   if(j%2===0)draw(broadLeaves,x+2.29,.553,z,3.46*near,near*(1.87+thick),2.739*near,0x334f2a,3.51);
+   else if(fine)draw(broadLeaves,x+.133,.143,z,1.967*fine,(.648+thick)*fine,2.271*fine,0x47622f,3.51)
   }
  }
 }

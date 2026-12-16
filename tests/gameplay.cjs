@@ -245,7 +245,7 @@ function expectMaterials(){
   }
  }
  console.log('Verified the surf bands meet all five limestone profiles at sea level.')
- const levels=run('[...ranges,crag,puffs,guestRound,fronds,...firs,...stacks.flatMap(s=>[s.stack,s.surf])]')
+ const levels=run('[...ranges,crag,puffs,guestRound,fronds,...firs,...trailFirs.flatMap(t=>[t.green,t.white]),...stacks.flatMap(s=>[s.stack,s.surf])]')
  // Compare the actual uploaded edge vertices, in metres. The two
  // meshes have different widths but share the full 42 m dive channel.
  function waterEdge(mesh,z,width,wall=false){

@@ -573,7 +573,11 @@ const wildHazard=(()=>{
   draw(softPuff,0,.281,0,2.146,1.672,1.797,tint,snow?2.6:3.45);
   draw(pebble,-.448,.593,.155,1.173,1.541,1.361,snow?stoneBlue:0x4d4335,3.45);
   modelPart(1);
-  at(v%2?.173:-.173,.693,-.097,0,.124*v,0,()=>pine(0,0,0,h,snow),.669,1,.667);
+  // Keep the root pivot and the full crown inside its collision lane.
+  const tree=trailFirs[v%3===0?0:1],level=geomLevel(abs(M[11]),7,31,79);
+  at(v%2?.173:-.173,.693,-.097,0,2.399963*v,0,()=>{
+   drawTrailFir(tree,.99/tree.extent,h,level,snow?0x1f514a:0x1e6042,snow)
+  });
   for(const a of signs){
    modelPart(a<0?2:3);
    if(snow){
