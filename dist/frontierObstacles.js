@@ -183,50 +183,64 @@ const wildHazard=(()=>{
   }
  }
  function sluice(v,detail){
-  // Armour the upstream face with a hanging fender and a service ladder.
-  box(0,.711,0,1.674,2.513,1.727,0x787d75,6.07);
+  // Seat the armoured gate on its low waterline footing.
+  box(0,.023,0,1.691,.312,1.744,0x495a50,6.08);
+  modelPart(1);
+  box(0,1.073,0,1.674,1.789,1.727,0x687d75,6.17);
   box(0,2.046,0,1.824,.223,1.859,0x9da294,6.07);
-  box(0,.176,0,1.691,.704,1.744,0x495a50,6.08);
   box(0,1.124,.867,1.311,1.614,.188,0x333b38,4.12);
   for(const a of signs){
+   modelPart(1);
    box(.527*a,1.119,.969,.196,1.632,.073,brass,1.89);
-   box(.914*a,.584,0,.292,1.711,1.131,graphite,4.12);
-   cleat(.46*a,2.156,.031,.921,0x544438);
    if(detail)for(let j=0;j<4;j++)
-    box(.734*a,1.832-j*.233,.871,.168,.057*detail,.071,j===1?oxide:cream)
-  }
-  if(detail){
-   for(const a of signs){
+    box(.734*a,1.832-j*.233,.871,.168,.057*detail,.071,j===1?oxide:cream);
+   // Reflective bands wrap each fender and show the direction of roll.
+   modelPart(a<0?2:3);
+   round(a,.584,0,.311,1.711,1.131,.091,graphite,4.12);
+   for(const y of [.481,1.233])round(a,y,0,.329,.13,1.151,.045,y>1?brass:cream,1.83);
+   modelPart(a<0?4:5);
+   cleat(.46*a,2.156,.031,.921,0x544438);
+   if(detail){
+    modelPart(a<0?6:7);
     rod([.264*a,.511,1.054],[.264*a,2.216,.924],.062*detail,alloy);
     rod([.264*a,.556,1.053],[.264*a,.556,.92],.06*detail,graphite)
    }
-   for(let j=0;j<6;j++){
-    const y=.659+.303*j,z=1.044-.024*j;
-    rod([-.271,y,z],[.271,y,z],.046*detail,alloy)
-   }
   }
+  if(detail)for(let j=0;j<6;j++){
+   modelPart(8+j);
+   const y=.659+.303*j,z=1.044-.024*j;
+   rod([-.271,y,z],[.271,y,z],.046*detail,alloy)
+  }
+  modelPart(14) // the wash around the footing
  }
  function snag(v,detail){
   const side=v%2?1:-1;
   draw(pebble,0,.178,0,2.09,1.477,2.066,0x544c3b,3.45);
   draw(mangroveRoots,0,-.011,0,.468,.678,.504,0x694635,3.03);
   const fork=[side*.121,2.227,-.086];
+  modelPart(1);
   rod([0,1.225,0],fork,.668,cedar,.517,8,3.04);
   for(let a of signs){
    const live=a===side;
    const limb=[a*.522,live?3.976:2.842,.124*a];
+   modelPart(live?2:3);
    rod(fork,limb,live?.334:.246,0x835135,.61,7,3.04);
    if(live){
     const stem=[-.133*a,3.387,.091];
+    modelPart(4);
     rod([a*.277,2.918,.013],stem,.157,cedar,.39,7,3.03);
+    modelPart(2);
     draw(softPuff,a*.351,4.011,.112,1.527,.976,1.823,0x3c522b,2.678);
     draw(broadLeaves,a*.084,4.016,.174,1.91,1.06,1.733,0x829b45,3.51);
+    modelPart(4);
     draw(broadLeaves,...stem,1.21,.617,1.119,0x677b38,3.51);
+    modelPart(2);
     if(detail)rod(limb,[a*.762,3.258,-.166],.039*detail,0x708332,.482,5,3.04)
    }else{
     rod(limb,[a*.567,2.963,.154*a],.151,0xe2bb81,.271,6,3.03);
     rod(limb,[a*.453,2.926,.168*a],.097,0xbe9059,.104,5,3.03)
    }
+   modelPart(0);
    draw(riverReeds,a*.651,.243,.21*a,.905,.925,.821,0x859041,3.51)
   }
  }
@@ -255,13 +269,25 @@ const wildHazard=(()=>{
    if(i===2){
     // A waterlogged limb. Leave the two fresh breaks above the water.
     const dir=v%2?1:-1;
-    rod([-1.168,.071,0],[1.126,.161,0],.646,0x966239,.782,11,3.03);
-    rod([-.819,.221,.242],[.614,.277,.199],.124,0xe5b074,.481,8,3.04);
+    // At contact only, cut the bark and its pale scar on the same
+    // plane. Match both diameters so the taper has no step at the break.
+    function branch(p,q,w,c,taper,n,g){
+     if(!fractureFrames)return rod(p,q,w,c,taper,n,g);
+     const u=p[0]/(p[0]-q[0]),mid=mixPoint(p,q,u),neck=mix(1,taper,u);
+     modelPart(1);rod(p,mid,w,c,neck,n,g);
+     modelPart(2);rod(mid,q,w*neck,c,taper/neck,n,g)
+    }
+    branch([-1.168,.071,0],[1.126,.161,0],.646,0x966239,.782,11,3.03);
+    branch([-.819,.221,.242],[.614,.277,.199],.124,0xe5b074,.481,8,3.04);
     for(const a of signs){
      const y=.116+a*.045;
+     modelPart(a<0?1:2);
      rod([a*1.082,y,0],[a*1.186,y,0],a<0?.461:.393,0xb28453,.914,9,3.04);
+     modelPart(a<0?3:4);
      rod([.516*a,.139,.048],[.786*a,.44-.076*a*dir,-.066],.182,cedar,.73,7,3.03);
+     modelPart(a<0?1:2);
      rod([a*.319,.116+.012*a,0],[a*.445,.116+.015*a,0],a<0?.626:.591,0xc19b6c,.978,9,3.04);
+     modelPart(a<0?3:4);
      if(detail)draw(riverReeds,.471*a,.327,-.02,.533,.222*detail,.529,0x8a9929,3.51)
     }
    }else if(i===3){
@@ -335,24 +361,39 @@ const wildHazard=(()=>{
  function brineWell(v,detail,spin=0){
   const c=v%2?0x26777a:0x97462f;
   box(0,.176,0,1.977,.383,1.347,0xb4a494,6.07);
-  cyl(0,1.08,0,1.131,1.67,c,.944,12,6.19);
-  for(const y of [.463,1.819])cyl(0,y,0,1.237,.143,0x525e5f,1,12,6.27);
-  cyl(0,1.984,0,.377,.315,alloy,1,10,6.53);
-  rod([0,2.019,.075],[0,2.019,.693],.147,graphite);
+  cyl(0,.384,0,1.127,.104,c,1,12,6.19);
+  cyl(0,.463,0,1.237,.143,0x525e5f,1,12,6.27);
+  cyl(0,.535,0,.883,.026,ink,1,12);
   for(const a of signs){
-   rod([a*.41,.942,0],[a*.931,.942,0],.46,c);
-   cyl(a*.954,.472,0,.491,1.19,c,1,8,6.19);
-   rod([a*.632,.942,0],[a*.711,.942,0],.617,graphite);
+   cyl(a*.954,.211,0,.491,.668,c,1,8,6.19);
+   cyl(a*.954,.542,0,.537,.085,graphite,1,8);
    draw(saltHeap,.631*a,-.136,.613,1.127,.587,.723,0xe7ddd7,3.27)
   }
+  modelPart(1);
+  cyl(0,1.144,0,1.131,1.254,c,.944,12,6.19);
+  cyl(0,1.766,0,.869,.026,ink,1,12);
+  modelPart(2);
+  cyl(0,1.819,0,1.237,.143,0x525e5f,1,12,6.27);
+  cyl(0,1.984,0,.377,.315,alloy,1,10,6.53);
+  rod([0,2.019,.075],[0,2.019,.693],.147,graphite);
+  modelPart(3);
   const hub=[0,2.017,.671];
   const rim=j=>[.366*sin(j*PI/6+spin),2.017+.366*cos(j*PI/6+spin),.671];
+  rod([0,2.017,.597],[0,2.017,.753],.189,brass,1,8,1.88);
   for(let j=0;j<12;j++){
-   rod(rim(j),rim(j+1),.072,safety,1,6);
+   rod(rim(j),rim(j+1),.072,0xea311f,1,6);
    if(!(j%3))rod(hub,rim(j),.047,graphite)
   }
-  if(detail)for(const a of signs)for(let j=0;j<3;j++)
-   cyl(.548*a*cos(j*.61),1.917,.548*sin(j*.61),.071,.067*detail,ink,1,6)
+  for(const a of signs){
+   modelPart(a<0?4:5);
+   rod([a*.472,.942,0],[a*.931,.942,0],.46,c);
+   cyl(a*.954,.797,0,.493,.54,c,1,8,6.19);
+   rod([a*.632,.942,0],[a*.711,.942,0],.617,graphite);
+   if(detail)for(let j=0;j<3;j++){
+    modelPart((a<0?6:9)+j);
+    cyl(.548*a*cos(j*.61),1.917,.548*sin(j*.61),.071,.067*detail,ink,1,6)
+   }
+  }
  }
  function survey(v,detail){
   const extra=postGauge(.193);
@@ -435,18 +476,29 @@ const wildHazard=(()=>{
   }
  }
  function steamPipe(v,detail){
+  const copper=0xcb8152;
   for(const a of signs){
    const x=a*1.073;
    draw(pebble,x,.087,0,.531,.603,.855,0x53433a,3.45);
-   cyl(x,1.104,0,.298,2.229,0x788282,1,10,6.18);
-   for(const y of [.671,1.931,2.271])cyl(x,y,0,.378,.157,y<1?graphite:oxide,1,10,6.28)
+   cyl(x,.96,0,.298,1.941,0x788282,1,10,6.18);
+   for(const y of [.671,1.931])cyl(x,y,0,.378,.157,y<1?graphite:oxide,1,10,6.28);
+   cyl(x,2.009,0,.227,.021,ink)
   }
-  rod([-1.239,2.166,0],[1.239,2.166,0],.468,0xcb8152,1,12,6.19);
+  modelPart(1);
+  rod([-.661,2.166,0],[.661,2.166,0],.468,copper,1,12,6.19);
+  for(const a of signs)rod([a*.336,2.166,0],[a*.469,2.166,0],.484,brass,1,12,1.88);
   for(const a of signs){
+   modelPart(a<0?2:3);
+   rod([a*.656,2.166,0],[a*1.073,2.166,0],.468,copper,1,12,6.19);
+   cyl(a*1.073,2.133,0,.444,.289,copper,1,10,6.19);
+   cyl(a*1.073,2.271,0,.473,.157,oxide,1,10,6.28);
    rod([a*.601,2.166,0],[a*.721,2.166,0],.596,graphite,1,12,6.28);
-   rod([a*.336,2.166,0],[a*.469,2.166,0],.484,brass,1,12,1.88);
-   if(detail)for(let j=-1;j<=1;j++)box(.657*a,2.166+.137*j,.287-.029*j*j,.099*detail,.061,.038,alloy)
+   if(detail)for(let j=-1;j<=1;j++){
+    modelPart((a<0?6:9)+j);
+    box(.657*a,2.166+.137*j,.287-.029*j*j,.099*detail,.061,.038,alloy)
+   }
   }
+  modelPart(4);
   cyl(0,2.504,0,.153,.36,alloy);
   cyl(0,2.701,0,.374,.117,safety)
  }
@@ -455,9 +507,11 @@ const wildHazard=(()=>{
   // A broken bank fills the footprint under the overhanging branches.
   draw(softPuff,0,.281,0,2.146,1.672,1.797,tint,snow?2.6:3.45);
   draw(pebble,-.448,.593,.155,1.173,1.541,1.361,snow?stoneBlue:0x4d4335,3.45);
+  modelPart(1);
   at(v%2?.173:-.173,.693,-.097,0,.124*v,0,()=>pine(0,0,0,h,snow),.669,1,.667);
   for(const a of signs){
    const c=snow?0xe1f1fb:cedar;
+   modelPart(a<0?2:3);
    rod([.071,1.163,-.046],[a*.806,.208,.555],.337,c,.632,7,snow?2.6:3.03);
    if(snow)draw(pebble,a*.47,.834,.0983,1.226,.929,1.276,0xe9f7fe,2.6);
    else if(detail)draw(riverReeds,a*.758,.151,.441,.66,.661*detail,.637,0x697339,3.51)

@@ -264,23 +264,31 @@ function riverDebris(h,x,z,t,k){
   // Pale breaks in the bark and a splintered branch replace painted
   // safety stripes on a natural, tide-borne piece of mangrove.
   const bark=0x81472b,wood=0xdfa45e;
+  modelPart(1);
   rod([-1.13,.111,0],[.293,.145,-.051],.506,bark,.893,11,3.04);
+  modelPart(2);
   rod([.265,.145,-.051],[1.18,.161,.019],.453,0x995435,.84,10,3.06);
+  modelPart(1);
   rod([-.66,.21,.01],[-.517,.408,.032],.209,bark,.779,9,3.04);
+  modelPart(3);
   rod([-.517,.408,.032],[-.248,.574,.186],.176,bark,.663,8,3.04);
   rod([-.301,.536,.157],[-.232,.589,.201],.122,wood,.88,8,3.11);
   rod([-.545,.39,.021],[-.68,.55,-.124],.12,0x764327,.395,7,3.04);
+  modelPart(2);
   rod([.568,.17,.062],[.737,.321,.306],.164,bark,.773,8,3.04);
   for(const a of signs){
    const x=a<0?-1.13:1.18,y=a<0?.111:.161;
+   modelPart(a<0?1:2);
    rod([x-.02*a,y,0],[x+.023*a,y,0],a<0?.423:.315,wood,.969,11,3.11)
   }
+  modelPart(1);
   if(k>.001)for(let j=0;j<8;j++){
    const m=.38+j*1.371,u=-.685+j*.091,r=.241-.021*j/7;
    const spot=(x,r)=>[x,.136+.024*x+r*cos(m),-.041-.033*x+r*sin(m)];
    rod(spot(u-.303,r),spot(u+.212,r-.019),k*(j%3?.051:.069),j%3?0x64331f:wood,.39,6,3.06)
   }
  }));
+ modelPart(0);
  if(k)for(const a of signs)for(let j=0;j<6;j++){
   const q=mod(t*.376+j*.319+a*.14,1);
   const u=a*(.964+.208*sin(q*PI)),v=.409-.83*q;

@@ -385,6 +385,7 @@ function looseTimber(h,t,k){
  // line distinguish it from both a vehicle and an upright obstacle.
  at(0,.063,0,0,0,0,()=>{
   for(let j=-1;j<=1;j++){
+   modelPart(j+2);
    const l=1.816+.19*sin(h.variant+j*4);
    at(.099*j,.085,.24*j,.026*j,-.027*j,0,()=>{
     round(0,0,0,l,.141,.226,.016,j?0x905833:0xba7438,3.06);
@@ -395,10 +396,12 @@ function looseTimber(h,t,k){
    })
   }
   for(const a of signs){
+   modelPart(a<0?4:5);
    round(.6*a,-.037,0,.128,.113,.852,.019,0x543221,3.08);
    cyl(.61*a,.164,0,.161,.184,0xf38429,.783,9,4.32);
    rod([.61*a,.248,0],[.418*a,.257,.256],.053,cream,1,6,3.63)
   }
+  modelPart(6);
   rod([-.418,.257,.256],[.418,.257,.256],.052,cream,1,6,3.63)
  })
 }

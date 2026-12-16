@@ -1273,8 +1273,7 @@ run(`{
     check(count>0&&visual()===count,k+' contact');
     // Check the actors themselves after the opening flash, even when
     // the game has already discarded the original traffic row.
-    if(roadContact.has(k)||beachProps.has(k)||gateProps.has(k)||freightProps.has(k)||k==='snowman'||['guest','parasol','rescue','surfer','porpoise','boat','floats','jelly',
-      'ray','turtle','bird','plane','pilot'].includes(k)){
+    if(k!=='balloon'&&k!=='train'&&propMotion.get(k)!==breakApart){
      const actor=q.parts?rigidDeflection:roadContact.has(k)?trafficDeflection:livingDeflection;
      const shot=t=>{
       elapsed=time=q.at+t;D=positionAt(elapsed);trackY=height(D);

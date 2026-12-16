@@ -54,14 +54,18 @@ const contactSounds={
 };
 const contactLife=1.2;
 const roadContact=new Set(['kart','car','tram','engine','bus','pursuit','stop','fire']);
-const beachProps=new Set(['cart','stall','castle','board','cooler','tubes']);
-const gateProps=new Set(['work','scaffold','sign','gantry','awning','snowGate','timber','iceGate']);
-const freightProps=new Set(['feeder','sleepers','reels','pallet','pipes']);
-const breakable=new Set([
- 'snowman','pallet','reels','pipes','salt','basalt','ice','snowBank','castle','planks',
- 'board','cooler','tubes','stall','cart','work','scaffold','gantry','steam','snowGate',
- 'timber','iceGate','awning','sign','feeder','sleepers','sled','log','driftwood'
-]);
+// Each rigid model supplies both its group tags and the matching
+// release animation. Only these models need a contact snapshot.
+const propMotion=new Map();
+for(const [motion,kinds] of [
+ [snowmanDeflection,['snowman']],
+ [beachCargo,['cart','stall','castle','board','cooler','tubes']],
+ [gateDeflection,['work','scaffold','sign','gantry','awning','snowGate','timber','iceGate']],
+ [freightDeflection,['feeder','sleepers','reels','pallet','pipes']],
+ [driftDeflection,['fir','snowFir','snag','planks','driftwood']],
+ [pressureDeflection,['well','steam','pier']],
+ [breakApart,['salt','basalt','ice','snowBank','sled','log']]
+])for(const k of kinds)propMotion.set(k,motion);
 function deflect(h,nose,spend){
  const kind=contactModel(h,nose);
  // The frozen lake has a timber drying rack on the main route and
@@ -73,7 +77,7 @@ function deflect(h,nose,spend){
  let side=h.l||Math.sign(x-runner.x)||((h.variant||0)%2?1:-1);
  if(!h.l&&hazards.some(o=>o!==h&&!o.hit&&o.l===side&&abs(obstacleS(o)-nose)<8))side=-side;
  const q={kind,sound,side,spend,at:elapsed,d:D,x,nose,h:{...h}};
- if(freightProps.has(kind)){
+ if(propMotion.get(kind)===freightDeflection){
   q.clearance=Infinity;
   for(const o of hazards){
    if(o.s>h.s+.5)q.clearance=min(q.clearance,o.s-nose);
@@ -87,7 +91,7 @@ function deflect(h,nose,spend){
   q.burst=railCovered(q);
   if(!q.burst)q.side=side=1
  }
- if(kind==='train'||breakable.has(kind))q.parts=looseParts(q);
+ if(kind==='train'||propMotion.has(kind))q.parts=looseParts(q);
  // Rows may be culled within two frames at race speed. The immutable
  // contact list lives on the run and can be shared by rewind samples.
  line.impacts=line.impacts.filter(o=>elapsed-o.at<contactLife).concat(q);
@@ -104,8 +108,8 @@ function drawDeflections(){
   if(roadContact.has(q.kind))trafficDeflection(q,t);
   else if(q.kind==='balloon')balloonDeflection(q,t);
   else if(q.kind==='train')railDeflection(q,t);
-  else if(q.kind==='snowman'||beachProps.has(q.kind)||gateProps.has(q.kind)||freightProps.has(q.kind))rigidDeflection(q,t);
-  else if(!livingDeflection(q,t))collisionBody(q,t);
+  else if(q.parts)rigidDeflection(q,t);
+  else livingDeflection(q,t);
   if(t<.57)impactWake(q,t);
   if(q.spend)impactSpray(q,t)
  }
@@ -149,49 +153,6 @@ function impactModel(q,model=q.h){
  })
 }
 
-// Use the actual models, including working props, wingbeats, skippers,
-// passengers and their equipment. Displace in the road frame *before*
-// the renderer turns it around a bend. Large bodies never follow the eye.
-function collisionBody(q,t){
- const {h,kind:k,side:a}=q,s=obstacleS(h),travel=D-q.d;
- const passed=D-s;
- const depth=obstacleDepth(h);
- if(!q.parts&&passed>depth+cam.z+1.2)return;
- const push=1-exp(-10*t-.246*travel);
- const kick=push*(1-.5*push)*2,hit=kick*step(.43,.12,t);
- const actor=k==='well';
- const model=actor?{...h,brace:hit,call:q.at-.144}:h;
- const gap=step(max(1.2,cam.z-4.6),cam.z-1,passed-depth*.52);
- const grade=tilt(s),x=actorX(h,s),y=height(s)-trackY;
- // A change of pivot keeps tyres, keels, roots and feet in contact.
- function move(dx,dy,dz,pitch,yaw,roll,py=0,pz=0,fade=gap){
-  if(fade>=1)return;
-  const before=occlusion;
-  occlusion=fade;
-  at(x,height(s)-trackY,passed,grade,0,0,()=>{
-   at(dx,py+dy,pz-dz,pitch,yaw,roll,()=>{
-    at(0,-py,-pz,-grade,0,0,()=>at(-x,-y,s-D,0,0,0,()=>hazard(model,s)))
-   })
-  });
-  occlusion=before
- }
- switch(k){
-  case 'well':case 'pier':{
-   const subject=laneSubject,pass=layer;
-   laneSubject=4+2*(h.l+1);layer=2;
-   move(0,0,0,.053*hit,0,-a*.051*hit,0,0,clamp(.013+4.5*t+max(0,passed)*.159));
-   laneSubject=subject;layer=pass;
-   break
-  }
-  case 'fir':case 'snowFir':case 'snag':{
-   const bend=.56;
-   move(0,0,0,.57*bend*hit,0,-a*bend*hit,0,0,max(gap,.93*step(.2,3.2,passed)));
-   break
-  }
-  default:breakApart(q,t,push,hit)
- }
-}
-
 // Only the loose, rigid props use the instance recorder. Record them
 // once at impact, in the local frame of the actual obstacle, so the
 // carrot and face travel with the head, labels with crates, and so on.
@@ -204,9 +165,8 @@ function fractureGroup(q,mesh,x,y,z){
   case 'salt':case 'basalt':case 'ice':
    if(y<.077)return 0;
    return x<-.36?1:x>.36?2:y<.94&&!q.h.type?3:4;
-  case 'snowBank':case 'planks':
+  case 'snowBank':
    return 1+(x<-.21?0:x>.21?1:2)+(y>.34?3:0);
-  case 'steam':return y>=1.61?1:0;
   default:return 1
  }
 }
@@ -265,7 +225,8 @@ function drawPieces(items,coarse=null,fine=null){
 
 // Bulky cargo takes a short shove. Loose items pick up forward
 // momentum from the contact and lose it independently to air drag.
-function breakApart(q,t,push,hit){
+function breakApart(q,t){
+ const push=1-exp(-10*t-.246*(D-q.d));
  const {kind:k,side:a,h}=q,travel=D-q.d,fade=occlusion;
  const spin=1-exp(-9*t-.093*travel),r=sin(PI*spin);
  for(let j=0;j<q.parts.length;j++){
@@ -278,10 +239,7 @@ function breakApart(q,t,push,hit){
    rx=spin*(1.63+.43*wobble);ry=-drift*.41*spin;rz=-drift*.58*spin
   };
   if(j)switch(k){
-   case 'steam':
-    py=2.414;rx=1.63*hit;rz=a*.142*hit;
-    y=hit*.91;z=.43*hit;break;
-   case 'log':case 'driftwood':case 'sled':
+   case 'log':case 'sled':
     py=.39;
     toss(k==='sled'?.51:.784,a*(j===2?-1:1)*1.735,.82);
     rx=spin*(k==='sled'?.62:3.72);ry=-x*.66;rz*=.61;break;
