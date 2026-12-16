@@ -528,18 +528,24 @@ run(`{
  must(!b.collected&&line.charge===19,'Remote Boost ring');
  runner.x=b.l*LANE;recordFrame(true);detect();detect();
  must(b.collected&&line.charge===boostCost&&line.reserve===19&&!line.surge&&!score,'Boost ring bank');
+ must(noteTime>0&&note===boostNotice.ready,'Missing pickup notice');
  action('boost');
+ must(!noteTime,'Ready notice survived activation');
  must(line.charge===19&&line.surge===boostSeconds&&!line.reserve,'Lost partial charge');
  restoreFrame(reel.frames.at(-1));
  must(!b.collected&&line.charge===19&&!line.reserve&&!line.surge,'Rewound Boost ring state');
  line.charge=boostCost;detect();detect();
  must(line.reserve===boostCost&&!score,'Full bank');
+ must(noteTime>0&&note===boostNotice.pair,'Missing second Boost notice');
  bankBoost();must(score===15,'Full bank overflow');
  fireBoost();boostStep(1);fireBoost();
+ must(noteTime>0&&note==='+15 COINS','Activation hid an unrelated award');
  must(line.surge===boostSeconds-1&&line.charge===boostCost&&!line.reserve,'Boost stacked mid-surge');
  boostStep(2);fireBoost();boostStep(.5);bankBoost();fireBoost();
  must(line.surge===boostSeconds-.5&&line.charge===boostCost,'Boost ring during sprint');
+ must(noteTime>0&&note===boostNotice.queued,'Missing banked Boost notice');
  boostStep(2.5);action('boost');
+ must(!noteTime,'Banked notice survived activation');
  must(line.surge===boostSeconds&&!line.charge&&!line.reserve,'Queued Boost ring');
  ready()
 }`)

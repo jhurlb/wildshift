@@ -7,12 +7,13 @@ function chargeBoost(n){
  line.charge=min(boostCost,line.charge+n);
  if(line.charge===boostCost)audio.fx('charged')
 }
+const boostNotice={ready:'BOOST READY',pair:'2 BOOSTS READY',queued:'BOOST BANKED'};
 function bankBoost(){
  if(line.reserve===boostCost){
   score+=15;notifyGame('+15 COINS')
  }else{
   line.reserve=line.charge;line.charge=boostCost;
-  notifyGame(line.reserve===boostCost?'2 BOOSTS READY':line.surge?'BOOST BANKED':'BOOST READY')
+  notifyGame(line.reserve===boostCost?boostNotice.pair:line.surge?boostNotice.queued:boostNotice.ready)
  }
  audio.fx('boostCell')
 }
@@ -25,6 +26,9 @@ function fireBoost(){
  if(mode!=='play'||line.charge!==boostCost||line.surge>0)return;
  line.charge=line.reserve;line.reserve=0;line.surge=boostSeconds;
  line.stream.length=0;
+ // A quick activation can beat the pickup banner by almost two seconds.
+ // Keep simultaneous coin awards and route notices on screen.
+ if(noteTime>0&&Object.values(boostNotice).includes(note))noteTime=0;
  audio.fx('surge')
 }
 function cutBoost(){
