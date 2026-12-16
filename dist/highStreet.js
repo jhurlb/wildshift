@@ -3,6 +3,17 @@
 // the entire scene, including a second car behind the leading one.
 const streetLength={car:4.106,bus:7.877,tram:10.49,work:1.147,scaffold:1.825,
  pursuit:10.176,stop:9.619,engine:7.568,fire:9.804};
+// On a bend the first coins in the safe lane can cover both headlights
+// one lane over. Check once when laying the row, from the previous lane
+// nine coin intervals out (about .71 s), so steering never resizes them.
+function coversCar(h,previous,safe,gap){
+ if(h.street!=='car')return false;
+ const from=h.s-9*gap,nose=obstacleS(h,from);
+ const eye=roadFrame(from).x+.76*previous*LANE;
+ const car=roadFrame(nose).x+h.l*LANE;
+ const guide=roadFrame(h.s-3*gap).x+safe*LANE;
+ return abs(guide-mix(eye,car,(6*gap+5)/(nose-from+5)))<.72
+}
 function planStreet(sec,row,group){
  const h=group[0],bay=mod(row+7*sec.round,32);
  const u=h.s-sec.start,at=u/sec.len;

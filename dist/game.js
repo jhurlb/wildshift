@@ -111,6 +111,7 @@ function generate(sec){
    scheduleActor(h,section(h.s),base+(rows[row-1]??8),base+(rows[row+1]??len-1.6*speedAt(finish)),counts[h.type]++)
   }
   const gap=coinGap(base+u);
+  const compact=id===7&&!sec.wild&&blockRow.some(h=>coversCar(h,trail,safe,gap));
   let special=ringRows.has(row);
   for(let j=-3;j<=4;j++){
    let y=cruisingHeight(id);
@@ -118,7 +119,8 @@ function generate(sec){
    money(base+u+j*gap,safe,y+.076*cos(j*.8));
    // Emphasize the first pickups in the safe lane. Leave the trailing
    // coins at normal scale so the previous turn recedes.
-   if(j<=0)tokens.at(-1).guide=j<0?1:.42
+   if(j<=0)tokens.at(-1).guide=j<0?1:.42;
+   if(compact&&j< -1)tokens.at(-1).compact=true
   }
   if(special)money(base+u,safe,1.47,true);
   if(type===1&&row%2)for(let j=-2;j<=2;j++)money(base+u+j*gap*.92,block,(id===1||id===5?3.04:2.66)-.201*j*j);
@@ -546,7 +548,7 @@ function frame(dt){
    let a=.25+time*2.61+o.s*.123;
    const guide=o.guide||(o.line?.73*step(74,148,-z):0);
    const read=guide*step(52,126,speed);
-   const u=clamp(-z-14,0,128),r=.291*(1+.0187*read*u*u/(u+10));
+   const u=clamp(-z-14,0,o.compact?35:128),r=.291*(1+.0187*read*u*u/(u+10));
    const yaw=(1.166*sin(a)+.204)*(1-.593*read*step(14,48,-z));
    at(x,y,z,tilt(o.s)*.92,0,0,()=>coin(0,0,0,r,yaw));
    if(cos(a)>.51){let r=.22*step(.51,1,cos(a));draw(twinkle,x+.22,y+.286,z+.106,r,r*1.52,.064,cream,-.27)}
