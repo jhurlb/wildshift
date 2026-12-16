@@ -430,6 +430,7 @@ function camera(pose){
   cam.z+=.7*release;cam.y-=slope*.7*release;cam.pitch-=.035*release
  }
  boostCamera(boundary,slope,portrait);
+ impactCamera(slope);
  if(mode==='rewind'){
   const w=rewindPower();
   cam.z+=1.81*w;cam.y+=w*(.847-1.81*slope);

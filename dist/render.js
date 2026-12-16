@@ -150,11 +150,11 @@ void main(){
  if(pass==1){gl_Position=vec4(sp,1.);return;}
  airLine=point-camera;
  modelRay=vec3(0.);
- if(bank){
+ if(bank||(col.a>8.42&&col.a<8.48)){
 #ifdef STUDIO
   vec3 path=world-eye;
 #else
-  vec3 path=airLine;
+  vec3 path=bank?airLine:world-eye;
 #endif
   modelRay=vec3(dot(a,path)/dot(a,a),dot(b,path)/dot(b,b),dot(c,path)/dot(c,c));
  }
@@ -435,6 +435,7 @@ void main(){
   shell+=vec3(.88,.94,1.)*(glint+.43*rim*upper);
   res=vec4(shell,opacity*min(1.,.11+rim*.78+glint+.06*upper));return;
  }
+ if(g>8.42&&g<8.48){res=releaseVolume(dir,opacity,c,g>8.45);return;}
  if(g>8.25&&g<8.5){
   float rim=dot(n,-dir);
   if(rim<=0.){res=vec4(0.);return;}
@@ -1266,10 +1267,11 @@ void main(){
   float glow=1.-smoothstep(.62,2.21,dot(toRider,toRider));
   V+=riderContact.z*vec3(.037,.51,.63)*glow*(.079+.53*sq(1.-ndv));
  }
- if(pipePower>0.&&world.z>-.2&&world.z<4.5){
+ // Transient warm light from the kart outlets or a rail impact.
+ if(pipePower>0.&&(leftPipe.z<0.?abs(world.z-leftPipe.z)<4.5:world.z>-.2&&world.z<4.5)){
   vec3 a=leftPipe-world,b=rightPipe-world;
   a.z+=.287;b.z+=.287;
-  vec2 energy=1./(1.+vec2(dot(a,a),dot(b,b))*4.42);
+  vec2 energy=1./(1.+vec2(dot(a,a),dot(b,b))*(leftPipe.z<0.?.526:4.42));
   vec2 facing=clamp(.56+vec2(dot(n,a),dot(n,b)),.17,1.);
   float heat=dot(energy*energy,facing);
   V+=vec3(1.,.33,.048)*pipePower*heat*(.91+.619*climate.y);
@@ -1801,10 +1803,11 @@ function flush(ui=false){
   uniform('immersed',skyState.submerged);
   if(pass===0){
    uniform('approachLight',step(52,126,speed));
-   uniform('pipePower',exhaustLight.power);
-   if(exhaustLight.power){
-    uniform('leftPipe',exhaustLight.left);
-    uniform('rightPipe',exhaustLight.right)
+   const glow=railHeat.power>0?railHeat:exhaustLight;
+   uniform('pipePower',glow.power);
+   if(glow.power){
+    uniform('leftPipe',glow.left);
+    uniform('rightPipe',glow.right)
    }
   }
   if(!ui){uniform('frontBeam',beams[0]);uniform('backBeam',beams[1])}

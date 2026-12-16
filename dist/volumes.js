@@ -49,6 +49,46 @@ function makeVapour(){
 // A volume has a single entry face along a sight line. Integrate extinction
 // in its own model coordinates so density follows the bank through the world.
 const volumeShader=`
+// A short-lived plume has its own age, asymmetric eddies and a hot
+// interior. Integrate only inside its moving 3D envelope. The cold
+// variant carries spray or steam from a severed pipe.
+vec4 releaseVolume(vec3 ray,float opacity,vec3 params,bool hot){
+ if(dot(normal,ray)>=0.)return vec4(0.);
+ vec3 v=normalize(modelRay);
+ vec3 start=2.*local;
+ vec3 delta=(vec3(1.)-sign(v)*start)/max(abs(v),vec3(.00001));
+ float travel=min(delta.x,min(delta.y,delta.z));
+ float count=climate.z<.4?5.:10.;
+ float stride=travel/count,age=params.x;
+ vec3 p=start+.5*v*stride;
+ vec3 key=vec3(params.y,params.z-age*.38,params.y+age*.13);
+ vec3 acc=vec3(0.);
+ float trans=1.;
+ for(int i=0;i<10;i++){
+  if(float(i)>=count||trans<.033)break;
+  vec3 q=p*vec3(.52,.564,.513)+key;
+  float eddy=textureLod(vapour,q,.69).r-.5;
+  float curl=textureLod(vapour,q*2.51+vec3(eddy,-age*.49,0.),.97).r-.5;
+  float u=eddy*1.31+curl*.86;
+  float radius=dot(p,p);
+  float body=.56+u-radius;
+  float density=smoothstep(-.028,.238,body)*(1.-smoothstep(.78,.994,radius));
+  float cover=1.-exp2(-density*stride*(hot?5.67:3.67));
+  float skyward=clamp(.49+.69*p.y-1.56*eddy+.43*curl,0.,1.);
+  vec3 light;
+  if(hot){
+   float fire=.73+.527*u-.346*radius-age*(1.119+.13*params.z)-.122*p.y;
+   light=mix(vec3(.077,.071,.075),vec3(.344,.295,.268),skyward);
+   light=mix(light,vec3(.92,.176,.033),smoothstep(-.064,.207,fire));
+   light=mix(light,vec3(1.,.673,.057),smoothstep(.193,.342,fire));
+   light=mix(light,vec3(1.,.994,.798),smoothstep(.32,.533,fire));
+  }else light=mix(.58*hemi+.27*haze,vec3(.94,.98,1.),skyward);
+  acc+=trans*cover*light;
+  trans*=1.-cover;
+  p+=v*stride;
+ }
+ return vec4(acc/max(.009,1.-trans),opacity*(1.-trans));
+}
 vec3 upperSky(vec3 ray){
  vec3 air=atmosphere(ray);
  float above=smoothstep(.015,.28,ray.y);
@@ -134,3 +174,10 @@ vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
  return vec4(aerial(light,ray,dist),alpha*opacity*(1.-immersed));
 }
 `;
+
+// Reuse the instance colour channels for the lifetime and two seed
+// coordinates. Layer and opacity are supplied by the emitter.
+function releaseGas(x,y,z,w,h,d,age,u,v,hot=false){
+ const params=(floor(age*255)<<16)|(floor(u*255)<<8)|floor(v*255);
+ box(x,y,z,w,h,d,params,hot?8.463:8.434)
+}

@@ -1275,6 +1275,62 @@ run(`{
  audio.fx=fx;ready()
 }`)
 console.log('Verified Aura reactions, finite part transforms, material sounds, immunity, pause, expiry and rewind.')
+// Check actual audio scheduling independently of drawing the props.
+run(`{
+ const ctx=new AudioContext(),played=[];
+ const make=ctx.createBufferSource.bind(ctx),at=ctx.currentTime;
+ ctx.createBufferSource=()=>{
+  const src=make(),start=src.start;
+  src.start=function(t,offset){
+   played.push({key:src.buffer.key,t:t-at,src,pitch:src.playbackRate.value});
+   return start.call(src,t,offset)
+  };
+  return src
+ };
+ const bank=new Map();
+ const read=key=>{
+  if(!bank.has(key)){
+   const spec=cueSpecs[key];if(!spec)throw Error('Unregistered material '+key);
+   const [rate,duration]=spec,pcm=cueSample(key,rate,duration);
+   if(pcm.length!==Math.round(rate*duration)||pcm[0]||pcm.at(-1)||!pcm.every(x=>Number.isFinite(x)&&abs(x)<.841)||!pcm.some(x=>abs(x)>.15))
+    throw Error('Invalid deflection sample '+key);
+   const b=ctx.createBuffer(1,pcm.length,rate);b.key=key.slice(4);bank.set(key,b)
+  }
+  return bank.get(key)
+ };
+ const mixer=createTrickAudio(ctx,ctx.createGain(),read);
+ const expected={
+  train:{carriage:0,buck:.08,wheels:.174},
+  balloon:{rigging:.055,sail:.094,shriek:.13,holler:.23},
+  boat:{foam:.815},floats:{paddle:.51},surfer:{plunge:.69},porpoise:{plunge:.74},
+  kart:{tyre:.5},ray:{eddy:.19},jelly:{plunge:.12},rescue:{yelp:.17}
+ };
+ for(const side of [-1,1])for(const k in expected){
+  played.length=0;
+  mixer.deflect(contactSounds[k]||'metal',side,k,28);
+  if(played.length>6||played.filter(v=>v.key==='aura').length!==1)throw Error('Stacked Aura '+k);
+  for(const [key,t] of Object.entries(expected[k])){
+   const hit=played.find(v=>v.key===key&&abs(v.t-t)<.0001);
+   if(!hit)throw Error('Missed '+key+' on '+k);
+   if(key==='shriek'||key==='holler'){
+    if(hit.src.playbackRate.value>=hit.pitch*.84||hit.src.output.output.pan.value*side<.4)
+     throw Error('Basket departure '+key)
+   }
+  }
+  mixer.stop();
+  if(played.some(v=>!v.src.stopped||v.src.output.gain.value!==0))throw Error('Pending effect remained after stop')
+ }
+ const cast=new Set();
+ for(const place of [0,7,14,21]){
+  played.length=0;mixer.deflect('balloon',1,'balloon',place);
+  const pair=played.filter(q=>q.t===.13||q.t===.23);
+  if(pair.length!==2||!['shriek','whoop'].includes(pair[0].key)||!['bawl','holler'].includes(pair[1].key))
+   throw Error('Balloon voice order');
+  cast.add(pair.map(x=>x.key).join(' '));mixer.stop()
+ }
+ if(cast.size!==4)throw Error('Repeated passenger pair')
+}`)
+console.log('Verified Aura sample levels, voice counts, two basket voices, timed impacts and stopping scheduled tails.')
 
 // Verify the geometry that leaves the balloon, including the two riders,
 // and the still-attached position when revisiting the frame before a snap.
@@ -1303,6 +1359,42 @@ run(`{
  expedition=false;ready()
 }`)
 console.log('Verified both balloon rigs separate, carry their passengers down and reassemble on rewind.')
+
+// On the open causeway the whole car rolls above its wheels. Inside
+// Low Station the cab separates and the middle of the track opens up.
+run(`{
+ for(const covered of [false,true]){
+  expedition=false;ready();play();
+  const f=line.forks.get(0),s=covered?f.from+43:92;
+  f.choice=covered?1:-1;
+  D=s;time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
+  hazards=[];tokens=[];put(s,0,0,0,vermilion);runner.shield=true;
+  detect();
+  const q=line.impacts[0];
+  if(q.burst!==covered||!q.parts[carriage.cab].some(p=>p.mesh===cabGlass)||
+     q.parts.length!==carriage.axle+8||q.parts.slice(-8).some(g=>g.length<4))
+   throw Error('Carriage partition or headroom');
+  function inspect(t){
+   elapsed=time=q.at+t;D=positionAt(time);trackY=height(D);weather(D);
+   const p=posture(D);camera(p);
+   const fov=cam.fov;
+   camera(p);if(fov!==cam.fov)throw Error('Accumulating hit camera');
+   buildingBay=new Map();
+   try{
+    drawDeflections();
+    const cap=buildingBay.get(cabRoof)?.u;
+    return {x:cap?.[3],y:cap?.[7],power:railHeat.power,fov}
+   }finally{buildingBay=null}
+  }
+  const intact=inspect(0),hot=inspect(.085),later=inspect(.282),end=inspect(1.201);
+  if(intact.power||hot.power<.5||hot.fov<=intact.fov||end.power||end.y!==undefined)
+   throw Error('Impact lighting or timing');
+  if(covered?abs(later.x)<1.83:later.y<2.45)throw Error('Cab did not leave track');
+  if(inspect(.282).y!==later.y)throw Error('Carriage rewind')
+ }
+ ready()
+}`)
+console.log('Verified carriage headroom, eight wheel sets, cab launch, track lighting and camera recovery.')
 
 // Check the optics on both shores. The channel is continuous even at
 // changes in slope. A passive school never inherits the hazard light.

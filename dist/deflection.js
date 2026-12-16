@@ -66,19 +66,43 @@ function deflect(h,nose,spend){
  let side=h.l||Math.sign(x-runner.x)||((h.variant||0)%2?1:-1);
  if(!h.l&&hazards.some(o=>o!==h&&!o.hit&&o.l===side&&abs(obstacleS(o)-nose)<8))side=-side;
  const q={kind,sound,side,spend,at:elapsed,d:D,x,nose,h:{...h}};
- if(breakable.has(kind))q.parts=looseParts(q);
+ if(kind==='train'){
+  q.burst=railCovered(q);
+  if(!q.burst)q.side=side=1
+ }
+ if(kind==='train'||breakable.has(kind))q.parts=looseParts(q);
  // Rows may be culled within two frames at race speed. The immutable
  // contact list lives on the run and can be shared by rewind samples.
  line.impacts=line.impacts.filter(o=>elapsed-o.at<contactLife).concat(q);
  if(spend)audio.fx('deflect',sound,side,kind)
 }
 function drawDeflections(){
+ railHeat.power=0;
  for(const q of line.impacts){
   const t=elapsed-q.at;
   if(t<0||t>=contactLife)continue;
   if(q.kind==='balloon')balloonDeflection(q,t);
+  else if(q.kind==='train')railDeflection(q,t);
   else collisionBody(q,t);
   if(t<.57)impactWake(q,t)
+ }
+}
+
+// A short compression and release of the chase camera. Evaluate it from
+// the impact time so pausing, scrubbing and replaying have the same pose.
+function impactCamera(slope){
+ if(!line.impacts.length)return;
+ for(const q of line.impacts){
+  const t=elapsed-q.at;
+  if(!q.spend||t<0||t>.564)continue;
+  const power=q.sound==='train'?1:q.sound==='metal'||q.sound==='rock'?.786:
+   q.sound==='underwater'?.315:q.sound==='sand'||q.sound==='splash'?.42:.555;
+  const strike=step(0,.079,t)*step(.469,.086,t)*power;
+  const recovery=power*step(.196,.386,t)*step(.564,.386,t);
+  const back=.371*strike-.049*recovery;
+  cam.z+=back;cam.y+=.066*strike-slope*back;
+  cam.pitch-=.018*strike-.002*recovery;
+  cam.fov+=.059*strike-.007*recovery
  }
 }
 
@@ -171,8 +195,8 @@ function collisionBody(q,t){
   case 'kart':
    move(a*push*2.44,.071*hit,1.27*hit,.047*hit,-a*push*1.58,a*.095*hit);
    break;
-  case 'train':case 'tram':case 'car':case 'engine':case 'bus':case 'pursuit':case 'stop':case 'fire':{
-   const rail=k==='train'||k==='tram',parked=k==='fire'||k==='stop',car=k==='car';
+  case 'tram':case 'car':case 'engine':case 'bus':case 'pursuit':case 'stop':case 'fire':{
+   const rail=k==='tram',parked=k==='fire'||k==='stop',car=k==='car';
    // Brake the consist along its rails. A road vehicle yaws at the
    // rear axle. Keep the pump, its crew and the street facade together.
    const turn=rail||parked?0:car?.37:.07;
@@ -194,6 +218,7 @@ function collisionBody(q,t){
 // carrot and face travel with the head, labels with crates, and so on.
 function fractureGroup(q,mesh,x,y,z){
  switch(q.kind){
+  case 'train':return railPart(x,y,z);
   case 'snowman':
    if(abs(x)>.58)return 1;
    return y>2.5?3:y>2?2:y>.96?1:0;
@@ -264,7 +289,10 @@ function drawPieces(items){
    part[j+3]+=frame[j+3]
   }
   M=part;
-  draw(mesh,0,0,0,1,1,1,c,m[15],m[17],m[17],m[18])
+  const fade=occlusion;
+  if(m[16]>0&&m[16]<=1)occlusion=1-(1-fade)*(1-m[16]);
+  draw(mesh,0,0,0,1,1,1,c,m[15],m[17],m[17],m[18]);
+  occlusion=fade
  }
  M=frame
 }
