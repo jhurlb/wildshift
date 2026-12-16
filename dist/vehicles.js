@@ -1,9 +1,10 @@
 'use strict';
-function tire(x,y,z,r,w,trim,travel){
+function tire(x,y,z,r,w,trim,travel,bare=false){
  const a=Math.sign(x);
  const disk=(dx,radius,depth,c,g=0)=>rod([x+a*dx,y,z],[x+a*(dx+depth),y,z],radius*2,c,1,16,g);
  disk(-w*.5,r,w,0x1b1e22,4.12);
  disk(w*.48,r*.74,.024,0x263340);
+ if(bare)return;
  disk(w*.53,r*.54,.035,trim,4.24);
  disk(w*.56,r*.264,.044,ink);
  const trimScale=step(27,14,abs(M[11]+z));
@@ -85,7 +86,11 @@ const saloonBody=hullMesh([[-2.021,0,0,.635],[-1.993,.813,.221,.649],[-1.886,.94
  [-.54,.994,.359,.664],[.797,.995,.341,.654],[1.374,.981,.331,.632],[1.817,.939,.269,.603],[1.997,.818,.188,.593],[2.009,0,0,.593]],24,2,.387);
 const windscreen=hullMesh([[-1.683,0,0,.93],[-1.546,.631,.086,.982],[-1.054,.799,.286,1.127],
  [-.79,.821,.315,1.156],[.294,.826,.323,1.154],[.964,.852,.144,.997],[1.143,.807,.059,.947],[1.17,0,0,.916]],20,2,.457);
-function traffic(c,bus,travel=0,flash=0){
+function roofFan(near){
+ cyl(0,0,0,.926,.054,0x253139,1,14,4.13);
+ if(near)for(let b=-2;b<=2;b++)box(.151*b,.036,0,.026*near,.037,.844-.051*b*b,alloy,4.21)
+}
+function traffic(c,bus,travel=0,flash=0,spill=-1){
  const L=bus?7.84:4.06,w=bus?2.35:2.08;
  at(0,0,-L*.5,0,0,0,()=>{
   const z=L*.5,near=step(46,21,abs(M[11])/(.58+.42*geomDetail)),wheel=bus?.394:.345;
@@ -96,10 +101,8 @@ function traffic(c,bus,travel=0,flash=0){
    round(0,1.867,0,w+.021,1.156,L-.033,.093,0x183042,3.84);
    round(0,2.75,0,w+.018,.268,L-.027,.104,c,4.04);
    round(0,2.97,-.66,1.55,.249,3.99,.094,0x94a19d,4.33);
-   for(let i=-1;i<=1;i++){
-    cyl(0,3.094,-.68+i*1.224,.926,.054,0x253139,1,14,4.13);
-    if(near)for(let b=-2;b<=2;b++)box(.151*b,3.13,-.68+i*1.224,.026*near,.037,.844-.051*b*b,alloy,4.21)
-   }
+   for(let i=-1;i<=1;i++)if(spill<.14-i*.06)
+    at(0,3.094,-.68+i*1.224,0,0,0,()=>roofFan(near));
    box(0,2.373,z,1.94,.299,.053,ink);
    for(let j=-6;j<=6;j++)box(j*.095,2.389,z+.034,.055,.122,.027,0xffb63c,3.94);
    box(0,1.843,z,.042,.76,.063,ink);
@@ -130,7 +133,7 @@ function traffic(c,bus,travel=0,flash=0){
   for(const a of signs){
    const wx=a*(w*.5-.067);
    for(const b of signs){
-    tire(wx,wheel,b*z*.63,wheel,.246,0x9aa5b0,travel);
+    tire(wx,wheel,b*z*.63,wheel,.246,0x9aa5b0,travel,!bus&&b>0&&spill>=(a<0?.06:.12));
     if(near){
      for(let i=0;i<7;i++){
       const q=(i+.5)*PI/7;

@@ -53,6 +53,7 @@ const contactSounds={
  jelly:'underwater',turtle:'underwater',ray:'underwater'
 };
 const contactLife=1.2;
+const roadContact=new Set(['kart','car','tram','engine','bus','pursuit','stop','fire']);
 const breakable=new Set([
  'snowman','pallet','reels','pipes','salt','basalt','ice','snowBank','castle','planks',
  'board','cooler','tubes','stall','cart','work','scaffold','gantry','steam','snowGate',
@@ -81,9 +82,10 @@ function drawDeflections(){
  for(const q of line.impacts){
   const t=elapsed-q.at;
   if(t<0||t>=contactLife)continue;
-  if(q.kind==='balloon')balloonDeflection(q,t);
+  if(roadContact.has(q.kind))trafficDeflection(q,t);
+  else if(q.kind==='balloon')balloonDeflection(q,t);
   else if(q.kind==='train')railDeflection(q,t);
-  else collisionBody(q,t);
+  else if(!livingDeflection(q,t))collisionBody(q,t);
   if(t<.57)impactWake(q,t)
  }
 }
@@ -126,18 +128,12 @@ function impactModel(q,model=q.h){
 // the renderer turns it around a bend. Large bodies never follow the eye.
 function collisionBody(q,t){
  const {h,kind:k,side:a}=q,s=obstacleS(h),travel=D-q.d;
- const airborne=k==='bird'||k==='plane'||k==='pilot';
- const low=h.id===5||h.id===9||k==='floats';
- // Transfer part of the closing momentum to a free body. Drag on
- // clothing and water sheds it quickly. Trees and moorings stay put.
- const carry=airborne?.91:low?.84:k==='kart'?.69:k==='boat'&&h.drive?.41:0;
- const glide=carry*(travel+q.nose-s)*exp(-3.91*t);
- const passed=D-s-glide;
+ const passed=D-s;
  const depth=obstacleDepth(h);
  if(!q.parts&&passed>depth+cam.z+1.2)return;
  const push=1-exp(-10*t-.246*travel);
  const kick=push*(1-.5*push)*2,hit=kick*step(.43,.12,t);
- const actor=k==='guest'||k==='parasol'||k==='rescue'||k==='fire'||k==='stop'||k==='well';
+ const actor=k==='well';
  const model=actor?{...h,brace:hit,call:q.at-.144}:h;
  const gap=step(max(1.2,cam.z-4.6),cam.z-1,passed-depth*.52);
  const grade=tilt(s),x=actorX(h,s),y=height(s)-trackY;
@@ -146,7 +142,7 @@ function collisionBody(q,t){
   if(fade>=1)return;
   const before=occlusion;
   occlusion=fade;
-  at(x,height(s+glide)-trackY,passed,grade,0,0,()=>{
+  at(x,height(s)-trackY,passed,grade,0,0,()=>{
    at(dx,py+dy,pz-dz,pitch,yaw,roll,()=>{
     at(0,-py,-pz,-grade,0,0,()=>at(-x,-y,s-D,0,0,0,()=>hazard(model,s)))
    })
@@ -154,32 +150,6 @@ function collisionBody(q,t){
   occlusion=before
  }
  switch(k){
-  case 'bird':case 'pilot':case 'plane':{
-   const wing=k==='plane';
-   move(a*push*2.46,push*(wing?2.71:2.39),.5*kick,
-    -.51*hit,a*.48*push,-a*(wing?.74:.96)*hit,wing?2.64:1.47);
-   break
-  }
-  case 'jelly':case 'turtle':case 'ray':{
-   const dive=k==='turtle',ray=k==='ray';
-   move(a*push*(ray?1.84:2.31),(dive?-1.49:ray?1.14:.79)*push,.11*push,
-    (dive?.58:-.38)*hit,a*.71*push,-a*(ray?.94:.46)*hit,dive?1:ray?2.33:1.5);
-   break
-  }
-  case 'guest':case 'parasol':case 'rescue':{
-   if(k==='guest')move(a*push*1.697,.104*sin(PI*push),.16*push,0,a*hit*.579,0);
-   else move(0,0,0,0,0,0);
-   break
-  }
-  case 'surfer':case 'boat':case 'porpoise':case 'floats':{
-   const boat=k==='boat',dive=k==='porpoise'||k==='floats';
-   const slide=boat?h.drive?2.17:.53:dive?.47:2.06;
-   const dx=a*slide*push,dz=(boat?.43:.17)*push;
-   const rise=h.id===9?boreLevel(x+dx,passed-dz)-boreLevel(x,D-s):0;
-   move(dx,rise+(dive?-.99:boat?.21:.43)*hit,dz,(dive?.42:-.21)*hit,
-    a*hit*(boat?.32:.53),a*hit*(boat?.32:.48),0,boat?-1.29:0,boat?max(gap,.94*step(.18,3.27,passed)):gap);
-   break
-  }
   case 'well':case 'pier':{
    const subject=laneSubject,pass=layer;
    laneSubject=4+2*(h.l+1);layer=2;
@@ -190,23 +160,6 @@ function collisionBody(q,t){
   case 'fir':case 'snowFir':case 'snag':{
    const bend=.56;
    move(0,0,0,.57*bend*hit,0,-a*bend*hit,0,0,max(gap,.93*step(.2,3.2,passed)));
-   break
-  }
-  case 'kart':
-   move(a*push*2.44,.071*hit,1.27*hit,.047*hit,-a*push*1.58,a*.095*hit);
-   break;
-  case 'tram':case 'car':case 'engine':case 'bus':case 'pursuit':case 'stop':case 'fire':{
-   const rail=k==='tram',parked=k==='fire'||k==='stop',car=k==='car';
-   // Brake the consist along its rails. A road vehicle yaws at the
-   // rear axle. Keep the pump, its crew and the street facade together.
-   const turn=rail||parked?0:car?.37:.07;
-   const fade=clamp(.015+t*3.61+max(0,passed)*.073);
-   const subject=laneSubject,pass=layer;
-   laneSubject=4+2*(h.l+1);layer=2;
-   move(parked?0:a*push*(rail?.064:car?.82:.28),parked?0:hit*(rail?.105:.16),
-    parked?0:push*(rail?1.38:.95),parked?0:-hit*(rail?.02:.054),a*turn*push,
-    parked?0:-a*hit*(rail?.046:.139),0,-min(depth*.59,4.17),max(gap,fade));
-   laneSubject=subject;layer=pass;
    break
   }
   default:breakApart(q,t,push,hit)

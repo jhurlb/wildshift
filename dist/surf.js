@@ -293,7 +293,7 @@ function riderFoil(c,k){
  });
  if(k>.02)at(0,-.037,.906,-.53,0,0,()=>draw(gem,0,0,0,.035,.226,.203,c,4.21))
 }
-function riverSwimmer(h,s,k){
+function riverSwimmer(h,s,k,fling){
  const paddle=h.activity==='paddler',v=h.variant,t=time+h.s*.381;
  const phase=strokePhase(h),c=riverSuits[v],skin=beachSkins[(v+3)%6];
  const dark=v%2?0x132e42:0x262335,cap=v%3===2?0xffb934:0;
@@ -302,10 +302,10 @@ function riverSwimmer(h,s,k){
     step(0,.13,elapsed-h.beep)*step(.72,.45,elapsed-h.beep);
  const yaw=paddle?.062*sin(phase):.379*sin(t*.67)+.23*(v%2?1:-1);
  const edge=paddle?.081*sin(phase):.053*cos(t*1.74);
- const surface=surfAttitude(x,z,yaw,edge);
+ const surface=fling?.surface||surfAttitude(x,z,yaw,edge);
  at(0,surface.y,0,0,yaw,0,()=>at(0,0,0,surface.pitch,0,surface.bank+edge,()=>{
-  if(!paddle&&v%4===2)return standingBoarder(v,t,signal,k);
-  riderFoil(rail,k);
+  if(!paddle&&v%4===2)return standingBoarder(v,t,signal,k,fling);
+  if(!fling)riderFoil(rail,k);
   // Keep the hips on the pad. Opposite legs flutter as each hand pulls.
   const seat=paddle?.185:.154,back=paddle?.192:-.081;
   const chest=paddle?-1.318+.048*cos(phase*2):.039+.086*cos(t*1.36);
@@ -324,6 +324,7 @@ function riverSwimmer(h,s,k){
    const kick=a*sin(phase+.31);
    const B=paddle?[a*.127,.18+.032*kick,.604]:[a*.445,.116,.182];
    const C=paddle?[a*.159,.239+.082*kick,1.005]:[a*.49,-.272,.214+.063*kick];
+   if(fling)fling.kick(a,A,B,C);
    rod(A,B,.212,dark,.84,9,3.63);
    rod(B,C,.163,dark,.62,8,3.67);
    beachOval(...B,.181,.166,.182,dark,3.63);
@@ -332,6 +333,7 @@ function riverSwimmer(h,s,k){
    const u=phase+(a>0?0:PI),water=sin(u);
    const arm=paddle?[a*(.438+.148*water*water),.198-.375*water,-.337-.509*cos(u)]:
     [a*(.655-.154*signal+.035*kick),.497+.123*kick+(a>0?.684:.237)*signal,.186];
+   if(fling)fling.arm(a,upper,arm);
    const elbow=bendJoint(upper,arm,[a,.44,paddle?.67:-.48],.329,.345);
    const yoke=mixPoint(upper,elbow,.677);
    rod(upper,yoke,.162,c,.9,8,3.63);rod(yoke,elbow,.15,dark,.852,8,3.63);
@@ -343,7 +345,7 @@ function riverSwimmer(h,s,k){
     beachOval(0,0,0,.104,paddle?.074:.143,paddle?.16:.088,skin);
     if(k>.01)beachOval(-.04*a,.017,.015,.061*k,.087*k,.055*k,skin)
    });
-   if(paddle&&k>0){
+   if(paddle&&!fling&&k>0){
     // Each catch throws water from that hand, then sheds a short fan
     // of droplets behind the forearm as it lifts out of the trough.
     const force=step(.01,.52,water);
@@ -363,12 +365,14 @@ function riverSwimmer(h,s,k){
   at(...head,paddle?.321:0,paddle?PI+.19*sin(phase)+.836*signal:-.28*sin(t)-.119*signal,
     -.27*roll,()=>{
    guestHead(0,0,skin,hair,0,k,false,!paddle);
+   if(fling)startledFace(0,0,fling.cry);
    if(cap){
     beachOval(0,.104,-.029,.318,.226,.39,cap,3.65);
     cyl(0,.063,-.021,.328,.029,dark,1,14,3.65)
    }
   });
  }));
+ if(fling)return;
  for(const a of signs)for(let j=0;j<8;j++){
   const f=mod(.113*j+time*(paddle?1.6:.51)+a*.317,1);
   const l=(paddle?-.66:.33)+f*(paddle?2.52:.851),q=a*(.284+.33*f+.062*sin(17.66*j));

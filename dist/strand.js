@@ -200,7 +200,7 @@ function beachGroupSilhouette(id,c,rest,board,hit,skin,hair,pants){
   if(board)at(.488,1.13,.067,.121,0,-.086,()=>draw(longboard,0,0,0,1,1,1,0xe35a2c,3.14))
  }
 }
-function beachGuest(id,c,rest=false,board=false,hit=0,actor=false){
+function beachGuest(id,c,rest=false,board=false,hit=0,actor=false,sit=0){
  let depth=abs(M[11])/(.567+.433*geomDetail);
  // Keep off-screen bystanders as complete shadow casters, but omit
  // facial and finger animation once well outside the widest fringe.
@@ -220,15 +220,27 @@ function beachGuest(id,c,rest=false,board=false,hit=0,actor=false){
   box(0,.052,0,.867,.018,2.183,c,3.63);
   for(let j of [-1,1])for(let i of [0,1])box(0,.063,j*(.99-i*.075),.852,.01,.034,linen);
   round(0,.164,-.754,.553,.195,.419,.092,linen,3.63);
-  at(0,.411+hit*.092,-.724,-1.192+hit*.368,0,0,()=>guestHead(0,0,skin,hair,null,k));
+  const bed=M;
+  if(sit){
+   M=transform(0,.201,0,sit);
+   M=transform(0,-.201,0)
+  }
+  at(0,.411+hit*.092,-.724,-1.192+hit*.368,0,0,()=>{
+   guestHead(0,0,skin,hair,null,k);
+   if(sit)startledFace(0,0,clamp(sit))
+  });
   at(0,.25,-.303,-1.39,0,0,()=>draw(shirt,0,0,0,.424,.695,.29,linen,3.61));
+  const torso=M;
+  M=bed;
   round(0,.201,.09,.425,.283,.367,.123,0x203b48,3.62);
   draw(beachPose.rest,0,0,0,1,1,1,skin);
   for(let a of signs){
    const knee=[a*.135,.256+(a>0?.123:0),.53];
    beachOval(...knee,.145,.146,.147,skin);
    beachOval(a*.157,.166,.985,.103,.197,.126,skin);
-   guestArm([a*.181,.288,-.511],[a*.319,.167,-.19],[a*.337,.135,.143],linen,skin,k)
+   M=torso;
+   guestArm([a*.181,.288,-.511],[a*.319,.167,-.19],[a*.337,.135,.143],linen,skin,k);
+   M=bed
   }
   return
  }
@@ -277,7 +289,7 @@ function beachBall(x,y,z,r){
 }
 // Stride phase comes from distance travelled, so a planted foot stays
 // put in the sand while the walker changes speed.
-function walkingGuest(o,id,c,s){
+function walkingGuest(o,id,c,s,fling){
  const {activity:act}=o,run=act==='run',dog=act==='dog',bag=act==='cooler',board=act==='surf';
  const travel=(s-o.s)*(o.drive?.speed<0?1:-1),stepLength=run?2.48:1.45;
  const drift=o.cross?actorX(o,s)-o.l*LANE:0;
@@ -292,12 +304,18 @@ function walkingGuest(o,id,c,s){
   draw(shortsWaist,0,y-.026,0,1,1,1,shorts,3.61);
   at(0,y,0,run?.196:.043,-.109*sin(beat),.031*cos(beat),()=>{
    draw(shirt,0,.284,0,.47,.628,.341,c,3.63);
-   guestHead(.781,.023,skin,hair,run||id%3===0?linen:null,k)
+   const cap=run||id%3===0;
+   guestHead(.781,.023,skin,hair,cap&&!fling?linen:null,k);
+   if(fling){
+    startledFace(.781,.023,fling.cry);
+    if(cap)fling.hat()
+   }
   });
   for(const a of signs){
    const u=mod(cycle+(a<0?.5:0),1),stride=run?.34:.55;
    const back=clamp((u-stride)/(1-stride)),lift=sin(PI*back);
    const ankle=[a*.121,.078+lift*(run?.343:.112),stepLength*(stride*.5-min(u,stride)+stride*ease(back))-.126*lift];
+   if(fling)fling.leg(a,ankle);
    const hip=[a*.097,y-.028,0],knee=bendJoint(hip,ankle,[0,0,1],.46,.465);
    rod(hip,knee,.208,shorts,.75,9,3.62);rod(knee,ankle,.153,skin,.59,8);
    at(...ankle,.84*lift*(1-back),0,0,()=>guestFoot(0,run?-.047:-.07,.042,run?linen:skin,run));
@@ -306,24 +324,33 @@ function walkingGuest(o,id,c,s){
    const carry=a>0&&(dog||bag||board);
    const hand=carry?[board?.413:bag?.497:.412,y+(dog?.081:board?.045:-.092),.101+.051*reach]:
      [a*(.293+.216*wave),y+(run?.19-.139*reach:-.11+.091*reach*reach)+wave*.855,(run?.245:.103)-reach*(run?.353:.286)];
+   const grip=fling&&bag&&carry?hand.slice():hand;
+   if(fling)fling.arm(a,arm,hand);
    const elbow=bendJoint(arm,hand,[a*.4,-.63,-1],.338,.331);
    guestArm(arm,elbow,hand,c,skin,k);
    if(k>.01)beachOval(...knee,.154*k,.156*k,.158*k,skin);
    if(!carry)continue;
-   if(bag)at(...hand,0,half,.056*reach,()=>{
+   const pose=M;
+   if(fling&&(bag||board)){
+    M=transform(...fling.prop(y,board));
+    M=transform(0,-y,0)
+   }
+   if(bag)at(...grip,0,half,.056*reach,()=>{
     for(let b of signs)rod([0,0,0],[b*.374,-.321,0],.043,carbon);
     at(0,-.932,0,0,0,0,()=>cooler(0,0,id%2?0x296f8b:vermilion))
    },.724);
    if(board)at(.463,y+.205,.039,-1.426,0,0,()=>{
     at(0,0,0,0,-half,0,()=>surfboard(id%2?0xe36e32:0x118390))
    });
-   if(dog)beachDog(hand,travel,id)
+   M=pose;
+   if(dog)beachDog(hand,travel,id,fling)
   }
  })
 }
-function beachDog(hand,d,id){
+function beachDog(hand,d,id,fling){
+ if(fling)d+=fling.steps;
  const fur=[0xb87139,0x51392c,0xd9b078][id%3],beat=TAU*d/.931;
- const x=.923+.059*sin(d*2),y=.413+.027*cos(beat*2),z=.207+.041*cos(beat);
+ const x=.923+.059*sin(d*2),base=.413+.027*cos(beat*2),y=base+(fling?.bound||0),z=.207+.041*cos(beat);
  if(hand){
   const collar=[x,y+.149,z+.26],mid=mixPoint(hand,collar,.5);mid[1]-=.101;
   rod(hand,mid,.019,carbon);rod(mid,collar,.019,carbon)
@@ -345,7 +372,7 @@ function beachDog(hand,d,id){
    beachOval(a*.077,.288,.474,.037,.043,.031,ink);
    for(const b of signs){
     const t=a*b*cos(beat),z=b*.223;
-    const paw=[a*.096,.036-y+.077*max(0,a*b*sin(beat)),z+.151*t];
+    const paw=[a*.096,.036-base+.077*max(0,a*b*sin(beat)),z+.151*t];
     const elbow=[a*.103,-.171,z+.069*t-.047*b];
     rod([a*.09,0,z],elbow,.124,fur,.72);rod(elbow,paw,.092,fur,.64);
     beachOval(...elbow,.097,.102,.098,fur);

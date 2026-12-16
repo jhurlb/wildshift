@@ -79,12 +79,17 @@ function fleetMark(str,x,y,z,size,colour,material=4.34){
 }
 function tram(o,detail){
  const paint=[0x117b72,0x1b4f73,0x9b372a,0x397563][o.variant%4];
- const amber=0xffb42d,L=10.342,steel=0x18262c;
+ const amber=0xffb42d,L=10.342,steel=0x18262c,lift=o.buck||0,brace=o.startle||0;
  at(0,0,-5.224,0,0,0,()=>{
   for(const z of [-3.08,3.08]){
-   box(0,.354,z,1.902,.27,2.55,graphite,4.13);
+   // The Aura stretches the suspension. Bogies stay on the two rails.
+   box(0,.354-lift,z,1.902,.27,2.55,graphite,4.13);
+   if(lift)for(const a of signs){
+    rod([a*.816,.402-lift,z],[a*.816,.578,z],.123,alloy,1,8,6.52);
+    rod([a*.816,.402-lift,z],[a*.816,.534-.53*lift,z],.191,steel,1,8,4.12)
+   }
    for(const a of signs)for(const b of signs){
-    at(.799*a,.324,z+b*.808,0,0,half,()=>{
+    at(.799*a,.324-lift,z+b*.808,0,0,half,()=>{
      cyl(0,0,0,.611,.158,steel,1,16,4.12);
      cyl(0,-a*.089,0,.45,.036,alloy,1,12,6.54);
      cyl(0,-a*.124,0,.247,.089,graphite,1,12,6.52)
@@ -133,16 +138,16 @@ function tram(o,detail){
   box(0,1.607,5.159,1.912,.097,.053,0x869086,6.53);
   if(detail){
    const old=occlusion;occlusion=1-(1-old)*detail;
-   fleetMark('14  QUAY',0,2.687,5.212,.216,0xffc35b,3.93);
+   fleetMark(o.offRoute?'MY BAD':'14  QUAY',0,2.687,5.212,.216,0xffc35b,3.93);
    fleetMark(String(402+o.variant),0,.954,5.193,.104,linen);
    const x=-.438;
    round(x,1.911,4.387,.482,.711,.151,.056,0x2d3541,4.12);
    ball(x,1.789,4.602,.479,.729,.384,0x275589,3.63);
-   at(x,2.216,4.656,0,.104*sin(time*2.03),0,()=>guestHead(0,0,beachSkins[o.variant%4],ink,navy,detail),.831);
+   at(x,2.216,4.656,0,.104*sin(time*2.03),0,()=>guestHead(0,0,beachSkins[o.variant%4],ink,o.lostCap?0:navy,detail),.831);
    for(const b of signs){
-    const v=x+b*.197;
-    rod([v,1.975,4.625],[v,1.746,4.918],.107,0x23446c,.883,7,3.63);
-    ball(v,1.73,4.941,.119,.114,.115,beachSkins[o.variant%4],5.41);
+    const v=x+b*.197,hand=[v+b*.077*brace,1.73+.545*brace,4.941-.116*brace];
+    rod([v,1.975,4.625],[hand[0],hand[1]+.016,hand[2]-.023],.107,0x23446c,.883,7,3.63);
+    ball(...hand,.119,.114,.115,beachSkins[o.variant%4],5.41);
     rod([b*.67,1.677,5.161],[b*.28+x*.22,2.107,5.167],.029,steel,1,6,4.13)
    }
    for(const z of [-3.21,3.21]){
@@ -154,16 +159,16 @@ function tram(o,detail){
   // Diamond collector. The sliding shoe meets the wire at 5.66 m.
   box(0,3.31,0,1.139,.171,1.609,steel,4.12);
   for(const a of signs)for(const b of signs){
-   const joint=[a*.375,4.472,1.031*b];
+   const joint=[a*.375,4.472-.49*lift,(1.031+.31*lift)*b];
    rod([a*.438,3.363,.454*b],joint,.063,graphite,1,7,6.53);
-   rod(joint,[a*.306,5.559,0],.057,graphite,1,7,6.53)
+   rod(joint,[a*.306,5.559-lift,0],.057,graphite,1,7,6.53)
   }
-  box(0,5.586,0,1.39,.112,.157,steel,4.14);
-  box(0,5.655,0,1.328,.017,.128,0xbc8043,6.52)
+  box(0,5.586-lift,0,1.39,.112,.157,steel,4.14);
+  box(0,5.655-lift,0,1.328,.017,.128,0xbc8043,6.52)
  })
 }
 function streetEncounter(o,s){
- const detail=portDetail(s,62,33),travel=o.s-s;
+ const detail=o.rebound?1:portDetail(s,62,33),travel=o.s-s;
  if(o.street==='tram')return tram(o,detail);
  if(o.street==='engine'||o.street==='fire'||o.street==='pursuit'||o.street==='stop')
   return cityResponse(o,s,detail);

@@ -223,6 +223,7 @@ const wildHazard=(()=>{
   })
  }
  function waterLine(i,h,s,v,detail){
+  const fling=h.fling;
   const x=h.l*LANE,y=waveY(x,s,time);
   const roll=.529*(waveY(x+.93,s,time)-waveY(x-.93,s,time));
   at(0,y,0,.057*sin(h.s+2.49*time),0,roll,()=>{
@@ -240,24 +241,29 @@ const wildHazard=(()=>{
     }
    }else if(i===3){
     // The net drums are tethered by lines below their floats.
-    rod([-1.099,.088,0],[1.099,.088,0],.076,rope);
+    if(!fling)rod([-1.099,.088,0],[1.099,.088,0],.076,rope);
     for(let a of signs){
+     const frame=M;
+     if(fling)M=transform(...fling(a,a*.523,0,0)),M=transform(-a*.523,0,0);
      const c=a<0?0x9d4226:0xb5752d;
      rod([a*.121,.178,0],[a*.926,.178,0],.633,c,.873,12,3.14);
      for(const j of [.235,.746])rod([a*j,.178,0],[a*(j+.075),.178,0],.664,cream,1,12,3.16);
      draw(pebble,a*1.061,.136,0,.397,.462,.401,safety,1.88);
-     rod([a*.956,.118,0],[a*.911,-.667,-.162],.054,rope);
+     if(!fling)rod([a*.956,.118,0],[a*.911,-.667,-.162],.054,rope);
      if(detail)for(let j=-2;j<=2;j++)
       rod([a*.17,.16+.125*j,.283-.026*j*j],[a*.814,.16+.109*j,.267-.025*j*j],.031*detail,rope)
+     M=frame
     }
    }else{
-    rod([-1.1,.158,0],[1.1,.158,0],.152,graphite);
+    if(!fling)rod([-1.1,.158,0],[1.1,.158,0],.152,graphite);
     for(let j=-1;j<=1;j++){
-     const x=j*.749;
+     const x=j*.749,frame=M;
+     if(fling)M=transform(...fling(j,x,0,0)),M=transform(-x,0,0);
      rod([x-.347,.164,0],[x+.347,.164,0],.669,j?oxide:brass,1,12,3.16);
      for(let a of signs)rod([x+a*.205,.164,0],[x+a*.285,.164,0],.69,j?brass:ink,1,12,1.89)
+     M=frame
     }
-    for(let a of signs){
+    if(!fling)for(let a of signs){
      rod([a*1.062,.168,0],[a*1.201,-.756,-.321],.071,graphite);
      if(detail)rod([a*1.067,.17,0],[a*1.123,.17,0],.384*detail,alloy)
     }

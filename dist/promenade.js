@@ -261,10 +261,10 @@ const rescueBoard=loft([
  [1.371,.096,.057,.104],[1.405,0,0,.149]
 ],28,0,.754);
 const rescueBand=loft([[-.051,.394,.121],[.051,.389,.121]],28,0,.754);
-function rescueCrew(j,release=0){
+function rescueCrew(j,release=0,fling){
  const phase=j+time*1.84,lift=.018*sin(phase)+.021*release;
  const alert=step(-25,-5,M[11]),vest=j%3?0xffc225:0xfce047;
- for(const a of signs)at(a*1.139,0,0,0,0,0,()=>{
+ for(const a of signs)at(...(fling?fling.guard(a):[a*1.139,0,0,0,0,0]),()=>{
   const skin=beachSkins[mod(j+a,6)],k=step(24,9,abs(M[11]));
   draw(shortsWaist,0,.861,0,1,1,1,0xb22c19,3.61);
   draw(beachPose.thighs,0,0,0,1,1,1,0xc63e1e,3.62);
@@ -279,19 +279,22 @@ function rescueCrew(j,release=0){
    cyl(0,.017,0,.363,.068,graphite,1,10,3.62);
    at(0,.774,.028,0,(.43+.092*sin(phase+a))*(1-alert)-a*.173*alert,-sway,()=>{
     guestHead(0,0,skin,0x402119,0,k);
+    if(fling)startledFace(0,0,fling.yell(a));
     beachOval(0,.123,-.016,.321,.198,.356,0xcf2f1c,3.62);
     round(0,.083,.153,.263,.027,.194,.029,0xe53318,3.62)
    })
   });
   for(const b of signs){
    const arm=[b*.17-.47*sway,1.395,.019],hand=[-a*.126+b*.144,2.021+lift,.036];
+   if(fling)fling.wave(a,b,arm,hand);
    const elbow=bendJoint(arm,hand,[b*(b===a?.45:1),.103,.863],.346,.342);
    guestArm(arm,elbow,hand,0xd3351e,skin,k)
   }
  });
  // Hands remain within reach. The board and all its grab loops lift
  // free of both carriers together when the Aura waves it overhead.
- at(0,.819*release,-.496*release,0,.36*release,.163*release,()=>{
+ at(...(fling?fling.board:[0,.819*release,-.496*release,0,.36*release,.163*release]),()=>{
+  if(fling)M=transform(0,-2.169,0);
   at(0,2.169+lift,0,0,half,half,()=>{
    draw(rescueBoard,0,0,0,1,1,1,0xec5221,4.03);
    for(const a of signs)at(0,.589*a,0,0,0,a===1?0:PI,()=>{

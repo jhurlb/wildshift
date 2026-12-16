@@ -334,7 +334,7 @@ const goKart=(()=>{
   }
  }
  const pad=globe(4,true);
- function driver(team,turn,mid,fine){
+ function driver(team,turn,mid,fine,flail){
   const {paint,accent,dark}=team,h=-.64*turn;
   at(0,.454,-.006,-.143,0,-.061*turn,()=>{
    draw(shirt,0,.316,0,.581,.612,.45,dark,3.62);
@@ -344,10 +344,17 @@ const goKart=(()=>{
     for(const a of signs)rod([a*.116,.537,-.109],[a*.137,.187,-.159],.077*mid,paint,1,6,3.62)
    }
   });
-  at(.053*turn,1.288,-.077,-.102,-.224*turn,-.176*turn,()=>raceHelmet(team,mid,fine));
+  at(.053*turn,1.288,-.077,-.102+.218*flail,-.224*turn+.49*flail,-.176*turn,()=>raceHelmet(team,mid,fine));
   for(const a of signs){
    const grip=[a*.248*cos(h),.805+a*.248*sin(h)*cos(.53),-.552-a*.248*sin(h)*sin(.53)];
    const shoulder=[a*.237+.031*turn,.944-a*.014*turn,-.069];
+   if(flail){
+    // Both boots stay braced on the pedals. Release the wheel and
+    // reach clear of the helmet before throwing the hands in the air.
+    grip[0]+=a*(.278*flail+.149*sin(PI*flail));
+    grip[1]=mix(grip[1],1.49+.048*a,flail);
+    grip[2]=mix(grip[2],-.187,flail)
+   }
    const elbow=bendJoint(shoulder,grip,[a*.88,-.777,.069],.331,.342);
    rod(shoulder,elbow,.189,paint,.84,8,3.62);
    draw(pad,...shoulder,.204,.196,.193,paint,3.62);
@@ -369,14 +376,18 @@ const goKart=(()=>{
    }
   }
  }
- return function goKart(c,turn=0,player=null,travel=D,variant=0){
+ function goKart(c,turn=0,player=null,travel=D,variant=0,flail=0,lost=0){
   const team=player?kartHero:kartField[mod(variant,kartField.length)];
   const range=Math.hypot(M[3],M[11])/(.51+.49*geomDetail);
   const mid=step(32,15,range),fine=step(10.91,4,range);
   chassis(team,mid,fine);
-  for(const a of signs)for(const z of [-.767,.671])wheel(team,a,z,turn,travel,mid,fine);
+  for(const a of signs)for(const z of [-.767,.671])if(a!==lost||z<0)wheel(team,a,z,turn,travel,mid,fine);
   steering(team,turn,player,mid);
   tail(team,mid,fine);
-  if(!player)driver(team,turn,mid,fine)
+  if(!player)driver(team,turn,mid,fine,flail)
  }
+ goKart.looseWheel=(variant,a,travel)=>at(-a*.688,-.247,-.671,0,0,0,()=>{
+  wheel(kartField[mod(variant,kartField.length)],a,.671,0,travel,1,1)
+ });
+ return goKart
 })();

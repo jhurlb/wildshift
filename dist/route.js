@@ -481,13 +481,13 @@ function bird(y,t,sz,c=cream){
 }
 function plane(c=orange){propPlane(c)}
 // Keel, strakes and raised foredeck share a tapered bow.
-function boat(o,s,crewed=false){
+function boat(o,s,crewed=false,loose=false){
  const power=o.drive?clamp(closingSpeed(o,s)/10):0;
  const c=o.color||orange;
  at(0,.28+waveY(o.l*LANE,s,time),0,-.064*power+.032*sin(3*time+o.s),0,.043*sin(2.6*time+o.s),()=>{
   at(0,0,0,half,0,0,()=>draw(launchHull,0,0,0,1,1,1,linen,3.16));
   at(0,.184,0,half,0,0,()=>draw(launchHull,0,0,0,1.016,1.009,.688,c,3.13));
-  if(crewed)bayWheelhouse(o);
+  if(crewed)bayWheelhouse(o,loose);
   else{
    round(0,.978,-.26,1.68,1.15,2.05,.22,linen);
    round(0,1.389,-.216,1.599,.641,1.991,.13,0x1b3643,3.84)
@@ -518,7 +518,7 @@ function boat(o,s,crewed=false){
   cyl(.32,2.133,0,.078,.62,ink);ball(.32,2.47,0,.212,.192,.217,berry);
   if(!crewed&&o.variant%2)cyl(0,1.979,-.49,.459,.24,linen)
  });
- if(power<.02)return;
+ if(loose||power<.02)return;
  for(const a of signs){
   let prev;
   for(let j=0;j<19;j++){

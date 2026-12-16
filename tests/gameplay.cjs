@@ -1218,12 +1218,12 @@ console.log('Five shield previews, save and cancel, single-hit protection, and r
 run(`{
  const sounds=new Set(),kinds=new Set(),events=[],fx=audio.fx;
  const check=(ok,label)=>{if(!ok)throw Error('Aura '+label)};
- const visual=()=>{
+ const visual=(action=null)=>{
   const m=M,s=seed;
   buildingBay=new Map();
   let count=0;
   try{
-   drawDeflections();
+   if(action)action();else drawDeflections();
    for(const {u,i} of buildingBay.values()){
     check(u.subarray(0,i).every(Number.isFinite),'invalid part');
     count+=i
@@ -1256,11 +1256,23 @@ run(`{
     hazards=[];elapsed+=.031;D+=speed*.031;trackY=height(D);
     const count=visual();
     check(count>0&&visual()===count,k+' contact');
+    // Check the actors themselves after the opening flash, even when
+    // the game has already discarded the original traffic row.
+    if(roadContact.has(k)||['guest','parasol','rescue','surfer','porpoise','boat','floats','jelly',
+      'ray','turtle','bird','plane','pilot'].includes(k)){
+     const actor=roadContact.has(k)?trafficDeflection:livingDeflection;
+     const shot=t=>{
+      elapsed=time=q.at+t;D=positionAt(elapsed);trackY=height(D);
+      return visual(()=>actor(q,t))
+     };
+     const air=shot(.266);
+     check(air>0&&shot(.122)>0&&shot(.266)===air,k+' lost actor')
+    }
     elapsed+=contactLife;check(visual()===0,k+' expiration')
    }
   }
  }
- check(sounds.size===12&&kinds.size>=47,'incomplete coverage');
+ check(sounds.size===12&&kinds.size===57,'incomplete coverage');
  expedition=false;ready();play();hazards=[];tokens=[];runner.shield=true;
  put(D,0,0,0,0);put(D,1,1,0,0);
  const before=events.length;recordFrame(true);detect();recordFrame(true);

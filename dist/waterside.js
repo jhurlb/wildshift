@@ -101,7 +101,7 @@ function pierMarketHazard(h){
 }
 // Bay launches have an open helm. Under way the pilot watches the bow.
 // At a mooring the fenders hang over the rail and the line dives under.
-function bayWheelhouse(o){
+function bayWheelhouse(o,loose){
  const v=o.variant||0,k=step(49,19,abs(M[11])/(.63+.37*geomDetail));
  const c=o.color||oxide;
  round(0,.758,-.26,1.68,.718,2.05,.166,linen,4.17);
@@ -113,7 +113,7 @@ function bayWheelhouse(o){
   rod([a*.747,1.123,.545],[a*.765,1.672,-.066],.042,alloy,1,6,6.51)
  }
  rod([0,1.05,1.907],[0,1.217,1.906],.049,alloy,.76,7,6.51);
- at(0,1.008,1.899,0,0,.19,()=>lifeBuoy(0,0,0),.544);
+ if(!loose)at(0,1.008,1.899,0,0,.19,()=>lifeBuoy(0,0,0),.544);
  // Pilot leans across the wheel to sound a warning, with both hands
  // anchored to its rim. The shoulder radio stays inside the cabin.
  const alert=o.beep===undefined?0:step(0,.16,elapsed-o.beep)*step(.67,.23,elapsed-o.beep);
@@ -121,7 +121,8 @@ function bayWheelhouse(o){
  at(-.349,0,.327,0,-.079*sin(time+o.s),0,()=>{
   draw(shirt,0,1.112,0,.451,.473,.331,jacket,3.63);
   at(0,y,.048*alert,0,.104*cos(1.153*time+v),0,()=>{
-   guestHead(0,0,skin,0x35201a,0x294957,k,false)
+   guestHead(0,0,skin,0x35201a,0x294957,k,false);
+   if(loose)startledFace(0,0,.93)
   },.859);
   draw(inletRing,0,1.171,.227,.346,.273,.35,graphite,4.24);
   for(const a of signs){
@@ -145,6 +146,7 @@ function bayWheelhouse(o){
   draw(crown,a*1.123,.303,-.438,.226,.551,.228,cream,4.17);
   cyl(a*1.123,.463,-.438,.203,.069,0x144366,1,9)
  }
+ if(loose)return;
  const a=v%2?1:-1;
  rod([a*.349,1.011,1.451],[a*.741,.316,1.638],.039,0xe0ae66,1,6,3.62);
  rod([a*.741,.316,1.638],[a*.97,-.819,1.754],.038,0xe0ae66,1,6,3.62);
@@ -153,12 +155,12 @@ function bayWheelhouse(o){
 }
 // Independent sealed floats ride the local wave instead of pivoting as
 // one rigid bar. The cable continues under water at its anchored ends.
-function bayBoom(x,s){
+function bayBoom(x,s,fling){
  let previous;
  for(let j=-1;j<=1;j++){
   const u=.813*j,h=waveY(x+u,s,time);
   const roll=atan2(waveY(x+u+.38,s,time)-waveY(x+u-.38,s,time),.76);
-  at(u,h,0,0,0,roll,()=>{
+  at(...(fling?fling(j,u,h,roll):[u,h,0,0,0,roll]),()=>{
    const p=(w,y=.114,z=0)=>[w,y,z];
    rod(p(-.364),p(.364),.594,0xc0471a,1,16,3.16);
    for(let a of signs){
@@ -168,6 +170,7 @@ function bayBoom(x,s){
    }
    draw(fleck,0,.413,0,.173,.088,.167,ink,4.2)
   });
+  if(fling)continue;
   const p=[u,h+.128,0];
   if(previous)rod(previous,p,.147,graphite);
   previous=p;
@@ -190,10 +193,10 @@ function skimGull(h,s,river){
 // Some surfers in the line-up are holding station on broad paddleboards.
 // Weight moves over the buried blade. Both feet stay on the same deck
 // and both hands follow the shaft as it feathers through the water.
-function standingBoarder(v,t,signal,k){
+function standingBoarder(v,t,signal,k,fling){
  const a=v===2?-1:1,phase=t*2.17,brace=sin(phase);
  const paint=riverSuits[v],skin=beachSkins[(v+3)%6],dark=0x163341;
- at(0,0,0,0,0,0,()=>riderFoil(paint,k),1.25,1.66,1);
+ if(!fling)at(0,0,0,0,0,0,()=>riderFoil(paint,k),1.25,1.66,1);
  const hip=[a*(.051+.039*brace),.924-.039*cos(2*phase)-.056*signal,-.047];
  const torso=.164+.094*cos(phase),roll=-a*(.111+.101*brace);
  const frame=jointFrame(M,...hip,torso,0,roll);
@@ -213,14 +216,18 @@ function standingBoarder(v,t,signal,k){
   draw(shirt,0,.293,0,.533,.637,.347,dark,3.63);
   draw(shirt,0,.311,.002,.575,.529,.414,paint,3.62);
   draw(waveStripe,0,.311,.002,.575,.529,.414,linen,3.62);
-  at(0,.771,0,-torso,.208*brace,-roll,()=>guestHead(0,0,skin,0x3c2118,linen,k))
+  at(0,.771,0,-torso,.208*brace,-roll,()=>{
+   guestHead(0,0,skin,0x3c2118,linen,k);
+   if(fling)startledFace(0,0,fling.cry)
+  })
  });
  for(const b of signs){
   const C=[b*.168,.153,b*a*.163],A=[hip[0]+b*.103,hip[1],hip[2]];
+  if(fling)fling.leg(b,C);
   const B=bendJoint(A,C,[b*.21,0,1],.429,.443);
   rod(A,B,.204,dark,.738,9,3.63);rod(B,C,.152,dark,.623,8,3.65);
   beachOval(...B,.166,.169,.166,dark,3.63);
-  guestFoot(C[0],.084,C[2],dark);
+  guestFoot(C[0],fling?C[1]-.069:.084,C[2],dark);
   const upper=mount(frame,b*.216,.489,0),wrist=b===a?grip:hand;
   const elbow=bendJoint(upper,wrist,b===a?[b,.18,-.57]:[b,-.49,.53],.334,.342);
   guestArm(upper,elbow,wrist,dark,skin,k)

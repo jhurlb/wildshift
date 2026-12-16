@@ -26,7 +26,7 @@ const cityResponse=(()=>{
  }
  function patrolCar(o,travel,detail){
   traffic(midnight,false,travel,headlamps(o));
-  roofLight(0,1.54,-2.147,1.436,true,o.s);
+  if(!o.lostLight)roofLight(0,1.54,-2.147,1.436,true,o.s);
   // High contrast door panels, yellow waist stripe and roof numbers.
   for(const a of signs){
    const x=a*.998;
@@ -51,7 +51,7 @@ const cityResponse=(()=>{
   // Both vehicles stay entirely inside the lane. The pursuer takes
   // the opposite side of the same line to look past the lead car.
   const lean=.161*sin(o.s+time*1.57);
-  at(lean,0,0,0,0,0,()=>{
+  if(!o.patrolOnly)at(lean,0,0,0,0,0,()=>{
    const colour=[0xe14a22,0xf6a012,0x9e2360,0x2ba48a][(o.variant+floor(o.s/600))%4];
    traffic(colour,false,travel);
    for(let a of signs){
@@ -62,10 +62,10 @@ const cityResponse=(()=>{
    box(0,1.163,-3.78,1.809,.067,.203,carbon,4.13);
    round(0,.399,.037,1.819,.104,.139,.035,ink,4.13)
   });
-  at(-lean,0,-cityCab(o),0,0,0,()=>patrolCar(o,travel,detail))
+  if(!o.leadOnly)at(-lean,0,-cityCab(o),0,0,0,()=>patrolCar(o,travel,detail))
  }
  function officer(o,detail){
-  const skin=beachSkins[o.variant%6],sway=sin(time*3+o.s);
+  const skin=beachSkins[o.variant%6],sway=sin(time*3+o.s),duck=o.startle||0;
   for(const a of signs){
    const x=a*.109,z=.127*a;
    rod([x,.827,0],[x,.448,z+.046],.181,navy,.939,8,3.61);
@@ -73,29 +73,33 @@ const cityResponse=(()=>{
    guestFoot(.156*a,.031,z+.044,carbon,true)
   }
   draw(shortsWaist,0,.852,0,1,1,1,navy,3.61);
-  at(0,.851,0,.193+.037*sway,.084*sway,0,()=>{
+  at(0,.851,0,.193+.037*sway-.436*duck,.084*sway+.509*duck,0,()=>{
    draw(shirt,0,.302,0,.486,.654,.338,midnight,3.63);
    round(0,.064,0,.462,.104,.345,.071,carbon,4.13);
    box(0,.068,.178,.108,.067,.021,silver,6.53);
    box(.128,.44,.157,.077,.093,.018,0xfaba24,6.54);
    box(-.143,.477,.118,.097,.148,.128,iron,4.13);
    rod([-.153,.505,.142],[-.192,.646,.138],.019,carbon,.71,6);
-   guestHead(.764,.029,skin,0x2f231e,midnight,detail);
-   guestArm([.201,.479,0],[.264,.253,.18],[.118,.327,.382],navy,skin,detail);
-   guestArm([-.203,.472,0],[-.257,.251,.196],[-.019,.413+.066*sway,.401],navy,skin,detail);
-   at(.078,.358,.391,-.57,.23,0,()=>box(0,0,0,.167,.187,.035,vanilla,4.34))
+   guestHead(.764,.029,skin,0x2f231e,o.lostCap?0:midnight,detail);
+   guestArm([.201,.479,0],[.264+.174*duck,.253+.268*duck,.18],[.118+.292*duck,.327+.466*duck,.382-.196*duck],navy,skin,detail);
+   guestArm([-.203,.472,0],[-.257-.166*duck,.251+.222*duck,.196],[-.019-.353*duck,.413+.066*sway+.35*duck,.401-.183*duck],navy,skin,detail);
+   if(!o.lostPad)at(.078,.358,.391,-.57,.23,0,()=>box(0,0,0,.167,.187,.035,vanilla,4.34))
   })
  }
  function warningCone(o,x,z,r=1){
+  if(o.scattered)return;
   const t=o.brace||0,a=Math.sign(x);
   at(x+a*1.06*t,.937*t,z-.647*t,1.717*t,0,-a*2.47*t,()=>trafficPylon(0,0,r))
  }
+ function parked(o,detail,patrol){
+  if(patrol)at(-.124*o.l,0,-4.12,0,PI,0,()=>patrolCar(o,0,detail));
+  else at(-.201*o.l,0,-9.546,0,PI,0,()=>traffic(o.color,false))
+ }
  function stop(o,detail){
   const a=o.l;
-  at(.175*a,0,-4.12,0,PI,0,()=>patrolCar(o,0,detail));
-  at(.292*a,0,-9.546,0,PI,0,()=>traffic(o.color,false));
-  at(-1.177*a,0,-7.682,0,a*half,0,()=>officer(o,detail));
-  warningCone(o,a*1.509,-1.628,.927);
+  if(!o.scattered){parked(o,detail,true);parked(o,detail,false)}
+  at(1.578*a,0,-7.682,0,-a*half,0,()=>officer(o,detail));
+  warningCone(o,a*.741,.177,.927);
   warningCone(o,-a*.936,.177,.945)
  }
  // Combined meshes for repeated slats and ladder rungs, shared by
@@ -103,6 +107,10 @@ const cityResponse=(()=>{
  const shutters=fittings(Array.from({length:11},(_,j)=>[0,.115*j-.575,0,.021,.029,1.294]));
  const rungs=fittings(Array.from({length:16},(_,j)=>[0,0,.286*j-2.145,.527,.052,.047]));
  const grille=fittings(Array.from({length:6},(_,j)=>[0,.066*j-.165,0,1.159,.029,.067]));
+ function ladder(){
+  for(const b of signs)box(b*.249,0,0,.069,.148,4.801,silver,6.51);
+  draw(rungs,0,.005,0,1,1,1,silver,6.51)
+ }
  function pump(o,s,k){
   const travel=o.s-s,red=o.variant%3?0xc7281f:0xe94221;
   const paint=o.variant%2?lemon:vanilla;
@@ -147,11 +155,8 @@ const cityResponse=(()=>{
    box(x,.631,-3.547,.131,.127,2.375,silver,6.51);
    // Two narrow extension ladders clipped to brackets on the roof.
    const rx=a*.707;
-   for(const b of signs){
-    box(rx+b*.249,3.019,-4.923,.069,.148,4.801,silver,6.51);
-    box(rx,2.918,-4.923+b*1.749,.607,.152,.139,iron,4.12)
-   }
-   draw(rungs,rx,3.024,-4.923,1,1,1,silver,6.51);
+   for(const b of signs)box(rx,2.918,-4.923+b*1.749,.607,.152,.139,iron,4.12);
+   if(!(o.spill>=(a<0?.04:.11)))at(rx,3.019,-4.923,0,0,0,ladder);
    // Front marker lamps, equipment hooks and reflective chevrons.
    const lit=.37+.63*step(-.31,.941,a*sin(time*9.74+o.s));
    round(a*.884,.992,-.103,.498,.51,.118,.056,iron,4.13);
@@ -243,16 +248,71 @@ const cityResponse=(()=>{
    ball(...b,.111,.111,.111,0xd69a49,3.63)
   }
  }
- function brigade(o,k){
+ function branchPose(o,clock){
   const bay=o.s-o.window;
   const z=bay+clamp(Math.round((-1-bay)/1.697),-1,1)*1.697;
+  const t=clock*3.673+o.s;
+  // The hose kicks toward vertical. Feet and building stay at their
+  // original address and both hand targets follow the live nozzle.
+  const spurt=o.spurt||0;
+  const hip=[1.162,.576,-1.031],wall=9.128-LANE;
+  const sill=z+(z<-.887?.847:-.847)+.244*sin(t);
+  const heading=atan2(wall-hip[0],sill-hip[2]);
+  const tx=mix(wall,2.16,spurt),tz=mix(hip[2],sill,(tx-hip[0])/(wall-hip[0]));
+  const ty=5.49+.231*cos(.716*t)+2.13*spurt;
+  const tilt=atan2(ty-1.074+1.513,Math.hypot(tx-hip[0],tz-hip[2])-.469);
+  const barrel=u=>[.165,1.074+u*sin(tilt),.469+u*cos(tilt)];
+  return {tx,ty,tz,hip,heading,barrel,z}
+ }
+ // The feed belongs to the tender. Its latch comes off the branch
+ // pipe, leaving a live line that whips from the pump's rear outlet.
+ function supply(o,t=0,advance=0){
+  const {hip,heading,barrel}=branchPose(o,time-t);
+  const socket=transform(hip[0],0,hip[2],0,heading,0);
+  const b=mount(socket,...barrel(-.396)),c=mount(socket,...barrel(-.257));
+  const line=[[.33,1.143,-2.209],[.33,1.063,-1.946],[.39,.758,-1.804],
+   [.547,.377,-1.722],[.739,.13,-1.702],[1.013,.094,-1.699],
+   [1.194,.215,-1.843],mount(socket,.489,.557,.168),b,c];
+  const pull=step(.74,4.174,advance);
+  if(pull){
+   // Bend each link without stretching it. The wave takes a little
+   // longer to reach the brass coupling than the first fold.
+   let last=line[0];
+   for(let j=1;j<line.length;j++){
+    const end=line[j],p=line[j-1],w=19.4*t-j*.414;
+    const dx=end[0]-last[0],dy=end[1]-last[1],dz=end[2]-last[2];
+    const len=Math.hypot(dx,dy,dz);
+    const f=step(0,.622+j*.047,pull);
+    const x=mix(dx/len,-.541*sin(w),f);
+    const y=mix(dy/len,.463*cos(w)-.137,f);
+    const z=mix(dz/len,.86,f),r=len/Math.hypot(x,y,z);
+    last=end;line[j]=[p[0]+x*r,p[1]+y*r,p[2]+z*r]
+   }
+  }
+  hoseLine(line);
+  const tip=line[9],stem=line[8];
+  rod(stem,tip,.174,brass,1,10,6.52);
+  rod(mixPoint(stem,tip,.78),tip,.196,silver,1,12,6.52);
+  const jet=step(.035,.109,t)*step(.576,.414,t);
+  if(jet){
+   const spray=u=>{
+    const p=mixPoint(stem,tip,1+10.1*u*jet);
+    p[1]-=.482*jet*u*u;return p
+   };
+   for(let j=0;j<7;j++)rod(spray(j/7),spray((j+1)/7),(.12+.016*j)*jet,0xb3e4fb,1.04,6,1.807);
+   for(let j=0;j<13;j++){
+    const u=mod(j*.635+t*3.6,1),a=spray(u),b=spray(u+.094);
+    for(const p of [a,b]){p[0]+=.311*u*sin(j);p[1]+=.247*u*cos(j)}
+    rod(a,b,.063*jet,linen,.216,5,1.89)
+   }
+  }
+ }
+ function brigade(o,k){
+  const {z,tx,ty,tz,hip,heading,barrel}=branchPose(o,time);
   at(0,-3.104,0,0,0,0,()=>buildingFire(o,z,k));
-  const t=time*3.673+o.s;
-  const tx=9.128-LANE,tz=z+(z<-.887?.847:-.847)+.244*sin(t),ty=5.49+.231*cos(.716*t);
-  const hip=[.046+.856*(o.brace||0),.576,-1.031],heading=atan2(tx-hip[0],tz-hip[2]);
   // One knee planted on the road. Both hands follow the swivelling
   // branch pipe and the feed line curls back to the delivery outlet.
-  let pipe,breech,nozzle;
+  let pipe;
   at(hip[0],0,hip[2],0,heading,0,()=>{
    const jacket=0x303435;
    for(let a of signs){
@@ -269,28 +329,31 @@ const cityResponse=(()=>{
    round(0,.723,.04,.514,.068,.381,.034,lemon,1.89);
    cyl(0,.977,-.197,.193,.487,0xd79834,.948,9,6.51);
    at(0,1.331,.071,-.269,0,0,()=>guestHead(0,0,beachSkins[3],ink,0,k,true));
-   const tilt=atan2(ty-1.074+1.513,Math.hypot(tx-hip[0],tz-hip[2])-.324);
-   const barrel=u=>[.165,1.074+u*sin(tilt),.324+u*cos(tilt)];
    rod(barrel(-.257),barrel(.304),.113,iron,1,10,6.52);
    rod(barrel(.258),barrel(.386),.127,brass,.62,9,6.52);
    for(const a of signs){
-    const arm=[.222*a,1.041,0],elbow=a>0?[.341,.831,.117]:[-.209,1.049,.305];
-    const hand=barrel(a>0?-.172:.126);
+    const arm=[.222*a,1.041,0],elbow=a>0?[.456,.94,.241]:[-.182,1.083,.367];
+    const hand=barrel(a>0?-.011:.163);
     rod(arm,elbow,.187,jacket,.839,8,3.64);
-    rod(elbow,hand,.147,jacket,.803,8,3.64);
+    rod(elbow,mixPoint(elbow,hand,.878),.147,jacket,.803,8,3.64);
     rod(mixPoint(elbow,hand,.487),mixPoint(elbow,hand,.696),.153,lemon,1,8,1.89);
     ball(...hand,.139,.135,.131,ink,4.13)
    }
-   pipe=M;breech=barrel(-.247);nozzle=barrel(.39)
+   pipe=M
   });
-  const b=mount(pipe,...breech),n=mount(pipe,...nozzle);
-  hoseLine([[.33,1.143,-2.223],[.33,1.078,-1.946],[.373,.694,-1.771],
-    [.672,.215,-1.575],[.56,.082,-1.083],[.24,.086,-.632],[-.197,.132,-.642],
-    [b[0]-.195,.369,b[2]+.158],b]);
-  // Ballistic arc ending in atomized spray at the sill.
-  const aim=u=>[mix(n[0],tx,u),mix(n[1],ty,u)+1.638*u*(1-u),mix(n[2],tz,u)];
-  for(let j=0;j<12;j++)rod(aim(j/12),aim((j+1)/12),.087+.064*j/12,0xb3e4fb,1.02,6,1.807);
+  const n=mount(pipe,...barrel(.39));
+  if(!o.scattered)supply(o);
+  // After the quick release only the water already in flight remains.
+  const residue=o.spurt||0;
+  if(residue>=.999)return;
   const old=occlusion;
+  if(residue)occlusion=1-(1-old)*step(1,.264,residue);
+  const aim=v=>{
+   const u=mix(residue,1,v);
+   return [mix(n[0],tx,u),mix(n[1],ty,u)+1.638*u*(1-u),mix(n[2],tz,u)]
+  };
+  for(let j=0;j<12;j++)rod(aim(j/12),aim((j+1)/12),.087+.064*j/12,0xb3e4fb,1.02,6,1.807);
+  const mist=occlusion;
   for(let j=0;j<31;j++){
    const u=mod(j*.7095+time*1.986,1),p=aim(u);
    const r=.039+.181*u*u;
@@ -300,18 +363,22 @@ const cityResponse=(()=>{
   }
   for(let j=0;j<12;j++){
    const u=mod(j*.72+time*1.437,1),r=.356+u*.55;
-   occlusion=1-(1-old)*step(1,.157,u)*.708;
+   occlusion=1-(1-mist)*step(1,.157,u)*.708;
    draw(softPuff,tx-u*.866,ty+u*(1.692*sin(j)-.572),tz+1.475*u*cos(j),r,r,r,0xd6edee,1.807)
   }
   occlusion=old;
-  for(const x of [-.921,.807])warningCone(o,x,.147);
+  for(const x of [-.921,.309])warningCone(o,x,.147);
   warningCone(o,-1.064,-1.361,.978)
  }
- return function cityResponse(o,s,k){
+ function tender(o,s,k){
+  at(0,0,-9.777,0,PI,0,()=>pump(o,s,k))
+ }
+ function dispatch(o,s,k){
   if(o.street==='pursuit')return chase(o,o.s-s,k);
   if(o.street==='stop')return stop(o,k);
   if(o.street==='engine')return pump(o,s,k);
-  at(0,0,-9.777,0,PI,0,()=>pump(o,s,k));
+  if(!o.scattered)tender(o,s,k);
   at(0,0,0,0,0,0,()=>brigade(o,k),o.l,1,1)
  }
+ return Object.assign(dispatch,{ladder,roofLight,parked,tender,supply})
 })();
