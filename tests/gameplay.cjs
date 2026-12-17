@@ -51,11 +51,15 @@ Object.assign(storage,{
  'skybreak.log':JSON.stringify({stamps:1,coat:1,duels:2,flow:4})
 })
 let run=s=>vm.runInThisContext(s)
+// Stand in for the bundled OpenGame SDK, which needs a real page, and record
+// each leaderboard submission.
+const openGameScores=global.openGameScores=[]
+global.OpenGame={og:{init:async()=>{},ready(){},leaderboard:board=>({submit(value,meta){openGameScores.push([board,value,meta]);return Promise.resolve({ok:true})}})}}
 // A device may be unavailable at load and on the first gesture. Keep the
 // run live and make sure the next input restores the mix without a pause.
 const openingSources=samples,AudioDevice=global.AudioContext;
 global.AudioContext=class {constructor(){throw Error('Audio device not ready')}};
-for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))run(s)
+for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))if(!s.includes('OpenGameClient'))run(s)
 assert.equal(run('muted'),true)
 assert.equal(run("choose('play');audio.update();mode"),'play')
 assert.equal(samples,openingSources)
@@ -3969,7 +3973,9 @@ run(`{
   link('VAULT SPIN',3,true);link('PERFECT TRANSFER',10);
   const n=pointsNow();
   if(line.style!==175||n!==distance()+5*score+175)throw Error('Score breakdown');
+  openGameScores.length=0;
   finish();finishScore();
+  if(JSON.stringify(openGameScores)!==JSON.stringify([['coast',n,{combo:line.peak}]]))throw Error('OpenGame coast score');
   if(runResult.rank!==1||topPoints(false)!==n||readRuns(false).length!==10||readRuns(true).length)throw Error('Rank');
   mode='over';choose('scores');choose('frontierScores');
   if(!viewTour||expedition)throw Error('Board changed active tour');
@@ -3981,6 +3987,7 @@ run(`{
   if(topPoints(false)!==105)throw Error('Practice leaked');
   expedition=true;ready();play();score=68;finish();
   if(topPoints(true)!==340||topPoints(false)!==105)throw Error('Separate scores');
+  if(openGameScores.length!==2||openGameScores[1][0]!=='frontier'||openGameScores[1][1]!==340)throw Error('OpenGame boards');
   saveValue(runKey(true),'[{"metres":2},{"coins":"3"},null]');
   if(readRuns(true).length)throw Error('Invalid records accepted');
   storeRuns(true,seed);viewTour=true;mode='scores';
@@ -3989,7 +3996,7 @@ run(`{
   storeRuns(false,old[0]);storeRuns(true,old[1]);expedition=false;ready()
  }
 }`)
-console.log('Verified points, separate top tens, tenth-place restoration, practice, tour switching and corrupt saves.')
+console.log('Verified points, OpenGame submissions, separate top tens, tenth-place restoration, practice, tour switching and corrupt saves.')
 
 // An arriving bather's drawing, warning and contact point move together.
 // Cross-lane traffic reaches its intended line before the contact window.

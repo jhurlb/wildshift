@@ -22,3 +22,7 @@ node_modules/
 /Ride-Studio.html
 /*.png
 /*.wav
+
+# OpenGame deploy state and build output
+.opengame/
+/web/

@@ -657,4 +657,7 @@ function animate(now){
  if(dt>0){let n=Math.ceil(dt*max(120,speed/.61)*(line.surge?1+boostGain:1));for(let j=0;j<n;j++)tick(dt/n)}
  frame(dt);audio.update();requestAnimationFrame(animate)
 }
+// Join OpenGame without waiting on it; the game plays the same offline.
+try{globalThis.OpenGame?.og?.init().catch?.(()=>{})}catch{}
 prepareAmbience();audio.prime();ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);
+requestAnimationFrame(()=>requestAnimationFrame(()=>{try{globalThis.OpenGame?.og?.ready()}catch{}}));

@@ -32,7 +32,15 @@ function finishScore(){
  runResult={previous,row,rank:rows.indexOf(row)+1,tour:expedition};
  // Store immediately if the tab closes on the fall. A save restores the
  // whole previous board, including a displaced tenth place.
- if(runResult.rank)storeRuns(expedition,rows)
+ if(runResult.rank)storeRuns(expedition,rows);
+ postScore(expedition,row)
+}
+// OpenGame keeps each player's best run per tour. The SDK never throws and
+// resolves offline, so a missing or failing platform leaves local play alone.
+function postScore(tour,row){
+ const og=globalThis.OpenGame?.og;
+ if(!og)return;
+ try{og.leaderboard(tour?'frontier':'coast').submit(Math.round(rowPoints(row)),{combo:row.peak}).catch?.(()=>{})}catch{}
 }
 function reopenScore(){
  if(runResult?.rank)storeRuns(runResult.tour,runResult.previous);
