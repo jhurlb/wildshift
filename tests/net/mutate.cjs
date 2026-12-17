@@ -247,7 +247,9 @@ function candidates(f,pools){
    const v=n.value,ctx=p&&p.end-p.start<90?p:n;
    const text=x=>{let s=String(x);if(p&&p.type==='MemberExpression'&&n.key==='object')s='('+s+')';return s};
    const bit=flipLsb(v);
-   if(!same(bit,v))add('num-bit',n,n.start,n.end,text(bit),ctx);
+   // The last bit of 0 is a denormal that vanishes in any sum or Float32
+   // upload; num-rel covers 0 instead.
+   if(v!==0&&!same(bit,v))add('num-bit',n,n.start,n.end,text(bit),ctx);
    const rel=bitwise||shift?v+1:v===0?0.01:v*1.01;
    if(!same(rel,v))add('num-rel',n,n.start,n.end,text(rel),ctx)
   }
@@ -598,12 +600,12 @@ function summarize(c,rows,meta){
  const streams={};
  for(const r of rows)if(r.status==='killed'){const k=r.state&&!r.streams?.length?'state only':[...(r.state?['state']:[]),...(r.streams||[])].join('+')||'phases';streams[k]=(streams[k]||0)+1}
  const killers={};for(const r of rows)if(DETECTED.has(r.status)&&r.replay)killers[r.replay]=(killers[r.replay]||0)+1;
- const ranMs=rows.filter(r=>!r.skipped).reduce((s,r)=>s+(r.ms||0),0);
- const wall=meta.wallMs/60000;
- const throughput={jobs:c.jobs,mutants:rows.length,run:rows.filter(r=>!r.skipped).length,wallMinutes:+wall.toFixed(2),
-  mutantsPerMinute:wall?+(rows.length/wall).toFixed(2):null,runMutantsPerMinute:wall?+(rows.filter(r=>!r.skipped).length/wall).toFixed(2):null,
-  meanSecondsKilled:mean(rows.filter(r=>DETECTED.has(r.status)&&r.ms).map(r=>r.ms/1000)),meanSecondsSurvivedRun:mean(rows.filter(r=>r.status==='survived'&&!r.skipped).map(r=>r.ms/1000)),
-  workerSeconds:+(ranMs/1000).toFixed(1)};
+ const ran=rows.filter(r=>!r.skipped),fresh=rows.filter(r=>meta.fresh.has(r.id)),ranMs=ran.reduce((s,r)=>s+(r.ms||0),0);
+ const wall=meta.wallMs/60000,per=(n,m)=>m?+(n/m).toFixed(2):null;
+ const throughput={jobs:c.jobs,mutants:fresh.length,run:fresh.filter(r=>!r.skipped).length,resumed:rows.length-fresh.length,wallMinutes:+wall.toFixed(2),
+  mutantsPerMinute:per(fresh.length,wall),runMutantsPerMinute:per(fresh.filter(r=>!r.skipped).length,wall),
+  meanSecondsKilled:mean(rows.filter(r=>DETECTED.has(r.status)&&r.ms).map(r=>r.ms/1000)),meanSecondsSurvivedRun:mean(ran.filter(r=>r.status==='survived').map(r=>r.ms/1000)),
+  workerSeconds:+(ranMs/1000).toFixed(1),runMutantsPerMinuteFromWorkerTime:per(ran.length,ranMs/60000/c.jobs)};
  return {overall,byKind:table(rows,'kind'),byFile:table(rows,'file'),killedBy:{streams,replays:killers},throughput,
   survivors:{executed:rows.filter(r=>r.status==='survived'&&r.executed).length,unexecuted:rows.filter(r=>r.status==='survived'&&!r.executed).length}}
 }
@@ -628,7 +630,8 @@ function textReport(c,rows,s,meta){
  L.push('first divergence seen in: '+Object.entries(s.killedBy.streams).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(', '));
  L.push('killing replay: '+Object.entries(s.killedBy.replays).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(', '));
  const t=s.throughput;
- L.push('throughput: '+t.mutants+' mutants in '+t.wallMinutes+' min with '+t.jobs+' jobs = '+t.mutantsPerMinute+'/min ('+t.run+' run = '+t.runMutantsPerMinute+'/min); mean '+secs(t.meanSecondsKilled)+' per detected, '+secs(t.meanSecondsSurvivedRun)+' per run survivor');
+ L.push('throughput: '+t.mutants+' mutants decided in '+t.wallMinutes+' min with '+t.jobs+' jobs = '+t.mutantsPerMinute+'/min ('+t.run+' run = '+t.runMutantsPerMinute+'/min)'+(t.resumed?', '+t.resumed+' resumed':''));
+ L.push('  worker time '+t.workerSeconds+' s = '+t.runMutantsPerMinuteFromWorkerTime+' run mutants/min over '+t.jobs+' jobs; mean '+secs(t.meanSecondsKilled)+' per detected, '+secs(t.meanSecondsSurvivedRun)+' per run survivor');
  L.push('');
  const crashed=rows.filter(r=>r.status==='crashed'||r.status==='timeout');
  if(crashed.length){L.push('crashed on load / timeouts');for(const r of crashed)L.push('  '+r.status.padEnd(8)+' '+r.file+':'+r.line+' '+r.kind+'  '+r.from+'  ->  '+r.to+(r.error?'  ['+clip(r.error,60)+']':r.reason?'  ['+r.reason+']':''));L.push('')}
@@ -730,10 +733,10 @@ async function run(o){
  if(done.size)console.log('resumed '+[...picked.mutants].filter(m=>done.has(m.id)).length+' results from '+path.relative(process.cwd(),resultsFile));
  console.log('running '+todo.length+' mutants on '+Math.min(c.jobs,todo.length)+' thread(s); '+(total-todo.length)+' already decided');
  await execute(c,todo,(m,r)=>{record(m,r);say(m,r)});
- const meta={files:o.files||'gameplay',kinds:o.kinds||'all',seed:+(o.seed??1),invalid:picked.invalid,prune:!o.noPrune,wallMs:Date.now()-t0};
+ const meta={files:o.files||'gameplay',kinds:o.kinds||'all',seed:+(o.seed??1),invalid:picked.invalid,prune:!o.noPrune,wallMs:Date.now()-t0,fresh:new Set(rows.filter(r=>!done.has(r.id)).map(r=>r.id))};
  const order=new Map(picked.mutants.map((m,i)=>[m.id,i]));rows.sort((a,b)=>order.get(a.id)-order.get(b.id));
  const s=summarize(c,rows,meta),txt=textReport(c,rows,s,meta);
- fs.writeFileSync(path.join(c.out,'report.json'),JSON.stringify({meta:{...meta,build:c.buildFile,buildDigest:c.build.digest,replays:c.replays.map(r=>r.name),jobs:c.jobs},summary:s,mutants:rows},null,1)+'\n');
+ fs.writeFileSync(path.join(c.out,'report.json'),JSON.stringify({meta:{...meta,fresh:undefined,build:c.buildFile,buildDigest:c.build.digest,replays:c.replays.map(r=>r.name),jobs:c.jobs},summary:s,mutants:rows},null,1)+'\n');
  fs.writeFileSync(path.join(c.out,'summary.txt'),txt);
  if(o.json)console.log(JSON.stringify(s,null,1));else console.log('\n'+txt+'\nwrote '+path.relative(process.cwd(),path.join(c.out,'summary.txt'))+' and report.json');
  return 0
