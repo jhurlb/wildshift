@@ -32,3 +32,5 @@ node_modules/
 
 # Net fuzzing failure replays
 /tests/net/fuzz-out/
+# Mutation testing reports and baseline cache
+/tests/net/mutants/
