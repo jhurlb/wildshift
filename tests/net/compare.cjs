@@ -45,8 +45,6 @@ function firstLineDifference(a,b,context=2){
  return null
 }
 
-// Replays only as far as the divergent frame, capturing raw records and the
-// state listing there; runs are deterministic, so this reproduces the frame.
 function captureFrame(file,replay,frame,segment,projection){
  frame=frame==='load'?-1:frame;
  const g=new Game(file,replay.env,{projection,dumpFrame:frame,captureState:{frame,segment}});

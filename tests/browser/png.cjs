@@ -6,7 +6,6 @@ function chunk(type,data){
  const tail=Buffer.alloc(4);tail.writeUInt32BE(crc(Buffer.concat([head.subarray(4),data])))
  return Buffer.concat([head,data,tail])
 }
-// readPixels rows run bottom to top; PNG rows run top to bottom.
 function encode({w,h,data}){
  const raw=Buffer.alloc((w*4+1)*h)
  for(let y=0;y<h;y++)data.copy(raw,y*(w*4+1)+1,(h-1-y)*w*4,(h-y)*w*4)
