@@ -1572,20 +1572,27 @@ function uniform(name,v){let cache=locations.get(used);if(!cache)locations.set(u
 // The controller responds to sustained frame times and uses a slower recovery window.
 let showFPS=false,displayFPS=0,frameSum=0,totalFrames=0,qualityDwell=460;
 let W,H,ss=1536,quality=3,detail=1,geomDetail=1,frameCost=16.6,frameCount=0,fastFrames=0;
+// The display's own frame interval. It falls quickly to the fastest steady
+// frames and rises slowly, so 50 Hz and 30 fps capped screens are not read
+// as a slow GPU.
+let refreshMs=16.7;
 function qualityControl(ms){
  if(document.hidden||ms<=0||ms>500)return;
  frameSum+=ms;totalFrames++;
+ // Only menus and pauses may raise it: in play a slow frame is the GPU's.
+ if(ms<refreshMs||mode!=='play')refreshMs=clamp(mix(refreshMs,ms,ms<refreshMs?.2:.02),16.7,35);
  if(frameSum>600){displayFPS=Math.round(totalFrames*1000/frameSum);frameSum=totalFrames=0}
  if(mode!=='play')return;
  geomDetail=damp(geomDetail,detail,4.1,min(ms,50)*.001);
  // One late callback (a first impact, GC or a tab switch) should
  // not resize the canvas and shadows for the next several seconds.
  // Count at most two refreshes in this estimate. Keep the raw FPS.
- frameCost=mix(frameCost,min(ms,1000/30),.074);
- fastFrames=frameCost<17.55?fastFrames+1:0;
+ frameCost=mix(frameCost,min(ms,max(1000/30,refreshMs*2)),.074);
+ const pace=refreshMs/16.7;
+ fastFrames=frameCost<17.55*pace?fastFrames+1:0;
  if(++frameCount<54)return;
  let next=quality;
- if(frameCost>18.3&&quality>0){next--;qualityDwell=min(2400,qualityDwell*1.5)}
+ if(frameCost>18.3*pace&&quality>0){next--;qualityDwell=min(2400,qualityDwell*1.5)}
  else if(fastFrames>qualityDwell&&quality<3)next++;
  if(next===quality)return;
  quality=next;detail=[.12,.38,.71,1][quality];frameCount=fastFrames=0;frameCost=16.6;

@@ -2457,6 +2457,21 @@ expect('quality',0)
 run('for(let i=0;i<8300;i++)qualityControl(1000/60)')
 expect('quality',3)
 expect('displayFPS',60)
+// A 50 Hz or 30 fps capped display keeps full quality once its pace is
+// known, and a slow GPU on a 60 Hz display still steps down.
+run(`{
+ for(const ms of [20,1000/30]){
+  mode='home';for(let i=0;i<400;i++)qualityControl(ms);
+  play();for(let i=0;i<900;i++)qualityControl(ms);
+  if(quality!==3)throw Error('Display pace '+ms+' lowered quality');
+  mode='home';for(let i=0;i<60;i++)qualityControl(1000/60);
+ }
+ if(refreshMs>17)throw Error('Display pace stuck at '+refreshMs);
+ play();for(let i=0;i<210;i++)qualityControl(31);
+ if(quality>=3)throw Error('Slow GPU kept full quality');
+ for(let i=0;i<8300;i++)qualityControl(1000/60)
+}`)
+expect('quality',3)
 
 // Track both knees in the course frame at 360 samples per stride.
 // The bend plane must stay forward even when the pelvis turns.
