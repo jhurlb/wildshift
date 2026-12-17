@@ -6,6 +6,7 @@
     "test:browser": "node tests/browser/check.cjs"
   },
   "devDependencies": {
+    "acorn": "8.19.2",
     "playwright": "1.63.0"
   }
 }
