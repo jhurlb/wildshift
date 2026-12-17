@@ -3,7 +3,8 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const replays=require('./replay.cjs')
-const {compareBuilds,compareExpected}=require('./compare.cjs')
+const {compareBuilds,compareExpected,firstDivergence,explain}=require('./compare.cjs')
+const {Pool}=require('./pool.cjs')
 const {scenarios}=require('./scenarios.cjs')
 const {DEFAULTS}=require('./host.cjs')
 const {loadProjection,unhandled}=require('./loader.cjs')
@@ -38,6 +39,8 @@ Options
   --replays DIR               replay directory (default tests/net/replays)
   --no-detail                 report the divergent frame without replaying it for records
   --fields N                  state fields to list at a divergence (default 8)
+  --jobs N                    worker threads for check and record (default: up to 4 by
+                              CPU count; 1 runs in-process, comparing builds in lockstep)
   --json                      print results as JSON
 
 Replay format (${replays.FORMAT})
@@ -140,49 +143,104 @@ function printDivergence(name,r){
  return lines.join('\n')
 }
 
-function check(o,files){
- const build=path.resolve(o.build||path.join(root,'Wildshift.html'));
- const projectionA=o.projection&&path.resolve(o.projection),projectionB=o.againstProjection?path.resolve(o.againstProjection):projectionA;
- let failed=0;const results=[];
+function settings(o){
+ const projectionA=o.projection&&path.resolve(o.projection);
+ return {
+  build:path.resolve(o.build||path.join(root,'Wildshift.html')),
+  against:o.against&&path.resolve(o.against),
+  projectionA,projectionB:o.againstProjection?path.resolve(o.againstProjection):projectionA,
+  expected:path.resolve(o.expected||path.join(__dirname,'expected')),
+  fields:o.fields?+o.fields:8,detail:!o.noDetail,
+  jobs:o.jobs!==undefined?Math.max(1,+o.jobs):undefined
+ }
+}
+function expectedFor(c,replay,quiet){
+ const exp=path.join(c.expected,replay.name+'.hashes.json');
+ if(!fs.existsSync(exp))throw Error('no recorded hashes for '+replay.name+' at '+exp+'; run record first or pass --against');
+ const expected=JSON.parse(fs.readFileSync(exp,'utf8'));
+ if(expected.replayDigest!==replays.digest(replay))throw Error(exp+' was recorded for a different version of '+replay.name);
+ if(expected.node!==process.version&&!quiet)console.log('note: hashes were recorded with Node '+expected.node+', this is '+process.version);
+ return expected
+}
+function describe(name,r,o){
+ if(o.json)return;
+ if(r.against===false){
+  console.log(r.equal?name+': matches recorded hashes, '+r.frames+' frames, '+(r.ms/1000).toFixed(1)+' s':
+   name+': DIVERGED from recorded hashes at frame '+r.divergence.frame+(r.divergence.note?' ('+r.divergence.note+')':'')+
+   ', streams: '+[...(r.divergence.state?['state']:[]),...(r.divergence.streams||[])].join(', ')+(r.divergence.phases?', phases '+r.divergence.phases:'')+
+   '\n  rerun with --against <reference build> for the tick, record and field');
+  return
+ }
+ console.log(r.equal?name+': identical, '+r.frames+' frames, '+r.ticks+' ticks, '+(r.ms/1000).toFixed(1)+' s':printDivergence(name,r))
+}
+
+function checkSerial(o,c,files){
+ const results=[];
  for(const file of files){
   const replay=replays.load(file);
   let r;
-  if(o.against){
-   r=compareBuilds(build,path.resolve(o.against),replay,{projectionA,projectionB,detail:!o.noDetail,fields:o.fields?+o.fields:8});
-   if(!o.json)console.log(r.equal?replay.name+': identical, '+r.frames+' frames, '+r.ticks+' ticks, '+(r.ms/1000).toFixed(1)+' s':printDivergence(replay.name,r))
-  }else{
-   const exp=path.join(path.resolve(o.expected||path.join(__dirname,'expected')),replay.name+'.hashes.json');
-   if(!fs.existsSync(exp))throw Error('no recorded hashes for '+replay.name+' at '+exp+'; run record first or pass --against');
-   const expected=JSON.parse(fs.readFileSync(exp,'utf8'));
-   if(expected.replayDigest!==replays.digest(replay))throw Error(exp+' was recorded for a different version of '+replay.name);
-   if(expected.node!==process.version&&!o.json)console.log('note: hashes were recorded with Node '+expected.node+', this is '+process.version);
-   const run=replays.play(build,replay,{keepAll:false,projection:projectionA});
-   r={...compareExpected(build,replay,expected,run),frames:run.frames.length-1,ms:run.stats.loadMs+run.stats.runMs};
-   if(!o.json)console.log(r.equal?replay.name+': matches recorded hashes, '+r.frames+' frames, '+(r.ms/1000).toFixed(1)+' s':
-    replay.name+': DIVERGED from recorded hashes at frame '+r.divergence.frame+(r.divergence.note?' ('+r.divergence.note+')':'')+
-    ', streams: '+[...(r.divergence.state?['state']:[]),...(r.divergence.streams||[])].join(', ')+(r.divergence.phases?', phases '+r.divergence.phases:'')+
-    '\n  rerun with --against <reference build> for the tick, record and field')
+  if(c.against)r={...compareBuilds(c.build,c.against,replay,{projectionA:c.projectionA,projectionB:c.projectionB,detail:c.detail,fields:c.fields})};
+  else{
+   const expected=expectedFor(c,replay,o.json);
+   const run=replays.play(c.build,replay,{keepAll:false,projection:c.projectionA});
+   r={...compareExpected(c.build,replay,expected,run),frames:run.frames.length-1,ms:run.stats.loadMs+run.stats.runMs,against:false}
   }
-  results.push({replay:replay.name,...r});
-  if(!r.equal)failed++
+  describe(replay.name,r,o);
+  results.push({replay:replay.name,...r})
  }
- if(o.json)console.log(JSON.stringify(results,null,1));
- return failed?1:0
+ return results
 }
 
-function record(o,files){
- const build=path.resolve(o.build||path.join(root,'Wildshift.html'));
- const dir=path.resolve(o.expected||path.join(__dirname,'expected'));
- fs.mkdirSync(dir,{recursive:true});
- for(const file of files){
-  const replay=replays.load(file);
-  const run=replays.play(build,replay,{keepAll:false,projection:o.projection&&path.resolve(o.projection)});
-  if(run.stats.errors.length)console.log(replay.name+': '+run.stats.errors.length+' uncaught errors, first: '+run.stats.errors[0].name+': '+run.stats.errors[0].message);
-  const out=path.join(dir,replay.name+'.hashes.json');
-  fs.writeFileSync(out,JSON.stringify(replays.summarize(run,replay,build),null,1)+'\n');
-  console.log(replay.name+': recorded '+(run.frames.length-1)+' frames, '+run.stats.ticks+' ticks to '+path.relative(process.cwd(),out)+
-   ' ('+((run.stats.loadMs+run.stats.runMs)/1000).toFixed(1)+' s)')
- }
+async function checkParallel(o,c,files){
+ const pool=new Pool(c.jobs);
+ try{
+  const jobs=files.map(async file=>{
+   const replay=replays.load(file),t0=Date.now();
+   if(!c.against){
+    const expected=expectedFor(c,replay,o.json);
+    const run=await pool.run({kind:'play',build:c.build,replay:file,projection:c.projectionA});
+    return {replay,r:{...compareExpected(c.build,replay,expected,run),frames:run.frames.length-1,ms:run.stats.loadMs+run.stats.runMs,against:false}}
+   }
+   const [a,b]=await Promise.all([pool.run({kind:'play',build:c.build,replay:file,projection:c.projectionA}),pool.run({kind:'play',build:c.against,replay:file,projection:c.projectionB})]);
+   const {hit,frames,ticks}=firstDivergence(a.frames,b.frames);
+   if(!hit)return {replay,r:{equal:true,frames,ticks,ms:Date.now()-t0}};
+   if(c.detail&&hit.frame!=='end'){
+    const task=(build,projection)=>pool.run({kind:'capture',build,replay:file,frame:hit.frame,segment:hit.segment,projection});
+    const [ca,cb]=await Promise.all([task(c.build,c.projectionA),task(c.against,c.projectionB)]);
+    hit.detail=explain(ca,cb,hit,c.fields)
+   }
+   return {replay,r:{equal:false,frames,ticks,ms:Date.now()-t0,divergence:hit}}
+  });
+  const results=[];
+  for(const job of jobs){const {replay,r}=await job;describe(replay.name,r,o);results.push({replay:replay.name,...r})}
+  return results
+ }finally{pool.close()}
+}
+
+async function check(o,files){
+ const c=settings(o),t0=Date.now();
+ const results=(c.jobs??Math.min(files.length*(c.against?2:1),new Pool().size))>1?await checkParallel(o,c,files):checkSerial(o,c,files);
+ if(o.json)console.log(JSON.stringify(results,null,1));
+ else if(files.length>1)console.log(results.filter(r=>r.equal).length+'/'+results.length+' replays unchanged ('+((Date.now()-t0)/1000).toFixed(1)+' s)');
+ return results.every(r=>r.equal)?0:1
+}
+
+async function record(o,files){
+ const c=settings(o);
+ fs.mkdirSync(c.expected,{recursive:true});
+ const parallel=(c.jobs??new Pool().size)>1&&files.length>1,pool=parallel?new Pool(c.jobs):null;
+ try{
+  const runs=files.map(file=>parallel?pool.run({kind:'play',build:c.build,replay:file,projection:c.projectionA}):null);
+  for(let i=0;i<files.length;i++){
+   const replay=replays.load(files[i]);
+   const run=parallel?await runs[i]:replays.play(c.build,replay,{keepAll:false,projection:c.projectionA});
+   if(run.stats.errors.length)console.log(replay.name+': '+run.stats.errors.length+' uncaught errors, first: '+run.stats.errors[0].name+': '+run.stats.errors[0].message);
+   const out=path.join(c.expected,replay.name+'.hashes.json');
+   fs.writeFileSync(out,JSON.stringify(replays.summarize(run,replay,c.build),null,1)+'\n');
+   console.log(replay.name+': recorded '+(run.frames.length-1)+' frames, '+run.stats.ticks+' ticks to '+path.relative(process.cwd(),out)+
+    ' ('+((run.stats.loadMs+run.stats.runMs)/1000).toFixed(1)+' s)')
+  }
+ }finally{pool?.close()}
  return 0
 }
 
@@ -232,13 +290,13 @@ function gen(o,names){
  return 0
 }
 
-function main(argv){
+async function main(argv){
  const o=parse(argv);
  const [cmd,...rest]=o._;
  if(o.help||!cmd){console.log(help);return cmd||o.help?0:2}
  if(o.projection)loadProjection(o.projection);
- if(cmd==='check')return check(o,replayFiles(o,rest));
- if(cmd==='record')return record(o,replayFiles(o,rest));
+ if(cmd==='check')return await check(o,replayFiles(o,rest));
+ if(cmd==='record')return await record(o,replayFiles(o,rest));
  if(cmd==='play')return playOne(o,replayFiles(o,rest));
  if(cmd==='gen')return gen(o,rest);
  if(cmd==='list'){
@@ -249,8 +307,7 @@ function main(argv){
  console.error('unknown command '+cmd+'\n');console.log(help);return 2
 }
 
-try{process.exitCode=main(process.argv.slice(2))}
-catch(e){console.error(e.message);process.exitCode=2}
+main(process.argv.slice(2)).then(code=>{process.exitCode=code},e=>{console.error(e.message);process.exitCode=2})
 process.on('beforeExit',()=>{
  if(unhandled.length)console.log('note: '+unhandled.length+' unhandled promise rejection(s) in game code (not hashed): '+unhandled.slice(0,3).map(String).join('; '));
  unhandled.length=0
