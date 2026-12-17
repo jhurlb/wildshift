@@ -4,7 +4,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const zlib=require('node:zlib')
 const crypto=require('node:crypto')
-const v8=require('node:v8')
+const {fork}=require('node:child_process')
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 
 const root=path.resolve(__dirname,'../..')
@@ -514,20 +514,23 @@ function execute(c,todo,onResult){
  // A worker reports at least once a second while it advances frames; a
  // silent worker is stuck inside one frame or load and is replaced.
  const stall=+(c.o.stall??45)*1000;
- const init={role:'mutant',buildFile:c.buildFile,projection:c.projection,scriptOf:Object.fromEntries(c.scriptOf),
+ const init={type:'init',buildFile:c.buildFile,projection:c.projection,scriptOf:Object.fromEntries(c.scriptOf),
   replays:c.replays.map(r=>({name:r.name,file:r.file,frames:cachePaths(c,r).frames,budget:soft(r.name)}))};
  const shortest=[...c.replays].sort((a,b)=>c.coverage.get(a.name).ms-c.coverage.get(b.name).ms)[0].name;
  const queue=[...todo];
- let failed=null,live=0;
+ let failed=null;
  return new Promise((resolve,reject)=>{
   const slots=Array.from({length:Math.min(c.jobs,queue.length)},(x,i)=>({i}));
   if(!slots.length){resolve();return}
-  const fail=e=>{if(failed)return;failed=e;clearInterval(watch);for(const s of slots){s.stopping=true;s.w?.terminate()}reject(e)};
-  const done=()=>{if(!queue.length&&slots.every(s=>!s.job)){clearInterval(watch);for(const s of slots){s.stopping=true;s.w?.terminate()}resolve()}};
+  const stop=s=>{s.stopping=true;s.w?.kill('SIGKILL')};
+  const fail=e=>{if(failed)return;failed=e;clearInterval(watch);slots.forEach(stop);reject(e)};
+  const done=()=>{if(!queue.length&&slots.every(s=>!s.job)){clearInterval(watch);slots.forEach(stop);resolve()}};
+  // Mutants run in child processes, not threads: a mutant that exhausts
+  // memory then takes down only its own process.
   const start=(s,verify)=>{
-   const w=new Worker(__filename,{workerData:{...init,verify:verify?c.replays.map(r=>r.name):[shortest]},resourceLimits:{maxOldGenerationSizeMb:4096}});
+   const w=fork(__filename,['--mutant-worker'],{execArgv:['--max-old-space-size=2048','--expose-gc'],serialization:'advanced',stdio:['ignore','inherit','inherit','ipc']});
    Object.assign(s,{w,ready:false,job:null,count:0,stopping:false,error:null,deadline:Date.now()+Math.max(stall,180000)});
-   live++;
+   w.send({...init,verify:verify?c.replays.map(r=>r.name):[shortest]});
    w.on('message',m=>{
     if(s.w!==w)return;
     if(m.type==='ready'){
@@ -537,16 +540,15 @@ function execute(c,todo,onResult){
     else if(m.type==='result'){
      const job=s.job;s.job=null;s.count++;
      onResult(job,m.result);
-     if(m.heap>1.5e9||s.count>=200){s.stopping=true;w.terminate();start(s)}else dispatch(s)
+     if(m.rss>2.5e9||s.count>=100){stop(s);start(s)}else dispatch(s)
     }
    });
    w.on('error',e=>{s.error=e});
-   w.on('exit',code=>{
-    live--;
+   w.on('exit',(code,signal)=>{
     if(s.w!==w||s.stopping||failed)return;
-    if(!s.ready){fail(Error('worker failed to start: '+errText(s.error||'exit '+code)));return}
+    if(!s.ready){fail(Error('worker failed to start: '+errText(s.error||'exit '+(signal||code))));return}
     const job=s.job;s.job=null;
-    if(job)onResult(job,{status:'crashed',reason:'worker died: '+errText(s.error||'exit code '+code)});
+    if(job)onResult(job,{status:'crashed',reason:'worker died: '+errText(s.error||(signal?'signal '+signal:'exit code '+code))});
     start(s)
    })
   };
@@ -555,14 +557,14 @@ function execute(c,todo,onResult){
    const job=queue.shift();
    if(!job){done();return}
    s.job=job;s.deadline=Date.now()+stall;
-   s.w.postMessage({type:'mutant',id:job.id,file:job.file,source:job.source,plan:job.plan})
+   s.w.send({type:'mutant',id:job.id,file:job.file,source:job.source,plan:job.plan})
   };
   const watch=setInterval(()=>{
    for(const s of slots){
     if(!s.w||Date.now()<s.deadline)continue;
     if(!s.ready){fail(Error('worker did not get ready in time'));return}
     if(!s.job)continue;
-    const job=s.job;s.job=null;s.stopping=true;s.w.terminate();
+    const job=s.job;s.job=null;stop(s);
     onResult(job,{status:'timeout',reason:'no frame finished for '+stall/1000+' s; worker restarted'});
     start(s)
    }
@@ -798,7 +800,8 @@ async function coverageWorker(wd){
 }
 
 function mutantWorker(wd){
- const {Game,readBuild}=require('./loader.cjs');
+ const send=m=>process.send(m);
+ const {Game,readBuild,unhandled}=require('./loader.cjs');
  const replays=require('./replay.cjs');
  const {firstDivergence}=require('./compare.cjs');
  const base=readBuild(wd.buildFile),info=new Map(wd.replays.map(r=>[r.name,r])),loaded=new Map();
@@ -829,7 +832,7 @@ function mutantWorker(wd){
   if(hit)return {status:hit.frame==='load'&&hit.streams.includes('log')?'crashed':'killed',replay:name,...hit,error:firstError(),ms:Date.now()-t0};
   let beat=Date.now();
   for(const step of replays.schedule(replay)){
-   if(Date.now()-beat>1000){parentPort.postMessage({type:'beat'});beat=Date.now()}
+   if(Date.now()-beat>1000){send({type:'beat'});beat=Date.now()}
    try{f=g.frame(step.interval,step.events)}catch(e){return {status:'killed',replay:name,frame:step.index,phase:'harness',error:errText(e),ms:Date.now()-t0}}
    hit=check();
    if(hit)return {status:'killed',replay:name,...hit,error:firstError(),ms:Date.now()-t0};
@@ -839,22 +842,25 @@ function mutantWorker(wd){
  };
  const bad=[];
  for(const name of wd.verify){const r=runOne(null,name,Infinity);if(r.status!=='survived')bad.push(name+': '+r.status+' at frame '+r.frame+' '+(r.phase||'')+' '+(r.streams||[]).join('+')+(r.state?' state':'')+(r.error?' '+r.error:''))}
- parentPort.postMessage({type:'ready',ok:!bad.length,detail:bad.join('; ')});
- parentPort.on('message',job=>{
+ send({type:'ready',ok:!bad.length,detail:bad.join('; ')});
+ process.on('message',job=>{
   const i=wd.scriptOf[job.file],s=base.scripts[i],source='\n'+job.source+'\n';
   const build={file:base.file,digest:base.digest,scripts:base.scripts.map((x,k)=>k===i?{...s,source,digest:sha(source)}:x)};
   const ran=[];let ms=0,result=null;
   for(const name of job.plan){
-   parentPort.postMessage({type:'progress',replay:name});
+   send({type:'progress',replay:name});
    ran.push(name);
    const r=runOne(build,name);ms+=r.ms;
    if(r.status!=='survived'){result=r;break}
   }
   result={...(result||{status:'survived'}),ms,replaysRun:ran};
-  parentPort.postMessage({type:'result',result,heap:v8.getHeapStatistics().used_heap_size})
+  unhandled.length=0;
+  global.gc?.();
+  send({type:'result',result,rss:process.memoryUsage().rss})
  })
 }
 
-if(isMainThread)main(process.argv.slice(2)).then(code=>{process.exitCode=code},e=>{console.error(e?.message||e);process.exitCode=2});
+if(process.argv[2]==='--mutant-worker')process.once('message',mutantWorker);
+else if(isMainThread)main(process.argv.slice(2)).then(code=>{process.exitCode=code},e=>{console.error(e?.message||e);process.exitCode=2});
 else if(workerData.role==='coverage')coverageWorker(workerData).catch(e=>parentPort.postMessage({error:e?.stack||String(e)}));
 else mutantWorker(workerData)
