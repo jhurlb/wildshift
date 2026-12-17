@@ -12,13 +12,15 @@ const help=`Function and branch coverage of the game code exercised by the repla
 
 Usage: node tests/net/coverage.cjs [replays...] [options]
 
-Runs "run.cjs check" on the replays under V8 coverage (NODE_V8_COVERAGE), maps the
-inline scripts of the build back to dist/*.js in dist/index.html order, and prints
-per-file function and branch coverage. With no replays, every replay is used.
+Runs the replays under V8 coverage (NODE_V8_COVERAGE) with "run.cjs record" into a
+scratch directory, maps the inline scripts of the build back to dist/*.js in
+dist/index.html order, folds the audio worker's copies of game functions back onto
+their source, and prints per-file function and branch coverage. With no replays,
+every replay is used.
 
 Options
   --build FILE       built game (default: Wildshift.html at the repo root)
-  --jobs N           worker threads passed to check (default 2)
+  --jobs N           worker threads for the run (default 2)
   --from DIR         reuse raw V8 coverage files from an earlier --keep run
   --keep DIR         keep the raw V8 coverage files in DIR
   --functions N      list the N largest functions that never ran (default 25)
@@ -57,10 +59,13 @@ function collect(o,build){
  if(!o.from){
   fs.mkdirSync(dir,{recursive:true});
   for(const f of fs.readdirSync(dir))if(f.startsWith('coverage-'))fs.rmSync(path.join(dir,f));
-  const args=[path.join(__dirname,'run.cjs'),'check',...o._,'--build',build,'--jobs',String(o.jobs||2)];
+  // Hashes go to a scratch directory: this run measures, it does not compare.
+  const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'wildshift-cov-hashes-'));
+  const args=[path.join(__dirname,'run.cjs'),'record',...o._,'--build',build,'--jobs',String(o.jobs||2),'--expected',scratch];
   const t0=Date.now();
   const r=spawnSync(process.execPath,args,{stdio:['ignore','inherit','inherit'],env:{...process.env,NODE_V8_COVERAGE:dir}});
-  console.log('corpus ran under coverage in '+((Date.now()-t0)/1000).toFixed(1)+' s'+(r.status?' (check exit '+r.status+')':''));
+  fs.rmSync(scratch,{recursive:true,force:true});
+  console.log('corpus ran under coverage in '+((Date.now()-t0)/1000).toFixed(1)+' s'+(r.status?' (exit '+r.status+')':''));
  }
  const files=fs.readdirSync(dir).filter(f=>f.startsWith('coverage-')&&f.endsWith('.json')).map(f=>path.join(dir,f));
  if(!files.length)throw Error('no V8 coverage files in '+dir);
