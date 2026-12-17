@@ -132,10 +132,11 @@ class Director{
   this.drive=driver({seed:r.int(1,1e9),swipeShare:this.touch?r.pick([.7,1]):r.pick([0,0,.2,.5]),
    jumpEvery:r.pick([[1.4,3.2],[.8,2],[2.5,5]]),lazy:r.int(0,3),dodge:(g,frame)=>frame>=this.noDodge});
   this.chaos=r.pick([.15,.35,.6,1.1]);
-  this.style=r.weighted([[70,'hop'],[20,'tour'],[10,'menus']]);
-  this.stay=this.style==='hop'?[r.range(1.5,3),r.range(3.5,7)]:[6,20];
+  this.style=r.weighted([[55,'hop'],[20,'stay'],[15,'title'],[10,'menus']]);
+  this.stay=[r.range(1,2),r.range(2.5,4.5)];
   // Practice targets are not random: the first two of seed s are rides 7s
   // and 7s+11 (mod 22), so seeds 1-11 between them aim at every ride once.
+  // Only the title style starts without one.
   this.seed=seed;this.targets=0;this.slotKey=null;this.hopAt=Infinity;
   this.size={width:env.viewport.width,height:env.viewport.height}
  }
@@ -204,7 +205,7 @@ class Director{
 
  chaosAction(f,game,clock){
   const r=this.r;
-  const kind=r.weighted([[30,'key'],[14,'swipe'],[9,'label'],[8,'pause'],[11,'crash'],[3,'rewind'],[5,'resize'],[4,'blur'],
+  const kind=r.weighted([[30,'key'],[14,'swipe'],[9,'label'],[8,'pause'],[18,'crash'],[3,'rewind'],[5,'resize'],[4,'blur'],
    [4,'hidden'],[1,'context'],[3,'repeat'],[2,'modifier'],[2,'touch'],[2,'secondary'],[2,'tap']]);
   this.note(kind);
   if(kind==='key')this.tap(f,r.weighted(playKeys));
@@ -269,11 +270,11 @@ class Director{
    if(!leave){
     const what=r.weighted([[3,'tour'],[3,'label'],[1,'mute'],[1,'fps']]);
     if(what==='tour')this.tap(f,r.pick(['ArrowLeft','ArrowRight']));
-    else if(what==='label')this.at(f,this.click(/^(How to play|Mute|Unmute|COAST RUN|FRONTIER|.* scores|Best runs)$/i));
+    else if(what==='label')this.at(f,this.click(/^(How to play|Mute|Unmute|COAST RUN|FRONTIER|Gear and field log|Best runs)$/));
     else this.tap(f,what==='mute'?'KeyM':'KeyF');
     return
    }
-   const how=this.style==='hop'&&!stuck?'practice':r.weighted([[30,'key'],[20,'play'],[this.style==='tour'?0:30,'practice'],[15,'tour']]);
+   const how=(this.style==='hop'||this.style==='stay')&&!stuck?'practice':r.weighted([[30,'key'],[20,'play'],[this.style==='title'?0:50,'practice'],[15,'tour']]);
    this.note('start-'+how);
    if(how==='key')this.tap(f,r.pick(['Space','Enter']));
    else if(how==='play')this.at(f,this.click(/^PLAY$/));
@@ -282,7 +283,7 @@ class Director{
    return
   }
   if(mode==='fall'){
-   const how=r.weighted([[3,'wait'],[4,'KeyR'],[2,'label'],[3,'Enter'],[1,'Space']]);
+   const how=r.weighted([[3,'wait'],[6,'KeyR'],[2,'label'],[3,'Enter'],[1,'Space']]);
    this.note('fall-'+how);
    if(how==='label')this.at(f,this.click(/^Rewind/));else if(how!=='wait')this.tap(f,how);
    return
