@@ -486,9 +486,10 @@ function report(r){
  return lines.join('\n')
 }
 
-// A game context leaves a few megabytes behind in its thread (shared
-// caches and compiled code), so each thread is replaced after RECYCLE seeds.
-const RECYCLE=20
+// A game that has started its audio is never freed by its thread (about
+// 85 MB each, three per seed), so threads are replaced after RECYCLE seeds,
+// and one job runs on a thread too.
+const RECYCLE=5
 class Threads{
  constructor(size,data){this.size=size;this.data=data;this.threads=new Set()}
  run(seeds,onResult,stop){
@@ -531,16 +532,8 @@ async function fuzz(o){
   if(!o.quiet||!r.equal)console.log(describe(r))
  };
  const stop=()=>failed.length>0&&!o.keepGoing;
- if(jobs===1){
-  for(const seed of seeds){
-   if(stop())break;
-   let m;try{m={seed,result:fuzzSeed(baseline,candidate,seed,{seconds,fields})}}catch(e){m={seed,error:e.stack||String(e)}}
-   take(m)
-  }
- }else{
-  const pool=new Threads(jobs,{baseline,candidate,seconds,fields});
-  try{await pool.run(seeds,take,stop)}finally{pool.close()}
- }
+ const pool=new Threads(jobs,{baseline,candidate,seconds,fields});
+ try{await pool.run(seeds,take,stop)}finally{pool.close()}
  const ms=Date.now()-t0,sim=results.reduce((n,r)=>n+r.simulatedMs,0);
  failed.sort((a,b)=>a.seed-b.seed);
  for(const r of failed){
