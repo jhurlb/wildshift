@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # The baseline is built from a tag, so fetch all history and tags.
+          # The baseline is built from the commit in tests/baseline.ref, so fetch all history.
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
@@ -38,21 +38,13 @@ jobs:
       - name: Build the baseline
         id: baseline
         run: |
-          if git rev-parse --verify --quiet 'refs/tags/baseline-v1^{commit}' >/dev/null; then
-            echo "html=$(node tests/browser/build-ref.cjs baseline-v1 "$RUNNER_TEMP/baseline.html")" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Tag baseline-v1 not found. Skipping the pixel comparison; the error checks still run."
-          fi
+          ref=$(cat tests/baseline.ref)
+          echo "html=$(node tests/browser/build-ref.cjs "$ref" "$RUNNER_TEMP/baseline.html")" >> "$GITHUB_OUTPUT"
 
       - name: Check the browser build
         env:
           BASELINE: ${{ steps.baseline.outputs.html }}
-        run: |
-          if [ -n "$BASELINE" ]; then
-            node tests/browser/check.cjs --baseline "$BASELINE" --candidate Wildshift.html
-          else
-            node tests/browser/check.cjs --candidate Wildshift.html
-          fi
+        run: node tests/browser/check.cjs --baseline "$BASELINE" --candidate Wildshift.html
 
       - name: Upload mismatch images
         if: failure()
@@ -61,3 +53,24 @@ jobs:
           name: safety-net-mismatches
           path: tests/browser/output/
           if-no-files-found: ignore
+
+  replays:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the candidate and the baseline
+        run: |
+          python3 build.py
+          node tests/browser/build-ref.cjs "$(cat tests/baseline.ref)" "$RUNNER_TEMP/baseline.html"
+
+      # Compared against the baseline build in the same job, because recorded hashes depend on the Node version.
+      - name: Compare replays against the baseline
+        run: node tests/net/run.cjs check --build Wildshift.html --against "$RUNNER_TEMP/baseline.html"
