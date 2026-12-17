@@ -103,7 +103,10 @@ async function renderBuild(browser,file,label,list){
  scene='end'
  await page.evaluate(()=>window.__safetyNet.check()).catch(e=>problem('final check failed: '+e.message))
  await context.close()
+ const digest=crypto.createHash('sha256')
+ for(const [key,frame] of frames)digest.update(key+frame.hash)
  console.log(`[${label}] ${list.length} scenes rendered in ${seconds(Date.now()-loaded)}, ${seconds(Date.now()-start)} including load`)
+ console.log(`[${label}] digest of ${frames.size} frames: ${digest.digest('hex')}`)
  return {frames,problems}
 }
 
