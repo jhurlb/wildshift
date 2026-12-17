@@ -53,6 +53,10 @@ class Game{
   this.build=readBuild(file);
   this.projection=opts.projection&&typeof opts.projection==='object'?opts.projection:loadProjection(opts.projection);
   this.host=new Host(env);
+  // Off only for performance runs: records and state are not hashed, so the
+  // time spent is the game's own plus the mocks', not the net's.
+  this.capture=opts.capture!==false;
+  if(!this.capture)for(const n of STREAMS)this.host.streams[n].rec=()=>{};
   this.frameIndex=-1;
   this.dumpFrame=opts.dumpFrame;
   this.captureState=opts.captureState;
@@ -131,6 +135,7 @@ class Game{
   this.lines=dump?[]:null
  }
  segment(label){
+  if(!this.capture){this.segments.push([label]);return}
   const streams=this.host.streams,seg=[label,this.stateDigest()];
   for(const n of STREAMS){
    const s=streams[n];
