@@ -29,3 +29,6 @@ node_modules/
 
 # Browser safety net mismatch images
 /tests/browser/output/
+
+# Net fuzzing failure replays
+/tests/net/fuzz-out/
