@@ -1571,7 +1571,9 @@ let used;const locations=new Map();
 function uniform(name,v){let cache=locations.get(used);if(!cache)locations.set(used,cache={});if(!(name in cache))cache[name]=gl.getUniformLocation(used,name);let loc=cache[name];if(loc===null)return;if(name==='pass'||name==='surfaceMap'||name==='vapour'||name==='mirrorMap')gl.uniform1i(loc,v);else if(typeof v==='number')gl.uniform1f(loc,v);else gl.uniform3fv(loc,v)}
 // The controller responds to sustained frame times and uses a slower recovery window.
 let showFPS=false,displayFPS=0,frameSum=0,totalFrames=0,qualityDwell=460;
-let W,H,ss=1536,quality=3,detail=1,geomDetail=1,frameCost=16.6,frameCount=0,fastFrames=0;
+// After a lost graphics context the page reloads one tier lower.
+const startTier=(()=>{try{return +sessionStorage.getItem('wildshift.lost')?1:3}catch{return 3}})();
+let W,H,ss=[512,768,1152,1536][startTier],quality=startTier,detail=[.12,.38,.71,1][startTier],geomDetail=detail,frameCost=16.6,frameCount=0,fastFrames=0;
 // The display's own frame interval. It falls quickly to the fastest steady
 // frames and rises slowly, so 50 Hz and 30 fps capped screens are not read
 // as a slow GPU.

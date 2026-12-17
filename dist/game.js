@@ -649,8 +649,14 @@ window.addEventListener('keydown',e=>{
  else if(e.code==='Space'||e.code==='Enter'){if(mode==='over'||mode==='home')play();else if(mode==='help'||mode==='log')ready();else unpause()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('blur',pause);
+// A lost context reloads once, one quality tier lower. A second loss in
+// the same session would only repeat, so it asks the player instead.
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
-canvas.addEventListener('webglcontextrestored',()=>location.reload());
+canvas.addEventListener('webglcontextrestored',()=>{
+ let lost=0;try{lost=+sessionStorage.getItem('wildshift.lost')||0;sessionStorage.setItem('wildshift.lost',lost+1)}catch{}
+ if(lost)showFailure('The graphics device was reset again. Close other tabs or apps, then reload.');
+ else location.reload()
+});
 let prevTime=0;
 function animate(now){
  qualityControl(now-prevTime);let dt=min(.079,(now-prevTime)/1000);prevTime=now;
