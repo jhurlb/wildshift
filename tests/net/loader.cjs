@@ -52,7 +52,7 @@ class Game{
  constructor(file,env={},opts={}){
   this.build=readBuild(file);
   this.projection=opts.projection&&typeof opts.projection==='object'?opts.projection:loadProjection(opts.projection);
-  this.host=new Host(env);
+  this.host=new Host(env,{plainGlobal:opts.plainGlobal});
   // Off only for performance runs: records and state are not hashed, so the
   // time spent is the game's own plus the mocks', not the net's.
   this.capture=opts.capture!==false;

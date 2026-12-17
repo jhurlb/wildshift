@@ -97,8 +97,12 @@ function keyFor(code,shift){
 }
 
 class Host{
- constructor(env){
+ constructor(env,{plainGlobal=false}={}){
   this.options=normalizeEnv(env);
+  // A contextified global answers every global lookup through an interceptor,
+  // which makes the game's calls to its own top-level functions far slower
+  // than in a browser. A plain global (no sandbox object) keeps browser costs.
+  this.contextKind=plainGlobal?vm.constants.DONT_CONTEXTIFY:null;
   this.now=this.options.start;
   this.labels=new WeakMap();
   this.streams=Object.fromEntries(STREAMS.map(n=>[n,new Stream(n,this.labels)]));
@@ -114,7 +118,7 @@ class Host{
  }
 
  createContext(name){
-  const ctx=vm.createContext({},{name,microtaskMode:'afterEvaluate',codeGeneration:{strings:true,wasm:false}});
+  const ctx=vm.createContext(this.contextKind??{},{name,microtaskMode:'afterEvaluate',codeGeneration:{strings:true,wasm:false}});
   this.ctx=ctx;
   const g=this.global=vm.runInContext('globalThis',ctx);
   this.realm=realmOf(ctx);
@@ -296,7 +300,7 @@ class Host{
     });
     this._dead=false;this._ctx=null;
     if(!blob){fail(Error('Failed to load worker script'));return}
-    const ctx=vm.createContext({},{name:id,microtaskMode:'afterEvaluate'});
+    const ctx=vm.createContext(host.contextKind??{},{name:id,microtaskMode:'afterEvaluate'});
     const g=vm.runInContext('globalThis',ctx),realm=realmOf(ctx);
     // Seeded by worker index, not by the replay seed, so baked audio is
     // shared by every replay in a process.

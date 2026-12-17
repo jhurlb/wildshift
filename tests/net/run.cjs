@@ -98,7 +98,7 @@ Library
                record(build, builder, policy, {frames}) for closed-loop scripts,
                play(build, replay, opts) -> per-frame segments
   compare.cjs  compareBuilds(a, b, replay, opts), compareExpected(...)
-  loader.cjs   Game(build, env, {projection, dumpFrame, captureState, capture}): load(),
+  loader.cjs   Game(build, env, {projection, dumpFrame, captureState, capture, plainGlobal}): load(),
                frame(intervalMs, events), read(expr), eval(code)
 `
 
