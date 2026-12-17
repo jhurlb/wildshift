@@ -1,9 +1,15 @@
+#!/usr/bin/env node
 'use strict'
+const fs=require('node:fs')
+const path=require('node:path')
+const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 const replays=require('./replay.cjs')
 const {Game}=require('./loader.cjs')
+const {compareBuilds}=require('./compare.cjs')
 const {driver}=require('./scenarios.cjs')
 
 const GENERATOR='wildshift-fuzz@1'
+const DEFAULT_SECONDS=12
 
 function rng(seed){
  let a=0x9e3779b9,b=0x243f6a88,c=0xb7e15162,d=seed>>>0;
@@ -389,4 +395,199 @@ function generate(build,seed,{seconds=20}={}){
  return {replay,coverage}
 }
 
-module.exports={generate,rng,GENERATOR}
+// The driver's observations touch memoized game state (bendSample), so a
+// recording run is not a baseline run: both builds replay the fixed input.
+function fuzzSeed(baseline,candidate,seed,{seconds,fields=8,detail=true}){
+ const t0=Date.now();
+ const {replay,coverage}=generate(baseline,seed,{seconds});
+ const t1=Date.now();
+ const r=compareBuilds(baseline,candidate,replay,{fields,detail});
+ const stats={seed,simulatedMs:replay.frames.reduce((n,[c,dt])=>n+c*dt,0),events:replay.events.length,coverage,timing:{recordMs:t1-t0,compareMs:Date.now()-t1}};
+ return r.equal?{...stats,...r}:{...stats,...r,replay}
+}
+
+const root=path.resolve(__dirname,'../..')
+const help=`Wildshift differential fuzzing: random but reproducible sessions on two builds.
+
+Usage: node tests/net/fuzz.cjs --baseline A.html --candidate B.html [options]
+       node tests/net/fuzz.cjs gen --baseline A.html --seeds N [--seconds S] [--out DIR]
+
+Each seed fixes an environment (viewport and dpr, storage contents including
+records and corrupt values, sample rate, Worker, activation), a frame-interval
+profile (30-144 Hz, jitter, stalls, hidden-tab gaps) and an input director
+(lane-steering driver mixed with keys, swipes, menu clicks, pauses, crashes,
+rewinds, practice starts, resizes, blur, visibility and context loss). The
+director plays the baseline build once to record a fixed replay; both builds
+then run that replay in lockstep and the first differing phase is reported.
+
+Options
+  --baseline FILE   build that records the input (default: Wildshift.html)
+  --candidate FILE  build to compare (default: --baseline, a self-check)
+  --seeds SPEC      seeds such as 1-200, 7 or 1,5,20-30 (default 1-12)
+  --seconds N       simulated seconds per seed (default ${DEFAULT_SECONDS})
+  --jobs N          worker threads (default 2)
+  --out DIR         where failing replays are written (default tests/net/fuzz-out)
+  --fields N        state fields listed at a divergence (default 8)
+  --keep-going      run every seed and report all divergences
+  --quiet           print only divergences and the summary
+
+gen writes the replays of the given seeds (recorded on --baseline) to --out,
+or prints one replay to stdout without --out.
+
+Exit status: 0 when every seed matches, 1 on a divergence, 2 on an error.
+`
+
+function parse(argv){
+ const o={_:[]};
+ for(let i=0;i<argv.length;i++){
+  const a=argv[i];
+  if(a==='--help'||a==='-h')o.help=true;
+  else if(a==='--keep-going')o.keepGoing=true;
+  else if(a==='--quiet')o.quiet=true;
+  else if(a.startsWith('--')){const v=argv[++i];if(v===undefined)throw Error('missing value for '+a);o[a.slice(2).replace(/-([a-z])/g,(m,c)=>c.toUpperCase())]=v}
+  else o._.push(a)
+ }
+ return o
+}
+function parseSeeds(spec){
+ const out=[];
+ for(const part of String(spec).split(',')){
+  const m=/^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part);
+  if(!m)throw Error('bad --seeds '+spec);
+  const a=+m[1],b=m[2]===undefined?a:+m[2];
+  for(let s=a;s<=b;s++)out.push(s)
+ }
+ return [...new Set(out)]
+}
+const shown=file=>{const rel=path.relative(process.cwd(),file);return rel&&!rel.startsWith('..')?rel:file}
+
+function describe(r){
+ const c=r.coverage,rides=c.practice.length?' practice '+c.practice.join(' '):c.rides.length?' rides '+c.rides.join(' '):'';
+ return 'seed '+r.seed+': '+(r.equal?'identical':'DIVERGED')+', '+(r.simulatedMs/1000).toFixed(1)+' s simulated, '+r.frames+' frames, '+r.ticks+' ticks, '+
+  r.events+' events, '+c.style+rides+', modes '+c.modes.join('/')+(c.errors?', '+c.errors+' game errors':'')+' ('+(r.ms/1000+r.timing.recordMs/1000).toFixed(1)+' s)'
+}
+function report(r){
+ const d=r.divergence,lines=[];
+ lines.push('seed '+r.seed+': DIVERGED at '+(d.frame==='load'?'load':'frame '+d.frame)+', phase '+d.phase+(d.tick!=null?' (tick '+d.tick+')':'')+', after '+r.frames+' frames');
+ if(d.structure)lines.push('  phases differ: '+d.phase);
+ if(d.streams?.length)lines.push('  streams: '+d.streams.join(', '));
+ if(d.state)lines.push('  state differs');
+ for(const [k,v] of Object.entries(d.detail||{})){
+  if(!v){lines.push('  '+k+': no record difference captured');continue}
+  if(k==='state'){
+   if(!v.length)lines.push('  state: digests differ but listings match (memoized snapshot differs)');
+   v.forEach((f,i)=>{lines.push('  state field '+f.path+(i?'':' (first)')+':');lines.push('    A: '+f.a);lines.push('    B: '+f.b)})
+  }else{
+   lines.push('  '+k+' record '+v.record+' of '+v.countA+' (B has '+v.countB+'):');
+   for(const b of v.before)lines.push('       '+b);
+   lines.push('    A: '+v.a);lines.push('    B: '+v.b)
+  }
+ }
+ return lines.join('\n')
+}
+
+// A game context leaves a few megabytes behind in its thread (shared
+// caches and compiled code), so each thread is replaced after RECYCLE seeds.
+const RECYCLE=20
+class Threads{
+ constructor(size,data){this.size=size;this.data=data;this.threads=new Set()}
+ run(seeds,onResult,stop){
+  return new Promise((resolve,reject)=>{
+   const todo=[...seeds];let busy=0;
+   const spawn=()=>{
+    const t=new Worker(__filename,{workerData:this.data});
+    t.done=0;this.threads.add(t);
+    t.on('message',m=>{
+     busy--;t.done++;
+     try{onResult(m)}catch(e){return reject(e)}
+     if(t.done>=RECYCLE&&todo.length&&!stop()){this.threads.delete(t);t.terminate();feed(spawn())}else feed(t)
+    });
+    t.on('error',reject);
+    return t
+   };
+   const feed=t=>{
+    if(stop()||!todo.length){if(!busy)resolve();return}
+    busy++;t.postMessage(todo.shift())
+   };
+   for(let i=0;i<Math.min(this.size,todo.length);i++)feed(spawn())
+  })
+ }
+ close(){for(const t of this.threads)t.terminate();this.threads.clear()}
+}
+
+async function fuzz(o){
+ const baseline=path.resolve(o.baseline||path.join(root,'Wildshift.html'));
+ const candidate=path.resolve(o.candidate||baseline);
+ for(const f of [baseline,candidate])if(!fs.existsSync(f))throw Error('no build at '+f);
+ const seeds=parseSeeds(o.seeds||'1-12'),seconds=o.seconds?+o.seconds:DEFAULT_SECONDS,fields=o.fields?+o.fields:8;
+ const jobs=Math.max(1,Math.min(o.jobs?+o.jobs:2,seeds.length));
+ const out=path.resolve(o.out||path.join(__dirname,'fuzz-out'));
+ if(!o.quiet)console.log('fuzz '+seeds.length+' seeds x '+seconds+' s: baseline '+shown(baseline)+', candidate '+shown(candidate)+', '+jobs+' thread'+(jobs>1?'s':''));
+ const t0=Date.now(),results=[],failed=[];
+ const take=m=>{
+  if(m.error)throw Object.assign(Error('seed '+m.seed+': '+m.error.split('\n')[0]),{stack:m.error});
+  const r=m.result;results.push(r);
+  if(!r.equal)failed.push(r);
+  if(!o.quiet||!r.equal)console.log(describe(r))
+ };
+ const stop=()=>failed.length>0&&!o.keepGoing;
+ if(jobs===1){
+  for(const seed of seeds){
+   if(stop())break;
+   let m;try{m={seed,result:fuzzSeed(baseline,candidate,seed,{seconds,fields})}}catch(e){m={seed,error:e.stack||String(e)}}
+   take(m)
+  }
+ }else{
+  const pool=new Threads(jobs,{baseline,candidate,seconds,fields});
+  try{await pool.run(seeds,take,stop)}finally{pool.close()}
+ }
+ const ms=Date.now()-t0,sim=results.reduce((n,r)=>n+r.simulatedMs,0);
+ failed.sort((a,b)=>a.seed-b.seed);
+ for(const r of failed){
+  fs.mkdirSync(out,{recursive:true});
+  const file=path.join(out,r.replay.name+'.json');
+  fs.writeFileSync(file,replays.format(r.replay));
+  console.log('\n'+report(r));
+  console.log('  replay saved to '+shown(file));
+  console.log('  reproduce: node tests/net/fuzz.cjs --baseline '+shown(baseline)+' --candidate '+shown(candidate)+' --seeds '+r.seed+' --seconds '+seconds+(o.out?' --out '+shown(out):'')+' --jobs 1');
+  console.log('         or: node tests/net/run.cjs check '+shown(file)+' --build '+shown(baseline)+' --against '+shown(candidate)+' --jobs 1')
+ }
+ console.log((failed.length?'FAILED: '+failed.length+' of ':'')+results.length+' seeds run, '+(results.length-failed.length)+' identical; '+
+  (sim/1000).toFixed(0)+' s simulated in '+(ms/1000).toFixed(1)+' s ('+(results.length/(ms/60000)).toFixed(1)+' seeds/min with '+jobs+' thread'+(jobs>1?'s':'')+')');
+ return failed.length?1:0
+}
+
+function gen(o){
+ const build=path.resolve(o.baseline||path.join(root,'Wildshift.html'));
+ const seeds=parseSeeds(o.seeds||'1'),seconds=o.seconds?+o.seconds:DEFAULT_SECONDS;
+ if(!o.out&&seeds.length!==1)throw Error('gen of several seeds needs --out');
+ for(const seed of seeds){
+  const {replay,coverage}=generate(build,seed,{seconds});
+  if(!o.out){process.stdout.write(replays.format(replay));continue}
+  fs.mkdirSync(path.resolve(o.out),{recursive:true});
+  const file=path.join(path.resolve(o.out),replay.name+'.json');
+  fs.writeFileSync(file,replays.format(replay));
+  console.log(replay.name+': '+replays.frameCount(replay)+' frames, '+replay.events.length+' events, '+coverage.style+' '+coverage.practice.join(' ')+' -> '+shown(file))
+ }
+ return 0
+}
+
+async function main(argv){
+ const o=parse(argv);
+ if(o.help){console.log(help);return 0}
+ if(o._[0]==='gen')return gen(o);
+ if(o._.length)throw Error('unknown command '+o._[0]+'; see --help');
+ return await fuzz(o)
+}
+
+if(!isMainThread&&parentPort){
+ const {baseline,candidate,seconds,fields}=workerData;
+ parentPort.on('message',seed=>{
+  try{parentPort.postMessage({seed,result:fuzzSeed(baseline,candidate,seed,{seconds,fields})})}
+  catch(e){parentPort.postMessage({seed,error:e?.stack||String(e)})}
+ })
+}else if(require.main===module){
+ main(process.argv.slice(2)).then(code=>{process.exitCode=code},e=>{console.error(e.stack||e.message);process.exitCode=2})
+}
+
+module.exports={generate,fuzzSeed,rng,parseSeeds,GENERATOR}
