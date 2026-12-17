@@ -47,23 +47,43 @@ function firstLineDifference(a,b,context=2){
 
 // Replays only as far as the divergent frame, capturing raw records and the
 // state listing there; runs are deterministic, so this reproduces the frame.
-function detail(fileA,fileB,replay,hit,opts){
- const frame=hit.frame==='load'?-1:hit.frame;
- const capture={frame,segment:hit.segment};
- const runTo=(file,projection)=>{
-  const g=new Game(file,replay.env,{projection,dumpFrame:frame,captureState:capture});
-  let f=g.load();
-  if(frame>=0)for(const step of schedule(replay)){f=g.frame(step.interval,step.events);if(step.index>=frame)break}
-  return f
- };
- const fa=runTo(fileA,opts.projectionA),fb=runTo(fileB,opts.projectionB);
+function captureFrame(file,replay,frame,segment,projection){
+ frame=frame==='load'?-1:frame;
+ const g=new Game(file,replay.env,{projection,dumpFrame:frame,captureState:{frame,segment}});
+ let f=g.load();
+ if(frame>=0)for(const step of schedule(replay)){f=g.frame(step.interval,step.events);if(step.index>=frame)break}
+ return {lines:f.lines||[],state:f.state||null}
+}
+function explain(fa,fb,hit,fields=8){
  const out={};
  for(const s of hit.streams){
-  const pick=f=>(f.lines||[]).filter(l=>l[0]===hit.segment&&l[2]===s).map(l=>l[3]);
+  const pick=f=>f.lines.filter(l=>l[0]===hit.segment&&l[2]===s).map(l=>l[3]);
   out[s]=firstLineDifference(pick(fa),pick(fb))
  }
- if(hit.state&&fa.state&&fb.state)out.state=stateDifferences(fa.state,fb.state,opts.fields||8);
+ if(hit.state&&fa.state&&fb.state)out.state=stateDifferences(fa.state,fb.state,fields);
  return out
+}
+function detail(fileA,fileB,replay,hit,opts){
+ return explain(captureFrame(fileA,replay,hit.frame,hit.segment,opts.projectionA),captureFrame(fileB,replay,hit.frame,hit.segment,opts.projectionB),hit,opts.fields)
+}
+
+function divergenceAt(fa,fb,ticks){
+ const d=segmentDiff(fa,fb);
+ if(!d)return null;
+ const label=d.label[0]===d.label[1]?d.label[0]:d.label.join(' vs ');
+ return {...where(fa.frame,d.segment,ticks,d.label[0]),phase:label,streams:d.streams,state:d.state,structure:d.structure}
+}
+function tickCount(f){return f.segments.filter(s=>/^t\d+$/.test(s[0])).length}
+function firstDivergence(framesA,framesB){
+ let ticks=0;
+ const n=Math.min(framesA.length,framesB.length);
+ for(let i=0;i<n;i++){
+  const hit=divergenceAt(framesA[i],framesB[i],ticks);
+  if(hit)return {hit,frames:i};
+  ticks+=tickCount(framesA[i])
+ }
+ if(framesA.length!==framesB.length)return {hit:{frame:'end',segment:0,phase:'end',tick:null,streams:[],state:false,structure:true},frames:n};
+ return {hit:null,frames:n-1,ticks}
 }
 
 function compareBuilds(fileA,fileB,replay,opts={}){
@@ -71,13 +91,9 @@ function compareBuilds(fileA,fileB,replay,opts={}){
  const a=new Game(fileA,replay.env,{projection:opts.projectionA}),b=new Game(fileB,replay.env,{projection:opts.projectionB});
  let fa=a.load(),fb=b.load(),ticks=0,frames=0,hit=null;
  const check=()=>{
-  const d=segmentDiff(fa,fb);
-  if(d){
-   const label=d.label[0]===d.label[1]?d.label[0]:d.label.join(' vs ');
-   hit={...where(fa.frame,d.segment,ticks,d.label[0]),phase:label,streams:d.streams,state:d.state,structure:d.structure};
-   return true
-  }
-  ticks+=fa.segments.filter(s=>/^t\d+$/.test(s[0])).length;
+  hit=divergenceAt(fa,fb,ticks);
+  if(hit)return true;
+  ticks+=tickCount(fa);
   return false
  };
  if(!check()){
@@ -105,4 +121,4 @@ function compareExpected(file,replay,expected,run){
  return {equal:true}
 }
 
-module.exports={compareBuilds,compareExpected,stateDifferences,firstLineDifference}
+module.exports={compareBuilds,compareExpected,firstDivergence,captureFrame,explain,stateDifferences,firstLineDifference}
