@@ -47,6 +47,7 @@ Options
   --only IDS          comma-separated mutant ids, ignores sampling
   --jobs N            worker threads (default 2)
   --out DIR           report folder (default tests/net/mutants)
+  --cache DIR         baseline frames and coverage (default tests/net/mutants/cache)
   --resume            keep results already in <out>/results.jsonl for this
                       build, corpus and sample
   --no-prune          also run mutants whose code no replay executed, and run
@@ -65,7 +66,7 @@ Statuses
   survived  every replay that executed the mutated code matched the baseline
 
 The first run of a build and corpus records baseline frames and V8 block
-coverage per replay into <out>/cache. Survivors are split into executed code
+coverage per replay into the cache folder. Survivors are split into executed code
 (a blind spot or an equivalent mutant) and unexecuted code (a corpus gap).
 `
 
@@ -458,7 +459,7 @@ function setup(o){
  const projection=o.projection?path.resolve(o.projection):path.join(__dirname,'projection.cjs');
  const harness=sha([...HARNESS.map(n=>fs.readFileSync(path.join(__dirname,n),'utf8')),fs.readFileSync(projection,'utf8'),process.version].join('\0'),12);
  const out=path.resolve(o.out||path.join(__dirname,'mutants'));
- const cache=path.join(out,'cache',build.digest+'-'+harness);
+ const cache=path.join(path.resolve(o.cache||path.join(__dirname,'mutants','cache')),build.digest+'-'+harness);
  return {o,src,build,buildFile,scriptOf,replays:list,projection,out,cache,jobs:Math.max(1,+(o.jobs??2))}
 }
 
@@ -493,17 +494,20 @@ async function prepare(c){
 }
 
 function annotate(c,m){
- let hits=0,transplanted=false;const by=[];
+ let hits=0,transplanted=false;const by=[],per=new Map();
  for(const r of c.replays){
   const cov=c.coverage.get(r.name),n=countAt(cov.main[m.file],m.site);
+  per.set(r.name,n);
   if(n>0){by.push(r.name);hits+=n}
   if(countAt(cov.transplanted[m.file],m.site)>0)transplanted=true
  }
  m.executed=by.length>0||transplanted;m.executedBy=by;m.hits=hits;
  if(transplanted)m.transplanted=true;
- const ms=name=>c.coverage.get(name).ms;
+ // Replays that execute the code most often per second of run time go
+ // first: they tend to diverge soonest, so killed mutants stop early.
+ const rate=name=>(1+Math.log1p(per.get(name)))/c.coverage.get(name).ms;
  const order=transplanted||!m.executed?c.replays.map(r=>r.name):by;
- m.plan=[...order].sort((a,b)=>ms(a)-ms(b))
+ m.plan=[...order].sort((a,b)=>rate(b)-rate(a))
 }
 
 /* ---------- running mutants ---------- */
