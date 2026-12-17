@@ -1,0 +1,6 @@
+{"format":"wildshift-replay@1",
+"name":"title-idle",
+"env":{},
+"about":"Title screen with no input: 8 s at 60 Hz, 2 s at 30 Hz, then 2 s at 144 Hz.",
+"frames":[[480,16.666666666666668],[60,33.333333333333336],[288,6.944444444444445]],
+"events":[]}
