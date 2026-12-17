@@ -649,8 +649,7 @@ window.addEventListener('keydown',e=>{
  else if(e.code==='Space'||e.code==='Enter'){if(mode==='over'||mode==='home')play();else if(mode==='help'||mode==='log')ready();else unpause()}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('blur',pause);
-// A lost context reloads once, one quality tier lower. A second loss in
-// the same session would only repeat, so it asks the player instead.
+// Reload once after a lost context; a second loss in the session asks the player instead of looping.
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
 canvas.addEventListener('webglcontextrestored',()=>{
  let lost=0;try{lost=+sessionStorage.getItem('wildshift.lost')||0;sessionStorage.setItem('wildshift.lost',lost+1)}catch{}
@@ -663,7 +662,6 @@ function animate(now){
  if(dt>0){let n=Math.ceil(dt*max(120,speed/.61)*(line.surge?1+boostGain:1));for(let j=0;j<n;j++)tick(dt/n)}
  frame(dt);audio.update();requestAnimationFrame(animate)
 }
-// Join OpenGame without waiting on it; the game plays the same offline.
 try{globalThis.OpenGame?.og?.init().catch?.(()=>{})}catch{}
 prepareAmbience();audio.prime();ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);
 requestAnimationFrame(()=>requestAnimationFrame(()=>{try{globalThis.OpenGame?.og?.ready()}catch{}}));

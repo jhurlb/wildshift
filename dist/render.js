@@ -1571,17 +1571,15 @@ let used;const locations=new Map();
 function uniform(name,v){let cache=locations.get(used);if(!cache)locations.set(used,cache={});if(!(name in cache))cache[name]=gl.getUniformLocation(used,name);let loc=cache[name];if(loc===null)return;if(name==='pass'||name==='surfaceMap'||name==='vapour'||name==='mirrorMap')gl.uniform1i(loc,v);else if(typeof v==='number')gl.uniform1f(loc,v);else gl.uniform3fv(loc,v)}
 // The controller responds to sustained frame times and uses a slower recovery window.
 let showFPS=false,displayFPS=0,frameSum=0,totalFrames=0,qualityDwell=460;
-// After a lost graphics context the page reloads one tier lower.
+// After a lost graphics context, start one tier lower.
 const startTier=(()=>{try{return +sessionStorage.getItem('wildshift.lost')?1:3}catch{return 3}})();
 let W,H,ss=[512,768,1152,1536][startTier],quality=startTier,detail=[.12,.38,.71,1][startTier],geomDetail=detail,frameCost=16.6,frameCount=0,fastFrames=0;
-// The display's own frame interval. It falls quickly to the fastest steady
-// frames and rises slowly, so 50 Hz and 30 fps capped screens are not read
-// as a slow GPU.
+// Frame cost is judged against the display's own interval, so 50 Hz and 30 fps capped screens keep full quality.
 let refreshMs=16.7;
 function qualityControl(ms){
  if(document.hidden||ms<=0||ms>500)return;
  frameSum+=ms;totalFrames++;
- // Only menus and pauses may raise it: in play a slow frame is the GPU's.
+ // Only menus and pauses may raise the interval: a slow frame in play counts against the GPU.
  if(ms<refreshMs||mode!=='play')refreshMs=clamp(mix(refreshMs,ms,ms<refreshMs?.2:.02),16.7,35);
  if(frameSum>600){displayFPS=Math.round(totalFrames*1000/frameSum);frameSum=totalFrames=0}
  if(mode!=='play')return;

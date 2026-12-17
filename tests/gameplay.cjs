@@ -51,8 +51,7 @@ Object.assign(storage,{
  'skybreak.log':JSON.stringify({stamps:1,coat:1,duels:2,flow:4})
 })
 let run=s=>vm.runInThisContext(s)
-// Stand in for the bundled OpenGame SDK, which needs a real page, and record
-// each leaderboard submission.
+// The bundled SDK needs a real page, so tests skip it and use this stub.
 const openGameScores=global.openGameScores=[]
 global.OpenGame={og:{init:async()=>{},ready(){},leaderboard:board=>({submit(value,meta){openGameScores.push([board,value,meta]);return Promise.resolve({ok:true})}})}}
 // A device may be unavailable at load and on the first gesture. Keep the
@@ -2457,8 +2456,6 @@ expect('quality',0)
 run('for(let i=0;i<8300;i++)qualityControl(1000/60)')
 expect('quality',3)
 expect('displayFPS',60)
-// A 50 Hz or 30 fps capped display keeps full quality once its pace is
-// known, and a slow GPU on a 60 Hz display still steps down.
 run(`{
  for(const ms of [20,1000/30]){
   mode='home';for(let i=0;i<400;i++)qualityControl(ms);

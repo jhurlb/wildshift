@@ -1,5 +1,3 @@
-// A failure in a game script or the frame loop stops the run. Say so and
-// offer a reload instead of leaving a frozen frame or the loading line.
 let failureShown=false;
 function showFailure(text){
  if(failureShown)return;
@@ -14,8 +12,7 @@ function showFailure(text){
  msg.append(document.createElement('br'),again);
  Object.assign(msg.style,{display:'block',zIndex:9,padding:'22px',borderRadius:'18px',background:'rgba(16,33,42,.92)'});
 }
-// Errors from browser extensions or other sites' scripts come from another
-// origin or name no file, and leave the game running.
+// Errors from extensions and other origins are ignored.
 const ownScript=file=>{try{return new URL(file).origin===location.origin}catch{return false}};
 addEventListener('error',e=>{
  if(!e.filename||!ownScript(e.filename))return;

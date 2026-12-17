@@ -35,8 +35,6 @@ function finishScore(){
  if(runResult.rank)storeRuns(expedition,rows);
  postScore(expedition,row)
 }
-// OpenGame keeps each player's best run per tour. The SDK never throws and
-// resolves offline, so a missing or failing platform leaves local play alone.
 function postScore(tour,row){
  const og=globalThis.OpenGame?.og;
  if(!og)return;
