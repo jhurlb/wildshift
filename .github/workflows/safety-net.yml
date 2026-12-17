@@ -1,0 +1,63 @@
+name: Safety net
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safety-net-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The baseline is built from a tag, so fetch all history and tags.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Playwright Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build the candidate
+        run: python3 build.py
+
+      - name: Build the baseline
+        id: baseline
+        run: |
+          if git rev-parse --verify --quiet 'refs/tags/baseline-v1^{commit}' >/dev/null; then
+            echo "html=$(node tests/browser/build-ref.cjs baseline-v1 "$RUNNER_TEMP/baseline.html")" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Tag baseline-v1 not found. Skipping the pixel comparison; the error checks still run."
+          fi
+
+      - name: Check the browser build
+        env:
+          BASELINE: ${{ steps.baseline.outputs.html }}
+        run: |
+          if [ -n "$BASELINE" ]; then
+            node tests/browser/check.cjs --baseline "$BASELINE" --candidate Wildshift.html
+          else
+            node tests/browser/check.cjs --candidate Wildshift.html
+          fi
+
+      - name: Upload mismatch images
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safety-net-mismatches
+          path: tests/browser/output/
+          if-no-files-found: ignore
