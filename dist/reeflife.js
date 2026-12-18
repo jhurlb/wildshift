@@ -34,9 +34,9 @@ import { LANE, coastBed, height, mod, section, signs, speedAt, timeAt } from './
 import { viaduct } from './coast.js'
 import { girder } from './crossings.js'
 import { stageAt } from './stages.js'
-// Tidal Gardens. Build each colony as an instanced volume rather than a
-// draw submission for every fork, stem and polyp. The high mesh carries the
-// exact lower silhouette plus twigs that recede into their parent branches.
+// Build each colony as an instanced volume rather than a draw submission for every fork, stem and
+// polyp. The high mesh carries the exact lower silhouette plus twigs that recede into their parent
+// branches.
 function coralForks(fan) {
   const base = [],
     fine = [],
@@ -138,8 +138,6 @@ function coralForks(fan) {
   }
   return [mesh(base), mesh(fine, parent)]
 }
-// Interleaved ribbon blades twist around a common holdfast. The small
-// blades retract into the root as coverage falls below a few pixels.
 function ribbonGrass() {
   const base = [],
     fine = [],
@@ -179,8 +177,6 @@ function ribbonGrass() {
   }
   return [mesh(base), mesh(fine, parent)]
 }
-// Short, thick finger colonies carpet the ledges between the isolated
-// larger fans. A single instance contains all the projecting corallites.
 const fingerColony = (() => {
   const out = []
   for (let i = 0; i < 15; i++) {
@@ -237,8 +233,7 @@ const reefMeshes = {
   antlers: coralForks(false),
   fan: coralForks(true),
   grass: ribbonGrass(),
-  // An undercut limestone buttress with a rough crown. Every second
-  // section on the detailed mesh maps onto the coarse grid.
+  // Every second section on the detailed mesh maps onto the coarse grid.
   ledge: refinements(
     (n, p) =>
       surface(
@@ -343,7 +338,6 @@ export const gardenBed = (() => {
   return mesh(data)
 })()
 // Sample the same triangle as the sand mesh, including the diagonal.
-// Shells remain partly buried on the ripples and both sloping joins.
 function sandAt(x, z) {
   let i = 0
   while (i < bedX.length - 2 && bedX[i + 1] < x) i++
@@ -367,7 +361,6 @@ export function reefFloor(s, sec) {
     coastBed(s, gardenBed, 0, 0, 1, 1, span * 0.1, 0xd7b575, 5.21)
     const detail = step(76, 32, abs(s - D) / (0.49 + 0.51 * geomDetail))
     for (let a of signs) {
-      // Lines of luminous shell fragments follow the bottom, including slopes.
       for (let i = -1; i <= 1; i++) {
         const x = a * LANE * 0.5,
           z = i * 3.33
@@ -424,8 +417,6 @@ const reefTints = [
   [0x875eb2, 0x4655a3, 0xef5593, 0x4c9fa8, 0xc76ec9],
   [0xea6263, 0xe39742, 0x6fa866, 0xd67c76, 0xf39167]
 ]
-// Establish separate stands of like species. Put the taller fans on the
-// upper shelf and let each colony grow around a shared central stalk.
 function coralStand(x, y, z, h, key, theme, tier) {
   const a = x < 0 ? -1 : 1,
     q = reefSeed(key),
@@ -433,7 +424,6 @@ function coralStand(x, y, z, h, key, theme, tier) {
     kind = reefSeed(key + 3)
   const col = reefTints[theme][floor(q * 5)]
   if (kind < (theme === 1 ? 0.54 : 0.182)) {
-    // A gorgonian fan has a thin profile edge-on, with through-holes.
     const w = min(h * 1.136, (abs(x) - 4.32) * 1.375)
     at(x, y, z, 0.112 * p, 0.153 * a + 0.416 * sin(key), 0.064 * a * cos(time * 0.7 + key), () => {
       drawLOD(reefMeshes.fan, tier, 0, 0, 0, w, h, w, col, 5.13)
@@ -497,8 +487,6 @@ export function reef(s, sec, wreck = false) {
     const peak = 0.5 + 0.5 * sin(s * 0.055 + a * 1.75 + sin(s * 0.117))
     const wall = (1 - cove) * (2.017 + peak * 3.193 + r * 1.047)
     const gap = 1.56 * (1 - peak) + 1.09 * f
-    // Walls undulate out of phase. A low window in each ridge admits
-    // blue water and a travelling humpback as the other side closes in.
     const high = 1.021 + wall
     draw(reefMeshes.ledge[0], a * (14.261 + gap), -0.222, 1, 12.51, high, 16.87, 0x32484a, 5.11)
     if (index % 2 === 0)
@@ -626,8 +614,6 @@ export function reef(s, sec, wreck = false) {
   if (!wreck && depth > 0.92) reefMonuments(s, sec, tier)
 }
 
-// The old estuary viaduct reappears below the waterline. A few pairs
-// of piers still carry a full span. Later only the springers remain.
 export function gardenSpan(sec) {
   const i = floor(sec.u / 10),
     cells = sec.len / 10
@@ -694,8 +680,6 @@ function reefMonuments(s, sec, tier) {
   }
 }
 
-// A side route through a flooded iron hull. A single reusable annular
-// plate has a real opening and a separate rounded brass coaming.
 const hullPanel = surface(24, 3, (i, t) => {
   const outer = 1 / max(abs(sin(t)) / 0.774, abs(cos(t)) / 1.25)
   const r = i === 0 || i === 3 ? outer : 0.464
@@ -727,7 +711,6 @@ export function lostHull(s, sec) {
     const x = a * 5.868,
       side = a * 5.532
     const panel = bay === 3 ? 0x565555 : colour
-    // Solid lower strake, then a row of portholes or the broken gap.
     box(x, 0.717, 0, 0.178, 2.628, 10, panel, 6.29)
     box(x - a * 0.093, 1.927, 0, 0.201, 0.146, 10, iron, 6.29)
     if (!breach) {
@@ -748,8 +731,6 @@ export function lostHull(s, sec) {
     }
     const c = i % 3 === 0 ? 0x513b35 : 0x6d4934
     for (let z of [-2.532, 2.468]) {
-      // Ribs bend inwards above head height. Run a second flange on the
-      // inside edge to catch a thin line of light from the open deck.
       const rib = [
         [side, -0.22, z],
         [side, 4.03, z],
@@ -767,7 +748,6 @@ export function lostHull(s, sec) {
         for (let j = 0; j < 3; j++)
           draw(fleck, side - 0.291 * a, 1.179 + 0.229 * j, z, 0.152, 0.101, 0.101, bronze, 6.52)
     }
-    // Deck damage alternates across the channel, leaving long skylights.
     if (!breach && bay !== 4) {
       at(4.304 * a, 6.359, 0, 0, 0, -a * 0.452, () => box(0, 0, 0, 3.247, 0.27, 10, panel, 6.29))
       if (bay !== 0) at(1.482 * a, 7.165, 0, 0, 0, -a * 0.142, () => box(0, 0, 0, 3, 0.238, 10, panel, 6.29))
@@ -871,7 +851,6 @@ export function baitBall(f) {
       const x = cx + r * sin(a),
         y = 5.151 + h,
         z = D - s + r * cos(a) + 0.112 * h
-      // Bank on the tangent to the torus, folding up into its hollow core.
       at(
         x,
         y,
