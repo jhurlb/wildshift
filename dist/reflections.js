@@ -1,4 +1,27 @@
 'use strict'
+import {
+  H,
+  W,
+  abs,
+  bindProjection,
+  cam,
+  geomDetail,
+  gl,
+  items,
+  min,
+  mirror,
+  pal,
+  program,
+  rgb,
+  step,
+  submitInstances,
+  uniform,
+  uploadBatch,
+  vertex
+} from './render.js'
+import { section, skyState } from './route.js'
+import { seaGlass, shieldGlass } from './dynamics.js'
+import { branchHeight } from './stages.js'
 // Project large opaque instances through the same camera and curved road
 // transform as the main pass. Clear pixels leave the reflected sky visible.
 const mirrorFragment = `#version 300 es
@@ -17,7 +40,7 @@ void main(){
  float d=length(airLine);
  res=vec4(mix(c,haze,.39*smoothstep(11.,86.,d)),1.-smoothstep(52.,96.,d));
 }`
-function createMirror() {
+export function createMirror() {
   const target = gl.createFramebuffer(),
     size = 512
   gl.bindFramebuffer(gl.FRAMEBUFFER, target)
@@ -38,7 +61,7 @@ function createMirror() {
   gl.activeTexture(gl.TEXTURE0)
   return { target, z, image, size, complete, shader: program(vertex, mirrorFragment) }
 }
-function reflectScene(view) {
+export function reflectScene(view) {
   if (!mirror.complete || geomDetail <= 0.39) return 0
   const sec = section(D),
     { id, u, end, wild, index } = sec
