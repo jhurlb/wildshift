@@ -6,7 +6,6 @@ import { cream, ink, signs, skyState } from './route.js'
 import { carbon } from './coast.js'
 import { linen } from './strand.js'
 import { alloy, graphite } from './crossings.js'
-// Two birds trail the leader in a shallow V on the same updraft.
 // Keep the feathers inside one lane. The birds bank against the thermals
 // on their own clocks, independent of the camera and of closing speed.
 const kiteChest = hullMesh(
@@ -83,7 +82,6 @@ export function cliffKite(t, coat, breast, near, level = 0) {
       )
       at(a * 0.065, 0.066, 0.579, 0, -a * 0.413, -a * 0.34, () => draw(crown, 0, 0, 0, 0.022, 0.11, 0.017, ink))
     }
-    // Shoulder, elbow, wrist and individual swept flight feathers.
     at(a * 0.042, 0.031, -0.027, 0.321 + 0.086 * flap, 0, a * (arm + a * 0.09 * sin(2.12 * t)), () => {
       wing(kiteWing, a, coat, 5.32)
       at(0.35 * a, 0.047, 0.26, 0, -0.084 * a, 0, () => draw(crown, 0, 0, 0, 0.729, 0.136, 0.254, shoulder, 5.43))
@@ -172,8 +170,8 @@ export function airFront(h) {
   return h.activity === 'glider' ? 0.94 : 0.72
 }
 
-// A compact swept delta for the low line. The dark underside and
-// staggered tip panels keep it distinct from the higher prop planes.
+// The dark underside and staggered tip panels keep it distinct from the
+// higher prop planes.
 const speedWingCuts = [
   [0, 0.074, 0.889, -0.066],
   [0.22, 0.122, 0.801, -0.043],
