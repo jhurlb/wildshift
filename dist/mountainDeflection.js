@@ -6,8 +6,6 @@ import { lanes, signs } from './route.js'
 import { iceSlab } from './frontierScenes.js'
 import { projectiles } from './propDeflection.js'
 import { impactLocal, pieceCenter } from './deflection.js'
-// The probes are planted in the piste. They bend from the foot while
-// the material between them breaks loose and slides downhill.
 export function pisteDeflection(q, t, cast) {
   if (t > 0.719) return
   const { side: a, kind: k } = q
@@ -20,8 +18,6 @@ export function pisteDeflection(q, t, cast) {
     cast(b < 0 ? 10 : 11, { px: 1.184 * b, rx: -1.411 * push, rz: -b * 0.264 * push, fade: ground })
   }
   if (k === 'snowBank') {
-    // Low rocks cleave apart. The crust pulls off in much lighter
-    // sheets and rolls over the cloud of loose powder.
     for (let n = 1; n <= 8; n++) {
       if (!q.parts[n]) continue
       const [px, py, pz] = pieceCenter(q.parts[n][0])
@@ -57,8 +53,7 @@ export function pisteDeflection(q, t, cast) {
   if (k === 'log') {
     const press = step(0.048, 0.406, t)
     const py = q.h.chapter === undefined ? 0.366 : 0.288
-    // A longitudinal roll on the trunk, much faster cartwheels on
-    // the two broken branches. Keep the cut ends on the trunk.
+    // Keep the cut ends on the trunk.
     toss(
       1,
       20.647,
@@ -114,8 +109,6 @@ export function pisteDeflection(q, t, cast) {
     )
     return
   }
-  // A stuck brake tears off first. Hold the straps, rolled litter
-  // and first aid pouch together until the rigging gives way.
   const advance = flight(16.89, 0.493)
   const kick = hop(t, 0.218)
   const u = max(0, t - 0.218),
@@ -172,8 +165,7 @@ export function pisteDeflection(q, t, cast) {
   )
 }
 
-// Dense stone stays low, glacial plates pitch apart and slide,
-// and salt crumbles in a trailing veil of dust. No lens overlay.
+// No lens overlay.
 export function mineralDeflection(q, t, cast) {
   if (t > 0.687) return
   const ice = q.kind === 'ice',
@@ -229,7 +221,6 @@ export function mineralDeflection(q, t, cast) {
       },
       0.432
     )
-    // Pebbles from the front and back skirt take opposite trajectories.
     for (const r of signs) {
       const m = 7 + (b + 1) * 2 + (r > 0)
       if (!q.parts[m]) continue
