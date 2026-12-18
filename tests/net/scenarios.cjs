@@ -961,6 +961,12 @@ const gaps={
   targets:[
    {name:'prop plane',pred:"(h,n,k)=>k==='plane'"},
    {name:'speed wing',pred:"(h,n,k)=>k==='pilot'"}
+  ]}),
+ 'aura-cinder-cone':huntScenario('aura-cinder-cone',{tour:'frontier',ride:'CINDER CONE',seed:103,seconds:45,
+  about:'Practice CINDER CONE keeping each Aura for a target: a steam main that uncouples and vents, and a basalt column.',
+  targets:[
+   {name:'steam main',pred:"(h,n,k)=>k==='steam'"},
+   {name:'basalt',pred:"(h,n,k)=>k==='basalt'"}
   ]})
 };
 Object.assign(scenarios,gaps);
