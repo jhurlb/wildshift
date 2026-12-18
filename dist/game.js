@@ -16,6 +16,9 @@ function spawnHazard(s, l, type, id, color) {
 function hazardList() {
   return hazards
 }
+function removeHazard(h) {
+  hazards.splice(hazards.indexOf(h), 1)
+}
 function newestHazard() {
   return hazards.at(-1)
 }
@@ -581,7 +584,7 @@ function detect(pose = posture(D)) {
       pickupBurst(o, false)
     }
   }
-  for (let h of hazards) {
+  for (let h of hazardList()) {
     let back = obstacleDepth(h)
     let front = (rideObstacles[h.id] ?? plainObstacles).front(h, back)
     const nose = obstacleS(h)
@@ -936,7 +939,7 @@ function frame(dt) {
   const horizon = sightRange()
   // Overtaken karts close at a fraction of the rider's speed and are
   // already visible well in advance. Keep their existing fade.
-  for (let h of hazards)
+  for (let h of hazardList())
     if (!h.hit && (h.race || h.s < D + horizon + 63)) {
       const range = h.race ? 96 : horizon
       let nose = obstacleS(h),
