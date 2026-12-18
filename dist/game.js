@@ -1,8 +1,6 @@
 'use strict'
 let muted = false,
-  best = 0,
-  speed = 0,
-  elapsed = 0
+  best = 0
 const bestKey = () => (runState.expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
