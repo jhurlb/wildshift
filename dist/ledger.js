@@ -396,7 +396,7 @@ function movePrompt(t) {
     const blocked =
       previous &&
       (reach < previous.s ||
-        hazards.some(
+        hazardList().some(
           h =>
             !h.hit &&
             h.s >= previous.s &&
