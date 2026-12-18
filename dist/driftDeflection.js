@@ -1,7 +1,13 @@
 'use strict'
+import { PI, TAU, at, cam, clamp, cyl, exp, max, rod, sin, step } from './render.js'
+import { acceleration, signs } from './route.js'
+import { waveY } from './dynamics.js'
+import { boreLevel } from './surf.js'
+import { landingSpray } from './livingDeflection.js'
+import { impactLocal, pieceCenter } from './deflection.js'
 // Start at the measured centre of the broken limb, including the wave
 // slope and the yaw it had at contact. Rewind can visit any pose directly.
-function driftDeflection(q, t, cast) {
+export function driftDeflection(q, t, cast) {
   if (t > 0.684) return
   const { kind, h, side: a } = q,
     travel = D - q.d,
