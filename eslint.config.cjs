@@ -34,6 +34,6 @@ const rules={'no-undef':'error'}
 
 module.exports=[
  {ignores:classic.map(f=>'dist/'+f)},
- {files:open,languageOptions:{ecmaVersion:'latest',sourceType:'script',globals:{...globals.browser,...shared,OpenGame:'readonly'}},rules},
+ ...(open.length?[{files:open,languageOptions:{ecmaVersion:'latest',sourceType:'script',globals:{...globals.browser,...shared,OpenGame:'readonly'}},rules}]:[]),
  ...(closed.length?[{files:closed,languageOptions:{ecmaVersion:'latest',sourceType:'module',globals:{...globals.browser,...classicNames,OpenGame:'readonly'}},rules}]:[])
 ]
