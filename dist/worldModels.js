@@ -1,7 +1,44 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  ball,
+  beam,
+  box,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  globe,
+  half,
+  max,
+  mesh,
+  min,
+  mix,
+  pow,
+  prism,
+  quad,
+  rod,
+  round,
+  sin,
+  sphere,
+  step
+} from './render.js'
+import { crown, loft, sampleKeys, surface } from './models.js'
+import { berry, cream, ink, orange, signs, turq, yellow } from './route.js'
+import { navy } from './rider.js'
+import { carbon, vermilion } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, graphite } from './crossings.js'
 // Section profiles are shared, indexed meshes. Stations run along the
 // length of a body. Width, depth and centre offset interpolate at each ring.
-function hullMesh(stations, sides = 20, steps = 2, shape = 1) {
+export function hullMesh(stations, sides = 20, steps = 2, shape = 1) {
   const curve = v => Math.sign(v) * pow(abs(v), shape)
   return surface(sides, (stations.length - 1) * steps, (i, a) => {
     const j = i / steps,
@@ -14,14 +51,14 @@ function hullMesh(stations, sides = 20, steps = 2, shape = 1) {
     ]
   })
 }
-function hull(body, c, g = 4.03, x = 0, y = 0, z = 0) {
+export function hull(body, c, g = 4.03, x = 0, y = 0, z = 0) {
   at(x, y, z, half, 0, 0, () => draw(body, 0, 0, 0, 1, 1, 1, c, g))
 }
 // Wings use Y as their span, X for thickness and Z for chord.
-function wing(mesh, a, c, g = 4.01) {
+export function wing(mesh, a, c, g = 4.01) {
   at(0, 0, 0, 0, 0, -a * half, () => draw(mesh, 0, 0, 0, 1, 1, 1, c, g))
 }
-const gullBody = hullMesh(
+export const gullBody = hullMesh(
   [
     [-0.59, 0, 0, 0.053],
     [-0.36, 0.082, 0.066, 0.008],
@@ -33,7 +70,7 @@ const gullBody = hullMesh(
   ],
   16
 )
-const gullArm = loft(
+export const gullArm = loft(
   [
     [-0.024, 0.036, 0.176, 0.078],
     [0.17, 0.058, 0.265, 0.064],
@@ -42,7 +79,7 @@ const gullArm = loft(
   ],
   13
 )
-const gullHand = loft(
+export const gullHand = loft(
   [
     [-0.073, 0.029, 0.193, 0.004],
     [0.095, 0.031, 0.205, -0.037],
@@ -52,7 +89,7 @@ const gullHand = loft(
   ],
   13
 )
-function gull(t, c, glide = 0, skimmer = false, young = false) {
+export function gull(t, c, glide = 0, skimmer = false, young = false) {
   const stroke = t * 7,
     beat = 1 - 0.83 * glide
   const back = young ? 0x4f443a : 0x27212a
@@ -172,7 +209,7 @@ const tailplane = loft(
   ],
   12
 )
-function propPlane(c) {
+export function propPlane(c) {
   hull(aircraftBody, 0xe5d5b4)
   hull(flightDeck, 0x264963, 3.86)
   const axial = (z1, z2, d, col, g) => rod([0, -0.03, z1], [0, -0.03, z2], d, col, 1, 24, g)
@@ -260,7 +297,7 @@ const rescueMullion = surface(8, 9, (i, a) => {
   const [, z, y] = rescueGlass.grid[(3 + i) * 18 + 9]
   return [-0.041 * sin(a), z + 0.033 * cos(a), y - 0.035 * cos(a)]
 })
-function alpineRescue(red = 0xd4351e, trim = 0xf4e6c3, winch = false) {
+export function alpineRescue(red = 0xd4351e, trim = 0xf4e6c3, winch = false) {
   const glass = 0x203449
   hull(rescueBody, red, winch ? 1.857 : 4.03)
   hull(rescueGlass, glass, 3.86)
@@ -331,7 +368,7 @@ function envelopePanel(cut) {
   }
   return mesh(o)
 }
-const gores = [envelopePanel(0), envelopePanel(1)]
+export const gores = [envelopePanel(0), envelopePanel(1)]
 
 // Wildlife. Use continuous section sweeps through the spine and separate
 // lifting surfaces. Joint roots overlap inside the body throughout the stroke.
@@ -348,14 +385,14 @@ const swimmer = hullMesh(
   8,
   1
 )
-const fanFin = prism([
+export const fanFin = prism([
   [-0.068, 0],
   [0.239, -0.187],
   [0.125, 0],
   [0.239, 0.187]
 ])
-const fleck = globe(3, true)
-function reefFish(phase, c) {
+export const fleck = globe(3, true)
+export function reefFish(phase, c) {
   hull(swimmer, c, 5.42)
   at(0, 0.018, 0.411, 0, -half + 0.54 * sin(phase * 3), 0, () => draw(fanFin, 0, 0, 0, 1, 1, 0.032, c, 5.42))
   const near = step(23, 10, abs(M[11]) / (0.37 + 0.63 * geomDetail))
@@ -406,7 +443,7 @@ const flipper = loft(
   ],
   12
 )
-function seaTurtle(t, shell) {
+export function seaTurtle(t, shell) {
   const stroke = t * 3.2
   const skin = fade(0x9a912e, shell, 0.35),
     creamScales = 0xffe29b
@@ -486,7 +523,7 @@ const rayMembrane = (() => {
     }
   return [mesh(wing, wingUp), mesh(band, bandUp)]
 })()
-function eagleRay(t, c, sail) {
+export function eagleRay(t, c, sail) {
   const stroke = t * 3.1
   hull(rayBody, c, 5.396)
   for (let a of signs) {
@@ -525,7 +562,7 @@ const oralArm = surface(7, 14, (i, a) => {
     r = (0.72 + 0.28 * cos(5 * PI * u)) * (1 - u * 0.66)
   return [0.073 * sin(u * 11) + 0.137 * r * sin(a), -u, 0.055 * cos(16 * u) + 0.127 * r * cos(a)]
 })
-function jellyBell(t, c) {
+export function jellyBell(t, c) {
   const pulse = sin(t * 3),
     r = 1 - 0.086 * pulse,
     h = 2.053 + 0.111 * pulse
@@ -613,7 +650,7 @@ const whaleFin = loft(
   ],
   12
 )
-function cetacean(t) {
+export function cetacean(t) {
   at(0, 0, 0, 0, half, 0, () => {
     hull(whaleBack, 0x284256, 5.51)
     for (let a of signs) {
@@ -649,7 +686,7 @@ function cetacean(t) {
 
 // Marine equipment and cabin fittings. The sails have a curved section
 // and a sewn outer edge so that they remain visible from the bow.
-const launchHull = hullMesh(
+export const launchHull = hullMesh(
   [
     [-1.942, 0, 0, 0.014],
     [-1.888, 0.826, 0.443, 0.015],
@@ -670,7 +707,7 @@ const cutSail = surface(14, 12, (i, t) => {
     w = (1 - u) * v
   return [0.042 + 1.52 * w, 4.45 * u + 0.082 * w, 0.299 * sin(v * PI) * (1 - u) + sin(t) * 0.034 * (1 - u)]
 })
-function sloop(paint = vermilion, moored = false) {
+export function sloop(paint = vermilion, moored = false) {
   at(0, 0.18, 0, 0, half, 0, () => drawSloopKeel())
   function drawSloopKeel() {
     at(0, 0, 0, half, 0, 0, () => draw(launchHull, 0, 0, 0, 0.745, 0.927, 0.793, linen, 3.16))
@@ -697,7 +734,7 @@ function sloop(paint = vermilion, moored = false) {
     cyl(0, 5.738, 0, 0.113, 0.148, cream, 1, 8, 3.93)
   }
 }
-function buoy() {
+export function buoy() {
   cyl(0, 0.018, 0, 0.623, 0.237, graphite, 1, 16, 3.16)
   cyl(0, 0.196, 0, 0.593, 0.383, orange, 0.63, 16, 3.13)
   cyl(0, 0.291, 0, 0.481, 0.117, cream, 0.86, 16, 1.85)
@@ -705,13 +742,13 @@ function buoy() {
   ball(0, 0.487, 0, 0.158, 0.197, 0.158, orange, 3.92)
   for (const b of signs) rod([b * 0.117, 0.396, 0], [b * 0.065, 0.565, 0], 0.025, alloy, 1, 6, 6.51)
 }
-function transferMarker(x, y, z) {
+export function transferMarker(x, y, z) {
   at(x, y, z, 0, time * 1.51, 0, () => {
     draw(gem, 0, 0, 0, 0.104, 0.165, 0.104, turq, -0.51)
     for (const a of signs) rod([0, a * 0.024, 0], [0, a * 0.055, 0], 0.122, 0xeab356, 0.587, 8, 6.82)
   })
 }
-function cableCab() {
+export function cableCab() {
   rod([0, 0, 0], [0, -1.12, 0], 0.12, ink)
   rod([-0.29, -0.041, 0], [0.29, 0.041, 0], 0.162, alloy, 1, 10, 6.51)
   round(0, -1.71, 0, 2.19, 1.78, 1.48, 0.32, berry, 4.01)
@@ -729,7 +766,7 @@ function cableCab() {
   round(0, -0.929, 0, 1.95, 0.24, 1.297, 0.099, cream)
   round(0, -2.588, 0, 1.613, 0.113, 1.134, 0.05, carbon)
 }
-function cargoBox() {
+export function cargoBox() {
   box(0, 0.609, 0, 1.872, 1.081, 1.277, 0x8c5226, 3.04)
   for (let a of signs) {
     for (let j = -3; j <= 3; j++) box(j * 0.26, 0.611, a * 0.641, 0.255, 1.041, 0.039, 0xb97845, 3.03)
