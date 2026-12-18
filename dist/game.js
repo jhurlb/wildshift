@@ -22,6 +22,9 @@ function newestHazard() {
 function dropPassedHazards() {
   hazards = hazards.filter(h => h.s > D || obstacleS(h) > D - 10 - obstacleDepth(h))
 }
+function clearHazards() {
+  hazards = []
+}
 function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
@@ -274,7 +277,7 @@ function enterPractice(slot) {
 }
 function clearWorld() {
   clearParticles()
-  hazards = []
+  clearHazards()
   clearCoins()
   runState.usedControls = false
   resetTrails()
