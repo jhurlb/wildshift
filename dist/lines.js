@@ -358,7 +358,7 @@ function lineTick(dt, o, last) {
   if (p.low < 0.14) l.slidePaid = false
   if (l.boost > 0.15 && Math.random() < dt * 24 * l.boost) {
     const a = Math.random() < 0.5 ? -1 : 1
-    particles.push({
+    spawnParticle({
       x: p.x + a * (0.51 + 0.4 * Math.random()),
       y: 0.55 + o.air + p.jump * jumpHeight(o, 1.84),
       s: runState.D - 0.45,
