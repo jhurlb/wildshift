@@ -2141,8 +2141,7 @@ function shadowGrid(axis, x) {
     dist = axis[0] * x + axis[1] * trackY - axis[2] * (D + 13)
   return dist - Math.round(dist / texel) * texel
 }
-// Horizontal course profile and its unit tangent. This is the CPU
-// counterpart of roadFrame() in the vertex shader.
+// This is the CPU counterpart of roadFrame() in the vertex shader.
 export function roadFrame(s, out = {}) {
   const v = sqrt(max(1, startSpeed ** 2 + 2 * acceleration * (s - startD)))
   const a = clamp((s - 35) / 75),
