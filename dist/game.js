@@ -8,9 +8,9 @@ best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
 const entities = {
   particles: [],
-  hazards: []
+  hazards: [],
+  tokens: []
 }
-let tokens = []
 const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
 function spawnHazard(s, l, type, id, color) {
   entities.hazards.push({ s, l, type, id, color, hit: false })
@@ -37,28 +37,28 @@ function restoreHazards(list) {
   entities.hazards = list
 }
 function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
-  tokens.push({ s, l, y, ring, line, collected: false })
+  entities.tokens.push({ s, l, y, ring, line, collected: false })
 }
 function newestCoin() {
-  return tokens.at(-1)
+  return entities.tokens.at(-1)
 }
 function dropPassedCoins() {
-  tokens = tokens.filter(c => c.s > D - 10)
+  entities.tokens = entities.tokens.filter(c => c.s > D - 10)
 }
 function clearCoins() {
-  tokens = []
+  entities.tokens = []
 }
 function coinList() {
-  return tokens
+  return entities.tokens
 }
 function keepCoins(test) {
-  tokens = tokens.filter(test)
+  entities.tokens = entities.tokens.filter(test)
 }
 function snapshotCoins() {
-  return tokens.slice()
+  return entities.tokens.slice()
 }
 function restoreCoins(list) {
-  tokens = list
+  entities.tokens = list
 }
 function spawnParticle(b) {
   entities.particles.push(b)
