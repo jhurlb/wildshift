@@ -1,5 +1,11 @@
 'use strict'
-function coin(x, y, z, r, angle, ui = false) {
+import { PI, TAU, abs, at, box, cos, cyl, draw, gem, half, rod, sin, step } from './render.js'
+import { cream, signs } from './route.js'
+import { mixPoint } from './motion.js'
+import { bolt } from './rider.js'
+import { alloy } from './crossings.js'
+import { arrowhead, hudInk } from './interface.js'
+export function coin(x, y, z, r, angle, ui = false) {
   at(
     x,
     y,
@@ -55,7 +61,7 @@ function pickupHoop(color, width) {
     if (j % 4 === 2) rod(point(j - 0.19), point(j + 0.19), 0.159, alloy, 1, 10, 6.51)
   }
 }
-function auraRing(x, y, z, r, rot = 0, ui = false) {
+export function auraRing(x, y, z, r, rot = 0, ui = false) {
   at(
     x,
     y,
@@ -72,7 +78,7 @@ function auraRing(x, y, z, r, rot = 0, ui = false) {
 }
 // Only the outer hoop turns. The pair of forward marks stays legible
 // from either side and echoes the smaller mark on the Boost meter.
-function boostPickup(x, y, z, r, rot = 0, ui = false) {
+export function boostPickup(x, y, z, r, rot = 0, ui = false) {
   const fire = 0xff6415
   at(
     x,
@@ -94,7 +100,7 @@ function boostPickup(x, y, z, r, rot = 0, ui = false) {
     r
   )
 }
-function boostMark(x, y, z, r, ready = false) {
+export function boostMark(x, y, z, r, ready = false) {
   for (const a of signs)
     draw(arrowhead, x + a * 0.385 * r, y, z, 0.048 * r, 0.054 * r, 0.13 * r, ready ? hudInk : 0xffb442)
 }
