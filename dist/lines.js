@@ -50,7 +50,6 @@ const moves = [
   'SAND SCRUB',
   'AIR REVERSE'
 ]
-let line
 function resetLine() {
   line = {
     style: 0,

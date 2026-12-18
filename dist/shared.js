@@ -19,3 +19,4 @@ let seed = 77
 let used
 let buildingBay = null,
   fractureFrames = null
+let line
