@@ -27,7 +27,8 @@ function money(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
 const transferLineCoins = 17,
-  transferLineBonus = 10
+  transferLineBonus = 10,
+  spareAuraCoins = 15
 const coinGap = s => max(2.7, speedAt(s) * 0.079)
 const cruisingHeight = id => (id === 1 || id === 5 ? 1.5 : 1.04)
 function transitionLine(edge, lane, side) {
@@ -480,8 +481,8 @@ function detect(pose = posture(D)) {
     o.collected = true
     if (o.ring) {
       if (p.shield) {
-        score += 15
-        notifyGame('+15 COINS')
+        score += spareAuraCoins
+        notifyGame(`+${spareAuraCoins} COINS`)
       } else {
         p.shield = true
         p.charged = elapsed
