@@ -4,8 +4,8 @@ import { runState, signs } from './route.js'
 import { girder } from './crossings.js'
 import { menuTools, text3, white } from './interface.js'
 import { seaGlassUI } from './ledger.js'
-// Hand-cut capitals. Coordinates run down from the cap line. The second
-// contour of D runs counterclockwise around its opening.
+// Coordinates run down from the cap line. The second contour of D runs counterclockwise around its
+// opening.
 const wildshiftMark = (() => {
   const shapes = {
     W: [
@@ -133,7 +133,6 @@ const wildshiftMark = (() => {
   for (const [index, ch] of [...'WILDSHIFT'].entries()) {
     const paths = shapes[ch],
       out = groups[index < 4 ? 0 : 1]
-    // The recessed heel and narrow bevel catch different parts of the light.
     const vertex = ([x, y], z) => [cursor + x + (30 - y) * 0.213 + 0.24 * min(0, z), 30 - y + 0.52 * min(0, z), z]
     const front = [],
       back = []
@@ -161,7 +160,6 @@ const wildshiftMark = (() => {
         back.push([a, b])
       }
     }
-    // Fill between successive contour heights, including the counter of D.
     function cap(lines, z) {
       const levels = [...new Set(lines.map(([p]) => p[1]))].sort((a, b) => a - b)
       for (let j = 1; j < levels.length; j++) {
@@ -203,8 +201,7 @@ export function wordmark() {
   draw(wildshiftMark.wild, 0, 0, 0, 1, 1, 1, 0xfffbee, -4)
   draw(wildshiftMark.shift, 0, 0, 0, 1, 1, 1, runState.expedition ? 0x50efce : 0xff7027, -4)
 }
-// Fit the 500 by 122 mark between the corner buttons, or below both
-// on a narrow display. Leave the rider's face clear in either layout.
+// Leave the rider's face clear in either layout.
 export function titleLayout(w, h, margin, k) {
   const inset = margin + menuTools(w, margin, k) * k + 12,
     below = margin + 52 * k + 9
@@ -220,7 +217,6 @@ export function titleLayout(w, h, margin, k) {
 }
 export function masthead({ y, scale }, slide) {
   if (!scale || slide >= 1) return
-  // Travel behind the corner controls as the camera pulls back.
   at(
     0,
     y + slide * (H / 2 - y + 96 * scale),
@@ -235,7 +231,6 @@ export function masthead({ y, scale }, slide) {
         for (let j = 0; j < 12; j += 4) M[j + 1] += 0.16 * M[j]
         box(0, 0, 0, 365, 30, 4, 0x0b1b25)
         text3('ONE RUN. EVERY RIDE.', 0, 0, 4, 15, white, 0, 0, 0, 0.112)
-        // Sleeper ties for the railway, alternating tread blocks for the BMX.
         for (const a of signs)
           for (let i = 0; i < 3; i++) {
             const x = a * (146 + 12 * i),
