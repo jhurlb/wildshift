@@ -241,7 +241,8 @@ function bayWheelhouse(o, loose) {
   if (!loose) at(0, 1.008, 1.899, 0, 0, 0.19, () => lifeBuoy(0, 0, 0), 0.544)
   // Pilot leans across the wheel to sound a warning, with both hands
   // anchored to its rim. The shoulder radio stays inside the cabin.
-  const alert = o.beep === undefined ? 0 : step(0, 0.16, elapsed - o.beep) * step(0.67, 0.23, elapsed - o.beep)
+  const alert =
+    o.beep === undefined ? 0 : step(0, 0.16, runState.elapsed - o.beep) * step(0.67, 0.23, runState.elapsed - o.beep)
   const skin = beachSkins[v % 6],
     y = 1.447 - 0.023 * alert,
     jacket = v % 2 ? 0xebb12f : 0xe46925

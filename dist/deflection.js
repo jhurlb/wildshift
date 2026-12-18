@@ -113,7 +113,7 @@ function deflect(h, nose, spend) {
   // including a rival kart staggered just behind this row.
   let side = h.l || Math.sign(x - runner.x) || ((h.variant || 0) % 2 ? 1 : -1)
   if (!h.l && hazards.some(o => o !== h && !o.hit && o.l === side && abs(obstacleS(o) - nose) < 8)) side = -side
-  const q = { kind, sound, side, spend, at: elapsed, d: runState.D, x, nose, h: { ...h } }
+  const q = { kind, sound, side, spend, at: runState.elapsed, d: runState.D, x, nose, h: { ...h } }
   if ([freightDeflection, pisteDeflection, mineralDeflection, snowmanDeflection].includes(propMotion.get(kind))) {
     q.clearance = Infinity
     for (const o of hazards) {
@@ -132,13 +132,13 @@ function deflect(h, nose, spend) {
   if (kind === 'train' || propMotion.has(kind)) q.parts = looseParts(q)
   // Rows may be culled within two frames at race speed. The immutable
   // contact list lives on the run and can be shared by rewind samples.
-  line.impacts = line.impacts.filter(o => elapsed - o.at < contactLife).concat(q)
+  line.impacts = line.impacts.filter(o => runState.elapsed - o.at < contactLife).concat(q)
   if (spend) audio.fx('deflect', sound, side, kind, h)
 }
 // A wipeout pauses the course clock. Finish any earlier reactions
 // during the tumble, then wind them back with the recovered pose.
 function contactAge(q) {
-  return elapsed - q.at + runner.fall * fallDuration
+  return runState.elapsed - q.at + runner.fall * fallDuration
 }
 function drawDeflections() {
   railHeat.power = 0

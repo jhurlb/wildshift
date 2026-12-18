@@ -209,7 +209,7 @@ function lampMist(x, y, z, tint = 0xfff6e3, radius = 1, beacon = false) {
 }
 function headlamps(h) {
   if (h.beep === undefined) return 0
-  const age = elapsed - h.beep
+  const age = runState.elapsed - h.beep
   return step(0, 0.05, age) * step(0.25, 0.13, age) + step(0.26, 0.31, age) * step(0.57, 0.4, age)
 }
 const warningTimes = new Map()
@@ -218,7 +218,7 @@ function resetTraffic() {
 }
 function crowdReaction(h) {
   if (h.call === undefined) return 0
-  const t = elapsed - h.call
+  const t = runState.elapsed - h.call
   return step(0, 0.138, t) * step(0.69, 0.38, t)
 }
 // Use the same lateral footprint as hit detection, even during a lane
@@ -258,10 +258,10 @@ function trafficTick() {
             : sound === 'horn'
               ? 1.04
               : 0.56
-    if (elapsed - (warningTimes.get(sound) ?? -10) < gap) continue
-    if (sound === 'shout') h.call = elapsed
-    else h.beep = elapsed
-    warningTimes.set(sound, elapsed)
+    if (runState.elapsed - (warningTimes.get(sound) ?? -10) < gap) continue
+    if (sound === 'shout') h.call = runState.elapsed
+    else h.beep = runState.elapsed
+    warningTimes.set(sound, runState.elapsed)
     // A late frame can carry this row out of range before audio.update().
     audio.fx(scene ? 'cityWarning' : sound, h)
   }

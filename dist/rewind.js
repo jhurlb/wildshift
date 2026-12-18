@@ -19,7 +19,7 @@ function recordFrame(force = false) {
   if (!reel.left) return
   const v = reel.frames,
     last = v.at(-1)
-  if (last && elapsed - last.elapsed < 1 / 48 - 1e-6 && !force) return
+  if (last && runState.elapsed - last.elapsed < 1 / 48 - 1e-6 && !force) return
   const forks = new Map()
   for (const [s, f] of line.forks) {
     const q = { ...f }
@@ -47,7 +47,7 @@ function recordFrame(force = false) {
     D: runState.D,
     time,
     speed: runState.speed,
-    elapsed,
+    elapsed: runState.elapsed,
     score: runState.score,
     combo: runState.combo,
     lastCoin: runState.lastCoin,
@@ -72,21 +72,21 @@ function recordFrame(force = false) {
     vortices: vortices.slice()
   }
   v.push(scene)
-  while (v.length > 1 && elapsed - v[0].elapsed > rewindSpan + 0.46) v.shift()
+  while (v.length > 1 && runState.elapsed - v[0].elapsed > rewindSpan + 0.46) v.shift()
 }
 function markImpact() {
   const v = reel.frames
   reel.stop = -1
-  if (!reel.left || !v.length || elapsed - v[0].elapsed < 0.16) return
+  if (!reel.left || !v.length || runState.elapsed - v[0].elapsed < 0.16) return
   recordFrame(true)
   // Prefer the nearest clear piece of the previous line. Avoid handing
   // control back one frame before a barrier, especially inside a boost.
   let best = Infinity
   for (let i = 0; i < v.length - 1; i++) {
     const f = v[i],
-      age = elapsed - f.elapsed,
+      age = runState.elapsed - f.elapsed,
       p = f.player
-    if (age < min(0.65, (elapsed - v[0].elapsed) * 0.9)) continue
+    if (age < min(0.65, (runState.elapsed - v[0].elapsed) * 0.9)) continue
     let penalty = abs(rewindSpan - age)
     if (p.shift < 0.94) penalty += 0.087
     if (p.airTime || p.crouch > 0) penalty += 0.047
@@ -127,7 +127,7 @@ function rewindPower() {
 function restoreFrame(f) {
   runState.D = f.D
   time = f.time
-  elapsed = f.elapsed
+  runState.elapsed = f.elapsed
   runState.speed = f.speed
   runState.score = f.score
   runState.combo = f.combo
@@ -171,7 +171,7 @@ function rewindTick(dt) {
     // The camera follows a continuous path even on 144 Hz displays.
     const u = clamp((clock - f.elapsed) / max(1e-7, g.elapsed - f.elapsed))
     time = mix(f.time, g.time, u)
-    elapsed = clock
+    runState.elapsed = clock
     runState.D = mix(f.D, g.D, u)
     runState.speed = mix(f.speed, g.speed, u)
     // Tilt once from the recorded bank. Render-only frames during a

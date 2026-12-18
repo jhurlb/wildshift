@@ -126,7 +126,7 @@ function weather(d, immersion) {
     (runState.expedition
       ? 0
       : step(2, 28, (d - dive + 5) * track.inletRate) * step(-2, 26, (bore - d) * track.outletRate))
-  const phase = 0.62 + (elapsed * TAU) / (runState.expedition ? 151 : 184)
+  const phase = 0.62 + (runState.elapsed * TAU) / (runState.expedition ? 151 : 184)
   // Let evening fall on the circuit ahead of Night Grid. The long
   // return through the rail yards gives dawn time to arrive next lap.
   const night = runState.expedition
@@ -171,7 +171,7 @@ function weather(d, immersion) {
   hemi[1] += (1 - day) * 0.073 * (1 - wet)
   hemi[2] += (1 - day) * 0.053 * (1 - wet)
   const ground = rgb(fade(fade(0x222945, 0x98765e, day), pal.haze, snowfall * 0.43))
-  const az = 0.91 * cos(phase) + (1.29 + 0.15 * step(0, 26, elapsed)) * step(0, 28, elev * 48) * day
+  const az = 0.91 * cos(phase) + (1.29 + 0.15 * step(0, 26, runState.elapsed)) * step(0, 28, elev * 48) * day
   const airAlt = 0.151 + 0.717 * abs(elev)
   const alt = mix(airAlt, Math.acos(0.75 * cos(airAlt)), submerged)
   const sun = [sin(az) * cos(alt), sin(alt), -cos(az) * cos(alt)]
@@ -278,6 +278,7 @@ const runState = {
   score: 0,
   record: false,
   speed: 0,
+  elapsed: 0,
   combo: 0,
   lastCoin: -10,
   note: '',

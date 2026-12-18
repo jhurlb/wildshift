@@ -259,7 +259,7 @@ function runHud(w, h) {
     disc('audio', (edge - r) * k, y * k, r * k)
     disc('pause', (edge - 3 * r - 10) * k, y * k, r * k)
   }
-  const enter = step(0.36, 0.82, elapsed)
+  const enter = step(0.36, 0.82, runState.elapsed)
   at(
     mid * k,
     (y + (1 - enter) * 129) * k,
@@ -281,7 +281,7 @@ function runHud(w, h) {
       const labelX = stack ? 0 : -49,
         labelW = stack ? chip - 18 : chip - 121
       if (f?.starters) {
-        const pass = step(0.38, 0.021, elapsed - f.passedAt)
+        const pass = step(0.38, 0.021, runState.elapsed - f.passedAt)
         const tint = f.place === 1 ? 0xffcb5a : fade(white, seaGlassUI, pass)
         fitText(
           (labelW > 112 ? 'KART  ' : '') + 'P' + f.place + ' / ' + f.starters,
@@ -309,7 +309,7 @@ function runHud(w, h) {
     },
     k
   )
-  if (elapsed < 0.56 || uiState.mode !== 'play') return
+  if (runState.elapsed < 0.56 || uiState.mode !== 'play') return
   flowMeter(layout)
   boostMeter(layout)
   if (runState.noteTime > 0) {
@@ -344,7 +344,7 @@ function flowMeter({ k, edge, strip }) {
         if (fill) box(x - 8.5 * (1 - fill), 0, 4, 17 * fill, 8, 1, seaGlassUI)
       }
       if (l.chain && !active) {
-        const w = 130 * clamp((l.until - elapsed) / 4.8)
+        const w = 130 * clamp((l.until - runState.elapsed) / 4.8)
         if (w > 0.01) box(-65 + w / 2, -11, 4, w, 1.6, 1, seaGlassUI)
       }
     },
@@ -453,7 +453,7 @@ function movePrompt(t) {
     } else if (!f.bonus && skill < 1.45 && skill > -0.08) {
       const lift = f.move === 'LAUNCH'
       cue = timing(f.skill, f.move, lift ? 'UP' : 'DOWN', lift ? 0.34 : 0.48, lift ? -0.08 : 0.052, 1.45)
-    } else if (!t.start && elapsed > 10 && elapsed < 13 && !l.peak) cue = 'UP TWICE TO TRICK'
+    } else if (!t.start && runState.elapsed > 10 && runState.elapsed < 13 && !l.peak) cue = 'UP TWICE TO TRICK'
   }
   // Teach one safe lane change as the opening coin trail branches.
   if (

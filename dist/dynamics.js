@@ -321,7 +321,7 @@ function fieldEffect(p, o) {
     life = full ? 1 : step(0, 0.47, p.inv)
   const clock = preview ? shieldTime : time,
     style = shieldIndex()
-  const pulse = preview ? 0 : full ? 1 - step(0, 0.49, elapsed - p.charged) : step(1.29, auraSaveGrace, p.inv)
+  const pulse = preview ? 0 : full ? 1 - step(0, 0.49, runState.elapsed - p.charged) : step(1.29, auraSaveGrace, p.inv)
   const r = 1 + mix(0.14, 0.032, ski) * pulse + 0.018 * sin(clock * 5.2)
   const power = (full ? 1 : 0.39 + 0.11 * cos(p.inv * 18)) * life
   if (style) {
@@ -350,7 +350,7 @@ function fieldEffect(p, o) {
 }
 function shieldTrail(p, o, dt) {
   const { y, w, h } = shieldShape(p, o)
-  const burst = elapsed - p.charged < 0.24
+  const burst = runState.elapsed - p.charged < 0.24
   let n = floor((burst ? 171 : shieldStyle ? 30 : 68) * dt + Math.random())
   while (n-- > 0) {
     const a = signs[floor(Math.random() * 2)],

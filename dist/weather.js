@@ -39,7 +39,7 @@ const weatherBand = (() => {
     const variation = round ? sin(phase) : 0
     const target = start + len * (mid + 0.083 * variation)
     const width = len * span * (1 - 0.114 * variation)
-    const centre = target + 29 * Math.tanh((elapsed - timeAt(target)) * 0.053)
+    const centre = target + 29 * Math.tanh((runState.elapsed - timeAt(target)) * 0.053)
     const edge = step(0, 73, s - start) * step(0, 84, finish - s)
     const spanEdge = max(84, 0.114 * len)
     const join = step(0, spanEdge, s - start) * step(0, spanEdge, finish - s)

@@ -224,7 +224,7 @@ function scoreOvertake(h) {
     return
   }
   f.place--
-  f.passedAt = elapsed
+  f.passedAt = runState.elapsed
   line.style += overtakePoints
 }
 const raceWinPoints = 250,
