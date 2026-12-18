@@ -19,6 +19,9 @@ function hazardList() {
 function newestHazard() {
   return hazards.at(-1)
 }
+function dropPassedHazards() {
+  hazards = hazards.filter(h => h.s > D || obstacleS(h) > D - 10 - obstacleDepth(h))
+}
 function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
@@ -243,7 +246,7 @@ function extend() {
     generate(r)
     runState.through = r.finish
   }
-  hazards = hazards.filter(h => h.s > D || obstacleS(h) > D - 10 - obstacleDepth(h))
+  dropPassedHazards()
   dropPassedCoins()
 }
 function resetRunState() {
