@@ -80,7 +80,7 @@ function waterBoostWake(o) {
   layer = 2
   if (pier) wheelLamps(power)
   for (let a of signs) {
-    const rail = reef ? jets[(a + 1) / 2] : pier ? line.stream : tracks
+    const rail = reef ? jets[(a + 1) / 2] : pier ? line.stream : trackList()
     const last = rail.at(-1)
     if (!last || (last.k !== undefined && last.k !== id)) continue
     const start = D - last.s + (pier ? last.rear : 0)
