@@ -1971,11 +1971,6 @@ function at(x, y, z, rx, ry, rz, fn, sx = 1, sy = sx, sz = sx) {
 // Draw fading instances over the opaque scene in depth bands. Each mesh
 // reuses its existing VAO and streams only the visible instance records.
 const translucent = [[], [], [], []]
-let occlusion = 0,
-  layer = 1,
-  animalPass = 0,
-  suitLight = 0,
-  laneSubject = 0
 // A 24-slot ring covers the visible stretch, including projecting piers.
 // Store only the rigid fittings in each 10 m bay. The camera-relative
 // translation, current fade, shadows and reflections are reapplied on
