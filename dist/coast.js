@@ -46,8 +46,6 @@ import {
   waysideSignal
 } from './cliff.js'
 import { railEnds, terminalBay } from './falls.js'
-// Coastal express line. Individual cast concrete bays use true curved
-// intradoses. Caps, recesses and shadow joints are separate volumes.
 export const limestone = 0xded6c7,
   cement = 0xb3afa5,
   carbon = 0x303437,
@@ -220,7 +218,6 @@ function promenadeFrame(s, sec, range, island, galleryBay, quay, depot) {
   box(0, -10.74, 0, 12.973, 19.28, 10, cement, 6.1)
   box(0, -0.721, 0, 12.979, 0.858, 10, limestone, 6.1)
   if (sec.end < 14 || u < 10) return
-  // A double deck viaduct on the landward side, open sea on the right.
   box(-8.72, -3.06, 0, 6.53, 4.71, 10, cement, 6.1)
   if (depot) {
     at(-8.18, 0, -4.99, 0, half, 0, () => bayArch(8.9, 7.7, 2.21, 3.36, 1.102))
@@ -235,7 +232,6 @@ function promenadeFrame(s, sec, range, island, galleryBay, quay, depot) {
   if (island) stationBridge(u)
   if (quay) surveyQuay()
   if (galleryBay) {
-    // The retaining wall lifts into a cantilever above the train.
     box(-7.46, 3.213, 1.6, 2.21, 9.71, 3.26, vermilion, 6.2)
     box(-6.23, 1.937, 1.6, 0.353, 5.78, 3.6, limestone, 6.1)
     draw(overhang, 3.18, 2.71, 1.6, 9.24, 5.628, 3.688, limestone, 6.1)
@@ -260,7 +256,6 @@ function promenadeFrame(s, sec, range, island, galleryBay, quay, depot) {
     }
     cyl(-6.21, 12.78, -11.41, 4.56, 0.926, vermilion, 1, 32, 6.2)
     spire(-6.47, 6.54, -18.19, 3.43, 13.88)
-    // Thin shade fins cross the approach above the loading gauge.
     for (let i = 0; i < 5; i++) {
       let z = 5.06 + i * 1.862
       box(0, 5.72, z, 11.91, 0.22, 0.574, cement, 6.1)
@@ -321,8 +316,6 @@ export function railway(s, sec) {
     if (sec.end < 45) for (let z of [-3, 0, 3]) box(a * 5.26, 0.207, z, 0.16, 0.066, 1.58, 0xffb458, 3.93)
   }
 }
-// Cross sections of the cab. Sweep the windscreen back under a curved
-// crown, with a rounder plan view at the glass than the frame below.
 function cabSection(profile) {
   const out = []
   const sample = ([y, r, z, depth], i) => {
@@ -397,7 +390,6 @@ export function coach() {
   }
 }
 function operatorCab() {
-  // Recessed bulkhead, desk and controls behind a swept, tinted windscreen.
   round(0, 2.369, -1.398, 2.16, 1.299, 0.136, 0.121, 0x161c24)
   box(0, 0.813, -0.622, 1.992, 0.092, 1.424, graphite)
   box(0, 1.286, -1.341, 2.014, 0.888, 0.105, 0x242c38)
@@ -436,7 +428,6 @@ export function trainFrame(s) {
     c = cos(pitch)
   const y = first - 1.36 * grade,
     axles = []
-  // Let each wheelset travel on its suspension when spanning a joint.
   for (let i = 0; i < 4; i++) {
     const d = (1.36 + i * 2.03) * c
     axles.push(0.613 + (bayLevel(s + d) - y - d * grade) / c)
@@ -508,7 +499,6 @@ export function train({ flash = 0, travel = 0, stripe = vermilion, axles } = {})
     for (let j = 0; j < 4; j++) tire(a * 0.799, axles?.[j] ?? 0.613, -1.36 - j * 2.03, 0.326, 0.206, carbon, travel)
     for (let j = 0; j < 3; j++) box(a * 0.54, 0.803 + j * 0.071, 0.342, 0.455, 0.027, 0.068, 0x3b4143)
   }
-  // Recessed vestibule on the unpowered end, inside the coupler length.
   round(0, 1.958, -8.982, 1.236, 2.498, 0.153, 0.072, carbon)
   round(0, 1.986, -9.053, 1.072, 2.324, 0.084, 0.036, 0x837f79, 6.51)
   round(0, 2.403, -9.096, 0.843, 0.958, 0.048, 0.022, 0x24333d, 6.33)
