@@ -112,7 +112,7 @@ function planBoost(sec, f) {
     f.skill,
     ...f.event,
     ...(f.kickers || []),
-    ...tokens.filter(o => o.ring && o.s >= sec.start && o.s < sec.finish)
+    ...coinList().filter(o => o.ring && o.s >= sec.start && o.s < sec.finish)
   ]
   let best, row
   const aim = 0.36 + 0.27 * mod(slot * 0.618, 1)
@@ -128,12 +128,12 @@ function planBoost(sec, f) {
     }
   }
   if (!row) return
-  const cell = tokens.find(o => o.s === row.s && o.l === row.l && !o.line && !o.ring)
+  const cell = coinList().find(o => o.s === row.s && o.l === row.l && !o.line && !o.ring)
   if (!cell) return
   cell.boost = true
   cell.y = cruisingHeight(sec.id) + 0.194
   const gap = coinGap(row.s)
-  tokens = tokens.filter(o => o === cell || o.line || o.ring || o.l !== row.l || abs(o.s - row.s) > 1.5 * gap)
+  keepCoins(o => o === cell || o.line || o.ring || o.l !== row.l || abs(o.s - row.s) > 1.5 * gap)
 }
 function stageAt(s) {
   const sec = section(s),
@@ -289,7 +289,7 @@ function stageTick(sec, dt) {
   if (!f.trial && D >= start && D < finish) {
     // Follow the actual coin line. Two-lane cuts cost more trailing
     // coins than a single step, especially on the tighter later laps.
-    const available = tokens.filter(
+    const available = coinList().filter(
       o => !o.ring && !o.boost && !o.line && !o.collected && o.s >= start && o.s < finish && o.y < 1.75
     ).length
     let cuts = 0
