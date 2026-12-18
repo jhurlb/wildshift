@@ -1,9 +1,16 @@
 'use strict'
+import { TAU, abs, at, cam, clamp, cos, draw, floor, gem, geomDetail, max, min, mix, rod, sin, step } from './render.js'
+import { softPuff } from './models.js'
+import { mod, signs, skyState, tilt } from './route.js'
+import { waveY } from './dynamics.js'
+import { axisOf, jointFrame, pointInFrame } from './attachments.js'
+import { runner } from './rider.js'
+import { crankAngle, sailPanel } from './travel.js'
 // The intake, sheet and left/right contact frames live only on this
 // draw's pose. Neither echoes nor a different frame can donate a mount.
-const bikeOutlet = [0.221, 0.845, 0.841],
+export const bikeOutlet = [0.221, 0.845, 0.841],
   sledOutlet = [-0.243, 0.462, 1.142]
-function frontierBoostPose(m, o) {
+export function frontierBoostPose(m, o) {
   const i = o.index,
     k = line.thrust * step(0.222, 0.021, o.cross)
   if (!k) return
@@ -74,14 +81,14 @@ function frontierBoostPose(m, o) {
 }
 // Course-space samples are immutable. They can safely be shared with any
 // number of rewind frames and are independent of the render frequency.
-function frontierBoostTrace() {
+export function frontierBoostTrace() {
   const v = line.stream,
     prev = v.at(-1)
   if (prev && D - prev.s < 0.189) return
   v.push({ x: runner.x, s: D, yaw: runner.ride.yaw })
   while (v.length > 29 || D - v[0].s > 6.1) v.shift()
 }
-function frontierBoostWake(o) {
+export function frontierBoostWake(o) {
   const p = runner,
     r = p.ride,
     i = o.index,
