@@ -325,7 +325,6 @@ function scooterWash() {
       }
     }
   }
-  // At the surface entrained air rises past the lens in a pair of plumes.
   const plunge = step(5, 19, inlet) * step(60, 27, inlet)
   const rise = step(39, 18, outlet) * step(-5, 11, outlet)
   const strength = max(plunge, rise)
@@ -466,8 +465,6 @@ function snowTrace(p, dt, turn = null) {
     }
     addTrack(cut)
   }
-  // Crystals leave the trailing edge tangent to the turn. A heavier
-  // landing throws powder off both edges at once.
   const land = clamp(p.land * 5.9)
   for (let a of signs) {
     const cut = load * clamp(0.43 - a * edge * 1.1)
@@ -500,7 +497,6 @@ function groove(u, v, w) {
     x = p => p.x + edge(p)
   const point = (p, a, y) => [x(p) + a, height(p.s) - trackY + y, D - p.s]
   if (v.sled) {
-    // A wide compacted belt between two narrow ski cuts.
     beam(point(u, 0, 0.011), point(v, 0, 0.011), 0.534 * w, 0x9cbcd9, cube, 0.017, 2.63)
     for (const a of signs) {
       const ski = p => {
@@ -512,7 +508,6 @@ function groove(u, v, w) {
     return
   }
   const width = (0.238 - 0.125 * abs(v.edge) + 0.11 * v.slide) * w
-  // A packed bed with a sharp edge and two uneven lips of displaced snow.
   beam(point(u, 0, 0.011), point(v, 0, 0.011), width, 0x90b1d1, cube, 0.014, 2.63)
   for (let a of signs) {
     const side = a * width * 0.51,
@@ -521,8 +516,6 @@ function groove(u, v, w) {
     rod(point(u, side, 0.022), point(v, side, 0.022), lip, cut > 0.44 ? 0xe3f5ff : 0xb9d8f5, 1, 5, 2.62)
   }
 }
-// Loose grit comes off the single back tire. A loaded turn cuts a
-// darker furrow in soil. Smooth pavement only throws water when wet.
 function cycleTrace(i, p, dt) {
   const dirt = i === 6 || i === 8,
     moto = i === 6,
@@ -805,7 +798,6 @@ export function drawTrails() {
       continue
     }
     if (v.bowS !== undefined) {
-      // Salt-crust impressions follow the yacht's three tire contacts.
       const old = occlusion
       occlusion = 1 - w * (0.249 + 0.166 * v.slide)
       for (let a = -1; a <= 1; a++) {
