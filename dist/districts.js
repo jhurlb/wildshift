@@ -77,7 +77,6 @@ export function oceanLife(k) {
   reefWhales(track)
   bubbleVents(track)
 }
-// Narrow and stepped silhouettes break up the two sides of the boulevard.
 export function tower(x, z, w, h, d, c, detailLevel) {
   const glass = pick([0x305572, 0x436d7b, 0x56728a, 0x29536b])
   box(x, h * 0.5, z, w, h, d, c, 3.27)
@@ -208,7 +207,7 @@ export function pedestrian(j, react, stride = null, crew = false, torso = 0) {
     const lift = walking ? 0.136 * sin(PI * swing) : 0,
       ankle = 0.108 + lift
     // Keep a planted foot still in world space and solve the leg in
-    // the sagittal plane. The swing leg lifts clear of the pavement.
+    // the sagittal plane.
     const dy = hip - ankle,
       midZ = z * 0.5
     const len = Math.hypot(dy, z)
@@ -248,8 +247,8 @@ export function pedestrian(j, react, stride = null, crew = false, torso = 0) {
   })
   if (torso) modelPart(0)
 }
-// A seated crowd. Reuse a coarse outline at long range and reveal the
-// legs, folded arms and caps as the stands come into view.
+// Reuse a coarse outline at long range and reveal the legs, folded arms
+// and caps as the stands come into view.
 export const fanTorso = loft(
   [
     [-0.013, 0.174, 0.151],
@@ -290,8 +289,6 @@ export function newHazard(o, s) {
       near = step(-33, -2, z) * step(8, 1, z),
       side = i % 2 ? 1 : -1
     const yaw = (o.drive?.speed < 0 ? PI : 0) + 0.092 * sin(2.18 * t)
-    // The jelly turns with the current. Turtles tuck toward the sand,
-    // while eagle rays bank to show the pale underside before the dive.
     // Keep both on their scheduled line and within the clearance window.
     animalPass = 16
     if (o.type === 0)
@@ -307,7 +304,6 @@ export function newHazard(o, s) {
         () => turtle(1, t + 0.232 * step(-34, 8, z), [0xd35c14, 0xd57421, 0xca5324, 0xb96414][i])
       )
     if (o.type === 2) {
-      // Bank into a shallow dive, then flatten the disc for the crossing.
       const sail = step(-5, -18, z),
         pitch = 0.097 * sin(t * 3) - 0.029 * near + (o.drive?.speed < 0 ? 0.236 : -0.236) * sail
       at(
