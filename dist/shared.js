@@ -17,3 +17,5 @@ const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
 let M = identity
 let seed = 77
 let used
+let buildingBay = null,
+  fractureFrames = null

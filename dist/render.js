@@ -1971,8 +1971,6 @@ const translucent = [[], [], [], []]
 // Store only the rigid fittings in each 10 m bay. The camera-relative
 // translation, current fade, shadows and reflections are reapplied on
 // every draw. Moving subjects and adaptive meshes stay out of this path.
-let buildingBay = null,
-  fractureFrames = null
 function sceneryBays() {
   const slots = []
   return (s, variant, build) => {
