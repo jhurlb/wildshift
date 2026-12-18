@@ -1238,7 +1238,7 @@ run(`{
  hazards=[];tokens=[];sample(18);
  action('right');sample(15);
  if(runner.bearing>=-.18||runner.edge<=.22||runner.pressure<.31)throw Error('No loaded turn');
- if(!tracks.some(p=>p.k===2&&p.slide>.28)||!particles.some(b=>b.powder))throw Error('No carve trace');
+ if(!tracks.some(p=>p.k===2&&p.slide>.28)||!entities.particles.some(b=>b.powder))throw Error('No carve trace');
  const before=runner.x;
  action('left');sample(1);
  if(runner.x<before||runner.x>before+.14)throw Error('Abrupt carve reversal');
@@ -1250,7 +1250,7 @@ run(`{
  sample(66);
  if(runner.jump||tracks.at(-1)===last||runner.land<=0)throw Error('No landing');
  shieldStyle=0;runner.shield=true;sample(12);
- if(!particles.some(b=>b.spark))throw Error('Missing active shield trail');
+ if(!entities.particles.some(b=>b.spark))throw Error('Missing active shield trail');
  avatar(runner,posture(D));
  if(shieldGlass.i!==shieldGlass.stride)throw Error('Missing shield shell');
  for(let o of items)o.i=0
@@ -2287,7 +2287,7 @@ run(`{
    const last=tracks.at(-1),rear=id===3?.96:id===8?.658:.671;
    if(last.k!==id||abs(last.x-p.x-rear*sin(r.yaw))>.001||
       abs(D-last.s-rear*cos(r.yaw))>.001)throw Error('Trail outside contact patch '+id);
-   if(id===3&&!(r.pitch>0&&particles.some(b=>b.droplet)))throw Error('Dry hull');
+   if(id===3&&!(r.pitch>0&&entities.particles.some(b=>b.droplet)))throw Error('Dry hull');
    if(id===8&&!r.shock)throw Error('Rigid suspension');
    action('up');stepMany(48);
    if(tracks.at(-1)!==last||r.grip||r.load>.003)throw Error('Airborne contact '+id);

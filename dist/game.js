@@ -6,9 +6,11 @@ let muted = false,
 const bestKey = () => (runState.expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
+const entities = {
+  particles: []
+}
 let hazards = [],
-  tokens = [],
-  particles = []
+  tokens = []
 const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
 function spawnHazard(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
@@ -59,16 +61,16 @@ function restoreCoins(list) {
   tokens = list
 }
 function spawnParticle(b) {
-  particles.push(b)
+  entities.particles.push(b)
 }
 function clearParticles() {
-  particles = []
+  entities.particles = []
 }
 function snapshotParticles() {
-  return particles.map(b => ({ ...b }))
+  return entities.particles.map(b => ({ ...b }))
 }
 function restoreParticles(list) {
-  particles = list
+  entities.particles = list
 }
 const transferLineCoins = 17,
   transferLineBonus = 10,
@@ -502,7 +504,7 @@ function pickupBurst(o, ring) {
   }
 }
 function moveParticles(dt) {
-  particles = particles.filter(b => {
+  entities.particles = entities.particles.filter(b => {
     if (b.powder || b.landing) b.age += dt
     b.life -= dt
     b.x += b.vx * dt
@@ -891,7 +893,7 @@ function sightRange() {
 const rewardTraffic = [[], [], []]
 const animalContact = new Float32Array(6 * 3)
 function drawParticles() {
-  for (let b of particles) {
+  for (let b of entities.particles) {
     if (b.landing) {
       drawLanding(b)
       continue
