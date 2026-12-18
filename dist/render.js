@@ -1,12 +1,36 @@
-'use strict';
-const canvas=document.getElementById("game"), gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:"high-performance"});
-if(!gl){document.getElementById('msg').textContent='Wildshift needs WebGL 2. Enable graphics acceleration to play.';throw Error('WebGL2 unavailable')}
-const {PI,sin,cos,abs,sqrt,max,min,floor,atan2,pow,exp}=Math, TAU=2*PI, half=PI/2,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t, ease=t=>t*t*(3-2*t),step=(a,b,x)=>ease(clamp((x-a)/(b-a))),damp=(a,b,k,dt)=>mix(a,b,1-exp(-k*dt));
-let seed=77; function rnd(){seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296}
-function pick(a){return a[floor(a.length*rnd())]}
-const rgb=c=>[(c>>>16)/255,((c>>8)&255)/255,(c&255)/255];
-function fade(a,b,t){let v=1-t;return (((a>>16)*v+(b>>16)*t)<<16)+((((a>>8)&255)*v+((b>>8)&255)*t)<<8)+floor((a&255)*v+(b&255)*t)}
-const vertex=`#version 300 es
+'use strict'
+const canvas = document.getElementById('game'),
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })
+if (!gl) {
+  document.getElementById('msg').textContent = 'Wildshift needs WebGL 2. Enable graphics acceleration to play.'
+  throw Error('WebGL2 unavailable')
+}
+const { PI, sin, cos, abs, sqrt, max, min, floor, atan2, pow, exp } = Math,
+  TAU = 2 * PI,
+  half = PI / 2,
+  clamp = (v, a = 0, b = 1) => min(b, max(a, v)),
+  mix = (a, b, t) => a + (b - a) * t,
+  ease = t => t * t * (3 - 2 * t),
+  step = (a, b, x) => ease(clamp((x - a) / (b - a))),
+  damp = (a, b, k, dt) => mix(a, b, 1 - exp(-k * dt))
+let seed = 77
+function rnd() {
+  seed = (Math.imul(seed, 1664525) + 1013904223) | 0
+  return (seed >>> 0) / 4294967296
+}
+function pick(a) {
+  return a[floor(a.length * rnd())]
+}
+const rgb = c => [(c >>> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]
+function fade(a, b, t) {
+  let v = 1 - t
+  return (
+    (((a >> 16) * v + (b >> 16) * t) << 16) +
+    ((((a >> 8) & 255) * v + ((b >> 8) & 255) * t) << 8) +
+    floor((a & 255) * v + (b & 255) * t)
+  )
+}
+const vertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 norm;
@@ -175,8 +199,8 @@ void main(){
  if(bank&&angular)gl_Position.z=gl_Position.w*.999903;
  // The globe occludes stars. Both lie behind the distant cloud bank.
  if(col.a< -1.38)gl_Position.z=gl_Position.w*(col.a< -2.5?.999947:col.a< -1.5?.99998:col.a< -1.44?.999924:.999931);
-}`;
-const fragment=`#version 300 es
+}`
+const fragment = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 in vec3 world,normal,sm,local,modelRay,airLine;
@@ -1555,547 +1579,875 @@ void main(){
  }
  res=vec4(result,opacity);
 }
-`;
-function program(vs,fs){
- const p=gl.createProgram();
- for(const [src,type] of [[vs,gl.VERTEX_SHADER],[fs,gl.FRAGMENT_SHADER]]){
-  const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
-  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
-  gl.attachShader(p,sh)
- }
- gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
+`
+function program(vs, fs) {
+  const p = gl.createProgram()
+  for (const [src, type] of [
+    [vs, gl.VERTEX_SHADER],
+    [fs, gl.FRAGMENT_SHADER]
+  ]) {
+    const sh = gl.createShader(type)
+    gl.shaderSource(sh, src)
+    gl.compileShader(sh)
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh))
+    gl.attachShader(p, sh)
+  }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p))
+  return p
 }
-const materialTexture=bakeMaterials(),vapourTexture=makeVapour();
-const mainShader=program(vertex,fragment),depthShader=program(vertex,'#version 300 es\nprecision highp float;void main(){}')
-let used;const locations=new Map();
-function uniform(name,v){let cache=locations.get(used);if(!cache)locations.set(used,cache={});if(!(name in cache))cache[name]=gl.getUniformLocation(used,name);let loc=cache[name];if(loc===null)return;if(name==='pass'||name==='surfaceMap'||name==='vapour'||name==='mirrorMap')gl.uniform1i(loc,v);else if(typeof v==='number')gl.uniform1f(loc,v);else gl.uniform3fv(loc,v)}
+const materialTexture = bakeMaterials(),
+  vapourTexture = makeVapour()
+const mainShader = program(vertex, fragment),
+  depthShader = program(vertex, '#version 300 es\nprecision highp float;void main(){}')
+let used
+const locations = new Map()
+function uniform(name, v) {
+  let cache = locations.get(used)
+  if (!cache) locations.set(used, (cache = {}))
+  if (!(name in cache)) cache[name] = gl.getUniformLocation(used, name)
+  let loc = cache[name]
+  if (loc === null) return
+  if (name === 'pass' || name === 'surfaceMap' || name === 'vapour' || name === 'mirrorMap') gl.uniform1i(loc, v)
+  else if (typeof v === 'number') gl.uniform1f(loc, v)
+  else gl.uniform3fv(loc, v)
+}
 // The controller responds to sustained frame times and uses a slower recovery window.
-let showFPS=false,displayFPS=0,frameSum=0,totalFrames=0,qualityDwell=460;
+let showFPS = false,
+  displayFPS = 0,
+  frameSum = 0,
+  totalFrames = 0,
+  qualityDwell = 460
 // After a lost graphics context, start one tier lower.
-const startTier=(()=>{try{return +sessionStorage.getItem('wildshift.lost')?1:3}catch{return 3}})();
-let W,H,ss=[512,768,1152,1536][startTier],quality=startTier,detail=[.12,.38,.71,1][startTier],geomDetail=detail,frameCost=16.6,frameCount=0,fastFrames=0;
+const startTier = (() => {
+  try {
+    return +sessionStorage.getItem('wildshift.lost') ? 1 : 3
+  } catch {
+    return 3
+  }
+})()
+let W,
+  H,
+  ss = [512, 768, 1152, 1536][startTier],
+  quality = startTier,
+  detail = [0.12, 0.38, 0.71, 1][startTier],
+  geomDetail = detail,
+  frameCost = 16.6,
+  frameCount = 0,
+  fastFrames = 0
 // Frame cost is judged against the display's own interval, so 50 Hz and 30 fps capped screens keep full quality.
-let refreshMs=16.7;
-function qualityControl(ms){
- if(document.hidden||ms<=0||ms>500)return;
- frameSum+=ms;totalFrames++;
- // Only menus and pauses may raise the interval: a slow frame in play counts against the GPU.
- if(ms<refreshMs||mode!=='play')refreshMs=clamp(mix(refreshMs,ms,ms<refreshMs?.2:.02),16.7,35);
- if(frameSum>600){displayFPS=Math.round(totalFrames*1000/frameSum);frameSum=totalFrames=0}
- if(mode!=='play')return;
- geomDetail=damp(geomDetail,detail,4.1,min(ms,50)*.001);
- // One late callback (a first impact, GC or a tab switch) should
- // not resize the canvas and shadows for the next several seconds.
- // Count at most two refreshes in this estimate. Keep the raw FPS.
- frameCost=mix(frameCost,min(ms,max(1000/30,refreshMs*2)),.074);
- const pace=refreshMs/16.7;
- fastFrames=frameCost<17.55*pace?fastFrames+1:0;
- if(++frameCount<54)return;
- let next=quality;
- if(frameCost>18.3*pace&&quality>0){next--;qualityDwell=min(2400,qualityDwell*1.5)}
- else if(fastFrames>qualityDwell&&quality<3)next++;
- if(next===quality)return;
- quality=next;detail=[.12,.38,.71,1][quality];frameCount=fastFrames=0;frameCost=16.6;
- // Scale the depth pass separately so lowering render resolution also
- // lowers shadow fill rate. The minimum tier keeps only contact shading.
- let target=[512,768,1152,1536][quality];
- if(ss!==target){
-  ss=target;
-  gl.bindTexture(tex,depth);
-  gl.texImage2D(tex,0,gl.DEPTH_COMPONENT24,ss,ss,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
- }
- resize();
+let refreshMs = 16.7
+function qualityControl(ms) {
+  if (document.hidden || ms <= 0 || ms > 500) return
+  frameSum += ms
+  totalFrames++
+  // Only menus and pauses may raise the interval: a slow frame in play counts against the GPU.
+  if (ms < refreshMs || mode !== 'play') refreshMs = clamp(mix(refreshMs, ms, ms < refreshMs ? 0.2 : 0.02), 16.7, 35)
+  if (frameSum > 600) {
+    displayFPS = Math.round((totalFrames * 1000) / frameSum)
+    frameSum = totalFrames = 0
+  }
+  if (mode !== 'play') return
+  geomDetail = damp(geomDetail, detail, 4.1, min(ms, 50) * 0.001)
+  // One late callback (a first impact, GC or a tab switch) should
+  // not resize the canvas and shadows for the next several seconds.
+  // Count at most two refreshes in this estimate. Keep the raw FPS.
+  frameCost = mix(frameCost, min(ms, max(1000 / 30, refreshMs * 2)), 0.074)
+  const pace = refreshMs / 16.7
+  fastFrames = frameCost < 17.55 * pace ? fastFrames + 1 : 0
+  if (++frameCount < 54) return
+  let next = quality
+  if (frameCost > 18.3 * pace && quality > 0) {
+    next--
+    qualityDwell = min(2400, qualityDwell * 1.5)
+  } else if (fastFrames > qualityDwell && quality < 3) next++
+  if (next === quality) return
+  quality = next
+  detail = [0.12, 0.38, 0.71, 1][quality]
+  frameCount = fastFrames = 0
+  frameCost = 16.6
+  // Scale the depth pass separately so lowering render resolution also
+  // lowers shadow fill rate. The minimum tier keeps only contact shading.
+  let target = [512, 768, 1152, 1536][quality]
+  if (ss !== target) {
+    ss = target
+    gl.bindTexture(tex, depth)
+    gl.texImage2D(tex, 0, gl.DEPTH_COMPONENT24, ss, ss, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
+  }
+  resize()
 }
-function resize(){
- let r=min(devicePixelRatio||1,2,sqrt([600000,1040000,1650000,2780000][quality]/(innerWidth*innerHeight)));
- W=innerWidth;H=innerHeight;canvas.width=floor(W*r);canvas.height=floor(H*r)
+function resize() {
+  let r = min(devicePixelRatio || 1, 2, sqrt([600000, 1040000, 1650000, 2780000][quality] / (innerWidth * innerHeight)))
+  W = innerWidth
+  H = innerHeight
+  canvas.width = floor(W * r)
+  canvas.height = floor(H * r)
 }
-resize();window.addEventListener("resize",resize)
-const fb=gl.createFramebuffer(),depth=gl.createTexture(),tex=gl.TEXTURE_2D;
-gl.bindTexture(tex,depth);gl.texImage2D(tex,0,gl.DEPTH_COMPONENT24,ss,ss,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
-for(let [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]])gl.texParameteri(tex,p,v);
-gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,tex,depth,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
-gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);
-const mirror=createMirror();
-const items=[],BA=gl.ARRAY_BUFFER;
+resize()
+window.addEventListener('resize', resize)
+const fb = gl.createFramebuffer(),
+  depth = gl.createTexture(),
+  tex = gl.TEXTURE_2D
+gl.bindTexture(tex, depth)
+gl.texImage2D(tex, 0, gl.DEPTH_COMPONENT24, ss, ss, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
+for (let [p, v] of [
+  [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+  [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+  [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+  [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+  [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE],
+  [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]
+])
+  gl.texParameteri(tex, p, v)
+gl.bindFramebuffer(gl.FRAMEBUFFER, fb)
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, tex, depth, 0)
+gl.drawBuffers([gl.NONE])
+gl.readBuffer(gl.NONE)
+gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+gl.enable(gl.DEPTH_TEST)
+const mirror = createMirror()
+const items = [],
+  BA = gl.ARRAY_BUFFER
 // Index identical corners once at construction time. Keep both normals and
 // the parent's coordinates in the key so hard edges and CLOD seams survive.
-function indexCorners(data,parent){
- const vertices=new Float32Array(data),coarse=parent?new Float32Array(parent):null;
- const count=vertices.length/6;
- if(count>65535||count<4)return {vertices,coarse,indices:null};
- const indices=new Uint16Array(count),key=new Uint32Array(vertices.buffer);
- let capacity=8;while(capacity<2*count)capacity*=2;
- const slots=new Uint32Array(capacity);
- let end=0;
- for(let i=0;i<count;i++){
-  const src=i*6;
-  let h=key[src];
-  for(let j=1;j<6;j++)h=Math.imul(h^key[src+j],16777619);
-  let slot=(h^(h>>>16))&(capacity-1);
-  while(slots[slot]){
-   const dst=slots[slot]-1;
-   let k=0;
-   for(;k<6;k++){
-    if(key[dst+k]!==key[src+k]||coarse&&coarse[dst+k]!==coarse[src+k])break
-   }
-   if(k===6)break;
-   slot=(slot+1)&(capacity-1)
+function indexCorners(data, parent) {
+  const vertices = new Float32Array(data),
+    coarse = parent ? new Float32Array(parent) : null
+  const count = vertices.length / 6
+  if (count > 65535 || count < 4) return { vertices, coarse, indices: null }
+  const indices = new Uint16Array(count),
+    key = new Uint32Array(vertices.buffer)
+  let capacity = 8
+  while (capacity < 2 * count) capacity *= 2
+  const slots = new Uint32Array(capacity)
+  let end = 0
+  for (let i = 0; i < count; i++) {
+    const src = i * 6
+    let h = key[src]
+    for (let j = 1; j < 6; j++) h = Math.imul(h ^ key[src + j], 16777619)
+    let slot = (h ^ (h >>> 16)) & (capacity - 1)
+    while (slots[slot]) {
+      const dst = slots[slot] - 1
+      let k = 0
+      for (; k < 6; k++) {
+        if (key[dst + k] !== key[src + k] || (coarse && coarse[dst + k] !== coarse[src + k])) break
+      }
+      if (k === 6) break
+      slot = (slot + 1) & (capacity - 1)
+    }
+    if (!slots[slot]) {
+      slots[slot] = end + 1
+      for (let k = 0; k < 6; k++) {
+        vertices[end] = vertices[src + k]
+        if (coarse) coarse[end] = coarse[src + k]
+        end++
+      }
+    }
+    indices[i] = (slots[slot] - 1) / 6
   }
-  if(!slots[slot]){
-   slots[slot]=end+1;
-   for(let k=0;k<6;k++){
-    vertices[end]=vertices[src+k];
-    if(coarse)coarse[end]=coarse[src+k];
-    end++
-   }
+  return { vertices: vertices.subarray(0, end), coarse: coarse?.subarray(0, end), indices }
+}
+function submitInstances(o, count) {
+  gl.bindVertexArray(o.v)
+  if (o.indices) gl.drawElementsInstanced(gl.TRIANGLES, o.n, gl.UNSIGNED_SHORT, 0, count)
+  else gl.drawArraysInstanced(gl.TRIANGLES, 0, o.n, count)
+}
+function mesh(data, parent = null, profile = false) {
+  const { vertices, coarse, indices } = indexCorners(data, parent)
+  // Only meshes that have a coarser parent carry the extra attributes.
+  const stride = profile ? 19 : parent ? 18 : 17
+  let obj = {
+    stride,
+    casters: 0,
+    vertexCount: vertices.length / 6,
+    v: gl.createVertexArray(),
+    n: data.length / 6,
+    b: gl.createBuffer(),
+    i: 0,
+    u: new Float32Array(16 * stride)
   }
-  indices[i]=(slots[slot]-1)/6
- }
- return {vertices:vertices.subarray(0,end),coarse:coarse?.subarray(0,end),indices}
-}
-function submitInstances(o,count){
- gl.bindVertexArray(o.v);
- if(o.indices)gl.drawElementsInstanced(gl.TRIANGLES,o.n,gl.UNSIGNED_SHORT,0,count);
- else gl.drawArraysInstanced(gl.TRIANGLES,0,o.n,count)
-}
-function mesh(data,parent=null,profile=false){
- const {vertices,coarse,indices}=indexCorners(data,parent);
- // Only meshes that have a coarser parent carry the extra attributes.
- const stride=profile?19:parent?18:17;
- let obj={stride,casters:0,vertexCount:vertices.length/6,v:gl.createVertexArray(),n:data.length/6,b:gl.createBuffer(),i:0,u:new Float32Array(16*stride)};
- let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
- for(let coords of [vertices,coarse])if(coords)for(let j=0;j<coords.length;j+=6){
-  x0=min(x0,coords[j]);x1=max(x1,coords[j]);
-  y0=min(y0,coords[j+1]);y1=max(y1,coords[j+1]);
-  z0=min(z0,coords[j+2]);z1=max(z1,coords[j+2])
- }
- // A canopy may overhang only one side of its model's origin.
- obj.weatherBox=[(x1+x0)*.5,(y1+y0)*.5,(z1+z0)*.5,(x1-x0)*.5,(y1-y0)*.5,(z1-z0)*.5];
- const x=max(-x0,x1),y=max(-y0,y1),z=max(-z0,z1);
- obj.extentX=x;obj.extentY=y;obj.extentZ=z;
- gl.bindVertexArray(obj.v);
- obj.vertices=gl.createBuffer();gl.bindBuffer(BA,obj.vertices);gl.bufferData(BA,vertices,gl.STATIC_DRAW);
- for(let i=0;i<6;i++){
-  if(i===2)gl.bindBuffer(BA,obj.b);
-  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i<2?3:4,gl.FLOAT,false,i<2?24:stride*4,i<2?i*12:(i-2)*16);
-  if(i>=2)gl.vertexAttribDivisor(i,1)
- }
- gl.enableVertexAttribArray(9);gl.vertexAttribPointer(9,1,gl.FLOAT,false,stride*4,64);gl.vertexAttribDivisor(9,1);
- if(profile){
-  gl.enableVertexAttribArray(10);gl.vertexAttribPointer(10,2,gl.FLOAT,false,stride*4,68);gl.vertexAttribDivisor(10,1)
- }
- if(parent){
-  if(parent.length!==data.length)throw Error('Invalid geomorph correspondence');
-  gl.enableVertexAttribArray(8);gl.vertexAttribPointer(8,1,gl.FLOAT,false,stride*4,68);gl.vertexAttribDivisor(8,1);
-  obj.coarse=gl.createBuffer();gl.bindBuffer(BA,obj.coarse);gl.bufferData(BA,coarse,gl.STATIC_DRAW);
-  for(let i=6;i<=7;i++){
-   gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,(i-6)*12)
+  let x0 = Infinity,
+    y0 = Infinity,
+    z0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity,
+    z1 = -Infinity
+  for (let coords of [vertices, coarse])
+    if (coords)
+      for (let j = 0; j < coords.length; j += 6) {
+        x0 = min(x0, coords[j])
+        x1 = max(x1, coords[j])
+        y0 = min(y0, coords[j + 1])
+        y1 = max(y1, coords[j + 1])
+        z0 = min(z0, coords[j + 2])
+        z1 = max(z1, coords[j + 2])
+      }
+  // A canopy may overhang only one side of its model's origin.
+  obj.weatherBox = [
+    (x1 + x0) * 0.5,
+    (y1 + y0) * 0.5,
+    (z1 + z0) * 0.5,
+    (x1 - x0) * 0.5,
+    (y1 - y0) * 0.5,
+    (z1 - z0) * 0.5
+  ]
+  const x = max(-x0, x1),
+    y = max(-y0, y1),
+    z = max(-z0, z1)
+  obj.extentX = x
+  obj.extentY = y
+  obj.extentZ = z
+  gl.bindVertexArray(obj.v)
+  obj.vertices = gl.createBuffer()
+  gl.bindBuffer(BA, obj.vertices)
+  gl.bufferData(BA, vertices, gl.STATIC_DRAW)
+  for (let i = 0; i < 6; i++) {
+    if (i === 2) gl.bindBuffer(BA, obj.b)
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i, i < 2 ? 3 : 4, gl.FLOAT, false, i < 2 ? 24 : stride * 4, i < 2 ? i * 12 : (i - 2) * 16)
+    if (i >= 2) gl.vertexAttribDivisor(i, 1)
   }
- }
- if(indices){
-  obj.indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,obj.indices);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
- }
- items.push(obj);return obj
+  gl.enableVertexAttribArray(9)
+  gl.vertexAttribPointer(9, 1, gl.FLOAT, false, stride * 4, 64)
+  gl.vertexAttribDivisor(9, 1)
+  if (profile) {
+    gl.enableVertexAttribArray(10)
+    gl.vertexAttribPointer(10, 2, gl.FLOAT, false, stride * 4, 68)
+    gl.vertexAttribDivisor(10, 1)
+  }
+  if (parent) {
+    if (parent.length !== data.length) throw Error('Invalid geomorph correspondence')
+    gl.enableVertexAttribArray(8)
+    gl.vertexAttribPointer(8, 1, gl.FLOAT, false, stride * 4, 68)
+    gl.vertexAttribDivisor(8, 1)
+    obj.coarse = gl.createBuffer()
+    gl.bindBuffer(BA, obj.coarse)
+    gl.bufferData(BA, coarse, gl.STATIC_DRAW)
+    for (let i = 6; i <= 7; i++) {
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, (i - 6) * 12)
+    }
+  }
+  if (indices) {
+    obj.indices = gl.createBuffer()
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, obj.indices)
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW)
+  }
+  items.push(obj)
+  return obj
 }
-function tri(out,a,b,c,n){
- if(!n){let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];n=[y*w-z*v,z*u-x*w,x*v-y*u]}
- out.push(...a,...n,...b,...n,...c,...n)
+function tri(out, a, b, c, n) {
+  if (!n) {
+    let x = b[0] - a[0],
+      y = b[1] - a[1],
+      z = b[2] - a[2],
+      u = c[0] - a[0],
+      v = c[1] - a[1],
+      w = c[2] - a[2]
+    n = [y * w - z * v, z * u - x * w, x * v - y * u]
+  }
+  out.push(...a, ...n, ...b, ...n, ...c, ...n)
 }
-function quad(out,a,b,c,d,n){tri(out,a,b,c,n);tri(out,c,d,a,n)}
-function prism(points,indices,profile=false){
- let o=[],A=points.map(([x,y])=>[x,y,.5]),B=points.map(([x,y])=>[x,y,-.5]);
- for(let i=0;i<A.length;i++){
-  let j=(i+1)%A.length;
-  quad(o,A[i],B[i],B[j],A[j]);
-  if(i>0&&j>0&&!indices){tri(o,A[0],A[i],A[j],[0,0,1]);tri(o,B[0],B[j],B[i],[0,0,-1])}
- }
- if(indices)for(let [i,j,k] of indices){tri(o,A[i],A[j],A[k],[0,0,1]);tri(o,B[i],B[k],B[j],[0,0,-1])}
- return mesh(o,null,profile)
+function quad(out, a, b, c, d, n) {
+  tri(out, a, b, c, n)
+  tri(out, c, d, a, n)
+}
+function prism(points, indices, profile = false) {
+  let o = [],
+    A = points.map(([x, y]) => [x, y, 0.5]),
+    B = points.map(([x, y]) => [x, y, -0.5])
+  for (let i = 0; i < A.length; i++) {
+    let j = (i + 1) % A.length
+    quad(o, A[i], B[i], B[j], A[j])
+    if (i > 0 && j > 0 && !indices) {
+      tri(o, A[0], A[i], A[j], [0, 0, 1])
+      tri(o, B[0], B[j], B[i], [0, 0, -1])
+    }
+  }
+  if (indices)
+    for (let [i, j, k] of indices) {
+      tri(o, A[i], A[j], A[k], [0, 0, 1])
+      tri(o, B[i], B[k], B[j], [0, 0, -1])
+    }
+  return mesh(o, null, profile)
 }
 // Separate streams let the same box shape serve three different passes.
-const unitBox=()=>prism([[.5,.5],[-.5,.5],[-.5,-.5],[.5,-.5]]);
-const cube=unitBox(),skyHull=unitBox(),cloudCell=unitBox();
-function roundedPrism(){
- const points=[];
- for(let i=0;i<4;i++)for(let j=0;j<=5;j++){
-  const t=half*(i+j/5);
-  points.push([.25*((i===0||i===3?1:-1)+cos(t)),.25*((i<2?1:-1)+sin(t))])
- }
- return prism(points,null,true)
+const unitBox = () =>
+  prism([
+    [0.5, 0.5],
+    [-0.5, 0.5],
+    [-0.5, -0.5],
+    [0.5, -0.5]
+  ])
+const cube = unitBox(),
+  skyHull = unitBox(),
+  cloudCell = unitBox()
+function roundedPrism() {
+  const points = []
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j <= 5; j++) {
+      const t = half * (i + j / 5)
+      points.push([0.25 * ((i === 0 || i === 3 ? 1 : -1) + cos(t)), 0.25 * ((i < 2 ? 1 : -1) + sin(t))])
+    }
+  return prism(points, null, true)
 }
-const curvedBlock=roundedPrism();
-function lathe(rings,N=12,smooth=false,profile=false){
- let a=[];
- function pt(j,i){let [y,r]=rings[j],t=i*TAU/N;return [sin(t)*r,y,cos(t)*r]}
- for(let j=0;j<rings.length-1;j++)for(let i=0;i<N;i++){
-  let A=pt(j,i),B=pt(j,i+1),C=pt(j+1,i+1),D=pt(j+1,i);
-  if(smooth){for(let p of [A,B,C,C,D,A])a.push(...p,...p)}
-  else {if(rings[j][1])tri(a,A,B,C);if(rings[j+1][1])tri(a,C,D,A)}
- }
- return mesh(a,null,profile)
+const curvedBlock = roundedPrism()
+function lathe(rings, N = 12, smooth = false, profile = false) {
+  let a = []
+  function pt(j, i) {
+    let [y, r] = rings[j],
+      t = (i * TAU) / N
+    return [sin(t) * r, y, cos(t) * r]
+  }
+  for (let j = 0; j < rings.length - 1; j++)
+    for (let i = 0; i < N; i++) {
+      let A = pt(j, i),
+        B = pt(j, i + 1),
+        C = pt(j + 1, i + 1),
+        D = pt(j + 1, i)
+      if (smooth) {
+        for (let p of [A, B, C, C, D, A]) a.push(...p, ...p)
+      } else {
+        if (rings[j][1]) tri(a, A, B, C)
+        if (rings[j + 1][1]) tri(a, C, D, A)
+      }
+    }
+  return mesh(a, null, profile)
 }
-const tubeCache={};
-function tubeGeom(n){
- return tubeCache[n]??=lathe([[-.5,0],[-.5,.5],[.5,.5],[.5,0]],n,false,true)
+const tubeCache = {}
+function tubeGeom(n) {
+  return (tubeCache[n] ??= lathe(
+    [
+      [-0.5, 0],
+      [-0.5, 0.5],
+      [0.5, 0.5],
+      [0.5, 0]
+    ],
+    n,
+    false,
+    true
+  ))
 }
-function globe(n,smooth){let a=[];for(let i=0;i<=n;i++){let t=PI*i/n-half;a.push([.5*sin(t),i&&i<n?.5*cos(t):0])}return lathe(a,n*2,smooth)}
-const skyGlobe=globe(24,true);
-const sphere=globe(7,true),rock=globe(4,false),gem=globe(3,false);
-const identity=[1,0,0,0,0,1,0,0,0,0,1,0];let M=identity;
-function transform(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){
- let a=cos(rx),b=sin(rx),c=cos(ry),d=sin(ry),e=cos(rz),f=sin(rz),m=M,o=[];
- for(let i=0;i<=8;i+=4){let u=m[i],v=m[i+1],w=m[i+2],p=u*e+v*f,q=v*e-u*f,h=p*d+w*c;
- o.push((p*c-w*d)*sx,(q*a+h*b)*sy,(h*a-q*b)*sz,u*x+v*y+w*z+m[i+3])}
- return o
+function globe(n, smooth) {
+  let a = []
+  for (let i = 0; i <= n; i++) {
+    let t = (PI * i) / n - half
+    a.push([0.5 * sin(t), i && i < n ? 0.5 * cos(t) : 0])
+  }
+  return lathe(a, n * 2, smooth)
 }
-function at(x,y,z,rx,ry,rz,fn,sx=1,sy=sx,sz=sx){let m=M;M=transform(x,y,z,rx,ry,rz,sx,sy,sz);fn();M=m}
+const skyGlobe = globe(24, true)
+const sphere = globe(7, true),
+  rock = globe(4, false),
+  gem = globe(3, false)
+const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+let M = identity
+function transform(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+  let a = cos(rx),
+    b = sin(rx),
+    c = cos(ry),
+    d = sin(ry),
+    e = cos(rz),
+    f = sin(rz),
+    m = M,
+    o = []
+  for (let i = 0; i <= 8; i += 4) {
+    let u = m[i],
+      v = m[i + 1],
+      w = m[i + 2],
+      p = u * e + v * f,
+      q = v * e - u * f,
+      h = p * d + w * c
+    o.push((p * c - w * d) * sx, (q * a + h * b) * sy, (h * a - q * b) * sz, u * x + v * y + w * z + m[i + 3])
+  }
+  return o
+}
+function at(x, y, z, rx, ry, rz, fn, sx = 1, sy = sx, sz = sx) {
+  let m = M
+  M = transform(x, y, z, rx, ry, rz, sx, sy, sz)
+  fn()
+  M = m
+}
 // Draw fading instances over the opaque scene in depth bands. Each mesh
 // reuses its existing VAO and streams only the visible instance records.
-const translucent=[[],[],[],[]];
-let occlusion=0,layer=1,animalPass=0,suitLight=0,laneSubject=0;
+const translucent = [[], [], [], []]
+let occlusion = 0,
+  layer = 1,
+  animalPass = 0,
+  suitLight = 0,
+  laneSubject = 0
 // A 24-slot ring covers the visible stretch, including projecting piers.
 // Store only the rigid fittings in each 10 m bay. The camera-relative
 // translation, current fade, shadows and reflections are reapplied on
 // every draw. Moving subjects and adaptive meshes stay out of this path.
-let buildingBay=null,fractureFrames=null;
-function sceneryBays(){
- const slots=[];
- return (s,variant,build)=>{
-  const m=M;
-  if(buildingBay||abs(m[0])!==1||m[5]!==1||m[10]!==1)return build();
-  const n=floor(s/10)%24;
-  let slot=slots[n];
-  if(!slot||slot.s!==s||slot.variant!==variant||slot.seed!==seed||slot.origin!==m[3]||slot.sign!==m[0]){
-   const prior=occlusion;
-   slot=slots[n]={s,variant,seed,origin:m[3],sign:m[0],parts:[]};
-   buildingBay=new Map();
-   M=m.slice();M[7]=M[11]=occlusion=0;
-   try{
-    build();
-    for(const [mesh,{i,u}] of buildingBay)slot.parts.push({mesh,data:u.subarray(0,i)});
-    slot.end=seed
-   }finally{buildingBay=null;M=m;occlusion=prior}
+let buildingBay = null,
+  fractureFrames = null
+function sceneryBays() {
+  const slots = []
+  return (s, variant, build) => {
+    const m = M
+    if (buildingBay || abs(m[0]) !== 1 || m[5] !== 1 || m[10] !== 1) return build()
+    const n = floor(s / 10) % 24
+    let slot = slots[n]
+    if (
+      !slot ||
+      slot.s !== s ||
+      slot.variant !== variant ||
+      slot.seed !== seed ||
+      slot.origin !== m[3] ||
+      slot.sign !== m[0]
+    ) {
+      const prior = occlusion
+      slot = slots[n] = { s, variant, seed, origin: m[3], sign: m[0], parts: [] }
+      buildingBay = new Map()
+      M = m.slice()
+      M[7] = M[11] = occlusion = 0
+      try {
+        build()
+        for (const [mesh, { i, u }] of buildingBay) slot.parts.push({ mesh, data: u.subarray(0, i) })
+        slot.end = seed
+      } finally {
+        buildingBay = null
+        M = m
+        occlusion = prior
+      }
+    }
+    seed = slot.end
+    for (let k = 0; k < slot.parts.length; k++) {
+      const { mesh, data } = slot.parts[k],
+        o = occlusion ? fadingBatch(mesh) : mesh
+      const end = o.i + data.length
+      if (end > o.u.length) {
+        const buffer = new Float32Array(max(end, o.u.length * 2))
+        buffer.set(o.u)
+        o.u = buffer
+      }
+      const a = o.u,
+        y = m[7],
+        z = m[11]
+      a.set(data, o.i)
+      for (let j = o.i; j < end; j += o.stride) {
+        a[j + 7] += y
+        a[j + 11] += z
+        a[j + 16] = occlusion
+      }
+      o.i = end
+    }
   }
-  seed=slot.end;
-  for(let k=0;k<slot.parts.length;k++){
-   const {mesh,data}=slot.parts[k],o=occlusion?fadingBatch(mesh):mesh;
-   const end=o.i+data.length;
-   if(end>o.u.length){
-    const buffer=new Float32Array(max(end,o.u.length*2));
-    buffer.set(o.u);o.u=buffer
-   }
-   const a=o.u,y=m[7],z=m[11];
-   a.set(data,o.i);
-   for(let j=o.i;j<end;j+=o.stride){
-    a[j+7]+=y;a[j+11]+=z;a[j+16]=occlusion
-   }
-   o.i=end
+}
+function fadingBatch(o) {
+  o.layers ??= []
+  const b = (o.layers[layer] ??= { mesh: o, stride: o.stride, i: 0, u: new Float32Array(o.stride * 4) })
+  if (!b.i) translucent[layer].push(b)
+  return b
+}
+function draw(o, x, y, z, w, h, l, c, g = 0, collapse = 0, px = 0, py = 0) {
+  if (!w || !h || !l || occlusion >= 1) return
+  if (buildingBay) {
+    let bucket = buildingBay.get(o)
+    if (!bucket) {
+      // Tagged loose parts are often only one or two instances.
+      const capacity = fractureFrames && fractureFrames.length > 1 ? 2 : 8
+      bucket = { stride: o.stride, i: 0, u: new Float32Array(o.stride * capacity) }
+      buildingBay.set(o, bucket)
+    }
+    o = bucket
+  } else if (occlusion) o = fadingBatch(o)
+  if (o.i === o.u.length) {
+    let a = new Float32Array(o.i * 2)
+    a.set(o.u)
+    o.u = a
   }
- }
-}
-function fadingBatch(o){
- o.layers??=[];
- const b=o.layers[layer]??={mesh:o,stride:o.stride,i:0,u:new Float32Array(o.stride*4)};
- if(!b.i)translucent[layer].push(b);
- return b
-}
-function draw(o,x,y,z,w,h,l,c,g=0,collapse=0,px=0,py=0){
- if(!w||!h||!l||occlusion>=1)return;
- if(buildingBay){
-  let bucket=buildingBay.get(o);
-  if(!bucket){
-   // Tagged loose parts are often only one or two instances.
-   const capacity=fractureFrames&&fractureFrames.length>1?2:8;
-   bucket={stride:o.stride,i:0,u:new Float32Array(o.stride*capacity)};
-   buildingBay.set(o,bucket)
+  let a = o.u,
+    p = o.i,
+    m = M
+  for (let j = 0; j < 12; j += 4) {
+    let u = m[j],
+      v = m[j + 1],
+      r = m[j + 2]
+    a[p++] = u * w
+    a[p++] = v * h
+    a[p++] = r * l
+    a[p++] = u * x + v * y + r * z + m[j + 3]
   }
-  o=bucket
- }else if(occlusion)o=fadingBatch(o);
- if(o.i===o.u.length){let a=new Float32Array(o.i*2);a.set(o.u);o.u=a}
- let a=o.u,p=o.i,m=M;
- for(let j=0;j<12;j+=4){
-  let u=m[j],v=m[j+1],r=m[j+2];
-  a[p++]=u*w;a[p++]=v*h;a[p++]=r*l;a[p++]=u*x+v*y+r*z+m[j+3]
- }
- a[p++]=(c>>16)/255;a[p++]=((c>>8)&255)/255;a[p++]=(c&255)/255;a[p++]=g+animalPass+suitLight;a[p++]=occlusion+laneSubject;
- if(o.stride===18)a[p++]=collapse;
- if(o.stride===19){a[p++]=px;a[p++]=py}
- o.i=p
+  a[p++] = (c >> 16) / 255
+  a[p++] = ((c >> 8) & 255) / 255
+  a[p++] = (c & 255) / 255
+  a[p++] = g + animalPass + suitLight
+  a[p++] = occlusion + laneSubject
+  if (o.stride === 18) a[p++] = collapse
+  if (o.stride === 19) {
+    a[p++] = px
+    a[p++] = py
+  }
+  o.i = p
 }
-const box=(x,y,z,w,h,d,c,g)=>draw(cube,x,y,z,w,h,d,c,g);
-const ball=(x,y,z,w,h,d,c,g)=>draw(sphere,x,y,z,w,h,d,c,g);
-const stone=(...p)=>boulder(...p);
-function round(x,y,z,w,h,d,r,c,g=0){draw(curvedBlock,x,y,z,w,h,d,c,g,0,min(.495,r/w),min(.495,r/h))}
-function cyl(x,y,z,w,h,c,t=1,n=10,g=0){draw(tubeGeom(n),x,y,z,w,h,w,c,g,0,-1,t)}
-function beam(a,b,w,c,shape=cube,d=w,g=0,taper=1){
- let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],l=sqrt(x*x+y*y+z*z),m=M;
- M=transform(a[0]+x*.5,a[1]+y*.5,a[2]+z*.5,atan2(sqrt(x*x+z*z),y),atan2(x,z),0);
- draw(shape,0,0,0,w,l,d,c,g,0,-1,taper);M=m
+const box = (x, y, z, w, h, d, c, g) => draw(cube, x, y, z, w, h, d, c, g)
+const ball = (x, y, z, w, h, d, c, g) => draw(sphere, x, y, z, w, h, d, c, g)
+const stone = (...p) => boulder(...p)
+function round(x, y, z, w, h, d, r, c, g = 0) {
+  draw(curvedBlock, x, y, z, w, h, d, c, g, 0, min(0.495, r / w), min(0.495, r / h))
 }
-function rod(a,b,w,c,t=1,n=8,g=0){beam(a,b,w,c,tubeGeom(n),w,g,t)}
+function cyl(x, y, z, w, h, c, t = 1, n = 10, g = 0) {
+  draw(tubeGeom(n), x, y, z, w, h, w, c, g, 0, -1, t)
+}
+function beam(a, b, w, c, shape = cube, d = w, g = 0, taper = 1) {
+  let x = b[0] - a[0],
+    y = b[1] - a[1],
+    z = b[2] - a[2],
+    l = sqrt(x * x + y * y + z * z),
+    m = M
+  M = transform(a[0] + x * 0.5, a[1] + y * 0.5, a[2] + z * 0.5, atan2(sqrt(x * x + z * z), y), atan2(x, z), 0)
+  draw(shape, 0, 0, 0, w, l, d, c, g, 0, -1, taper)
+  M = m
+}
+function rod(a, b, w, c, t = 1, n = 8, g = 0) {
+  beam(a, b, w, c, tubeGeom(n), w, g, t)
+}
 // Leave the opening bends untouched. Beyond this design speed, longer
 // curves limit the rate of heading changes without moving any station
 // when a boost starts or ends. d(station)/ds = min(1, turnSpeed/v).
-const turnSpeed=94;
-function roadStation(s,v){
- const extra=max(0,v-turnSpeed);
- return s-extra*extra/(2*acceleration)
+const turnSpeed = 94
+function roadStation(s, v) {
+  const extra = max(0, v - turnSpeed)
+  return s - (extra * extra) / (2 * acceleration)
 }
-function turnScale(s=D,v=speedAt(s)){
- return (.79+.21*step(35,110,s))*(1-.52*step(56,130,v))
+function turnScale(s = D, v = speedAt(s)) {
+  return (0.79 + 0.21 * step(35, 110, s)) * (1 - 0.52 * step(56, 130, v))
 }
-let cam={x:0,y:3.3,z:6,pitch:.23,fov:1,roll:0},pal={sky:0x008df4,haze:0xfff5cf,light:0xffffff};
+let cam = { x: 0, y: 3.3, z: 6, pitch: 0.23, fov: 1, roll: 0 },
+  pal = { sky: 0x008df4, haze: 0xfff5cf, light: 0xffffff }
 // Snap the shadow projection to the light's texel grid in course space.
 // This keeps shadows on rails and trees steady as the floating origin moves.
-function shadowGrid(axis,x){
- const texel=46/ss,dist=axis[0]*x+axis[1]*trackY-axis[2]*(D+13);
- return dist-Math.round(dist/texel)*texel
+function shadowGrid(axis, x) {
+  const texel = 46 / ss,
+    dist = axis[0] * x + axis[1] * trackY - axis[2] * (D + 13)
+  return dist - Math.round(dist / texel) * texel
 }
 // Horizontal course profile and its unit tangent. This is the CPU
 // counterpart of roadFrame() in the vertex shader.
-function roadFrame(s,out={}){
- const v=sqrt(max(1,startSpeed**2+2*acceleration*(s-startD)));
- const a=clamp((s-35)/75),b=clamp((v-56)/74);
- const u=roadStation(s,v),k=turnScale(s,v);
- const f=9.7*sin(u*.022)+3.51*sin(u*.041);
- // The two amplitude ramps are disjoint. Include the rate of change of
- // the phase as well as the amplitude when finding the tangent.
- const change=.0168*a*(1-a)-(3.12/74)*acceleration*b*(1-b)/v;
- const slope=k?k*min(1,turnSpeed/v)*(.2134*cos(u*.022)+.14391*cos(u*.041))+change*f:0;
- out.x=-k*f;out.c=1/sqrt(1+slope*slope);out.s=slope*out.c;
- out.flat=!k;
- return out
+function roadFrame(s, out = {}) {
+  const v = sqrt(max(1, startSpeed ** 2 + 2 * acceleration * (s - startD)))
+  const a = clamp((s - 35) / 75),
+    b = clamp((v - 56) / 74)
+  const u = roadStation(s, v),
+    k = turnScale(s, v)
+  const f = 9.7 * sin(u * 0.022) + 3.51 * sin(u * 0.041)
+  // The two amplitude ramps are disjoint. Include the rate of change of
+  // the phase as well as the amplitude when finding the tangent.
+  const change = 0.0168 * a * (1 - a) - ((3.12 / 74) * acceleration * b * (1 - b)) / v
+  const slope = k ? k * min(1, turnSpeed / v) * (0.2134 * cos(u * 0.022) + 0.14391 * cos(u * 0.041)) + change * f : 0
+  out.x = -k * f
+  out.c = 1 / sqrt(1 + slope * slope)
+  out.s = slope * out.c
+  out.flat = !k
+  return out
 }
 // Lamp halos are integrated along the same world rays as clouds. Sample
 // each bracket at its actual station, including the raised Arcade deck.
-const bulbRays=new Float32Array(30);
-function bindAtmosphere(b){
- const x=b.x+b.c*cam.x+b.s*cam.z,z=b.c*cam.z-b.s*cam.x;
- uniform('airOrigin',[x,z-D,skyState.blackout||0]);
- uniform('disc',skyState.disc);uniform('aurora',skyState.aurora);
- const grid=skyState.grid>0;
- if(grid?skyState.grid<=.01:skyState.lamps[0]<=.14||skyState.lamps[1]>=14)return;
- const offset=grid?15:5,spacing=grid?40:10;
- const first=Math.ceil((D-z-offset)/spacing)*spacing+offset;
- const width=grid?5.936:4.962;
- let i=0;
- for(let s=first;s<first+(grid?80:50);s+=spacing){
-  const r=roadFrame(s),y=height(s)-trackY+(grid?8.309:4.689)-cam.y;
-  const hidden=grid&&stageAt(s);
-  for(const a of signs){
-   bulbRays[i++]=r.x+r.c*a*width-x;
-   bulbRays[i++]=hidden?500:y;
-   bulbRays[i++]=D-s-r.s*a*width-z
+const bulbRays = new Float32Array(30)
+function bindAtmosphere(b) {
+  const x = b.x + b.c * cam.x + b.s * cam.z,
+    z = b.c * cam.z - b.s * cam.x
+  uniform('airOrigin', [x, z - D, skyState.blackout || 0])
+  uniform('disc', skyState.disc)
+  uniform('aurora', skyState.aurora)
+  const grid = skyState.grid > 0
+  if (grid ? skyState.grid <= 0.01 : skyState.lamps[0] <= 0.14 || skyState.lamps[1] >= 14) return
+  const offset = grid ? 15 : 5,
+    spacing = grid ? 40 : 10
+  const first = Math.ceil((D - z - offset) / spacing) * spacing + offset
+  const width = grid ? 5.936 : 4.962
+  let i = 0
+  for (let s = first; s < first + (grid ? 80 : 50); s += spacing) {
+    const r = roadFrame(s),
+      y = height(s) - trackY + (grid ? 8.309 : 4.689) - cam.y
+    const hidden = grid && stageAt(s)
+    for (const a of signs) {
+      bulbRays[i++] = r.x + r.c * a * width - x
+      bulbRays[i++] = hidden ? 500 : y
+      bulbRays[i++] = D - s - r.s * a * width - z
+    }
   }
- }
- uniform('bulbRay[0]',bulbRays)
+  uniform('bulbRay[0]', bulbRays)
 }
-function bindProjection(v){
- uniform('heading',[v.x,v.c,v.s]);
- const v0=speedAt(D),u=roadStation(D,v0);
- uniform('curve',[mod(u*.022,TAU),mod(u*.041,TAU),D]);
- uniform('design',[v0,2*acceleration,turnSpeed])
+function bindProjection(v) {
+  uniform('heading', [v.x, v.c, v.s])
+  const v0 = speedAt(D),
+    u = roadStation(D, v0)
+  uniform('curve', [mod(u * 0.022, TAU), mod(u * 0.041, TAU), D])
+  uniform('design', [v0, 2 * acceleration, turnSpeed])
 }
 // Compute each half-metre cell once for conservative visibility tests.
 // The shader always uses the exact station, including fractional motion.
-const bendCache=Array.from({length:2048},()=>({stamp:0}));
-let viewStamp=0;
-function viewBounds(){
- const f=cos(cam.pitch),t=sin(cam.pitch),c=cos(cam.roll),r=sin(cam.roll);
- const tan=Math.tan(cam.fov*.5),basis=roadFrame(D);
- const flat=basis.flat;
- return {f,t,c,r,tan,horizontal:tan*W/H,basis,flat,stamp:++viewStamp}
+const bendCache = Array.from({ length: 2048 }, () => ({ stamp: 0 }))
+let viewStamp = 0
+function viewBounds() {
+  const f = cos(cam.pitch),
+    t = sin(cam.pitch),
+    c = cos(cam.roll),
+    r = sin(cam.roll)
+  const tan = Math.tan(cam.fov * 0.5),
+    basis = roadFrame(D)
+  const flat = basis.flat
+  return { f, t, c, r, tan, horizontal: (tan * W) / H, basis, flat, stamp: ++viewStamp }
 }
-function visibleInstances(o,batch,v,cast){
- const a=batch.u,stride=o.stride;
- const shadowLimit=cast?o.casters:0;
- const X=o.extentX,Y=o.extentY,Z=o.extentZ;
- const side=skyState.side,up=skyState.up;
- let size=0,shadows=0;
- for(let i=0;i<batch.i;i+=stride){
-  const x=a[i+3],y=a[i+7],z=a[i+11],g=a[i+15];
-  const bank=o===cloudCell;
-  const sky=g< -1.38||bank&&g>1.35;
-  const curved=!sky&&!v.flat,B=v.basis,ax=abs(x);
-  let px=x,pz=z;
-  if(curved){
-   px-=B.x;
-   if(bank||ax<64){
-    const index=Math.round(z*2),p=bendCache[index&2047];
-    if(p.stamp!==v.stamp||p.index!==index){
-     roadFrame(D-index*.5,p);p.stamp=v.stamp;p.index=index
+function visibleInstances(o, batch, v, cast) {
+  const a = batch.u,
+    stride = o.stride
+  const shadowLimit = cast ? o.casters : 0
+  const X = o.extentX,
+    Y = o.extentY,
+    Z = o.extentZ
+  const side = skyState.side,
+    up = skyState.up
+  let size = 0,
+    shadows = 0
+  for (let i = 0; i < batch.i; i += stride) {
+    const x = a[i + 3],
+      y = a[i + 7],
+      z = a[i + 11],
+      g = a[i + 15]
+    const bank = o === cloudCell
+    const sky = g < -1.38 || (bank && g > 1.35)
+    const curved = !sky && !v.flat,
+      B = v.basis,
+      ax = abs(x)
+    let px = x,
+      pz = z
+    if (curved) {
+      px -= B.x
+      if (bank || ax < 64) {
+        const index = Math.round(z * 2),
+          p = bendCache[index & 2047]
+        if (p.stamp !== v.stamp || p.index !== index) {
+          roadFrame(D - index * 0.5, p)
+          p.stamp = v.stamp
+          p.index = index
+        }
+        if (bank) px += p.x
+        else {
+          const offset = ax < 10 ? x : x * (1 - step(10, 32, ax))
+          px += p.x * (ax < 20 ? 1 : 1 - step(20, 64, ax)) + offset * (p.c - 1)
+          pz -= offset * p.s
+        }
+      }
     }
-    if(bank)px+=p.x;
-    else{
-     const offset=ax<10?x:x*(1-step(10,32,ax));
-     px+=p.x*(ax<20?1:1-step(20,64,ax))+offset*(p.c-1);
-     pz-=offset*p.s
+    const xx = B.c * px - B.s * pz - (sky ? 0 : cam.x),
+      dy = y - (sky ? 0 : cam.y)
+    const dz = (sky ? 0 : cam.z) - B.s * px - B.c * pz
+    const depth = dz * v.f - dy * v.t,
+      yy = dy * v.f + dz * v.t
+    const sx = abs(v.c * xx - v.r * yy),
+      sy = abs(v.r * xx + v.c * yy)
+    // A visible centre is already sufficient. Expand to the complete
+    // bounds only when an edge could change either clipping decision.
+    let visible = g < -1.5 || (depth > 0.11 && sx <= v.horizontal * depth && sy <= v.tan * depth)
+    let lx = 0,
+      ly = 0,
+      shadow = false
+    if (i < shadowLimit) {
+      lx = abs(px * side[0] + (pz + 13) * side[2])
+      ly = abs(px * up[0] + y * up[1] + (pz + 13) * up[2])
+      shadow = lx <= 23.06 && ly <= 23.06
     }
-   }
-  }
-  const xx=B.c*px-B.s*pz-(sky?0:cam.x),dy=y-(sky?0:cam.y);
-  const dz=(sky?0:cam.z)-B.s*px-B.c*pz;
-  const depth=dz*v.f-dy*v.t,yy=dy*v.f+dz*v.t;
-  const sx=abs(v.c*xx-v.r*yy),sy=abs(v.r*xx+v.c*yy);
-  // A visible centre is already sufficient. Expand to the complete
-  // bounds only when an edge could change either clipping decision.
-  let visible=g< -1.5||depth>.11&&sx<=v.horizontal*depth&&sy<=v.tan*depth;
-  let lx=0,ly=0,shadow=false;
-  if(i<shadowLimit){
-   lx=abs(px*side[0]+(pz+13)*side[2]);
-   ly=abs(px*up[0]+y*up[1]+(pz+13)*up[2]);
-   shadow=lx<=23.06&&ly<=23.06
-  }
-  if(!visible||i<shadowLimit&&!shadow){
-   // Bounds cover both mesh resolutions, both ends of a tapered tube
-   // and the largest displacement of the animated water surface.
-   const t=stride===19&&a[i+17]<0?max(1,abs(a[i+18])):1;
-   const w=(X*abs(a[i])+Z*abs(a[i+2]))*t+Y*abs(a[i+1]);
-   const h=(X*abs(a[i+4])+Z*abs(a[i+6]))*t+Y*abs(a[i+5])+(g>2.195&&g<2.205?4:g>2.15&&g<2.24?.1:0);
-   const l=(X*abs(a[i+8])+Z*abs(a[i+10]))*t+Y*abs(a[i+9]);
-   let wx=w,wz=l;
-   if(curved){
-    if(bank)wx+=.12;
-    else if(ax<64+w){
-     // Include derivatives across the curved mesh and half-cell
-     // rounding of the visibility test's centreline sample.
-     wx=(ax+w<10?w:1.57*w)+.54*l+.18;
-     wz=(ax+w<10?.4:.57)*w+1.23*l+.08
+    if (!visible || (i < shadowLimit && !shadow)) {
+      // Bounds cover both mesh resolutions, both ends of a tapered tube
+      // and the largest displacement of the animated water surface.
+      const t = stride === 19 && a[i + 17] < 0 ? max(1, abs(a[i + 18])) : 1
+      const w = (X * abs(a[i]) + Z * abs(a[i + 2])) * t + Y * abs(a[i + 1])
+      const h =
+        (X * abs(a[i + 4]) + Z * abs(a[i + 6])) * t +
+        Y * abs(a[i + 5]) +
+        (g > 2.195 && g < 2.205 ? 4 : g > 2.15 && g < 2.24 ? 0.1 : 0)
+      const l = (X * abs(a[i + 8]) + Z * abs(a[i + 10])) * t + Y * abs(a[i + 9])
+      let wx = w,
+        wz = l
+      if (curved) {
+        if (bank) wx += 0.12
+        else if (ax < 64 + w) {
+          // Include derivatives across the curved mesh and half-cell
+          // rounding of the visibility test's centreline sample.
+          wx = (ax + w < 10 ? w : 1.57 * w) + 0.54 * l + 0.18
+          wz = (ax + w < 10 ? 0.4 : 0.57) * w + 1.23 * l + 0.08
+        }
+      }
+      if (!visible) {
+        const hx = B.c * wx + abs(B.s) * wz + 0.01,
+          hz = B.c * wz + abs(B.s) * wx
+        const far = depth + hz * v.f + h * abs(v.t) + 0.025
+        const hy = h * v.f + hz * abs(v.t)
+        visible =
+          far > 0.11 &&
+          sx <= v.horizontal * far + v.c * hx + abs(v.r) * hy &&
+          sy <= v.tan * far + abs(v.r) * hx + v.c * hy
+      }
+      if (i < shadowLimit)
+        shadow =
+          lx <= 23.06 + wx * abs(side[0]) + wz * abs(side[2]) &&
+          ly <= 23.06 + wx * abs(up[0]) + h * abs(up[1]) + wz * abs(up[2])
     }
-   }
-   if(!visible){
-    const hx=B.c*wx+abs(B.s)*wz+.01,hz=B.c*wz+abs(B.s)*wx;
-    const far=depth+hz*v.f+h*abs(v.t)+.025;
-    const hy=h*v.f+hz*abs(v.t);
-    visible=far>.11&&sx<=v.horizontal*far+v.c*hx+abs(v.r)*hy&&sy<=v.tan*far+abs(v.r)*hx+v.c*hy
-   }
-   if(i<shadowLimit)shadow=lx<=23.06+wx*abs(side[0])+wz*abs(side[2])&&
-    ly<=23.06+wx*abs(up[0])+h*abs(up[1])+wz*abs(up[2])
-  }
-  if(shadow){
-   // The two passes can share a single upload while the shadow casters
-   // form a prefix of the visible instances. Split only on divergence.
-   if(!visible||size!==shadows||o.separate){
-    if(!o.separate){
-     if(!o.depthData||o.depthData.length<shadowLimit)o.depthData=new Float32Array(a.length);
-     o.depthData.set(a.subarray(0,shadows));o.separate=true
+    if (shadow) {
+      // The two passes can share a single upload while the shadow casters
+      // form a prefix of the visible instances. Split only on divergence.
+      if (!visible || size !== shadows || o.separate) {
+        if (!o.separate) {
+          if (!o.depthData || o.depthData.length < shadowLimit) o.depthData = new Float32Array(a.length)
+          o.depthData.set(a.subarray(0, shadows))
+          o.separate = true
+        }
+        for (let k = 0; k < stride; k++) o.depthData[shadows + k] = a[i + k]
+      }
+      shadows += stride
     }
-    for(let k=0;k<stride;k++)o.depthData[shadows+k]=a[i+k]
-   }
-   shadows+=stride
+    if (!visible) continue
+    if (size !== i) for (let k = 0; k < stride; k++) a[size + k] = a[i + k]
+    size += stride
   }
-  if(!visible)continue;
-  if(size!==i)for(let k=0;k<stride;k++)a[size+k]=a[i+k];
-  size+=stride
- }
- batch.i=size;
- if(cast)o.casters=shadows
+  batch.i = size
+  if (cast) o.casters = shadows
 }
-function uploadBatch(o,data,length){
- gl.bindBuffer(BA,o.b);gl.bufferData(BA,data.subarray(0,length),gl.DYNAMIC_DRAW)
+function uploadBatch(o, data, length) {
+  gl.bindBuffer(BA, o.b)
+  gl.bufferData(BA, data.subarray(0, length), gl.DYNAMIC_DRAW)
 }
-function flush(ui=false){
- const active=[],cast=!ui&&geomDetail>.132,view=ui?null:viewBounds();
- const strength=ui?0:reflectScene(view);
- for(let o of items)if(o.i){
-  o.separate=false;
-  if(!ui)visibleInstances(o,o,view,cast);
-  if(o.separate)uploadBatch(o,o.depthData,o.casters);
-  else if(o.i)uploadBatch(o,o.u,o.i);
-  if(o!==skyHull)active.push(o)
- }
- // Let solid scenery fill the depth buffer before shading the sky.
- // Clouds, glass and spray still blend over the finished background.
- if(skyHull.i)active.push(skyHull);
- for(let pass of ui?[2]:cast?[1,0]:[0]){
-  gl.bindFramebuffer(gl.FRAMEBUFFER,pass===1?fb:null);
-  gl.viewport(0,0,pass===1?ss:canvas.width,pass===1?ss:canvas.height);
-  gl.clear(gl.DEPTH_BUFFER_BIT|(pass===0?gl.COLOR_BUFFER_BIT:0));
-  used=pass===1?depthShader:mainShader;gl.useProgram(used);
-  if(pass!==2)bindWash(pass===1);
-  if(pass===0){
-   uniform('fieldTime',mode==='shields'?shieldTime:time);
-   uniform('backspin',[rewindPower(),reel.age,0])
-  }
-  uniform('mirrorMap',3);uniform('capture',[1/canvas.width,1/canvas.height,strength]);
-  uniform('vapour',2);uniform('surfaceMap',1);uniform('hasMaterial',materialTexture?1:0);
-  if(view)bindProjection(view.basis);
-  uniform('immersed',skyState.submerged);
-  if(pass===0){
-   uniform('approachLight',step(52,126,speed));
-   const glow=railHeat.power>0?railHeat:exhaustLight;
-   uniform('pipePower',glow.power);
-   if(glow.power){
-    uniform('leftPipe',glow.left);
-    uniform('rightPipe',glow.right)
-   }
-  }
-  if(!ui){uniform('frontBeam',beams[0]);uniform('backBeam',beams[1])}
-  uniform('pass',pass);uniform('eye',[cam.x,cam.y,cam.z]);uniform('screen',[2/W,2/H,cam.roll]);uniform('view',[cam.pitch,1/Math.tan(cam.fov/2),W/H]);
-  if(pass!==2)uniform('gridOffset',[shadowGrid(skyState.side,view.basis.x),shadowGrid(skyState.up,view.basis.x),0]);
-  uniform('solar',skyState.sun);uniform('lightSide',skyState.side);uniform('lightUp',skyState.up);
-  uniform('hemi',skyState.hemi);uniform('groundLight',skyState.ground);uniform('locals',skyState.lamps);
-  uniform('region',skyState.region);uniform('airData',skyState.airData);
-  if(pass===0)bindAtmosphere(view.basis);
-  uniform('climate',[skyState.day,skyState.wet,geomDetail]);
-  uniform('storm',skyState.storm||[0,0,0]);
-  if(pass===0){
-   // Traffic keeps its full sightline. On the Coast the far deck can
-   // otherwise appear as a rectangle before its banks come into view.
-   const k=step(103,170,speed),sec=section(D);
-   uniform('laneVisibility',expedition?[k,k,-1]:[k,k*step(0,96,sec.u),sec.end])
-  }
-  uniform('cloudDeck',skyState.deck||[0,0,1]);
-  uniform('flow',[D%64000,time,trackY%8192]);
-  const fall=runner.fall?tumbleContact:null,pose=posture(D);
-  uniform('contactPoint',fall?[fall.x,fall.y,fall.z]:[runner.x,0,0]);
-  uniform('riderContact',[runner.x,fall?fall.weight:1-clamp(runner.jump+pose.hop+pose.air),
-    runner.shield||mode==='shields'?1:.3*step(0,.36,runner.inv)]);
-  uniform('sky',rgb(pal.sky));uniform('haze',rgb(pal.haze));uniform('sunlight',rgb(pal.light));uniform('shadowStep',cast?1/ss:0);
-  for(let o of active){
-   if(o===seaGlass||o===shieldGlass)continue;
-   let count=pass===1?o.casters:o.i;
-   if(!count)continue;
-   if(pass===0&&o.separate)uploadBatch(o,o.u,count);
-   submitInstances(o,count/o.stride)
-  }
-  if(pass===0){
-   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-   // Powder and the shield test against the opaque world without
-   // masking each other. Keeping discard out of the main shader lets
-   // opaque fragments benefit from early depth rejection.
-   for(const group of translucent){
-    if(group===translucent[2])gl.depthMask(false);
-    // Draw the water between the submerged wake and the air-side spray.
-    if(group===translucent[3]&&seaGlass.i)submitInstances(seaGlass,seaGlass.i/seaGlass.stride);
-    for(const batch of group){
-     const o=batch.mesh;
-     visibleInstances(o,batch,view,false);
-     if(!batch.i)continue;
-     if(o===cloudCell){
-      // At most a few dozen banks. Sort their offsets, then copy the
-      // complete transforms far to near without sorting other effects.
-      const order=[],u=batch.u,stride=o.stride;
-      for(let i=0;i<batch.i;i+=stride)order.push(i);
-      order.sort((a,b)=>(u[b+15]>1.35)-(u[a+15]>1.35)||u[a+11]-u[b+11]);
-      if(!o.sorted||o.sorted.length<u.length)o.sorted=new Float32Array(u.length);
-      for(let i=0;i<order.length;i++)o.sorted.set(u.subarray(order[i],order[i]+stride),i*stride);
-      batch.u=o.sorted;o.sorted=u;
-      gl.depthMask(false)
-     }
-     uploadBatch(o,batch.u,batch.i);
-     submitInstances(o,batch.i/o.stride);
-     if(o===cloudCell&&group!==translucent[2])gl.depthMask(true);
-     batch.i=0
+function flush(ui = false) {
+  const active = [],
+    cast = !ui && geomDetail > 0.132,
+    view = ui ? null : viewBounds()
+  const strength = ui ? 0 : reflectScene(view)
+  for (let o of items)
+    if (o.i) {
+      o.separate = false
+      if (!ui) visibleInstances(o, o, view, cast)
+      if (o.separate) uploadBatch(o, o.depthData, o.casters)
+      else if (o.i) uploadBatch(o, o.u, o.i)
+      if (o !== skyHull) active.push(o)
     }
-    group.length=0
-   }
-   if(shieldGlass.i)submitInstances(shieldGlass,shieldGlass.i/shieldGlass.stride);
-   gl.depthMask(true);gl.disable(gl.BLEND)
+  // Let solid scenery fill the depth buffer before shading the sky.
+  // Clouds, glass and spray still blend over the finished background.
+  if (skyHull.i) active.push(skyHull)
+  for (let pass of ui ? [2] : cast ? [1, 0] : [0]) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pass === 1 ? fb : null)
+    gl.viewport(0, 0, pass === 1 ? ss : canvas.width, pass === 1 ? ss : canvas.height)
+    gl.clear(gl.DEPTH_BUFFER_BIT | (pass === 0 ? gl.COLOR_BUFFER_BIT : 0))
+    used = pass === 1 ? depthShader : mainShader
+    gl.useProgram(used)
+    if (pass !== 2) bindWash(pass === 1)
+    if (pass === 0) {
+      uniform('fieldTime', mode === 'shields' ? shieldTime : time)
+      uniform('backspin', [rewindPower(), reel.age, 0])
+    }
+    uniform('mirrorMap', 3)
+    uniform('capture', [1 / canvas.width, 1 / canvas.height, strength])
+    uniform('vapour', 2)
+    uniform('surfaceMap', 1)
+    uniform('hasMaterial', materialTexture ? 1 : 0)
+    if (view) bindProjection(view.basis)
+    uniform('immersed', skyState.submerged)
+    if (pass === 0) {
+      uniform('approachLight', step(52, 126, speed))
+      const glow = railHeat.power > 0 ? railHeat : exhaustLight
+      uniform('pipePower', glow.power)
+      if (glow.power) {
+        uniform('leftPipe', glow.left)
+        uniform('rightPipe', glow.right)
+      }
+    }
+    if (!ui) {
+      uniform('frontBeam', beams[0])
+      uniform('backBeam', beams[1])
+    }
+    uniform('pass', pass)
+    uniform('eye', [cam.x, cam.y, cam.z])
+    uniform('screen', [2 / W, 2 / H, cam.roll])
+    uniform('view', [cam.pitch, 1 / Math.tan(cam.fov / 2), W / H])
+    if (pass !== 2)
+      uniform('gridOffset', [shadowGrid(skyState.side, view.basis.x), shadowGrid(skyState.up, view.basis.x), 0])
+    uniform('solar', skyState.sun)
+    uniform('lightSide', skyState.side)
+    uniform('lightUp', skyState.up)
+    uniform('hemi', skyState.hemi)
+    uniform('groundLight', skyState.ground)
+    uniform('locals', skyState.lamps)
+    uniform('region', skyState.region)
+    uniform('airData', skyState.airData)
+    if (pass === 0) bindAtmosphere(view.basis)
+    uniform('climate', [skyState.day, skyState.wet, geomDetail])
+    uniform('storm', skyState.storm || [0, 0, 0])
+    if (pass === 0) {
+      // Traffic keeps its full sightline. On the Coast the far deck can
+      // otherwise appear as a rectangle before its banks come into view.
+      const k = step(103, 170, speed),
+        sec = section(D)
+      uniform('laneVisibility', expedition ? [k, k, -1] : [k, k * step(0, 96, sec.u), sec.end])
+    }
+    uniform('cloudDeck', skyState.deck || [0, 0, 1])
+    uniform('flow', [D % 64000, time, trackY % 8192])
+    const fall = runner.fall ? tumbleContact : null,
+      pose = posture(D)
+    uniform('contactPoint', fall ? [fall.x, fall.y, fall.z] : [runner.x, 0, 0])
+    uniform('riderContact', [
+      runner.x,
+      fall ? fall.weight : 1 - clamp(runner.jump + pose.hop + pose.air),
+      runner.shield || mode === 'shields' ? 1 : 0.3 * step(0, 0.36, runner.inv)
+    ])
+    uniform('sky', rgb(pal.sky))
+    uniform('haze', rgb(pal.haze))
+    uniform('sunlight', rgb(pal.light))
+    uniform('shadowStep', cast ? 1 / ss : 0)
+    for (let o of active) {
+      if (o === seaGlass || o === shieldGlass) continue
+      let count = pass === 1 ? o.casters : o.i
+      if (!count) continue
+      if (pass === 0 && o.separate) uploadBatch(o, o.u, count)
+      submitInstances(o, count / o.stride)
+    }
+    if (pass === 0) {
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      // Powder and the shield test against the opaque world without
+      // masking each other. Keeping discard out of the main shader lets
+      // opaque fragments benefit from early depth rejection.
+      for (const group of translucent) {
+        if (group === translucent[2]) gl.depthMask(false)
+        // Draw the water between the submerged wake and the air-side spray.
+        if (group === translucent[3] && seaGlass.i) submitInstances(seaGlass, seaGlass.i / seaGlass.stride)
+        for (const batch of group) {
+          const o = batch.mesh
+          visibleInstances(o, batch, view, false)
+          if (!batch.i) continue
+          if (o === cloudCell) {
+            // At most a few dozen banks. Sort their offsets, then copy the
+            // complete transforms far to near without sorting other effects.
+            const order = [],
+              u = batch.u,
+              stride = o.stride
+            for (let i = 0; i < batch.i; i += stride) order.push(i)
+            order.sort((a, b) => (u[b + 15] > 1.35) - (u[a + 15] > 1.35) || u[a + 11] - u[b + 11])
+            if (!o.sorted || o.sorted.length < u.length) o.sorted = new Float32Array(u.length)
+            for (let i = 0; i < order.length; i++) o.sorted.set(u.subarray(order[i], order[i] + stride), i * stride)
+            batch.u = o.sorted
+            o.sorted = u
+            gl.depthMask(false)
+          }
+          uploadBatch(o, batch.u, batch.i)
+          submitInstances(o, batch.i / o.stride)
+          if (o === cloudCell && group !== translucent[2]) gl.depthMask(true)
+          batch.i = 0
+        }
+        group.length = 0
+      }
+      if (shieldGlass.i) submitInstances(shieldGlass, shieldGlass.i / shieldGlass.stride)
+      gl.depthMask(true)
+      gl.disable(gl.BLEND)
+    }
   }
- }
- for(let o of active){o.i=0;o.casters=0}
+  for (let o of active) {
+    o.i = 0
+    o.casters = 0
+  }
 }
-function sealShadows(){for(let o of items)o.casters=o.i}
+function sealShadows() {
+  for (let o of items) o.casters = o.i
+}
