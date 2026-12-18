@@ -78,7 +78,6 @@ export function redirect(p, o, l) {
   p.startV = (1 - o.run) * clamp(p.lineV, -limit, limit)
 }
 // The lane line remains authoritative for pickups and collision checks.
-// These cues carry the push, travel and catch through a rapid reversal.
 // Use a damped second-order response so a new command never snaps the
 // current attitude or restarts the stride at a different animation frame.
 export function coastSpring(r, key, rate, target, k, dt) {
@@ -150,8 +149,6 @@ export function rideTick(p, o, dt, oldV) {
   r.altitude = altitude
   r.trim = damp(r.trim, clamp(atan2(climb, speedOnSlope) * 1.44, -0.321, 0.321), 13 - 5 * o.swim, dt)
   const turn = clamp(0.14 * line.wind + 0.57 * p.roll + 0.23 * p.cut + 0.53 * load + 0.25 * arc, -1, 1)
-  // The front wheels unwind before the body settles. Free flight rolls
-  // into the arc and holds the bank longer than the short wheelbase kart.
   const blend = coastWeight(o)
   const next = blend ? laneTransfer(p, o, dt, heading, arc, force, grip, wet) : null
   if (o.wild) {
@@ -196,8 +193,6 @@ export function rideTick(p, o, dt, oldV) {
   )
   r.camber = damp(r.camber, arc, 7, dt)
   r.stroke = mod(r.stroke + dt * (4.79 + min(2.27, speed * 0.026)) * (1 - 0.59 * p.low) * (1 - 0.74 * p.jump), TAU)
-  // Sample bow, stern and both sides in the hull's own heading. Suppress
-  // high frequency chop as planing speed rises. Let the hull lift clear.
   let heave = 0,
     pitch = 0,
     roll = 0
@@ -217,7 +212,6 @@ export function rideTick(p, o, dt, oldV) {
   r.roll = damp(r.roll, roll, 19, dt)
   if (o.surf) surfTick(p, o, dt)
   r.impact = damp(r.impact, clamp(((r.heave - last) * 1.17) / dt + 4.54 * p.land) * grip, 22, dt)
-  // Each axle meets a ripple at its own travel distance.
   let compression = 0
   if (quad > 0.001) {
     const sand = s => 0.019 * sin(s * 0.82) + 0.011 * sin(s * 1.516) + 0.009 * cos(s * 0.37 + p.x * 0.91)
