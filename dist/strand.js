@@ -47,8 +47,8 @@ import { inletSurface } from './inlet.js'
 import { beachPile, dayAtBeach, footprints, rescueCrew, strandWalk } from './promenade.js'
 import { startledFace } from './livingDeflection.js'
 import { modelPart } from './deflection.js'
-// Copper Strand. Each stretch of sand has separate space for traffic,
-// walking, lounge groups and the hotel terraces above the waterline.
+// Each stretch of sand has separate space for traffic, walking, lounge
+// groups and the hotel terraces above the waterline.
 export const resort = [0x207482, 0xc84728, 0xe5a539, 0x1d536a, 0x9c4532, 0x488d7d],
   linen = 0xf5e8cc
 export const beachSkins = [0x875137, 0xbf8057, 0x80482a, 0xdfa276, 0xb36a40, 0x643829]
@@ -416,7 +416,6 @@ export function beachGuest(id, c, rest = false, board = false, hit = 0, actor = 
   const swing = sin(time * 2.1 + id) * (actor ? 1 : step(37, 26, depth)),
     phase = 0.064 * swing
   if (rest) {
-    // Head is on the raised end, with a slight lift under the knees.
     box(0, 0.024, 0, 0.927, 0.048, 2.246, linen, 3.64)
     box(0, 0.052, 0, 0.867, 0.018, 2.183, c, 3.63)
     for (let j of [-1, 1]) for (let i of [0, 1]) box(0, 0.063, j * (0.99 - i * 0.075), 0.852, 0.01, 0.034, linen)
@@ -639,7 +638,6 @@ export function strandObstacle(o, s) {
     c = resort[j % 6]
   if (o.type === 0) {
     if (o.relax) {
-      // The opening field catches the canopy, pivoting it at the foot.
       const gust = o.brace || 0
       at(-0.54, 0, -0.18, -0.36 * gust, 0.31 * gust, 0.502 * gust, () => parasol(0, 0, 0.775, 2.111, c, j))
       at(0.192, 0, 0, 0, 0.038, 0, () => beachGuest(j, c, true, false, crowdReaction(o), true), 0.92)
@@ -648,7 +646,6 @@ export function strandObstacle(o, s) {
   else rescueCrew(j, o.brace)
 }
 function wetShore() {
-  // A broad stripe of wet sand at the water's edge.
   at(12.826, -0.642, 0, 0, 0, -0.083, () => box(0, 0, 0, 4.037, 0.938, 10, 0xc49769, 7.12))
 }
 export function strandSurface(s, sec) {
@@ -695,8 +692,8 @@ export function lookout(x, z, c) {
   })
 }
 export function volley(j, col) {
-  // Ballistic arcs between the two players. The court stays entirely
-  // outside the playable lanes and behind its own pair of boundary posts.
+  // The court stays entirely outside the playable lanes and behind its own
+  // pair of boundary posts.
   const cycle = mod(time * 0.714 + j * 0.416, 2),
     u = 1 - abs(cycle - 1)
   for (let a of signs) {
@@ -726,8 +723,6 @@ export function cabana(x, z, col) {
     }
   })
 }
-// Recess the ground floor behind the line of arches. The promenade has
-// a continuous parapet with openings at each accessible stair landing.
 function strandArcade(s, i, stairs) {
   box(-24.76, 0.591, 0, 18.2, 5.98, 10, 0xb8ab94, 6.1)
   box(-15.608, 3.491, 0, 0.768, 0.238, 10, limestone, 6.1)
@@ -880,8 +875,8 @@ export function strand(s, sec, near) {
   if (!stairs && i % 13 !== 4 && (i % 4 === 0 || i % 7 === 2)) palm(-10.476, 0, 4.322, 7.41 + rnd() * 1.327, 2.288)
   dayAtBeach(s, sec, stairs)
 }
-// Green Cut. Build the slopes once. Both ends share the exact elevation
-// of the adjoining sand, and the water and terraces stay at sea level.
+// Build the slopes once. Both ends share the exact elevation of the
+// adjoining sand, and the water and terraces stay at sea level.
 const cutProfile = [4.49, 5.321, 6.03, 7.295, 8.44, 9.362, 10.81, 11.381]
 const duneFaces = [-0.027, 0.084, 0.475, 1, 0.936, 0.679, 0.481, -0.183]
 function strandBank(a, n) {
@@ -914,7 +909,6 @@ function strandBank(a, n) {
   return { face: mesh(out), rows }
 }
 const duneBanks = signs.map(a => Array.from({ length: 13 }, (_, n) => strandBank(a, n)))
-// A rosette of folded succulent leaves, with wider older foliage outside.
 const agave = (() => {
   const data = []
   for (let i = 0; i < 19; i++) {
@@ -982,8 +976,7 @@ function duneFlora(bank, a, i, dir, lush) {
     }
   }
 }
-// The timber crossings span the whole riding corridor. Their stairways
-// turn along the dune crest before meeting the paths below.
+// The timber crossings span the whole riding corridor.
 function strandCrossing(i) {
   const deck = 4.71,
     wood = 0x825033
