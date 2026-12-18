@@ -1023,6 +1023,13 @@ function sharedKey(e, cmd) {
   }
 }
 const screenKeys = {
+  fall(e, cmd) {
+    if ((e.code === 'Enter' || e.code === 'Space') && runner.fall > 0.21) {
+      runner.fall = 1
+      mode = 'over'
+      audio.setLive(false)
+    } else sharedKey(e, cmd)
+  },
   rewind(e, cmd) {
     if (e.code === 'Escape' || e.code === 'KeyP') reel.hold ? unpause() : pause()
     else if (reel.hold && (e.code === 'Space' || e.code === 'Enter')) unpause()
@@ -1072,11 +1079,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyF') showFPS = !showFPS
   else if (e.code === 'KeyM') choose('audio')
   else if (e.code === 'KeyR') rewindRun()
-  else if (mode === 'fall' && (e.code === 'Enter' || e.code === 'Space') && runner.fall > 0.21) {
-    runner.fall = 1
-    mode = 'over'
-    audio.setLive(false)
-  } else (screenKeys[mode] ?? sharedKey)(e, cmd)
+  else (screenKeys[mode] ?? sharedKey)(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
