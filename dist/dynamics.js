@@ -1,7 +1,46 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  beam,
+  clamp,
+  cos,
+  cube,
+  damp,
+  detail,
+  draw,
+  exp,
+  floor,
+  gem,
+  geomDetail,
+  globe,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rod,
+  sin,
+  sqrt,
+  step,
+  uniform
+} from './render.js'
+import { softPuff } from './models.js'
+import { courseAt, cream, entities, height, mod, runState, signs, skyState, tilt } from './route.js'
+import { pointInFrame } from './attachments.js'
+import { runner } from './rider.js'
+import { jumpHeight } from './coastAir.js'
+import { boreEvent, boreShape, boreTrace } from './surf.js'
+import { frontierSteering } from './travel.js'
+import { shieldIndex, shieldStyle, styleShield } from './shields.js'
+import { surfaceFan } from './reefPassages.js'
+import { animalContact, auraSaveGrace, spawnParticle } from './game.js'
 // Fixed-substep cloth simulation. Webbing uses position constraints, while the
 // ram-air cells share pressure along the wing and spring back under tension.
-function newCloth() {
+export function newCloth() {
   return {
     wet: 0,
     lastLift: 0,
@@ -20,7 +59,7 @@ function newCloth() {
     }))
   }
 }
-function clothStep(p, o, dt) {
+export function clothStep(p, o, dt) {
   const rig = p.cloth,
     flight = o.fly,
     board = o.snow + o.skate
@@ -91,7 +130,7 @@ function clothStep(p, o, dt) {
   }
 }
 // Use the same surface function for hull movement, spray and water vertices.
-function waveY(x, s, t) {
+export function waveY(x, s, t) {
   let z = -s
   return (
     0.049 * sin(0.89 * x + z * 0.71 + t * 2.44) +
@@ -99,7 +138,7 @@ function waveY(x, s, t) {
     0.014 * cos(x * 3.03 + z * 2.19 + t * 5.33)
   )
 }
-function waterTile(n, skin = false, rows = n) {
+export function waterTile(n, skin = false, rows = n) {
   // Match all vertices shared by neighbouring tiles, including the tops
   // of the side walls. A straight cap would emerge through every trough.
   // The translucent sheet has the same central span plus two outer strips.
@@ -129,13 +168,13 @@ function waterTile(n, skin = false, rows = n) {
   quad(data, [-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5], [0, -1, 0])
   return mesh(data)
 }
-const seaSurface = [waterTile(7), waterTile(15), waterTile(25)]
+export const seaSurface = [waterTile(7), waterTile(15), waterTile(25)]
 // Keep every shared edge vertex. Only the interior wave rows drop out
 // beyond the detailed banks, where each ten-metre bay is a few pixels.
-const farWater = [waterTile(7, false, 1), waterTile(11, false, 1), waterTile(15, false, 1)]
+export const farWater = [waterTile(7, false, 1), waterTile(11, false, 1), waterTile(15, false, 1)]
 // Only the free surface is translucent. Draw it after all opaque geometry.
-const seaGlass = waterTile(15, true)
-function waterline() {
+export const seaGlass = waterTile(15, true)
+export function waterline() {
   const { dive, bore } = courseAt(D)
   if (D < dive - 144 || D > bore + 30) return
   const y = height(dive - 5) - trackY
@@ -143,34 +182,34 @@ function waterline() {
     draw(seaGlass, 0, y - 0.62, D - s, 126, 1.24, 10, 0x137689, 2.23)
   }
 }
-function trackList() {
+export function trackList() {
   return entities.tracks
 }
-function vortexList() {
+export function vortexList() {
   return entities.vortices
 }
-function newestTrack() {
+export function newestTrack() {
   return entities.tracks.at(-1)
 }
-function addTrack(mark) {
+export function addTrack(mark) {
   entities.tracks.push(mark)
 }
-function newestVortex() {
+export function newestVortex() {
   return entities.vortices.at(-1)
 }
 function addVortex(pair) {
   entities.vortices.push(pair)
 }
-function snapshotTracks() {
+export function snapshotTracks() {
   return entities.tracks.slice()
 }
-function restoreTracks(list) {
+export function restoreTracks(list) {
   entities.tracks = list.slice()
 }
-function snapshotVortices() {
+export function snapshotVortices() {
   return entities.vortices.slice()
 }
-function restoreVortices(list) {
+export function restoreVortices(list) {
   entities.vortices = list.slice()
 }
 function dropFadedTrails() {
@@ -180,7 +219,7 @@ function dropFadedTrails() {
 }
 // Four samples of the real hull trail supply the water's foam mask.
 // Interpolate by distance instead of age so it follows a turn at any speed.
-function bindWash(depthOnly = false) {
+export function bindWash(depthOnly = false) {
   const { dive, bore, beach } = courseAt(D)
   // Displace the depth pass with the same swell as the visible water.
   // A flat shadow caster would darken the moving trough underneath it.
@@ -211,23 +250,23 @@ function bindWash(depthOnly = false) {
     z += 2
   }
 }
-function snapshotJets() {
+export function snapshotJets() {
   return entities.jets.map(j => j.slice())
 }
-function restoreJets(list) {
+export function restoreJets(list) {
   for (let j = 0; j < 2; j++) entities.jets[j] = list[j].slice()
 }
-function jetTrail(a) {
+export function jetTrail(a) {
   return entities.jets[(a + 1) / 2]
 }
-function resetTrails() {
+export function resetTrails() {
   entities.tracks = []
   entities.vortices = []
   for (const trail of entities.jets) trail.length = 0
 }
 // Store the exhaust positions after banking and trim, so bubbles left
 // behind during a lane change never swivel with the shoulders.
-function nozzleTrace() {
+export function nozzleTrace() {
   for (const a of signs) {
     const trail = jetTrail(a)
     if (trail.at(-1)?.t === time) continue
@@ -304,7 +343,7 @@ function scooterWash() {
   layer = oldLayer
   occlusion = fade
 }
-function wingTip(a, Q) {
+export function wingTip(a, Q) {
   const pos = i => M[i] * Q[0] + M[i + 1] * Q[1] + M[i + 2] * Q[2] + M[i + 3]
   const s = D - pos(8)
   let v = { x: pos(0), y: pos(4) + trackY, s, t: time }
@@ -315,7 +354,7 @@ function wingTip(a, Q) {
 }
 // Refractive-looking shell and a pair of counter-rotating currents. All
 // sparks and their trailing fragments are world-space, depth-tested meshes.
-const shieldGlass = globe(25, true)
+export const shieldGlass = globe(25, true)
 function shieldShape(p, o) {
   const prone = clamp(o.air + o.fly),
     seat = clamp(o.kart + o.atv)
@@ -345,7 +384,7 @@ function shieldShape(p, o) {
   const radius = 0.88 - 0.135 * p.low
   return { y: mix(y, radius + p.ride.heave, ski) + lift, w, h: mix(h, radius, ski), d, ski }
 }
-function fieldEffect(p, o) {
+export function fieldEffect(p, o) {
   const { y, w, h, d, ski } = shieldShape(p, o)
   const preview = uiState.mode === 'shields',
     full = preview || p.shield,
@@ -379,7 +418,7 @@ function fieldEffect(p, o) {
     }
   }
 }
-function shieldTrail(p, o, dt) {
+export function shieldTrail(p, o, dt) {
   const { y, w, h } = shieldShape(p, o)
   const burst = elapsed - p.charged < 0.24
   let n = floor((burst ? 171 : shieldStyle ? 30 : 68) * dt + Math.random())
@@ -526,7 +565,7 @@ function cycleTrace(i, p, dt) {
 }
 // Each edge records its own contact after ankle IK, just as the underwater
 // wash samples the two nozzles. A lifted skate leaves a gap in its track.
-function bladeTrace(a) {
+export function bladeTrace(a) {
   let mark = newestTrack()
   if (!mark?.blades || mark.t !== time) {
     mark = { s: D, t: time, k: 7, blades: true }
@@ -553,7 +592,7 @@ function iceCuts(u, v, w) {
   }
   occlusion = prev
 }
-function trailTick(o, dt) {
+export function trailTick(o, dt) {
   const p = runner,
     r = p.ride
   if (p.jump >= 0.03 || o.hop >= 0.11 || line.grind > 0.006) return
@@ -728,7 +767,7 @@ function trailTick(o, dt) {
     }
   }
 }
-function drawTrails() {
+export function drawTrails() {
   if (entities.jets[0].length) scooterWash()
   dropFadedTrails()
   for (let i = 1; i < entities.vortices.length; i++) {
