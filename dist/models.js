@@ -80,8 +80,6 @@ export function loft(rings, n = 28, crease = 0, exponent = 1) {
     return [bend(sin(t)) * max(0.0001, w) * r, y, bend(cos(t)) * max(0.0001, d) * r + z]
   })
 }
-// Subdivide the pattern along the limb. Bias the creases toward the
-// elbows, knees and hem, with a broad fold and a sharper seam beneath it.
 function garment(rings, sides, crinkle) {
   const rows = (rings.length - 1) * 3
   return surface(sides, rows, (i, a) => {
@@ -115,8 +113,8 @@ export function sampleKeys(keys, x, loop) {
       v + 0.5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + t * (3 * (v - c[k]) + d[k] - a[k])))
   )
 }
-// Horizontal sections through the jaw, temples and brow. Model relief in
-// the front half of the surface so the cheekbones blend into the eye sockets.
+// Model relief in the front half of the surface so the cheekbones blend
+// into the eye sockets.
 function faceMesh() {
   const sections = [
     [-0.182, 0, 0, -0.079],
@@ -513,8 +511,6 @@ function firCrown(level, snow) {
   return mesh(data, parent)
 }
 export const firs = [false, true].map(snow => [0, 1, 2].map(level => firCrown(level, snow)))
-// Two crown shapes for the mountain trails. Boughs spiral around
-// a tapered trunk, with a short wind-bent leader and hanging tips.
 // Keep the main crown through every detail level. Extra sprays
 // grow from their own branch collars as the camera approaches.
 export const trailFirs = [0, 1].map(kind => {
