@@ -44,8 +44,6 @@ import { launchCrest, riverDebris, skimGull, standingBoarder } from './waterside
 import { startledFace } from './livingDeflection.js'
 import { modelPart } from './deflection.js'
 import { spawnParticle } from './game.js'
-// One oblique front follows the river. The breaking end moves over to
-// the other bank at the narrows, the wharves and the last sandbar.
 // The same three values go to the surface, its shadow and the riders.
 export function boreEvent() {
   return line.forks.get(courseAt(D).bore)?.fx || 0
@@ -159,7 +157,6 @@ export function boreTrace(p, dt) {
     s = D - back * cs,
     l = newestTrack()
   if (!l || l.k !== 9 || s - l.s > 0.118) addTrack({ x, s, t: time, k: 9, slide: f })
-  // An edged board sends a denser, backward fan out from its loaded rail.
   for (const a of signs) {
     const cut = clamp(0.25 + f * 0.33 - 0.62 * a * r.bank, 0, 1.34),
       y = boreLevel(x, D - s)
@@ -190,8 +187,8 @@ export function boreTrace(p, dt) {
   }
 }
 
-// A 7'2" swallowtail. The soft rail, convex bottom and slight nose rocker
-// share the same longitudinal profile as the traction blocks on top.
+// The soft rail, convex bottom and slight nose rocker share the same
+// longitudinal profile as the traction blocks on top.
 export const waveRocker = u => 0.158 * pow(max(0, -u), 3.44) + 0.072 * pow(max(0, u), 3.25)
 export const foilWidth = u =>
   0.316 * sqrt(max(0, 1 - u * u * 0.929)) * (0.98 + 0.014 * cos(PI * u * 2)) * sqrt(step(-1, -0.88, u))
@@ -214,8 +211,6 @@ export function surfFoot(a) {
 }
 export function surfboardModel() {
   draw(deckFoil, 0, 0, 0, 1, 1, 1, 0xf7e9c4, 4.36)
-  // Inlaid tail, wax and stringer follow the rocker. Alternating fin
-  // mounts and a kicked block under the rear heel show the board's direction.
   for (let j = -13; j <= 12; j++) {
     const z = j * 0.075,
       u = z / 1.109,
@@ -256,8 +251,6 @@ export function surfboardModel() {
   at(0, 0.131, -0.923, 0.284, 0, 0, () => draw(bolt, 0, 0, 0, 0.096, 0.017, 0.173, ink, 4.62))
   cyl(0, 0.103, 0.919, 0.044, 0.034, graphite, 1, 11, 4.12)
 }
-// Roll and yaw are decoupled. The rider sets an edge, the fins bite,
-// then the nose steers back while the outside rail throws spray.
 const surfPump = p => sin(time * 1.79 + 0.092 * p.x + 0.43 * sin(time * 0.71))
 const surfTurn = p => p.ride.bank * (0.35 + 0.65 * step(0.036, 0.49, abs(p.roll)))
 export function surfTick(p, o, dt) {
@@ -265,8 +258,7 @@ export function surfTick(p, o, dt) {
   const inWater = step(0.219, 0, p.jump + o.hop) * o.surf
   const pump = surfPump(p),
     cross = clamp(p.lineV / 12, -1, 1)
-  // Lean into a line change, then unload the rail. A bend by itself
-  // needs very little rudder while the board is planing straight.
+  // A bend by itself needs very little rudder while the board is planing straight.
   const turn = surfTurn(p)
   const steer = clamp(0.79 * turn + 0.34 * cross + 0.058 * pump, -1, 1)
   r.rail = damp(r.rail, -0.543 * steer * (0.52 + 0.48 * inWater), 16, dt)
@@ -319,8 +311,6 @@ export function surfEquipment(m, p, o) {
   const ride = entry * exit
   if (!ride) return
   const { bore, beach } = courseAt(o.s)
-  // A parked board is caught in the first breaker. It stays on the water
-  // after the launch into the quad, peeling away under its own inertia.
   const entryT = (o.s - bore) / speedAt(bore),
     exitT = (o.s - beach) / speedAt(beach)
   const catchUp = step(-0.73, -0.08, entryT),
@@ -485,7 +475,6 @@ export function riverSwimmer(h, s, k, fling) {
     at(0, 0, 0, surface.pitch, 0, surface.bank + edge, () => {
       if (!paddle && v % 4 === 2) return standingBoarder(v, t, signal, k, fling)
       if (!fling) riderFoil(rail, k)
-      // Keep the hips on the pad. Opposite legs flutter as each hand pulls.
       const seat = paddle ? 0.185 : 0.154,
         back = paddle ? 0.192 : -0.081
       const chest = paddle ? -1.318 + 0.048 * cos(phase * 2) : 0.039 + 0.086 * cos(t * 1.36)
@@ -534,8 +523,6 @@ export function riverSwimmer(h, s, k, fling) {
           if (k > 0.01) beachOval(-0.04 * a, 0.017, 0.015, 0.061 * k, 0.087 * k, 0.055 * k, skin)
         })
         if (paddle && !fling && k > 0) {
-          // Each catch throws water from that hand, then sheds a short fan
-          // of droplets behind the forearm as it lifts out of the trough.
           const force = step(0.01, 0.52, water)
           for (let j = 0; j < 10; j++) {
             const f = mod(t * 3.5 + 0.37 * j, 1),
@@ -557,7 +544,6 @@ export function riverSwimmer(h, s, k, fling) {
       }
       const head = mount(body, 0, 0.748, 0)
       if (paddle) {
-        // The neck follows the arched upper back while the chin lifts forward.
         head[1] += 0.084
         rod(mount(body, 0, 0.559, 0), [head[0], head[1] - 0.043, head[2]], 0.148, skin, 0.91, 8)
       }
@@ -589,8 +575,7 @@ export function riverSwimmer(h, s, k, fling) {
     }
 }
 export function looseTimber(h, t, k) {
-  // A loose section of wharf, split at one end. The battens and knotted
-  // line distinguish it from both a vehicle and an upright obstacle.
+  // The battens and knotted line distinguish it from both a vehicle and an upright obstacle.
   at(0, 0.063, 0, 0, 0, 0, () => {
     for (let j = -1; j <= 1; j++) {
       modelPart(j + 2)
@@ -614,8 +599,7 @@ export function looseTimber(h, t, k) {
     rod([-0.418, 0.257, 0.256], [0.418, 0.257, 0.256], 0.052, cream, 1, 6, 3.63)
   })
 }
-// Keep the nose tangent to a winding path through the centre of the
-// lane. Sample it again on contact so an Aura vault starts in this pose.
+// Sample it again on contact so an Aura vault starts in this pose.
 export function porpoiseGlide(h, s, z, t) {
   const angle = 0.841 * (h.s - s),
     bend = h.variant % 2 ? -1 : 1
@@ -635,8 +619,7 @@ export function boreActor(h, s) {
   if (h.activity === 'gull') return skimGull(h, s, true)
   if (h.activity === 'lineup' || h.activity === 'paddler') return riverSwimmer(h, s, k)
   if (h.activity === 'planks' || h.activity === 'log') return riverDebris(h, x, z, t, k)
-  // The pod crests in advance of the board, then noses back into the
-  // river. At the crossing the dorsal fin is below an early legal jump.
+  // At the crossing the dorsal fin is below an early legal jump.
   const { drift, yaw, tilt, rise, up, color } = porpoiseGlide(h, s, z, t)
   const w = boreLevel(x + drift, z)
   at(drift, w + up, 0, 0.086 * sin(t), yaw, 0.042 * sin(0.65 * t), () => {
@@ -678,8 +661,7 @@ export function boreActor(h, s) {
   }
 }
 
-// Parametric cross sections of the overturning lip. Both skins meet at
-// the falling edge. The root and tips are submerged in the main mesh.
+// Both skins meet at the falling edge. The root and tips are submerged in the main mesh.
 const curlingFoam = (() => {
   const out = [],
     point = (i, j) => [4.34 + (i * 4.06) / 84, j / 18, 0]
@@ -691,8 +673,6 @@ const curlingFoam = (() => {
   face.extentZ = 11
   return face
 })()
-// Spindrift forms at the lip on the breaking side of the bore. Spawn in
-// wave space along the crest and let each droplet fall back under gravity.
 export function boreSpray(o) {
   const { bore, beach } = courseAt(D),
     scale = step(9, 45, D - bore) * step(8, 55, beach - D)
