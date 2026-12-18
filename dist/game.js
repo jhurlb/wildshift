@@ -17,6 +17,9 @@ function money(s, l, y = 1.04, ring = false, line = null) {
 function spawnParticle(b) {
   particles.push(b)
 }
+function clearParticles() {
+  particles = []
+}
 const transferLineCoins = 17,
   transferLineBonus = 10,
   spareAuraCoins = 15,
@@ -239,7 +242,7 @@ function enterPractice(slot) {
   runState.practice = { slot, start: runState.D }
 }
 function clearWorld() {
-  particles = []
+  clearParticles()
   hazards = []
   tokens = []
   runState.usedControls = false
