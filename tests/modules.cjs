@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict'
-// Game files may use import and export for tooling while the game still ships as classic scripts that
+// Game files use import and export for tooling while the game still ships as classic scripts that
 // share one global scope. This checks that the build strips exactly the module syntax a parser sees,
-// and that every import names a top-level declaration of the file it comes from.
+// and that every import names a declaration its file exports.
 const fs=require('fs'),path=require('path'),acorn=require('acorn'),escope=require('eslint-scope')
 const {erase}=require('./net/erase.cjs')
 const dist=path.join(__dirname,'..','dist')
@@ -37,6 +37,7 @@ for(const file of order){
   for(const [a,b] of cuts){out+=code.slice(at,a);at=b}
   if(erase(code,file)!==out+code.slice(at))fail(file+': the build would strip something other than the module syntax')
  }
+ else if(!classic.includes(file))fail(file+' has no import or export, but every game file except '+classic.join(', ')+' is a module')
  files.set(file,f)
 }
 const owner=new Map()
@@ -59,9 +60,9 @@ for(const f of files.values()){
   if(!v.references.length)fail(f.file+': '+v.name+' is imported but never used')
   if(v.references.some(r=>r.isWrite()))fail(f.file+': '+v.name+' is imported and assigned, which a module cannot do')
  }
- for(const r of scope.through){
-  const o=owner.get(r.identifier.name)
-  if(o&&o!==f.file&&!classic.includes(o))fail(f.file+': uses '+r.identifier.name+' from '+o+' without importing it')
+ for(const n of new Set(scope.through.map(r=>r.identifier.name))){
+  const o=owner.get(n)
+  if(o&&o!==f.file&&!classic.includes(o))fail(f.file+': uses '+n+' from '+o+' without importing it')
  }
 }
 if(bad)process.exit(1)
