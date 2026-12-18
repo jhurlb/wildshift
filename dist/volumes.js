@@ -1,8 +1,9 @@
 'use strict'
+import { box, floor, gl } from './render.js'
 // One byte per voxel, the same sample count as one 4096² channel.
 // Blend periodic noise lattices once at startup, never on the frame path.
 // Fill one y/z scanline at a time so all octaves share the same allocation.
-function makeVapour() {
+export function makeVapour() {
   const n = 256,
     voxels = new Uint8Array(n * n * n)
   let state = 80713
@@ -65,7 +66,7 @@ function makeVapour() {
 }
 // A volume has a single entry face along a sight line. Integrate extinction
 // in its own model coordinates so density follows the bank through the world.
-const volumeShader = `
+export const volumeShader = `
 // A short-lived plume has its own age, asymmetric eddies and a hot
 // interior. Integrate only inside its moving 3D envelope. The cold
 // variant carries spray or steam from a severed pipe.
@@ -197,7 +198,7 @@ vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
 
 // Reuse the instance colour channels for the lifetime and two seed
 // coordinates. Layer and opacity are supplied by the emitter.
-function releaseGas(x, y, z, w, h, d, age, u, v, hot = false) {
+export function releaseGas(x, y, z, w, h, d, age, u, v, hot = false) {
   const params = (floor(age * 255) << 16) | (floor(u * 255) << 8) | floor(v * 255)
   box(x, y, z, w, h, d, params, hot ? 8.463 : 8.434)
 }
