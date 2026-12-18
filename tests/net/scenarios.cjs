@@ -948,6 +948,13 @@ const gaps={
    {name:'feeder',ride:'CLIFFSIDE',pred:"(h,n,k)=>k==='feeder'"},
    {name:'sleepers',ride:'CLIFFSIDE',pred:"(h,n,k)=>k==='sleepers'"},
    {name:'train in the open',ride:'CLIFFSIDE',pred:openTrain,seen:"line.impacts.some(q=>q.kind==='train'&&!q.burst)"}
+  ]}),
+ 'aura-copper-strand':huntScenario('aura-copper-strand',{tour:'coast',ride:'COPPER STRAND',seed:97,seconds:45,
+  about:'Practice COPPER STRAND keeping each Aura for a target: a rescue crew carrying a board, a cooler and a sandcastle.',
+  targets:[
+   {name:'sandcastle',pred:"(h,n,k)=>k==='castle'"},
+   {name:'rescue crew',pred:"(h,n,k)=>k==='rescue'"},
+   {name:'cooler',pred:"(h,n,k)=>k==='cooler'"}
   ]})
 };
 Object.assign(scenarios,gaps);
