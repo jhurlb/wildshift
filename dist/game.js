@@ -20,6 +20,9 @@ function spawnParticle(b) {
 function clearParticles() {
   particles = []
 }
+function snapshotParticles() {
+  return particles.map(b => ({ ...b }))
+}
 const transferLineCoins = 17,
   transferLineBonus = 10,
   spareAuraCoins = 15,

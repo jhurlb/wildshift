@@ -66,7 +66,7 @@ function recordFrame(force = false) {
     collected,
     counts,
     warnings: new Map(warningTimes),
-    particles: particles.map(b => ({ ...b })),
+    particles: snapshotParticles(),
     tracks: tracks.slice(),
     jets: jets.map(j => j.slice()),
     vortices: vortices.slice()
