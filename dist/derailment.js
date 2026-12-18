@@ -1,8 +1,15 @@
 'use strict'
+import { releaseGas } from './volumes.js'
+import { TAU, abs, at, box, cam, clamp, cos, exp, floor, max, rod, round, sin, step } from './render.js'
+import { bayLevel, cream, height, mod, section, signs, tilt } from './route.js'
+import { pointInFrame } from './attachments.js'
+import { carbon } from './coast.js'
+import { graphite } from './crossings.js'
+import { drawPieces, impactLocal, pieceCenter } from './deflection.js'
 // Look ahead along the upward arc. There is room to roll a carriage out
 // over the sea on the open viaduct. Under a platform, shade fins or a
 // crossing it comes apart along the doors, bogies and cab bulkhead.
-function railCovered(q) {
+export function railCovered(q) {
   const sec = section(q.nose),
     f = line.forks.get(sec.start)
   const bridge = f?.event[1]?.s ?? f?.event[0]?.s ?? Infinity
@@ -23,7 +30,7 @@ function railCovered(q) {
 // Capture the same glass, operator, headlights, stripes and wheels that
 // were visible at the instant of contact. Each wheel gets its own pivot.
 const carriage = { cab: 0, tail: 1, frame: 2, body: 3, vents: 4, port: 5, starboard: 6, coach: 7, bellows: 8, axle: 9 }
-function railPart(x, y, z) {
+export function railPart(x, y, z) {
   const c = carriage
   if (z < -9.35) return c.coach
   if (z < -9.15) return c.bellows
@@ -226,7 +233,7 @@ function railSplit(q, t) {
 
 // The release travels along both rails. Short hot cores bloom inside
 // slower expanding soot. All light, gas and fragments use scene depth.
-const railHeat = { power: 0, left: [0, 0, 0], right: [0, 0, 0] }
+export const railHeat = { power: 0, left: [0, 0, 0], right: [0, 0, 0] }
 function railBurst(q, t) {
   if (t >= 0.55) return
   const old = occlusion,
@@ -288,7 +295,7 @@ function railBurst(q, t) {
   layer = pass
   occlusion = old
 }
-function railDeflection(q, t) {
+export function railDeflection(q, t) {
   if (q.burst) {
     if (t < 0.526) railSplit(q, t)
   } else railLaunch(q, t)
