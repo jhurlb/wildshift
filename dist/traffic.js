@@ -1,4 +1,15 @@
 'use strict'
+import { abs, clamp, draw, exp, floor, max, min, sin, step } from './render.js'
+import { softPuff } from './models.js'
+import { cityCab, citySignal, isCityScenario } from './cityAudio.js'
+import { audio } from './sound.js'
+import { LANE, mod, skyState, speedAt, timeAt } from './route.js'
+import { roadBend } from './handling.js'
+import { runner } from './rider.js'
+import { hitWidth } from './lines.js'
+import { boostGain } from './boost.js'
+import { kartField, kartTeams } from './karts.js'
+import { hazardList, obstacleDepth } from './game.js'
 // s is the meeting point. Reserve space for the complete vehicle up to the
 // next row of rewards, side street or handoff. Its nose reaches s on cue.
 function scheduleApproach(h, sec, next) {
@@ -24,7 +35,7 @@ function scheduleApproach(h, sec, next) {
 // The row coordinate is the meeting point. Positive approach speeds face
 // the player. Negative ones are being overtaken. Neighbouring swimmers and
 // walkers each get less than half the gap, even when going opposite ways.
-const liveries = [0xa84027, 0x117777, 0x27466f, 0xcf8f18, 0x446c4a, 0x912f49, 0x597c92, 0x5f435c]
+export const liveries = [0xa84027, 0x117777, 0x27466f, 0xcf8f18, 0x446c4a, 0x912f49, 0x597c92, 0x5f435c]
 const rivalSignal = h => (!h.type && h.race ? 'rival' : undefined)
 const roadSignal = h => (!h.type && h.drive ? 'horn' : rivalSignal(h))
 const plainActors = { move: () => 0, signal: rivalSignal }
@@ -136,7 +147,7 @@ const rideActors = [
     }
   }
 ]
-function scheduleActor(h, sec, prev, next, index) {
+export function scheduleActor(h, sec, prev, next, index) {
   const { id, type, s, l } = h
   const variant = mod(index * 7 + floor(s * 0.619) + l, 8)
   h.variant = variant
@@ -152,7 +163,7 @@ function scheduleActor(h, sec, prev, next, index) {
     : next - s - max(3.6, 0.23 * speedAt(next)) - obstacleDepth(h)
   h.drive = { room: max(1, room), at: timeAt(s), speed: v }
 }
-function obstacleS(h, d = D) {
+export function obstacleS(h, d = D) {
   if (h.race) {
     const { grid, pace } = h.race
     const x = h.s + (d - h.s) * pace
@@ -163,12 +174,12 @@ function obstacleS(h, d = D) {
   const travel = (at - timeAt(d)) * speed
   return h.s + (d < h.s ? room * Math.tanh(travel / room) : travel)
 }
-function actorX(h, s = obstacleS(h)) {
+export function actorX(h, s = obstacleS(h)) {
   if (h.race)
     return h.l * LANE + clamp(roadBend(s + 8) * 14, -0.112, 0.112) + 0.115 * sin(s * 0.052 + 2.63 * (h.racer ?? 0))
   return h.l * LANE + (h.cross ? 1.31 * Math.tanh(((s - h.s) * h.cross) / 1.31) : 0)
 }
-function closingSpeed(h, s) {
+export function closingSpeed(h, s) {
   if (h.race) return -speed * h.race.pace * min(1, (s - h.race.grid) / 8)
   if (!h.drive) return 0
   const fraction = D < h.s ? (s - h.s) / h.drive.room : 0
@@ -177,12 +188,12 @@ function closingSpeed(h, s) {
 // Keep the Doppler shift continuous even when late-lap karts exceed
 // sound speed. Scale both velocities together so a retreat stays a fall
 // in pitch. Include the same boost that advances the track and riders.
-function passDoppler(wave, ahead, side, vehicle) {
+export function passDoppler(wave, ahead, side, vehicle) {
   const pace = min(1 + boostGain * line.thrust, (0.9 * wave) / max(speed, abs(vehicle), 1))
   const listener = speed * ahead + runner.lineV * side
   return (wave + pace * listener) / (wave - pace * vehicle * ahead)
 }
-function signalFor(h) {
+export function signalFor(h) {
   if (isCityScenario(h)) return citySignal(h)
   if (h.activity === 'glider') return 'wingsail'
   if (h.activity === 'flock' || (h.chapter === 7 && h.type === 1)) return 'raptor'
@@ -192,7 +203,7 @@ function signalFor(h) {
 // A distant lamp can span less than a pixel. Give its lens a small
 // volume of light in the mist at speed, fixed to the vehicle nose.
 // Side streets and departing vehicles keep their ordinary lights.
-function lampMist(x, y, z, tint = 0xfff6e3, radius = 1, beacon = false) {
+export function lampMist(x, y, z, tint = 0xfff6e3, radius = 1, beacon = false) {
   // Roof beacons are visible from the rear of a stopped patrol car too.
   if (speed < 53 || (beacon ? abs(M[10]) : M[10]) < 0.72) return
   const d = -(M[8] * x + M[9] * y + M[10] * z + M[11])
@@ -207,32 +218,32 @@ function lampMist(x, y, z, tint = 0xfff6e3, radius = 1, beacon = false) {
   occlusion = alpha
   layer = pass
 }
-function headlamps(h) {
+export function headlamps(h) {
   if (h.beep === undefined) return 0
   const age = elapsed - h.beep
   return step(0, 0.05, age) * step(0.25, 0.13, age) + step(0.26, 0.31, age) * step(0.57, 0.4, age)
 }
-const warningTimes = new Map()
-function resetTraffic() {
+export const warningTimes = new Map()
+export function resetTraffic() {
   warningTimes.clear()
 }
-function crowdReaction(h) {
+export function crowdReaction(h) {
   if (h.call === undefined) return 0
   const t = elapsed - h.call
   return step(0, 0.138, t) * step(0.69, 0.38, t)
 }
 // Use the same lateral footprint as hit detection, even during a lane
 // change. A vehicle's meeting point can be much closer than its cab.
-function occupiesLane(h) {
+export function occupiesLane(h) {
   return abs(runner.x - actorX(h)) <= hitWidth(h)
 }
 const hornRange = 18,
   shoutRange = 12,
   rivalRange = 10
-function warningRange(sound) {
+export function warningRange(sound) {
   return sound === 'shout' || sound === 'surfer' ? shoutRange : sound === 'rival' ? rivalRange : hornRange
 }
-function trafficTick() {
+export function trafficTick() {
   for (const h of hazardList()) {
     if (h.hit || h.s <= D || h.s - D > 54 || h.beep !== undefined || h.call !== undefined || !occupiesLane(h)) continue
     const sound = signalFor(h)
@@ -261,11 +272,11 @@ function trafficTick() {
 
 // Select two nearest active pairs of lamps. Use the vehicle position in
 // course space so pools of light stay on the street through bends.
-const beams = [
+export const beams = [
   [0, 0, 0],
   [0, 0, 0]
 ]
-function aimLights() {
+export function aimLights() {
   let count = 0
   for (const h of hazardList()) {
     if (h.hit || !h.drive || (h.id !== 0 && h.id !== 7)) continue
