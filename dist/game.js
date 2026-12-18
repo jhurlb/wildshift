@@ -13,7 +13,7 @@ const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
 function put(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
 }
-function money(s, l, y = 1.04, ring = false, line = null) {
+function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
 function newestCoin() {
@@ -83,7 +83,7 @@ function transitionLine(edge, lane, side) {
     for (let j = 0; j < n; j++) {
       let s = positionAt(at + first + j * 0.103),
         p = posture(s)
-      money(s, l, 1.04 + 0.49 * p.air + 0.13 * p.jet + p.hop, false, line)
+      spawnCoin(s, l, 1.04 + 0.49 * p.air + 0.13 * p.jet + p.hop, false, line)
     }
   }
 }
@@ -129,8 +129,8 @@ function generate(sec) {
   if (!base && !sec.wild) {
     put(38.4, -1, 0, 0, 0xb45522)
     hazards.at(-1).coach = true
-    for (let j = 0; j < 5; j++) money(36.37 + j * 2.067, 1, 0.719)
-    for (let s = 49; s < 84; s += 2.8) money(s, 0)
+    for (let j = 0; j < 5; j++) spawnCoin(36.37 + j * 2.067, 1, 0.719)
+    for (let s = 49; s < 84; s += 2.8) spawnCoin(s, 0)
     u = 92
   }
   // Plan the actual obstacle positions, including random spacing, before placing rewards.
@@ -213,15 +213,15 @@ function generate(sec) {
     for (let j = -3; j <= 4; j++) {
       let y = cruisingHeight(id)
       if (special && abs(j) < 2) continue
-      money(base + u + j * gap, safe, y + 0.076 * cos(j * 0.8))
+      spawnCoin(base + u + j * gap, safe, y + 0.076 * cos(j * 0.8))
       // Emphasize the first pickups in the safe lane. Leave the trailing
       // coins at normal scale so the previous turn recedes.
       if (j <= 0) newestCoin().guide = j < 0 ? 1 : 0.42
       if (compact && j < -1) newestCoin().compact = true
     }
-    if (special) money(base + u, safe, 1.47, true)
+    if (special) spawnCoin(base + u, safe, 1.47, true)
     if (type === 1 && row % 2)
-      for (let j = -2; j <= 2; j++) money(base + u + j * gap * 0.92, block, layout.arcHeight - 0.201 * j * j)
+      for (let j = -2; j <= 2; j++) spawnCoin(base + u + j * gap * 0.92, block, layout.arcHeight - 0.201 * j * j)
     path.push({ s: base + u, l: safe, ring: special })
     trail = safe
   }

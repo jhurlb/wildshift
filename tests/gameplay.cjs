@@ -1135,7 +1135,7 @@ run(`{
   let minted=0,directions=0;
   try{
    coin=(x,y,z)=>{if(abs(M[11]+z+range-1)<.01&&!occlusion&&laneSubject===2)minted++};
-   tokens=[];money(guide,0);tokens[0].guide=1;
+   tokens=[];spawnCoin(guide,0);tokens[0].guide=1;
    frame(0);
    girder=()=>{if(!occlusion&&laneSubject===2)directions++};
    checkpoint(guide,0,1,0);
@@ -3275,7 +3275,7 @@ run(`{
  }
  must(line.flow&&line.peak===3,'Chain did not start Flow');
  const before=runState.score;
- money(D,0);detect();detect();must(runState.score===before+2,'Pickup multiplier');
+ spawnCoin(D,0);detect();detect();must(runState.score===before+2,'Pickup multiplier');
  put(D,0,0,0,0);runner.shield=true;detect();
  must(uiState.mode==='play'&&!line.flow&&!line.chain,'Shield retained chain');
  play();hazards=[];tokens=[];
