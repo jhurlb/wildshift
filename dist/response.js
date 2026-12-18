@@ -65,7 +65,6 @@ export const cityResponse = (() => {
     round(x, y, z, w, 0.082, 0.246, 0.039, carbon, 4.12)
     for (const a of signs) {
       const blue = patrol && a > 0
-      // Low-frequency rotating reflectors, with a continuously lit lens.
       const pulse = step(-0.76, 0.859, a * sin(9.74 * time + t))
       const lens = blue ? fade(0x1a44ec, 0x68caff, pulse) : fade(0xb61517, 0xff4429, pulse)
       round(x + a * w * 0.294, y + 0.089, z, w * 0.398, 0.125, 0.223, 0.051, lens, 3.93)
@@ -77,7 +76,6 @@ export const cityResponse = (() => {
   function patrolCar(o, travel, detail) {
     traffic(midnight, false, travel, headlamps(o))
     if (!o.lostLight) roofLight(0, 1.54, -2.147, 1.436, true, o.s)
-    // High contrast door panels, yellow waist stripe and roof numbers.
     for (const a of signs) {
       const x = a * 0.998
       round(x, 0.681, -2.037, 0.039, 0.462, 1.659, 0.018, vanilla, 4.34)
@@ -175,7 +173,7 @@ export const cityResponse = (() => {
     warningCone(o, -a * 0.936, 0.177, 0.945)
   }
   // Combined meshes for repeated slats and ladder rungs, shared by
-  // every engine in the city. The opening at the rear is a pump bay.
+  // every engine in the city.
   const shutters = fittings(Array.from({ length: 11 }, (_, j) => [0, 0.115 * j - 0.575, 0, 0.021, 0.029, 1.294]))
   const rungs = fittings(Array.from({ length: 16 }, (_, j) => [0, 0, 0.286 * j - 2.145, 0.527, 0.052, 0.047]))
   const grille = fittings(Array.from({ length: 6 }, (_, j) => [0, 0.066 * j - 0.165, 0, 1.159, 0.029, 0.067]))
@@ -189,7 +187,6 @@ export const cityResponse = (() => {
     const paint = o.variant % 2 ? lemon : vanilla
     const code = 12 + o.variant
     round(0, 0.545, -3.695, 1.968, 0.344, 7.019, 0.099, graphite, 4.12)
-    // Bumper, crew cab, pump body and a row of equipment shutters.
     round(0, 0.509, -0.176, 2.409, 0.338, 0.339, 0.104, silver, 6.52)
     round(0, 1.098, -1.289, 2.373, 1.283, 2.339, 0.166, red, 4.04)
     round(0, 1.55, -1.213, 2.394, 0.224, 2.233, 0.084, vanilla, 4.34)
@@ -200,7 +197,6 @@ export const cityResponse = (() => {
     round(0, 1.307, -7.363, 2.344, 1.918, 0.186, 0.063, red, 4.04)
     round(0, 0.481, -7.267, 2.431, 0.205, 0.412, 0.062, silver, 6.52)
     roofLight(0, 3.022, -0.414, 1.946, false, o.s)
-    // Driver and two-piece front glass recessed behind the frame.
     box(0, 1.719, -0.374, 2.079, 0.147, 0.492, iron, 4.13)
     box(0, 2.218, -0.195, 0.071, 1.012, 0.147, red, 4.04)
     box(0, 1.707, -0.119, 2.016, 0.065, 0.064, red, 4.04)
@@ -228,11 +224,9 @@ export const cityResponse = (() => {
       box(x, 2.71, -4.945, 0.054, 0.092, 4.46, paint, 1.91)
       box(x, 0.976, -3.572, 0.078, 0.122, 2.289, paint, 1.89)
       box(x, 0.631, -3.547, 0.131, 0.127, 2.375, silver, 6.51)
-      // Two narrow extension ladders clipped to brackets on the roof.
       const rx = a * 0.707
       for (const b of signs) box(rx, 2.918, -4.923 + b * 1.749, 0.607, 0.152, 0.139, iron, 4.12)
       if (!(o.spill >= (a < 0 ? 0.04 : 0.11))) at(rx, 3.019, -4.923, 0, 0, 0, ladder)
-      // Front marker lamps, equipment hooks and reflective chevrons.
       const lit = 0.37 + 0.63 * step(-0.31, 0.941, a * sin(time * 9.74 + o.s))
       round(a * 0.884, 0.992, -0.103, 0.498, 0.51, 0.118, 0.056, iron, 4.13)
       for (let b of signs) {
@@ -288,7 +282,6 @@ export const cityResponse = (() => {
       for (let j = -1; j <= 1; j++) box(j * 0.289, 2.911, -0.141, 0.165, 0.082, 0.092, 0xffb238, 3.93)
       occlusion = old
     }
-    // High-pressure lines end in real couplings on the back panel.
     for (const a of signs) {
       const u = a * 0.948
       roofLight(u, 2.382, -7.345, 0.41, false, o.s + a)
@@ -312,7 +305,6 @@ export const cityResponse = (() => {
     }
   }
   function buildingFire(o, z, k) {
-    // Fire rolls across two adjacent window bays above the shop.
     const x = 9.367 - LANE,
       t = time + 0.126 * o.s
     for (const a of signs) {
@@ -386,8 +378,8 @@ export const cityResponse = (() => {
     const bay = o.s - o.window
     const z = bay + clamp(Math.round((-1 - bay) / 1.697), -1, 1) * 1.697
     const t = clock * 3.673 + o.s
-    // The hose kicks toward vertical. Feet and building stay at their
-    // original address and both hand targets follow the live nozzle.
+    // Feet and building stay at their original address and both hand
+    // targets follow the live nozzle.
     const spurt = o.spurt || 0
     const hip = [1.162, 0.576, -1.031],
       wall = 9.128 - LANE
@@ -400,8 +392,6 @@ export const cityResponse = (() => {
     const barrel = u => [0.165, 1.074 + u * sin(tilt), 0.469 + u * cos(tilt)]
     return { tx, ty, tz, hip, heading, barrel, z }
   }
-  // The feed belongs to the tender. Its latch comes off the branch
-  // pipe, leaving a live line that whips from the pump's rear outlet.
   function supply(o, t = 0, advance = 0) {
     const { hip, heading, barrel } = branchPose(o, time - t)
     const socket = transform(hip[0], 0, hip[2], 0, heading, 0)
@@ -421,8 +411,7 @@ export const cityResponse = (() => {
     ]
     const pull = step(0.74, 4.174, advance)
     if (pull) {
-      // Bend each link without stretching it. The wave takes a little
-      // longer to reach the brass coupling than the first fold.
+      // Bend each link without stretching it.
       let last = line[0]
       for (let j = 1; j < line.length; j++) {
         const end = line[j],
@@ -470,8 +459,6 @@ export const cityResponse = (() => {
   function brigade(o, k) {
     const { z, tx, ty, tz, hip, heading, barrel } = branchPose(o, time)
     at(0, -3.104, 0, 0, 0, 0, () => buildingFire(o, z, k))
-    // One knee planted on the road. Both hands follow the swivelling
-    // branch pipe and the feed line curls back to the delivery outlet.
     let pipe
     at(hip[0], 0, hip[2], 0, heading, 0, () => {
       const jacket = 0x303435
@@ -504,7 +491,6 @@ export const cityResponse = (() => {
     })
     const n = mount(pipe, ...barrel(0.39))
     if (!o.scattered) supply(o)
-    // After the quick release only the water already in flight remains.
     const residue = o.spurt || 0
     if (residue >= 0.999) return
     const old = occlusion
