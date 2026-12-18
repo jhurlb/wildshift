@@ -53,7 +53,6 @@ export function stretchBeat(left, right, start, n, outL, outR, work = {}) {
   const span = 512,
     front = Math.min(1088, room - 1080)
   for (let j = 0; j <= 4; j++) anchor[j] = Math.round(diff * j * 0.25)
-  // Global alignment, then stereo refinement at single-sample resolution.
   for (let fine = 0; fine < 2; fine++) {
     const count = fine ? 5 : radius,
       stride = fine ? 1 : 8,
@@ -127,8 +126,7 @@ export function stretchBeat(left, right, start, n, outL, outR, work = {}) {
         cost[k + 2 * count] = best + (fine ? 0.000131 : 0.000024) * k * k
         cut[k + 2 * count] = join
       }
-      // Find a low-error path through all four edits. The first and last
-      // anchors are fixed. No timing error carries over to the next beat.
+      // The first and last anchors are fixed. No timing error carries over to the next beat.
       const a = i === 0 ? count : 0,
         b = i === 0 ? count : 2 * count
       for (let j = last ? count : 0; j <= (last ? count : 2 * count); j++) {
