@@ -1,7 +1,42 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  beam,
+  box,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  mesh,
+  mix,
+  pick,
+  quad,
+  rod,
+  round,
+  sin,
+  step,
+  tubeGeom
+} from './render.js'
+import { pebble } from './models.js'
+import { fleck, sloop } from './worldModels.js'
+import { LANE, coastBed, cream, fence, height, ink, mod, palm, signs, skyState } from './route.js'
+import { carbon, limestone, vermilion } from './coast.js'
+import { beachSkins, linen } from './strand.js'
+import { fanTorso } from './districts.js'
+import { alloy, graphite } from './crossings.js'
+import { text3 } from './interface.js'
+import { branchHeight, stageAt } from './stages.js'
 // Every branch leaves the deck through an opening in its rail. Landings
 // share the boardwalk's ten metre grid and the bay's fixed waterline.
-const fairStation = 175,
+export const fairStation = 175,
   breakwaterStation = 345,
   fairX = 22.16,
   fairYaw = -0.493
@@ -12,7 +47,7 @@ function pierAccess(sec, side) {
     ? sec.u % 80 === 55
     : sec.u === fairStation || sec.u === breakwaterStation || (sec.u > 441 && sec.end > 92 && sec.u % 180 === 135)
 }
-function pierRail(x, y, z, w, axis, posts) {
+export function pierRail(x, y, z, w, axis, posts) {
   at(x, y, z, 0, axis, 0, () => {
     for (let j = 0; j <= posts; j++) box((j / posts - 0.5) * w, 0.635, 0, 0.133, 1.29, 0.144, 0x343b3c, 6.28)
     box(0, 1.208, 0, w, 0.107, 0.154, 0x986342, 3.03)
@@ -42,7 +77,7 @@ function pierEdge(s, sec, a) {
   box(a * 5.275, -0.186, post, 0.71, 0.43, 0.63, 0x744332, 3.04)
   pierLamp(a * 5.408, 0, a, post)
 }
-function pierSurface(s, sec) {
+export function pierSurface(s, sec) {
   // The shaded subdeck picks up the average plank colour as the boards
   // fade. Give both the same haze to avoid a dark strip at the join.
   const distant = speed > 103 && s - D > 21
@@ -118,7 +153,7 @@ function pierLanding(x1, width) {
 const pierCoats = [0xc95324, 0xe8ddc7, 0xb78955, 0x11615c, 0xb73e53, 0x334869, 0x8370a4, 0x317490]
 // The small bystanders share articulated limbs and a coat, with a fixed
 // ground plane. Some point to the wheel or take photos; none enter a lane.
-function sightseer(x, y, z, yaw, id, wave = 0) {
+export function sightseer(x, y, z, yaw, id, wave = 0) {
   const stepBack = abs(M[11] + M[8] * x + M[10] * z) / (0.636 + 0.364 * geomDetail)
   if (stepBack > 95) return
   const old = occlusion,
@@ -238,7 +273,7 @@ function wheel() {
     })
   })
 }
-function fairground(s, sec) {
+export function fairground(s, sec) {
   pierLanding(36.8, 24)
   wheel()
   // Three risers from the ticket queue to the boarding deck.
@@ -422,7 +457,7 @@ function pierJetty(s, sec) {
   sightseer(v - 0.771, 0, 0, half, s + 2, 0.1)
   for (let j = 0; j < (big ? 4 : 2); j++) sightseer(6.864 + 0.821 * j, 0, -1.792 + j * 0.59, -1.859, s + j + 23, 0.667)
 }
-function promenadePier(s, sec) {
+export function promenadePier(s, sec) {
   pierMarket(s, sec)
   if (sec.u !== fairStation && pierAccess(sec, 1)) pierJetty(s, sec)
   if (sec.u % 90 === 75 && sec.end > 48 && abs(sec.u - fairStation) > 44 && abs(sec.u - breakwaterStation) > 26) {
@@ -441,7 +476,7 @@ function promenadePier(s, sec) {
 }
 // The Arcade climbs away from the water. Side canopies have a shaded
 // interior and open skylights, preserving the view of the sea between bays.
-function pierArcade(s, sec, a) {
+export function pierArcade(s, sec, a) {
   const k = floor(sec.u / 10),
     x = a * 6.2,
     rise = branchHeight(s, sec)
@@ -498,7 +533,7 @@ function pierGantry(s, sec) {
     box(x, 7.327, 0.194, 0.507, 0.831, 0.047, 0xffac5e, 3.93)
   }
 }
-function lightShow(sec, f) {
+export function lightShow(sec, f) {
   for (let i = 0; i < f.event.length; i++) {
     const target = f.event[i].s,
       s = floor(target / 10) * 10 + 5,
@@ -587,7 +622,7 @@ function sunSailMesh() {
     }
   return mesh(data)
 }
-const sunSail = sunSailMesh()
+export const sunSail = sunSailMesh()
 function pierShade(x0, x1, z, h, r, c) {
   const x = (x0 + x1) * 0.5,
     w = (x1 - x0) * 0.5
