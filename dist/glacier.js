@@ -1,4 +1,30 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  box,
+  clamp,
+  cos,
+  draw,
+  fade,
+  floor,
+  gem,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rod,
+  sin,
+  step,
+  tri
+} from './render.js'
+import { crag, pebble, sampleKeys, softPuff, surface } from './models.js'
+import { courseAt, curveInt, height, mod, pine, signs, tilt } from './route.js'
+import { summitMesh } from './terrain.js'
+import { seaSurface, waveY } from './dynamics.js'
 // End of the hanging valley. All survey positions are measured from the
 // landing. The approach shares the final grade and width of the piste.
 function glacierDatum(end) {
@@ -38,7 +64,7 @@ const glacierFloor = (() => {
     }
   return mesh(out)
 })()
-function glacierApproach(end) {
+export function glacierApproach(end) {
   draw(glacierFloor, 0, -glacierDatum(end), -end, 1, 1, 1, 0xcce8f9, 2.6)
 }
 
@@ -91,7 +117,7 @@ function iceTooth(x, y, z, w, h, d, key) {
   draw(serac.seam, x, y - h, z, w, h, d, 0x5d9ca6, 2.636, u)
   draw(serac.cap, x, y - h, z, w, h, d, 0xe1f4ff, 2.69, u)
 }
-function glacierBanks(s, sec) {
+export function glacierBanks(s, sec) {
   const entry = sec.id === 1,
     e = entry ? sec.end : -sec.u,
     station = floor(e / 10)
@@ -189,7 +215,7 @@ const iceBridge = (() => {
   }
   return { core: mesh(core), lens: mesh(lens), snow: mesh(snow), roof: x => ring(x)[0] }
 })()
-function glacierMouth() {
+export function glacierMouth() {
   const summit = courseAt(D).summit
   const keep = occlusion,
     depth = layer
@@ -255,7 +281,7 @@ function snowShelf(x, z) {
 }
 // During a transfer the board stops uphill as the rider carries on.
 // Sample the shelf under the board, including its pitch at that station.
-function glideToShelf(lake, x, lag) {
+export function glideToShelf(lake, x, lag) {
   const tilt0 = tilt(D),
     z = lake - D + lag * cos(tilt0)
   const height0 = snowShelf(x, z) + height(lake)
@@ -326,7 +352,7 @@ const glacierTongue = (() => {
   }
   return { tiles, front: ground(front) }
 })()
-function snowTongue(s, sec) {
+export function snowTongue(s, sec) {
   const prior = M,
     y = height(sec.finish) - trackY,
     z = D - s
@@ -345,7 +371,7 @@ function snowTongue(s, sec) {
 
 // The glacial valley fans out into small, shaded inlets. Exposed basalt
 // and spruce gradually give way to the greener headlands of Glass Bay.
-function glacierLake(s, sec) {
+export function glacierLake(s, sec) {
   const u = sec.id === 2 ? -sec.end : sec.u,
     thaw = step(-61, 49, u)
   for (const a of signs) {
@@ -486,7 +512,7 @@ function glacierSpillway(a) {
     draw(crag[0], 12.249, 2.507, 0, 7.681, 2.364, 6.18, rock, 3.45)
   }
 }
-function glacierRunoff() {
+export function glacierRunoff() {
   const keep = occlusion,
     group = layer,
     lake = courseAt(D).lake
