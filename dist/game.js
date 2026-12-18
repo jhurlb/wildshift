@@ -25,6 +25,12 @@ function dropPassedCoins() {
 function clearCoins() {
   tokens = []
 }
+function snapshotCoins() {
+  return tokens.slice()
+}
+function restoreCoins(list) {
+  tokens = list
+}
 function spawnParticle(b) {
   particles.push(b)
 }

@@ -62,7 +62,7 @@ function recordFrame(force = false) {
     stamps: journal.stamps,
     duels: journal.duels,
     hazards: hazards.map(h => ({ ...h })),
-    tokens: tokens.slice(),
+    tokens: snapshotCoins(),
     collected,
     counts,
     warnings: new Map(warningTimes),
@@ -141,7 +141,7 @@ function restoreFrame(f) {
   Object.assign(runner, f.player)
   line = f.route
   hazards = f.hazards
-  tokens = f.tokens
+  restoreCoins(f.tokens)
   for (const c of tokens) c.collected = false
   for (const c of f.collected) c.collected = true
   for (const [line, n] of f.counts) line.count = n
