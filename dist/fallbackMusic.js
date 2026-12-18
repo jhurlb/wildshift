@@ -147,7 +147,6 @@ export function synthSample(name, rate, duration) {
     }
   }
   function room(scale, tail) {
-    // Diffuse, gated room tail on the snare stack and return sweep.
     const wet = new Float32Array(n)
     for (const gap of [0.0311, 0.0397, 0.0443, 0.0539, 0.0593]) {
       const len = Math.round(gap * rate),
@@ -245,8 +244,6 @@ export function synthSample(name, rate, duration) {
       peak = 0.711
       return
     }
-    // Six inharmonic pulse trains filtered together with breath noise
-    // give the offbeat hats a crisp, short attack.
     const open = name === 'openHat',
       chiff = grit(5720, 0.959)
     const hz = [311.3, 427.9, 486.2, 683.7, 768.8, 922.3]
@@ -344,8 +341,6 @@ export function synthSample(name, rate, duration) {
     peak = 0.72
   }
   function hook() {
-    // A rising attack into the first held note of each answer, and a
-    // cleaner, tightly timed response on the intervening sixteenths.
     const gliss = name === 'portamento',
       bend = gliss ? -0.151 : -0.013
     const stops = [-19, -7.3, -2.3, 0, 4.3, 8.4, 18.71]
@@ -409,8 +404,6 @@ export const scoreChords = [
   [47, 54, 59, 62, 66], // Bm
   [47, 54, 59, 63, 66] // B
 ]
-// One E-minor sequence under the whole run. Hold a pedal for the
-// mechanical sections, open into ninths on the long airborne phrases.
 const scoreChanges = [
   [0, 0, 1, 3, 0, 0, 4, 5, 1, 1, 3, 3, 0, 0, 4, 6],
   [0, 1, 2, 3, 0, 1, 2, 5, 4, 4, 1, 1, 3, 3, 0, 0],
@@ -632,8 +625,6 @@ export function scoreStep(play, t, i, dt, part, harmony, power, thrust, lift) {
       len * dt
     )
   }
-  // Wide pads hold the upper voices through the kick. Re-articulate
-  // on the back half of a bar in the busier sections.
   if (j === 0 || j === 8) {
     const chord = scorePads[harmony]
     const weight = (air ? 0.147 : race ? 0.096 : 0.124) * (breakdown ? 1.22 : 1)
