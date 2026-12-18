@@ -117,7 +117,7 @@ function coastDrivePose(m, p, o) {
   // Use posture's normalized transfer distances. Let the hands and feet
   // finish the catch before the new stance takes over.
   const entry = run
-    ? step(-8, -16, o.a) * step(0, max(3.1, 0.26 * speed), section(D).u)
+    ? step(-8, -16, o.a) * step(0, max(3.1, 0.26 * speed), section(runState.D).u)
     : wing
       ? step(14, 24, o.a) * step(-19, -27, o.b)
       : snow
@@ -213,7 +213,7 @@ function coastWakePath(path, key, spacing, margin, emit) {
   const at = i => (key ? path[i]?.[key] : path[i]),
     tip = at(j)
   if (!tip) return
-  const reach = min(5.7, cam.z - margin - (D - tip.s))
+  const reach = min(5.7, cam.z - margin - (runState.D - tip.s))
   if (reach < 0.35) return
   const first = floor(tip.s / spacing)
   for (let i = first; i > first - 34; i--) {
@@ -226,7 +226,7 @@ function coastWakePath(path, key, spacing, margin, emit) {
     if (!c || !b || s < c.s || b.s <= c.s || b.s - c.s > max(1.67, speed * 0.101)) break
     const t = (s - c.s) / (b.s - c.s),
       fade = step(reach, 0.607 * reach, d)
-    emit(c, b, t, mix(c.x, b.x, t), D - s, d, i, fade)
+    emit(c, b, t, mix(c.x, b.x, t), runState.D - s, d, i, fade)
   }
 }
 // The ram-air suit already records the seam at each wrist. Lift rolls
@@ -236,7 +236,7 @@ function wingMist(h) {
     const side = a < 0 ? 'left' : 'right',
       tip = vortices.at(-1)?.[side]
     if (!tip || tip.t !== time) continue
-    let prev = [tip.x, tip.y - trackY, D - tip.s],
+    let prev = [tip.x, tip.y - trackY, runState.D - tip.s],
       size = 0.081
     coastWakePath(vortices, side, 0.216, 1.34, (c, b, t, x, z, d, i, fade) => {
       const r = d * (0.057 + 0.026 * h.strike)
@@ -275,13 +275,13 @@ function wingMist(h) {
 function shearSnow(g) {
   const h = g.boost,
     last = tracks.at(-1)
-  if (!h.k || !g.deck || g.binding < 0.99 || !last || last.k !== 2 || last.sled || D - last.s > 0.92) return
+  if (!h.k || !g.deck || g.binding < 0.99 || !last || last.k !== 2 || last.sled || runState.D - last.s > 0.92) return
   coastWakePath(tracks, null, 0.219, 1.29, (c, b, t, x, z, d, i, fade) => {
     if (c.k !== 2 || b.k !== 2) return
     const edge = mix(c.edge, b.edge, t),
       slide = mix(c.slide, b.slide, t)
     const edgeWidth = 0.51 * (0.238 - 0.125 * abs(edge) + 0.11 * slide)
-    const snow = height(D - z) - trackY
+    const snow = height(runState.D - z) - trackY
     for (const a of signs) {
       const cut = clamp(0.5 - a * edge),
         power = 0.29 + cut * (0.537 + 0.684 * slide) + 0.189 * h.strike
@@ -374,17 +374,17 @@ function drivePrint(g, a, skate) {
       up,
       pos.map((v, i) => v - g.track[4 * i + 3])
     ) - g.boost.plane
-  return { s: D, x: pos[0], back: pos[2], pressure: step(0.038, 0.009, gap) * g.boost.k, push }
+  return { s: runState.D, x: pos[0], back: pos[2], pressure: step(0.038, 0.009, gap) * g.boost.k, push }
 }
 function pushWake(g, skate) {
   const h = g.boost,
     path = line.stream
   if (!h[-1] || !h[1]) return
   const last = path.at(-1)
-  if (uiState.mode === 'play' && line.surge && (!last || D - last.s > 0.079)) {
-    path.push({ s: D, [-1]: drivePrint(g, -1, skate), 1: drivePrint(g, 1, skate) })
+  if (uiState.mode === 'play' && line.surge && (!last || runState.D - last.s > 0.079)) {
+    path.push({ s: runState.D, [-1]: drivePrint(g, -1, skate), 1: drivePrint(g, 1, skate) })
     // Keep a bracketing pair even at 30 Hz on a fast later lap.
-    while (path.length > 43 || (path.length > 2 && D - path[1].s > 6.2)) path.shift()
+    while (path.length > 43 || (path.length > 2 && runState.D - path[1].s > 6.2)) path.shift()
   }
   if (!h.k) return
   const wet = step(0.086, 0.398, skyState.wet || 0)
@@ -409,7 +409,7 @@ function pushWake(g, skate) {
       if (k < 0.027) return
       z += mix(c.back, b.back, t)
       const push = mix(c.push, b.push, t),
-        y = height(D - z) - trackY
+        y = height(runState.D - z) - trackY
       const q = 0.5 + 0.5 * sin(i * 13.7 + a * 1.4),
         v = 0.5 + 0.5 * cos(i * 18.13 - a)
       if (skate) {

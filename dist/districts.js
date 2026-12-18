@@ -9,24 +9,28 @@ function jelly(t, c) {
   jellyBell(t, c)
 }
 function oceanLife(k) {
-  const track = courseAt(D),
+  const track = courseAt(runState.D),
     { dive, bore } = track
   const sea = height(dive - 5) - trackY,
     old = occlusion
   seed = 823388
   for (let i = 0; i < 62 + 103 * detail; i++) {
     const x = rnd() * 19 - 9.5,
-      z = mod(D + 53 * rnd(), 53) - 47
-    const y = height(D - z) - trackY + mod(rnd() * 7.64 + time * (0.43 + 0.38 * rnd()), 7.64)
+      z = mod(runState.D + 53 * rnd(), 53) - 47
+    const y = height(runState.D - z) - trackY + mod(rnd() * 7.64 + time * (0.43 + 0.38 * rnd()), 7.64)
     const r = k * (0.012 + rnd() * 0.036) * step(0.048, 0.39, sea - y)
     draw(gem, x + 0.32 * sin(y + i), y, z, r, r * 1.263, r, 0x95b5bd, 1.86)
   }
   // Only pass a high shoal over the lanes where the full school can
   // clear the surface. A longer late-lap shelf is too shallow.
   const first = dive + 48
-  for (let s = first + max(0, Math.ceil((D - first - 10) / 62)) * 62; s < min(bore - 48, D + 80); s += 62) {
+  for (
+    let s = first + max(0, Math.ceil((runState.D - first - 10) / 62)) * 62;
+    s < min(bore - 48, runState.D + 80);
+    s += 62
+  ) {
     if (sea + trackY - height(s) < 6.55 || !reefSchoolClear(s)) continue
-    occlusion = 1 - (1 - old) * step(80, 56, s - D) * step(0.14, 0.75, k)
+    occlusion = 1 - (1 - old) * step(80, 56, s - runState.D) * step(0.14, 0.75, k)
     gardenShoal(s, track)
   }
   occlusion = old
@@ -83,7 +87,7 @@ function crossingVehicle(s, sec) {
   const a = sec.u % 120 === 25 ? 1 : -1,
     bus = sec.u % 180 === 85
   const now = timeAt(line),
-    ahead = now - timeAt(D)
+    ahead = now - timeAt(runState.D)
   // If the next decision sits just beyond the junction, send cross
   // traffic earlier. The *tail* must clear all three lanes in time to
   // see the avenue, even in a boost. Keep the normal pace on open blocks.
@@ -242,7 +246,7 @@ function newHazard(o, s) {
   if (o.id === 5) {
     const t = time + o.s,
       i = o.variant % 4
-    const z = D - s,
+    const z = runState.D - s,
       near = step(-33, -2, z) * step(8, 1, z),
       side = i % 2 ? 1 : -1
     const yaw = (o.drive?.speed < 0 ? PI : 0) + 0.092 * sin(2.18 * t)

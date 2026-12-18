@@ -6,8 +6,8 @@ function gateDeflection(q, t, cast) {
   const { h, kind, side } = q,
     lane = h.l,
     v = h.variant || 0
-  const travel = D - q.d,
-    passed = D - q.nose
+  const travel = runState.D - q.d,
+    passed = runState.D - q.nose
   const age = t / 0.717,
     lift = 4 * age * (1 - age),
     kick = 1 - exp(-7.33 * t)

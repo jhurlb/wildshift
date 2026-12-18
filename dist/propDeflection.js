@@ -7,7 +7,7 @@ function rigidDeflection(q, t) {
     pass = layer
   function cast(n, { advance = 0, x = 0, y = 0, rx = 0, ry = 0, rz = 0, px = 0, py = 0, pz = 0, fade = 0 } = {}) {
     const parts = q.parts[n],
-      back = D - q.nose - advance
+      back = runState.D - q.nose - advance
     if (!parts || fade >= 1 || back > cam.z + 2) return
     if (q.spend && (k === 'cart' || k === 'stall') && (n === 8 || n === 18)) {
       passingFruit(q, n, parts, t)
@@ -31,7 +31,7 @@ function rigidDeflection(q, t) {
 // the next row. Sideways room depends on the adjacent obstacle.
 function projectiles(q, t, cast, offset = q.kind === 'pallet' ? 1.479 : 0.762, margin = 0) {
   const h = q.h
-  const travel = D - q.d,
+  const travel = runState.D - q.d,
     snap = 1 - exp(-12.6 * t)
   // Start the shove further forward on a late side contact so the
   // trailing edge clears the runner's knee or the bike's front wheel.
@@ -44,7 +44,7 @@ function projectiles(q, t, cast, offset = q.kind === 'pallet' ? 1.479 : 0.762, m
     max(
       step(start, start + 0.136, t),
       step(6.31, 3.013, (q.clearance ?? Infinity) - advance),
-      step(0.104, 0.184, t) * step(-2.937, -1.776, D - q.nose - advance + margin * step(0.2, 0.34, t))
+      step(0.104, 0.184, t) * step(-2.937, -1.776, runState.D - q.nose - advance + margin * step(0.2, 0.34, t))
     )
   const hop = (u, d) => (u <= 0 || u >= d ? 0 : (4 * u * (d - u)) / (d * d))
   // Keep long beams and boxes between the adjacent vehicles until
@@ -59,7 +59,7 @@ function projectiles(q, t, cast, offset = q.kind === 'pallet' ? 1.479 : 0.762, m
 }
 function snowmanDeflection(q, t, cast) {
   const a = q.side,
-    travel = D - q.d
+    travel = runState.D - q.d
   // The middle ball takes the blow. Its twig arms cartwheel uphill
   // while the head looks back and the loose hat catches the wind.
   const f = 1 - exp(-6.49 * t),

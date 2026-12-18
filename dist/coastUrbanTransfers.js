@@ -524,7 +524,7 @@ const coastUrbanTransfer = (() => {
     const [x, y, z] = b
     cyl(x, y - 0.357, z, 0.491, 0.89, ink, 0.921, 8, 6.29)
     const dx = runner.x - x,
-      dz = s - D - z
+      dz = s - runState.D - z
     const pitch = atan2(y - 2.122, Math.hypot(dx, dz))
     // Slow the pan at nadir as the subject passes beneath the lens.
     const pan = mix(atan2(dx, max(0.984, dz)), PI - atan2(dx, max(0.984, -dz)), step(4.619, -4.619, dz))
@@ -597,7 +597,7 @@ const coastUrbanTransfer = (() => {
     // Lap timing and the approach clock share this station. Clear the
     // top of the inlaid white lines while keeping the paint flush.
     const z = 29,
-      dt = (D - s + z) / speedAt(s - z)
+      dt = (runState.D - s + z) / speedAt(s - z)
     box(0, 0.032, z, 8.667, 0.009, 0.753, 0x182834, 6.19)
     draw(checkers, 0, 0.04, z, 1, 1, 1, linen, 6.18)
     const skin = 0x915139,
@@ -764,7 +764,7 @@ const coastUrbanTransfer = (() => {
       box(9.807, -2.714, -13.342 + 2.698 * a, 4.457, 0.371, 0.283, 0x504740, 3.04)
     }
     const old = occlusion
-    occlusion = 1 - (1 - old) * step(108, 81, s - D)
+    occlusion = 1 - (1 - old) * step(108, 81, s - runState.D)
     if (occlusion < 1) {
       // The launch coasts into its berth as speed and wake both die off.
       const left = max(0, 0.681 - t),
@@ -849,7 +849,7 @@ const coastUrbanTransfer = (() => {
   return function coastUrbanTransfer(id, t, s, preview = false) {
     if (id === 8 || id === 4) {
       const old = occlusion
-      occlusion = step(131, 231, s - D)
+      occlusion = step(131, 231, s - runState.D)
       if (id === 8) regattaRoof()
       else harbourBend(t)
       occlusion = old
@@ -946,20 +946,20 @@ const coastUrbanPanorama = (() => {
     )
   }
   return function coastUrbanPanorama() {
-    let here = section(D)
+    let here = section(runState.D)
     if (here.id === 0 && here.round && here.u < 111) here = section(here.start - 1)
     if (here.id === 8 ? here.end > 361 : here.id !== 4 && here.id !== 6 && here.id !== 7) return
     const { pier, circuit, city, finish } = here.track
     // Two high ranges carry the broken low islands into the working
     // harbour. The port side leaves a shipping channel outside the arches.
-    for (let s = floor((D - 83) / 100) * 100 + 50; s < D + 309; s += 100) {
+    for (let s = floor((runState.D - 83) / 100) * 100 + 50; s < runState.D + 309; s += 100) {
       if (s < pier - 53 || s >= finish) continue
       const sec = section(s),
         v = mod(floor(s / 100), 23),
         k = mod(v, 4)
       const y = height(s) - branchHeight(s, sec) - trackY,
-        z = D - s
-      occlusion = step(203, 309, s - D)
+        z = runState.D - s
+      occlusion = step(203, 309, s - runState.D)
       const docks = step(circuit - 249, circuit + 83, s)
       const port = sec.id === 6 || sec.id === 7
       if (!port || portPromenade(sec) || abs(s - circuit) < 227 || abs(s - city) < 136 || finish - s < 165) {
@@ -988,10 +988,10 @@ const coastUrbanPanorama = (() => {
     // Only the two tall structures need to appear before their bays.
     // Inside the normal range they participate in the shadow pass too.
     const site = here.finish,
-      dist = site - D
+      dist = site - runState.D
     if (dist > 156 && dist < 231 && (here.id === 8 || here.id === 4))
       at(0, height(site) - trackY, -dist, 0, 0, 0, () => coastUrbanTransfer(here.id, -dist / speedAt(site), site, true))
-    const d = circuit + 15 - D
+    const d = circuit + 15 - runState.D
     if (d < 297 && d > -36) {
       occlusion = step(192, 297, d)
       at(0, height(circuit) - trackY, -d, 0, 0, 0, () => {

@@ -166,7 +166,7 @@ function balloonRig(o, detail, t = 0, a = 1) {
   )
 }
 function balloonDeflection(q, t) {
-  const advance = D - q.d + 3.47 * (1 - exp(-8.4 * t))
+  const advance = runState.D - q.d + 3.47 * (1 - exp(-8.4 * t))
   const old = animalPass
   if (q.h.chapter === undefined) animalPass = 16
   impactLocal(q, advance, () => balloonRig(q.h, 1, t, q.side))

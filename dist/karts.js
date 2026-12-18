@@ -600,7 +600,7 @@ const goKart = (() => {
       }
     }
   }
-  function goKart(c, turn = 0, player = null, travel = D, variant = 0, flail = 0, lost = 0) {
+  function goKart(c, turn = 0, player = null, travel = runState.D, variant = 0, flail = 0, lost = 0) {
     const team = player ? kartHero : kartField[mod(variant, kartField.length)]
     const range = Math.hypot(M[3], M[11]) / (0.51 + 0.49 * geomDetail)
     const mid = step(32, 15, range),

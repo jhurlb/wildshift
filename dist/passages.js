@@ -196,7 +196,7 @@ function skyMarkers(s, sec) {
     const wind = sin(s * 0.767 + time * 1.61 + a),
       x = (5.76 + 0.123 * wind) * a,
       y = height(s) - trackY,
-      z = D - s
+      z = runState.D - s
     const color = a < 0 ? 0xc74429 : 0x0d827e
     const top = y + 3.13 + wind * 0.226
     const anchor = [a * 9.16, y - 98, z]

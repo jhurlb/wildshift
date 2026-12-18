@@ -233,7 +233,7 @@ function runLayout(w, h) {
 function runHud(w, h) {
   const layout = runLayout(w, h)
   const { k, edge, r, chip, mid, y, strip, lower, bottom } = layout
-  const t = section(D),
+  const t = section(runState.D),
     route = t.wild || routes[t.id],
     l = line
   at(
@@ -384,7 +384,7 @@ function movePrompt(t) {
     wait = 0,
     width = 184
   function timing(q, title, key, early, late, lead, jumpGate = false) {
-    const left = (q.s - D) / speed,
+    const left = (q.s - runState.D) / speed,
       dir = ['LEFT', 'CENTRE', 'RIGHT'][q.l + 1]
     if (left < late) return ''
     width = 217
@@ -393,7 +393,7 @@ function movePrompt(t) {
     // previous vehicle's tail, including moving and staggered traffic.
     // The runner and karts enter the next lane faster than other rides.
     const previous = f.rows[f.rows.indexOf(q) - 1],
-      reach = D + speed * (t.id === 0 || t.id === 6 ? 0.08 : 0.13)
+      reach = runState.D + speed * (t.id === 0 || t.id === 6 ? 0.08 : 0.13)
     const blocked =
       previous &&
       (reach < previous.s ||
@@ -444,9 +444,9 @@ function movePrompt(t) {
       wait = clamp(1 - p.airTime / landingWindow)
     }
   } else if (f) {
-    const ahead = (f.gate.s - D) / speed,
-      brass = (f.mid.s - D) / speed,
-      skill = (f.skill.s - D) / speed
+    const ahead = (f.gate.s - runState.D) / speed,
+      brass = (f.mid.s - runState.D) / speed,
+      skill = (f.skill.s - runState.D) / speed
     if (!f.choice && ahead < 1.8) cue = timing(f.gate, 'SIDE ROUTE', 'UP', 0.69, 0.11, 1.8, true)
     else if (f.choice === 1 && !f.stamp && brass < 1.66 && brass > 0) {
       cue = timing(f.mid, 'COMPASS', 'UP', 0.62, 0.14, 1.66, true)
@@ -468,7 +468,7 @@ function movePrompt(t) {
     !topPoints(true)
   ) {
     const row = f?.rows[0],
-      ahead = row && (row.s - D) / speed
+      ahead = row && (row.s - runState.D) / speed
     if (ahead > 0.24 && ahead < 1.48 && row.l !== p.target) {
       const dir = row.l > p.target ? 'RIGHT' : 'LEFT'
       cue = globalThis.navigator?.maxTouchPoints > 0 ? 'SWIPE ' + dir : dir + ' ARROW'

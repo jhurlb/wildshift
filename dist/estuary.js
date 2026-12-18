@@ -24,7 +24,7 @@ function boreSheave(x, y, z, t) {
   })
 }
 function boreCrossing(s, sec) {
-  const d = s - D,
+  const d = s - runState.D,
     lift = boreLift(d),
     travel = 5.739 * lift
   const deck = 9.081 + travel,
@@ -641,9 +641,9 @@ function boreVillage(s, sec, i, a, inland = false) {
   if (skiff) boreSkiff(i, a, edge)
   if (davit) boreDavit(i)
   if (!skiff && k % 5 !== 1) wharfWorker(edge + 0.52, 2.686, 1.121, i + 1)
-  if (k % 7 === 1 && s - D < 83) {
+  if (k % 7 === 1 && s - runState.D < 83) {
     const fade = occlusion
-    occlusion = 1 - (1 - fade) * step(83, 59, s - D)
+    occlusion = 1 - (1 - fade) * step(83, 59, s - runState.D)
     boreEgret(edge + 0.272, 3.244, 3.472, i, -1)
     occlusion = fade
   }
@@ -931,7 +931,7 @@ function boreLadder(edge) {
 }
 
 function estuaryBank(s, sec, near) {
-  if (s - D < -23) return
+  if (s - runState.D < -23) return
   const i = floor(sec.u / 10),
     q = sec.u / sec.len
   for (const a of signs) {

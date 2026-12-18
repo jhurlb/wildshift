@@ -34,7 +34,7 @@ function livingDeflection(q, t) {
   const reach = 1 - exp(-11.5 * t),
     sweep = 1.847 * reach + 2.48 * t * t
   const ahead = t * (25.2 - 22.72 * t) + max(0, q.d - q.nose + 0.36) * reach
-  const travel = D - q.d,
+  const travel = runState.D - q.d,
     wet = play === waterDeflection
   const brake = wet || (q.kind === 'bird' && q.h.chapter === 7)
   let advance = travel + ahead,
@@ -48,7 +48,7 @@ function livingDeflection(q, t) {
     advance = travel + mix(ahead, 2.38, step(land - 0.231, land, t)) - drag
   }
   const s = q.nose + advance
-  occlusion = max(fade, step(0.826, 1.147, t), brake ? step(cam.z - 4.063, cam.z - 1.883, D - s) : 0)
+  occlusion = max(fade, step(0.826, 1.147, t), brake ? step(cam.z - 4.063, cam.z - 1.883, runState.D - s) : 0)
   if (occlusion < 1) {
     animalPass = play === beachDeflection || (q.h.chapter !== undefined && q.kind !== 'boat') ? 0 : 16
     impactLocal(q, advance, () => play(q, t, s, sweep, reach, land))
@@ -243,7 +243,7 @@ function landingSpray(t, land, x, y, z, r) {
 
 function waterDeflection(q, t, s, sweep, reach, land) {
   const { h, kind, side: a } = q,
-    z = D - s
+    z = runState.D - s
   const water = (dx, dz = 0) => (h.id === 9 ? boreLevel(q.x + dx, z + dz) : waveY(q.x + dx, s - dz, time))
   const faded = occlusion,
     outer = !!h.l
@@ -587,12 +587,12 @@ function flightDeflection(q, t, s, sweep, reach) {
         at(0, -y, 0, 0, 0, 0, () => impactModel(q))
       })
     } else {
-      const w = river ? boreLevel(q.x, D - s) : waveY(q.x, s, time) * 0.43
+      const w = river ? boreLevel(q.x, runState.D - s) : waveY(q.x, s, time) * 0.43
       const y = w + (river ? 1.666 : 1.912) + 0.014 * sin(4.37 * flap)
       const color = fade(0xfff6df, birdColors[h.variant % 4] || cream, 0.32)
       if (river) {
         const current = obstacleS(h),
-          behind = D - current
+          behind = runState.D - current
         if (behind < 8)
           at(0, 0, s - current, 0, 0, 0, () => trailingSkimmers(flap, 1.666 + boreLevel(q.x, behind), behind, color))
       }

@@ -266,8 +266,10 @@ const ink = 0x202a30,
   turq = 0x48bcb9,
   sea = 0x286982,
   berry = 0xad452e
-let D = 0,
-  time = 0,
+const runState = {
+  D: 0
+}
+let time = 0,
   trackY = 0
 // Match the straight chords between the ends of the ten-metre bays.
 // A tangent at one end can leave the other end well above the track.
@@ -280,7 +282,7 @@ function here(s, fn) {
   at(
     0,
     (height(s + 5) + height(s - 5)) * 0.5 - trackY,
-    D - s,
+    runState.D - s,
     Math.atan(grade),
     0,
     0,
@@ -396,7 +398,7 @@ function coastReach() {
   if (speed <= 103) return 110
   // At transfers the new surface first appears with its banks. Opening
   // the lake early would leave a sliver of open water above the snow.
-  const sec = section(D)
+  const sec = section(runState.D)
   // Actors fade at the nose. Carry the full train or tram on the deck.
   const tail = sec.id === 0 ? 18 : sec.id === 7 ? 11 : 3
   return max(110, min(sightRange() + tail, 110 + sec.u, sec.end - 46))
@@ -404,11 +406,11 @@ function coastReach() {
 function coastBed(s, model, x, y, w, h, length, c, g) {
   const fadeOut = occlusion,
     before = laneSubject
-  if (speed > 103 && s - D > 21) {
+  if (speed > 103 && s - runState.D > 21) {
     laneSubject = -2
     if (fadeOut) {
       const from = coastReach()
-      occlusion = step(from, from + 46, s - D)
+      occlusion = step(from, from + 46, s - runState.D)
     }
   }
   draw(model, x, y, 0, w, h, length, c, g)
@@ -601,10 +603,10 @@ function world(close) {
   if (expedition) return frontierWorld(close)
   // A tile owns structures beyond its 10 m of track. In particular the
   // cantilever reaches 27 m ahead, and the projecting piers cast shadows.
-  const start = max(5, floor((D - 55) / 10) * 10 + 5)
+  const start = max(5, floor((runState.D - 55) / 10) * 10 + 5)
   const reach = close ? 61 : coastReach() + 46
-  for (let s = start; s < D + reach; s += 10) {
-    const ahead = s - D
+  for (let s = start; s < runState.D + reach; s += 10) {
+    const ahead = s - runState.D
     if (ahead < 61 !== close) continue
     const sec = section(s)
     occlusion = step(110, 156, ahead)
@@ -612,7 +614,8 @@ function world(close) {
       if (occlusion < 1) seed = (s + 44) * 78431
       // The rider starts descending five metres before the dive. Hold
       // the last bay tile level with the water above the reef.
-      if (sec.id === 3 && sec.end < 10) at(0, height(sec.finish - 5) - trackY, D - s, 0, 0, 0, () => surf(s, sec))
+      if (sec.id === 3 && sec.end < 10)
+        at(0, height(sec.finish - 5) - trackY, runState.D - s, 0, 0, 0, () => surf(s, sec))
       else here(s, () => surf(s, sec))
     }
     if (occlusion === 1) continue
@@ -631,16 +634,16 @@ function distanceScenery() {
   underflight()
   coastUrbanPanorama()
   // Keep the bases of large mountains in view after passing their centres.
-  for (let s = max(10, floor((D - 70) / 20) * 20 + 10); s < D + 234; s += 20) {
+  for (let s = max(10, floor((runState.D - 70) / 20) * 20 + 10); s < runState.D + 234; s += 20) {
     seed = (s + 925) * 7411
     let sec = section(s),
       { id, u, end } = sec
-    occlusion = step(158, 234, s - D)
-    at(0, height(s) - branchHeight(s, sec) - trackY, D - s, 0, 0, 0, () => {
+    occlusion = step(158, 234, s - runState.D)
+    at(0, height(s) - branchHeight(s, sec) - trackY, runState.D - s, 0, 0, 0, () => {
       if (id === 9) return estuaryVista(s, sec)
       if (id === 5) return outerCaldera(s, sec)
       mountains(s, sec)
-      if (s < D - 30 && id !== 1) return
+      if (s < runState.D - 30 && id !== 1) return
       if (id === 0 || id === 4) {
         if (id === 0) {
           for (const a of signs) box(a * 55.68, -3.31, 0, 98.64, 1, 20, 0x236380, 2.08)
@@ -658,7 +661,7 @@ function distanceScenery() {
   layer = 1
   // The high horizon used at ground level is above the rail camera.
   // Keep it out of the descent. Flight banks live at persistent stations.
-  const sec = section(D)
+  const sec = section(runState.D)
   const cover =
     sec.id === 0 || sec.id === 1 ? 0 : sec.id === 2 ? step(0, 104, sec.u) : sec.next === 0 ? step(0, 103, sec.end) : 1
   if (cover > 0 && skyState.submerged < 0.95) {
@@ -768,7 +771,7 @@ function boat(o, s, crewed = false, loose = false) {
 function hazard(o, s = obstacleS(o)) {
   let { id, type, l } = o,
     x = actorX(o, s),
-    offset = D - s
+    offset = runState.D - s
   if (type && o.chapter === undefined && (id === 0 || id === 2)) return courseObstacle(o, x, s)
   const phase = time + o.s
   const rails = id === 0 && o.chapter === undefined ? trainFrame(s) : null
@@ -810,10 +813,10 @@ function hazard(o, s = obstacleS(o)) {
 }
 function atmosphere(pose) {
   if (skyState.submerged > 0.01) oceanLife(skyState.submerged)
-  let { summit, lake } = courseAt(D)
+  let { summit, lake } = courseAt(runState.D)
   for (let s = summit + 62; s < lake - 76; s += 96)
-    if (!expedition && s > D - 25 && s < D + 146) {
-      occlusion = step(98, 146, s - D)
+    if (!expedition && s > runState.D - 25 && s < runState.D + 146) {
+      occlusion = step(98, 146, s - runState.D)
       gondola(s)
       occlusion = 0
     }

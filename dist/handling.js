@@ -134,9 +134,9 @@ function rideTick(p, o, dt, oldV) {
   const grip = step(0.16, 0.014, p.jump + o.hop)
   r.grip = grip
   const response = steeringSpeed(),
-    speedOnSlope = response / cos(tilt(D)),
+    speedOnSlope = response / cos(tilt(runState.D)),
     heading = -atan2(p.lineV, speedOnSlope)
-  const arc = clamp(roadBend(D) * response * response * 0.026, -0.49, 0.49)
+  const arc = clamp(roadBend(runState.D) * response * response * 0.026, -0.49, 0.49)
   const force = clamp(((p.lineV - oldV) / dt) * 0.0078, -1, 1)
   const load = clamp(force + 0.84 * arc, -1, 1)
   const air = o.fly + o.swim
@@ -199,7 +199,7 @@ function rideTick(p, o, dt, oldV) {
   if (wet > 0.001) {
     const x = sin(r.yaw),
       z = cos(r.yaw)
-    const sample = (side, ahead) => waveY(p.x + side * z - ahead * x, D + side * x + ahead * z, time)
+    const sample = (side, ahead) => waveY(p.x + side * z - ahead * x, runState.D + side * x + ahead * z, time)
     const bow = sample(0, 1.04),
       tail = sample(0, -0.97)
     heave = (bow + tail + 2 * sample(0, 0)) * 0.25 * grip
@@ -216,7 +216,7 @@ function rideTick(p, o, dt, oldV) {
   let compression = 0
   if (quad > 0.001) {
     const sand = s => 0.019 * sin(s * 0.82) + 0.011 * sin(s * 1.516) + 0.009 * cos(s * 0.37 + p.x * 0.91)
-    compression = ((sand(D - 0.658) + sand(D + 0.658)) * 0.5 - 0.009 * r.load) * grip - 0.241 * p.land
+    compression = ((sand(runState.D - 0.658) + sand(runState.D + 0.658)) * 0.5 - 0.009 * r.load) * grip - 0.241 * p.land
   }
   r.shock = damp(r.shock, compression, 37, dt)
 }

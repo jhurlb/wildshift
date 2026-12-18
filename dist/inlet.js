@@ -379,7 +379,7 @@ function pilotBoat() {
     yaw = 0.972 + 0.016 * sin(time * 1.27)
   const t = time,
     anchor = M[11],
-    s = D - anchor - z
+    s = runState.D - anchor - z
   const level = 0.054 * sin(0.59 * -s + 1.44 * t + 1.58 * (x - 11.88)) + 0.013 * cos(-s * 1.9 - t)
   const height = -0.086 + level
   let stern, beam

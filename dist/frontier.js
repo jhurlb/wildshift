@@ -284,15 +284,15 @@ function wildWeather(s) {
   pal.haze = fade(pal.haze, fade(wild.fog, after.fog, blend), day * 0.71)
 }
 function frontierWorld(close) {
-  const first = max(5, Math.ceil((D - 27) / 10) * 10 + 5)
+  const first = max(5, Math.ceil((runState.D - 27) / 10) * 10 + 5)
   // Keep the physical surface under late-lap traffic and rewards.
   // Far bays share the existing meshes and grade, without building
   // distant streets, spectators, trees, lane guides or moving props.
   const reach = close ? 61 : max(166, sightRange() + 48)
-  for (let s = first; s < D + reach; s += 10) {
-    if (!close && s - D < 61) continue
+  for (let s = first; s < runState.D + reach; s += 10) {
+    if (!close && s - runState.D < 61) continue
     const sec = section(s),
-      d = s - D
+      d = s - runState.D
     if (d >= 166 && sec.index === 7 && min(sec.u, sec.end) > 110) continue
     occlusion = step(118, 166, d)
     if (d < 166) seed = (s + 97) * 41761
@@ -320,9 +320,9 @@ function wildTrack(s, sec, reach = 166) {
   if (i === 10) ground = fade(w.ground, 0xe2eff3, step(53, 0, min(u, end)))
   if (i === 5 && u < 83) ground = fade(w.ground, 0x94b8b8, step(83, 0, u))
   const fadeOut = occlusion
-  if (reach > 166) occlusion = step(reach - 48, reach, s - D)
+  if (reach > 166) occlusion = step(reach - 48, reach, s - runState.D)
   const beforeSubject = laneSubject
-  if (speed > 103 && s - D > 21) laneSubject = -2
+  if (speed > 103 && s - runState.D > 21) laneSubject = -2
   if (w.water) {
     const surface = fadeOut === 1 ? farWater[quality ? 1 : 0] : quality ? inlandWater : seaSurface[0]
     draw(surface, 0, -0.62, 0, 42, 1.24, 10, ground, 2.16)

@@ -125,7 +125,7 @@ function cliffKite(t, coat, breast, near, level = 0) {
 }
 function mountainFlight(o, s) {
   const t = time + o.s,
-    d = s - D,
+    d = s - runState.D,
     near = step(45, 22, d)
   if (o.activity === 'glider') return speedWing(t, o.variant, near)
   const warm = o.variant & 1

@@ -104,9 +104,9 @@ function boostCamera(sec, slope, portrait) {
   if (!t) return
   let [width, back, response] = boostViews[scorePart(sec)]
   const edge = sec.u < sec.end ? sec.start : sec.finish
-  const cross = edge ? step(0.72, -0.72, abs(D - edge) / speedAt(edge)) : 0
+  const cross = edge ? step(0.72, -0.72, abs(runState.D - edge) / speedAt(edge)) : 0
   if (cross) {
-    const other = boostViews[scorePart(section(D < edge ? edge : edge - 1))]
+    const other = boostViews[scorePart(section(runState.D < edge ? edge : edge - 1))]
     width = mix(width, other[0], cross)
     back = mix(back, other[1], cross)
     response = mix(response, other[2], cross)
@@ -170,13 +170,19 @@ function traceBoost(o) {
   if (o.id !== 4) return
   const v = line.stream,
     last = v.at(-1)
-  if (last && D - last.s < 0.296) return
+  if (last && runState.D - last.s < 0.296) return
   const r = runner.ride,
     yaw = r.yaw + 0.155 * runner.low,
     truck = yaw + 0.204 * r.steer
   // Centre and half-axle in the course frame, including the countersteer.
-  v.push({ s: D, x: runner.x + 0.41 * sin(yaw), rear: 0.41 * cos(yaw), dx: 0.216 * cos(truck), ds: 0.216 * sin(truck) })
-  while (v.length > 19 || D - v[0].s > 6.2) v.shift()
+  v.push({
+    s: runState.D,
+    x: runner.x + 0.41 * sin(yaw),
+    rear: 0.41 * cos(yaw),
+    dx: 0.216 * cos(truck),
+    ds: 0.216 * sin(truck)
+  })
+  while (v.length > 19 || runState.D - v[0].s > 6.2) v.shift()
 }
 function boostWake(o) {
   exhaustLight.power = 0
@@ -201,16 +207,16 @@ function boostWake(o) {
   // depth-tested against the entire scene, never a screen-aligned streak.
   for (let i = 0; i < 57; i++) {
     const a = i % 2 ? 1 : -1,
-      phase = mod(D / 23 + i * 0.61803399, 1)
+      phase = mod(runState.D / 23 + i * 0.61803399, 1)
     const across = 2.62 + 1.97 * sin(0.83 * i) * sin(0.83 * i),
       z = -19 + 23 * phase
-    const p = height(D - z) - trackY
+    const p = height(runState.D - z) - trackY
     const y = p + 2.78 + 3.14 * sin(17.213 * i) + 0.55 * o.air
     const k = step(0, 0.24, phase) * step(0.99, 0.71, phase) * intensity
     if (!k) continue
     occlusion = 1 - k * (i % 5 ? 0.49 : 0.79)
     const x = cam.x + a * across
-    at(x, y, z, tilt(D - z), 0, 0, () => {
+    at(x, y, z, tilt(runState.D - z), 0, 0, () => {
       draw(gem, 0, 0, 0, 0.016 + 0.012 * k, 0.024, 1.93 + 1.926 * phase, i % 5 ? light : heat, 8.042)
     })
   }

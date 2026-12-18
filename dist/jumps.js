@@ -86,7 +86,7 @@ function airCoinY(k, c) {
 }
 function airCoins(k, p, l, before) {
   for (const c of k.coins) {
-    if (c.collected || before > c.s || D < c.s || abs(p.x - k.l * LANE) > 1.08) continue
+    if (c.collected || before > c.s || runState.D < c.s || abs(p.x - k.l * LANE) > 1.08) continue
     const y = airCoinY(k, c)
     if (abs(y - (1.04 + 1.97 * p.jump + l.kickY)) > 1.13) continue
     c.collected = true
@@ -100,7 +100,7 @@ function airCoins(k, p, l, before) {
 }
 function tickKickers(p, pose, before, dt) {
   const l = line,
-    ramps = l.forks.get(section(D).start)?.kickers
+    ramps = l.forks.get(section(runState.D).start)?.kickers
   if (!ramps?.length && !l.flight && !l.kickCam) return
   let lift = 0,
     pitch = 0
@@ -111,14 +111,14 @@ function tickKickers(p, pose, before, dt) {
   }
   if (!l.flight && ramps)
     for (const k of ramps) {
-      const manual = p.airTime > 0 && p.airTime < dt + 0.002 && timeAt(D) > k.at - 0.14
-      if ((D < k.from - 1.2 && !manual) || before >= k.s) continue
+      const manual = p.airTime > 0 && p.airTime < dt + 0.002 && timeAt(runState.D) > k.at - 0.14
+      if ((runState.D < k.from - 1.2 && !manual) || before >= k.s) continue
       const x = abs(p.x - k.l * LANE),
         contact = step(1.323, 0.78, x)
       if (!contact) break
       // Fit a rigid chassis to both wheel contacts. At the foot of the
       // transition the leading axle rises while the rear is still on grade.
-      const s = min(D, k.s),
+      const s = min(runState.D, k.s),
         grade = kickGrade(k),
         datum = height(k.from)
       const span = pose.snow
@@ -145,9 +145,9 @@ function tickKickers(p, pose, before, dt) {
       pitch = angle * contact * step(0.31, 0, p.jump)
       // A lateral crossing, a tuck and a jump already in progress can all
       // skim the surface without a second impulse or a forced trick.
-      if (p.target === k.l && x < 0.799 && !p.crouch && (manual || (D >= k.s && !p.airTime))) {
+      if (p.target === k.l && x < 0.799 && !p.crouch && (manual || (runState.D >= k.s && !p.airTime))) {
         if (!manual) {
-          p.airTime = max(0.0001, (D - k.s) / speed)
+          p.airTime = max(0.0001, (runState.D - k.s) / speed)
           const t = p.airTime / 0.865
           p.jump = 4 * t * (1 - t)
           p.lead = cos(p.stride) >= 0 ? 1 : -1
@@ -155,7 +155,7 @@ function tickKickers(p, pose, before, dt) {
         }
         const climb = (2 * k.h * speed) / k.len - (4 * (1.97 + kickBoost) - surface) / 0.865
         l.flight = { h: surface, pitch: angle, phase: 0, climb: manual ? 0 : clamp(climb, -1.7, 1.8) }
-        puff(p.x, surface + 0.095, D, k.style.dust, 9, 0.72)
+        puff(p.x, surface + 0.095, runState.D, k.style.dust, 9, 0.72)
       }
       break
     }
@@ -173,7 +173,7 @@ function tickKickers(p, pose, before, dt) {
   l.kickPitch = clamp(pitch, (l.kickPitch || 0) - dt * 2.96, (l.kickPitch || 0) + dt * 2.96)
   l.kickCam = damp(l.kickCam || 0, l.kickY + (flight ? 0.47 * p.jump : 0), 14, dt)
   if (l.kickCam < 0.0001) l.kickCam = 0
-  if (ramps) for (const k of ramps) if (k.s < D && before < k.coins[2].s) airCoins(k, p, l, before)
+  if (ramps) for (const k of ramps) if (k.s < runState.D && before < k.coins[2].s) airCoins(k, p, l, before)
 }
 function rampFrame(p, pose) {
   if (!line.kickY && !line.kickPitch) return
@@ -252,12 +252,12 @@ function drawKickers(range = sightRange()) {
       for (const k of f.kickers) {
         const { s, l, h, len, style, coins } = k,
           x = l * LANE,
-          d = s - D
-        if (k.from - D >= range + 41 || coins.at(-1).s < D - 2.6) continue
+          d = s - runState.D
+        if (k.from - runState.D >= range + 41 || coins.at(-1).s < runState.D - 2.6) continue
         if (d > -3) {
-          occlusion = step(range, range + 41, k.from - D)
+          occlusion = step(range, range + 41, k.from - runState.D)
           const width = style.deck ? 1.116 : 0.995
-          at(x, height(s) - trackY, D - s, 0, 0, 0, () => {
+          at(x, height(s) - trackY, runState.D - s, 0, 0, 0, () => {
             M[6] = -kickGrade(k)
             draw(style.deck ? kickDeck : kickBank, 0, 0.004, 0, width, h, len, style.base, style.surface)
             draw(kickBorder, 0, 0.017, 0, width, h, len, style.edge, 1.87)
@@ -281,10 +281,10 @@ function drawKickers(range = sightRange()) {
           })
         }
         for (const c of coins)
-          if (!c.collected && c.s > D - 2.5 && c.s < D + range + 41) {
-            occlusion = step(range, range + 41, c.s - D)
+          if (!c.collected && c.s > runState.D - 2.5 && c.s < runState.D + range + 41) {
+            occlusion = step(range, range + 41, c.s - runState.D)
             const alt = airCoinY(k, c)
-            coin(x, height(c.s) - trackY + alt, D - c.s, 0.306, 1.14 * sin(time * 2.61 + c.u * 3.27))
+            coin(x, height(c.s) - trackY + alt, runState.D - c.s, 0.306, 1.14 * sin(time * 2.61 + c.u * 3.27))
           }
       }
   occlusion = old

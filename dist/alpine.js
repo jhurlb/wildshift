@@ -62,7 +62,7 @@ function pisteFlood(a, night) {
 // The house stands level, on a cut stone plinth deep enough to reach the
 // downhill corner. Eaves shed snow off both sides of the raised gallery.
 function mountainLodge(a, index, s) {
-  const k = step(67, 28, abs(s - D) / (0.65 + 0.35 * geomDetail))
+  const k = step(67, 28, abs(s - runState.D) / (0.65 + 0.35 * geomDetail))
   const timber = index % 3 === 1 ? 0x604038 : 0x84482f,
     railing = 0x583329,
     snow = 0xecf6ff
@@ -149,7 +149,7 @@ function gondola(s) {
     const z = rev * radius * cos(angle)
     return [x, level(clamp(x, -span, span)), z, angle + (rev < 0 ? PI : 0)]
   }
-  at(0, y, D - s, 0, 0.184, 0, () => {
+  at(0, y, runState.D - s, 0, 0.184, 0, () => {
     for (const a of signs) {
       const x = a * span,
         h = level(x)
@@ -183,9 +183,9 @@ function gondola(s) {
 }
 function alpineAir(pose) {
   if (pose.id !== 2) return
-  const sec = section(D)
+  const sec = section(runState.D)
   const lodge = lodgeSite(sec, sec.u)
-  if (lodge && !stageAt(D)) {
+  if (lodge && !stageAt(runState.D)) {
     const amt = step(43, 18, abs(lodge.delta)) * (1 - skyState.day)
     skyState.lamps = [0.695 * amt, 20, 4.37]
   }
@@ -195,15 +195,19 @@ function alpineAir(pose) {
   // Spindrift rises from fixed banks and curls back down. Only a light
   // veil crosses the outer trail, leaving the obstacle line clear.
   const first = sec.start + 31
-  for (let s = first + 46 * max(0, Math.ceil((D - first - 12) / 46)); s < D + 68 && s < sec.finish - 22; s += 46) {
+  for (
+    let s = first + 46 * max(0, Math.ceil((runState.D - first - 12) / 46));
+    s < runState.D + 68 && s < sec.finish - 22;
+    s += 46
+  ) {
     const bank = (s - first) % 92 === 0 ? 1 : -1
-    const fog = step(68, 26, s - D) * step(-12, 0, s - D)
+    const fog = step(68, 26, s - runState.D) * step(-12, 0, s - runState.D)
     if (yetiClearing(sec, s, bank, 23)) continue
     for (let j = 0; j < 5; j++) {
       const u = mod(time * 0.63 + s * 0.198 + j * 0.21, 1),
         p = sin(PI * u)
       const x = bank * (6.42 - 3.05 * u),
-        z = D - s + 2.14 * cos(j * 8.4) + u * 1.25
+        z = runState.D - s + 2.14 * cos(j * 8.4) + u * 1.25
       occlusion = 1 - 0.22 * p * fog
       draw(
         softPuff,
@@ -233,7 +237,7 @@ function bayBank(x, y, z, w, h, d, c) {
 // final breach. A moored sloop and its lines always share the same tide.
 function bayShore(s, sec) {
   const { u, end } = sec,
-    near = step(84, 35, abs(s - D) / (0.65 + 0.35 * geomDetail))
+    near = step(84, 35, abs(s - runState.D) / (0.65 + 0.35 * geomDetail))
   const berth = Math.round((u - 95) / 160),
     delta = u - 95 - 160 * berth
   const k = step(414, 31, u),

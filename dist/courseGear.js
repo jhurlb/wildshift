@@ -5,7 +5,7 @@ function courseObstacle(h, x, s) {
   const tile = 10 * floor(s / 10),
     a = height(tile),
     b = height(tile + 10),
-    z = D - s
+    z = runState.D - s
   const y = mix(a, b, (s - tile) * 0.1) - trackY
   const near = step(48, 14, abs(z) / (0.67 + 0.33 * geomDetail))
   const style = floor(s / (h.id ? 35 : 34)) % 3

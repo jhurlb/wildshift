@@ -3,20 +3,20 @@
 // the other bank at the narrows, the wharves and the last sandbar.
 // The same three values go to the surface, its shadow and the riders.
 function boreEvent() {
-  return line.forks.get(courseAt(D).bore)?.fx || 0
+  return line.forks.get(courseAt(runState.D).bore)?.fx || 0
 }
 const boreState = { shape: [0, 1, 2.6] }
 const boreSide = u => 1 - 2 * step(0.128, 0.296, u) + 2 * step(0.476, 0.677, u) - 2 * step(0.792, 0.971, u)
 function boreShape(t = time) {
-  const { bore, beach } = courseAt(D),
+  const { bore, beach } = courseAt(runState.D),
     event = line.forks.get(bore)?.fx || 0
   const b = boreState
-  if (b.t === t && b.s === D && b.event === event && b.start === bore) return b.shape
+  if (b.t === t && b.s === runState.D && b.event === event && b.start === bore) return b.shape
   b.t = t
-  b.s = D
+  b.s = runState.D
   b.event = event
   b.start = bore
-  const u = (D - bore) / (beach - bore)
+  const u = (runState.D - bore) / (beach - bore)
   b.shape[0] = boreSide(u)
   b.shape[1] = 0.966 + 0.078 * sin(0.629 * t + 0.364 * sin(0.416 * t)) + 0.106 * event
   b.shape[2] = 2.81 + 0.352 * sin(0.763 * t + 0.318 * sin(0.431 * t))
@@ -33,8 +33,8 @@ function boreWall(x, side) {
 // shader. Keep short chop on the normals, never on the board's trim.
 // A narrow strip inherits the surface of the reef at the reef seam.
 function boreLevel(x, z, t = time) {
-  const { bore, beach } = courseAt(D),
-    s = D - z,
+  const { bore, beach } = courseAt(runState.D),
+    s = runState.D - z,
     bank = abs(x)
   const band = step(0, 24, s - bore) * step(0, 39, beach - s)
   const shape = boreShape(t),
@@ -83,8 +83,8 @@ const riverSkin = [riverGrid(6), riverGrid(16), riverGrid(32)],
 function boreSurface(s, sec) {
   // Continue the last reef tile underneath the sill. The chase camera
   // can still see below the first few river tiles as the rider surfaces.
-  if (sec.u < 31 && D < sec.start + 5) draw(gardenBed, 0, -1.37, 0, 1, 1, 1, 0xd7b575, 5.21)
-  const n = s - D > 46 ? 0 : s - D > 19 || geomDetail < 0.4 ? 1 : 2
+  if (sec.u < 31 && runState.D < sec.start + 5) draw(gardenBed, 0, -1.37, 0, 1, 1, 1, 0xd7b575, 5.21)
+  const n = s - runState.D > 46 ? 0 : s - runState.D > 19 || geomDetail < 0.4 ? 1 : 2
   coastBed(s, occlusion === 1 ? farRiver : sec.end < 10 ? inletWater : riverSkin[n], 0, -0.5, 1, 1, 1, 0x147f80, 2.2)
   if (occlusion === 1) return
   if (sec.end < 80) inletSand(sec.end)
@@ -94,7 +94,7 @@ function boreSurface(s, sec) {
   if (sec.u % 80 === 25) {
     const a = boreSide(sec.u / sec.len) > 0 ? -1 : 1
     const x = 5.316 * a,
-      z = D - s,
+      z = runState.D - s,
       h = boreLevel(x, z)
     at(x, h, 0, 0.107 * sin(s + time * 2.43), 0, 0.151 * cos(2.4 * time + a), () => {
       cyl(0, 0.164, 0, 0.366, 0.467, 0xe04e16, 0.79, 12, 4.34)
@@ -111,13 +111,13 @@ function boreTrace(p, dt) {
     cs = cos(r.yaw),
     sn = sin(r.yaw)
   const x = p.x + back * sn,
-    s = D - back * cs,
+    s = runState.D - back * cs,
     l = tracks.at(-1)
   if (!l || l.k !== 9 || s - l.s > 0.118) tracks.push({ x, s, t: time, k: 9, slide: f })
   // An edged board sends a denser, backward fan out from its loaded rail.
   for (const a of signs) {
     const cut = clamp(0.25 + f * 0.33 - 0.62 * a * r.bank, 0, 1.34),
-      y = boreLevel(x, D - s)
+      y = boreLevel(x, runState.D - s)
     let n = floor(dt * (58 + 145 * detail) * (0.53 + cut) + Math.random())
     while (n-- > 0) {
       const h = Math.random(),
@@ -255,7 +255,7 @@ function surfRider(m, p, o) {
     bite = r.bite || 0
   const yaw = r.yaw,
     pump = surfPump(p)
-  const water = surfAttitude(p.x, D - o.s, yaw, edged)
+  const water = surfAttitude(p.x, runState.D - o.s, yaw, edged)
   const grip = 1 - step(0.023, 0.65, p.jump + o.hop)
   m.breaker = water
   m.base += k * (water.y + 0.062)
@@ -294,7 +294,7 @@ function surfEquipment(m, p, o) {
   const roll = (r.rail || 0) + (m.breaker?.bank || 0)
   const base = m.breaker?.y || 0
   const level = height(bore) - height(o.s)
-  const y = mix(boreLevel(p.x + x, D - o.s + z) + level, base + level, near) + m.jump * a
+  const y = mix(boreLevel(p.x + x, runState.D - o.s + z) + level, base + level, near) + m.jump * a
   const old = occlusion
   occlusion = 1 - (1 - old) * ride
   at(x, y, z, 0, r.yaw * a - 0.221 * approach + 0.386 * leave, 0, () => {
@@ -430,7 +430,7 @@ function riverSwimmer(h, s, k, fling) {
     cap = v % 3 === 2 ? 0xffb934 : 0
   const rail = riverSuits[(v + 5) % 8],
     hair = [0x27222a, 0x5d3019, 0x4b2923, 0x342a25][v % 4]
-  const z = D - s,
+  const z = runState.D - s,
     x = h.l * LANE,
     signal = h.beep === undefined ? 0 : step(0, 0.13, elapsed - h.beep) * step(0.72, 0.45, elapsed - h.beep)
   const yaw = paddle ? 0.062 * sin(phase) : 0.379 * sin(t * 0.67) + 0.23 * (v % 2 ? 1 : -1)
@@ -584,7 +584,7 @@ function porpoiseGlide(h, s, z, t) {
 }
 function boreActor(h, s) {
   const x = h.l * LANE,
-    z = D - s,
+    z = runState.D - s,
     t = time * 4.48 + h.s,
     k = step(59, 20, -z)
   if (h.activity === 'gull') return skimGull(h, s, true)
@@ -649,8 +649,8 @@ const curlingFoam = (() => {
 // Spindrift forms at the lip on the breaking side of the bore. Spawn in
 // wave space along the crest and let each droplet fall back under gravity.
 function boreSpray(o) {
-  const { bore, beach } = courseAt(D),
-    scale = step(9, 45, D - bore) * step(8, 55, beach - D)
+  const { bore, beach } = courseAt(runState.D),
+    scale = step(9, 45, runState.D - bore) * step(8, 55, beach - runState.D)
   if (scale < 0.02) return
   const old = layer,
     alpha = occlusion,

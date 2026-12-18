@@ -135,11 +135,11 @@ const strandWalk = (() => {
       const station = j * spacing + origin,
         z = s - station
       if (z < -5 || z >= 5) continue
-      const view = step(bike ? 76 : 64, bike ? 53 : 47, station - D) * step(-17, -7, station - D)
+      const view = step(bike ? 76 : 64, bike ? 53 : 47, station - runState.D) * step(-17, -7, station - runState.D)
       const ends = step(2.09, 9.184, min(station - sec.start, sec.finish - station))
       if (view * ends <= 0) continue
       const x = bike ? -14.416 + a * 0.664 : -12.089 + a * 0.452
-      const k = step(31, 17, (station - D) / (0.56 + 0.44 * geomDetail)),
+      const k = step(31, 17, (station - runState.D) / (0.56 + 0.44 * geomDetail)),
         prior = occlusion
       occlusion = 1 - (1 - prior) * view * ends
       const id = mod(j * 13 + n * 7, 43)
@@ -174,7 +174,7 @@ const sandStep = (() => {
   return [mesh(heel), mesh(lip)]
 })()
 function footprints(i, s) {
-  const amount = step(29, 8, (s - D) / (0.58 + 0.42 * geomDetail))
+  const amount = step(29, 8, (s - runState.D) / (0.58 + 0.42 * geomDetail))
   if (!amount) return
   for (let j = 0; j < (i % 7 === 2 ? 2 : 1); j++) {
     const cross = j === 0 && i % 4 !== 0

@@ -164,7 +164,7 @@ function citySample(name, rate, raw) {
 // Continuous sources are audible in adjacent lanes. A warning requires a
 // fresh in-lane stamp from trafficTick, which also survives pause/rewind.
 function cityPass(h, add, warning = false) {
-  if (!warning && abs(h.s - D) > 63) return
+  if (!warning && abs(h.s - runState.D) > 63) return
   const s = obstacleS(h),
     x = actorX(h, s) - runner.x
   const v = closingSpeed(h, s)
@@ -192,7 +192,7 @@ function cityPass(h, add, warning = false) {
     add(key, name, amp * roll, pan, pitch, filter, offset)
     return true
   }
-  const nose = s - D,
+  const nose = s - runState.D,
     z = nose + cab
   if (!h.hit) {
     if (kind === 'pursuit') source('lead' + h.s + '_' + h.l, 'road', nose + 1.37, 0.073, 1.29, 3820)

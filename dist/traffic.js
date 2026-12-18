@@ -152,7 +152,7 @@ function scheduleActor(h, sec, prev, next, index) {
     : next - s - max(3.6, 0.23 * speedAt(next)) - obstacleDepth(h)
   h.drive = { room: max(1, room), at: timeAt(s), speed: v }
 }
-function obstacleS(h, d = D) {
+function obstacleS(h, d = runState.D) {
   if (h.race) {
     const { grid, pace } = h.race
     const x = h.s + (d - h.s) * pace
@@ -171,7 +171,7 @@ function actorX(h, s = obstacleS(h)) {
 function closingSpeed(h, s) {
   if (h.race) return -speed * h.race.pace * min(1, (s - h.race.grid) / 8)
   if (!h.drive) return 0
-  const fraction = D < h.s ? (s - h.s) / h.drive.room : 0
+  const fraction = runState.D < h.s ? (s - h.s) / h.drive.room : 0
   return h.drive.speed * (1 - fraction * fraction)
 }
 // Keep the Doppler shift continuous even when late-lap karts exceed
@@ -234,12 +234,20 @@ function warningRange(sound) {
 }
 function trafficTick() {
   for (const h of hazards) {
-    if (h.hit || h.s <= D || h.s - D > 54 || h.beep !== undefined || h.call !== undefined || !occupiesLane(h)) continue
+    if (
+      h.hit ||
+      h.s <= runState.D ||
+      h.s - runState.D > 54 ||
+      h.beep !== undefined ||
+      h.call !== undefined ||
+      !occupiesLane(h)
+    )
+      continue
     const sound = signalFor(h)
     if (!sound) continue
     const range = warningRange(sound)
     const scene = isCityScenario(h)
-    if (obstacleS(h) - D + (scene ? cityCab(h) : 0) > range) continue
+    if (obstacleS(h) - runState.D + (scene ? cityCab(h) : 0) > range) continue
     const gap =
       sound === 'shout'
         ? 2.24
@@ -269,7 +277,7 @@ function aimLights() {
   let count = 0
   for (const h of hazards) {
     if (h.hit || !h.drive || (h.id !== 0 && h.id !== 7)) continue
-    const near = obstacleS(h) - D
+    const near = obstacleS(h) - runState.D
     if (near <= -8 || near >= 49) continue
     const power = step(-8, -2, near) * step(49, 36, near) * (0.19 + 0.74 * (1 - skyState.day) + 0.68 * headlamps(h))
     const beam = beams[count++]

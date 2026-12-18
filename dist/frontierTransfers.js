@@ -496,7 +496,7 @@ const frontierTransfer = (() => {
     }
   }
   function wetland(s, d, near) {
-    const timeTo = (D - s) / speedAt(s)
+    const timeTo = (runState.D - s) / speedAt(s)
     for (const a of signs)
       at(
         0,
@@ -825,7 +825,7 @@ const frontierTransfer = (() => {
   // Chunks break loose above a side basin. A low gust spreads over the
   // drift at the foot, leaving the clear ice between the markers intact.
   function shearIce(s, d, a) {
-    const clock = (D - s + d) / speedAt(s - d)
+    const clock = (runState.D - s + d) / speedAt(s - d)
     draw(serac, 12.183, -0.898, 0, 4.223, 11.634, 4.673, 0x458ca6, 2.64)
     draw(pebble, 11.451, 9.132, 0.271, 6.371, 3.174, 5.692, 0x9dc8dc, 2.64)
     for (let j = 0; j < 6; j++) {
@@ -1169,7 +1169,7 @@ const frontierTransfer = (() => {
   function deer(s, v, x, z, scale, buck, near) {
     const fur = buck ? 0x9a6238 : 0xab7347
     const phase = x * 0.747 + s + z
-    const alert = step(-1.183 - 0.231 * cos(phase), -0.517, (D - s + z) / speedAt(s))
+    const alert = step(-1.183 - 0.231 * cos(phase), -0.517, (runState.D - s + z) / speedAt(s))
     const turn = -0.917 - 0.401 * cos(phase)
     at(
       x,
@@ -1290,7 +1290,7 @@ const frontierTransfer = (() => {
   function marketShade(s, d, a, v, h, tint, near) {
     const x = 6.241,
       roof = 6.451 + 0.417 * sin(d * 0.073)
-    const t = step(-0.883, -0.117, (D - s) / speedAt(s))
+    const t = step(-0.883, -0.117, (runState.D - s) / speedAt(s))
     const reach = 5.794 - 3.738 * t + 0.288 * sin(s + a)
     for (const j of signs) {
       const z = 3.119 * j
@@ -1468,10 +1468,10 @@ const frontierTransfer = (() => {
       edge = s - d
     if (!edge) return false
     const i = d > 0 ? frontierOrder[mod(sec.slot - 1, 12)] : sec.index
-    const dist = abs(s - D) / (0.64 + 0.36 * geomDetail)
+    const dist = abs(s - runState.D) / (0.64 + 0.36 * geomDetail)
     const near = step(68, 26, dist),
       fine = step(37, 13, dist)
-    const clock = (D - edge) / speedAt(edge)
+    const clock = (runState.D - edge) / speedAt(edge)
     switch (i) {
       case 0:
         if (d === -5) plumb(() => launchCrane(clock))

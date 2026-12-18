@@ -83,7 +83,7 @@ function waterBoostWake(o) {
     const rail = reef ? jets[(a + 1) / 2] : pier ? line.stream : tracks
     const last = rail.at(-1)
     if (!last || (last.k !== undefined && last.k !== id)) continue
-    const start = D - last.s + (pier ? last.rear : 0)
+    const start = runState.D - last.s + (pier ? last.rear : 0)
     const reach = min(reef ? 5.912 : 3.853, cam.z - 1.168 - start)
     if (reach <= 0.147) continue
     const n = (reef ? 19 : 13) + floor(geomDetail * (reef ? 12 : 9))
@@ -104,7 +104,7 @@ function waterBoostWake(o) {
       const f = clamp((s - c.s) / max(0.0001, b.s - c.s)),
         u = d / reach
       const x = mix(c.x, b.x, f),
-        z = D - s
+        z = runState.D - s
       const phase = i * 2.632 + a * 1.954
       const q = 0.5 + 0.5 * sin(i * 34.69 + a * 5.113),
         v = 0.5 + 0.5 * cos(i * 13.23 - 1.67 * a)
@@ -121,7 +121,7 @@ function waterBoostWake(o) {
         back = z - a * ds
       if (pier) {
         const tail = back + mix(c.rear, b.rear, f)
-        prev = wheelBoost(a, side, height(D - tail) - trackY, tail, d, k, q, v, prev)
+        prev = wheelBoost(a, side, height(runState.D - tail) - trackY, tail, d, k, q, v, prev)
         continue
       }
       const turn = surf
@@ -143,7 +143,7 @@ function planingBoost(a, x, z, d, k, t, q, v, bank, surf) {
   const spread = surf ? 0.372 + 0.41 * cut : 0.32 + 0.12 * cut
   const dx = 0.047 + (0.85 + 0.34 * q) * spread * d
   const side = x + a * dx,
-    h = surf ? boreLevel(side, z) : waveY(side, D - z, time)
+    h = surf ? boreLevel(side, z) : waveY(side, runState.D - z, time)
   const rise = max(0, load * d * (0.337 + 0.318 * v) - 0.071 * d * d)
   const y = h + 0.062 + rise
   const tint = surf ? 0xddffef : 0xb3eaff
@@ -183,7 +183,7 @@ function planingBoost(a, x, z, d, k, t, q, v, bank, surf) {
   }
   if (!surf) {
     const x0 = x - 0.418 * a + a * d * (0.11 + 0.119 * q)
-    const fy = waveY(x0, D - z - 0.46, time)
+    const fy = waveY(x0, runState.D - z - 0.46, time)
     const thrust = 0.13 + d * (0.397 - 0.09 * d + 0.081 * v)
     occlusion = 1 - k * (0.58 + 0.31 * q)
     draw(fleck, x0, fy + thrust * 0.67, z + 0.459, 0.204 + 0.211 * d, 0.257 + 0.191 * d, 0.821, 0xd2f3ff, 8.32)
@@ -200,7 +200,7 @@ function propellerBoost(a, x, y, z, d, k, t, q, v) {
   const side = x + a * 0.069 * d + radius * sin(phase)
   const lift = y + d * 0.071 + radius * cos(phase)
   const r = 0.084 + 0.071 * v + 0.013 * d
-  const strength = k * step(0.14, 0.69, height(courseAt(D).dive - 5) - trackY - lift)
+  const strength = k * step(0.14, 0.69, height(courseAt(runState.D).dive - 5) - trackY - lift)
   occlusion = 1 - 0.978 * strength
   draw(fleck, side, lift, z, r, r * 1.064, r * 1.263, 0x8eedff, 8.38)
   occlusion = 1 - 0.486 * strength
@@ -280,7 +280,7 @@ function wheelLamps(power) {
   const tint = skyState.wet > 0.24 ? 0x71eaff : 0xffb22d
   const strength = power * step(0.058, 0.008, p.jump) * step(0.08, 0.002, line.grind || 0)
   if (strength < 0.002) return
-  at(p.x, 0, 0, tilt(D), 0, 0, () =>
+  at(p.x, 0, 0, tilt(runState.D), 0, 0, () =>
     at(0, 0, 0, 0, r.yaw + 0.155 * p.low, 0, () => {
       for (let a of signs)
         at(0, 0.084, 0.41 * a, 0, a * 0.204 * r.steer, 0, () => {

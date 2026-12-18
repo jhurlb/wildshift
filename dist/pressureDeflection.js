@@ -14,8 +14,8 @@ const brineArc = surface(13, 28, (i, theta) => {
 // fittings, but keep the supply lines and foundations at their station.
 function pressureDeflection(q, t, cast) {
   const { kind, side } = q,
-    travel = D - q.d,
-    passed = D - q.nose
+    travel = runState.D - q.d,
+    passed = runState.D - q.nose
   const fade = max(step(0.447, 0.617, t), step(0.505, 0.601, travel / max(34, speed)))
   const leave = step(cam.z - 2.11, cam.z - 0.217, passed)
   const move = v => travel + t * (v - 20 * t),

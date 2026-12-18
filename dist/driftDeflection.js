@@ -4,7 +4,7 @@
 function driftDeflection(q, t, cast) {
   if (t > 0.684) return
   const { kind, h, side: a } = q,
-    travel = D - q.d,
+    travel = runState.D - q.d,
     tide = h.id === 9
   const arc = (u, span) => (u > 0 && u < span ? (4 * u * (span - u)) / (span * span) : 0)
   const snap = 1 - exp(-12.8 * t),
@@ -20,7 +20,7 @@ function driftDeflection(q, t, cast) {
     return carry + lead + t * (v - 20 * t) - (carry * age * age) / (max(0.01, t) * (age + 0.029))
   }
   function shade(advance, end, near) {
-    const z = D - q.nose - advance
+    const z = runState.D - q.nose - advance
     const shoulder = near ? step(0.207, 0.339, t) * step(-3.486, -2.459, z) : 0
     return max(step(end - 0.014, end + 0.124, t), step(cam.z - 4.07, cam.z - 2.027, z), shoulder)
   }
@@ -28,7 +28,7 @@ function driftDeflection(q, t, cast) {
   // fracture face clear of the rider. Surface flecks stay in the water.
   if (q.parts[0]) {
     const sink = step(0, 1.873, travel + 3.816 * t)
-    const fade = step(cam.z - 4.2, cam.z - 2.29, D - q.nose)
+    const fade = step(cam.z - 4.2, cam.z - 2.29, runState.D - q.nose)
     if (fade < 1) cast(0, { y: tide ? 0 : -1.768 * sink, fade })
   }
   if (kind === 'fir' || kind === 'snowFir') {
@@ -100,7 +100,8 @@ function driftDeflection(q, t, cast) {
       })
     return
   }
-  const water = (s, x, z = 0) => (tide ? boreLevel(q.x + x, D - q.nose - s + z) : waveY(q.x + x, q.nose + s - z, time))
+  const water = (s, x, z = 0) =>
+    tide ? boreLevel(q.x + x, runState.D - q.nose - s + z) : waveY(q.x + x, q.nose + s - z, time)
   function skip(n, b, edge, free, v, land, lift, rim, twist, splash = 0) {
     const [px, py, pz] = pieceCenter(q.parts[n][0])
     const end = 0.482,
@@ -132,7 +133,7 @@ function driftDeflection(q, t, cast) {
     if (splash && t > land - 0.051) {
       const age = max(0, t - land),
         s = advance - (speed * age * age) / (0.106 + age)
-      const w = step(cam.z - 1.697, cam.z - 3.846, D - q.nose - s)
+      const w = step(cam.z - 1.697, cam.z - 3.846, runState.D - q.nose - s)
       if (w) impactLocal(q, s, () => landingSpray(t, land, px + x, water(s, px + x, pz), pz, splash * w))
     }
   }

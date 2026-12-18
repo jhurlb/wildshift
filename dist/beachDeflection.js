@@ -4,7 +4,7 @@
 function beachCargo(q, t, cast) {
   if (t > 0.837) return
   const { kind, side: a, h } = q,
-    travel = D - q.d
+    travel = runState.D - q.d
   const arc = (u, span) => (u > 0 && u < span ? (4 * u * (span - u)) / (span * span) : 0)
   const snap = 1 - exp(-11 * t),
     catchUp = max(0, q.d - q.nose + 0.26) * snap
@@ -12,7 +12,7 @@ function beachCargo(q, t, cast) {
   // A banked Boost can fire between the first and second bounce.
   // Retain the impulse at contact while the rider accelerates past.
   const coast = travel - max(0, travel - t * (speed - 0.5 * acceleration * t)) * step(0.462, 0.603, t)
-  const floorFade = step(cam.z - 3.91, cam.z - 1.84, D - q.nose)
+  const floorFade = step(cam.z - 3.91, cam.z - 1.84, runState.D - q.nose)
   // First carry the impulse, then let air drag pull each part back past
   // the shoulder. The second ball bounce gets a longer flight.
   function toss(n, v, end, pose, clear = false) {
@@ -22,7 +22,7 @@ function beachCargo(q, t, cast) {
     const limit = clear && t > 0.24 ? -2.27 : cam.z - 3.91
     const fade = max(
       step(end - 0.029, end + 0.129, t),
-      step(limit, limit + (clear ? 0.92 : 2.07), D - q.nose - advance)
+      step(limit, limit + (clear ? 0.92 : 2.07), runState.D - q.nose - advance)
     )
     if (fade < 1) cast(n, { advance, fade, ...pose })
   }
@@ -158,7 +158,7 @@ function beachCargo(q, t, cast) {
     })
     // Small jets of wet sand follow each tumbling pail.
     const station = coast + catchUp + t * (17.88 - 20 * t)
-    const spray = step(cam.z - 2.696, cam.z - 4.387, D - q.nose - station)
+    const spray = step(cam.z - 2.696, cam.z - 4.387, runState.D - q.nose - station)
     if (spray)
       impactLocal(q, station, () => {
         for (let j = 0; j < 25; j++) {

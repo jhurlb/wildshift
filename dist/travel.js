@@ -42,7 +42,7 @@ const racingRim = surface(28, 8, (i, t) => {
   const q = (i * TAU) / 8
   return [0.093 * sin(q), (0.91 + 0.09 * cos(q)) * cos(t), (0.91 + 0.09 * cos(q)) * sin(t)]
 })
-function bicycleWheel(x, y, z, r, thick, accent, travel = D) {
+function bicycleWheel(x, y, z, r, thick, accent, travel = runState.D) {
   at(x, y, z, -travel / r, 0, 0, () => {
     draw(racingRim, 0, 0, 0, r * thick, r, r, ink, 4.12)
     draw(racingRim, 0, 0, 0, r * 0.81, r * 0.834, r * 0.834, graphite, 6.52)
@@ -324,7 +324,7 @@ const yachtSail = (() => {
 function sailCart(gear, turn, tuck, steer, dock) {
   round(0, 0.244, 0, 0.821, 0.259, 1.91, 0.096, 0x147783, 4.02)
   rod([-0.922, 0.233, 0.59], [0.922, 0.233, 0.59], 0.066, alloy)
-  const axle = -(gear.travel ?? D)
+  const axle = -(gear.travel ?? runState.D)
   for (let a of signs) tire(0.919 * a, 0.235, 0.59, 0.234, 0.151, cream, axle)
   at(0, 0.235, -1.04, 0, -0.389 * steer, 0, () => tire(0.001, 0, 0, 0.234, 0.122, cream, axle))
   round(0, 0.382, 0.134, 0.628, 0.096, 0.521, 0.04, ink, 4.12)
@@ -410,7 +410,7 @@ function snowSled(gear, steer) {
   rod([-0.242, 0.466, 1.048], sledOutlet, 0.136, alloy, 1, 12, 6.52)
   rod([-0.243, 0.462, 1.119], [-0.243, 0.462, 1.142], 0.106, ink, 1, 12)
   for (let j = 0; j < 10; j++)
-    box(0, 0.047, 0.031 + 0.112 * mod(j + (gear.travel ?? D) / 0.112, 10), 0.551, 0.069, 0.042, ink, 4.12)
+    box(0, 0.047, 0.031 + 0.112 * mod(j + (gear.travel ?? runState.D) / 0.112, 10), 0.551, 0.069, 0.042, ink, 4.12)
   for (const a of signs) {
     const droop = gear.air?.droop || 0
     const ballJoint = [a * 0.471, 0.096 - droop, -0.8]

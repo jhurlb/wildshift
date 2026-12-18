@@ -190,7 +190,7 @@ const iceBridge = (() => {
   return { core: mesh(core), lens: mesh(lens), snow: mesh(snow), roof: x => ring(x)[0] }
 })()
 function glacierMouth() {
-  const summit = courseAt(D).summit
+  const summit = courseAt(runState.D).summit
   const keep = occlusion,
     depth = layer
   at(0, 0, 0, tilt(summit), 0, 0, () => {
@@ -256,11 +256,11 @@ function snowShelf(x, z) {
 // During a transfer the board stops uphill as the rider carries on.
 // Sample the shelf under the board, including its pitch at that station.
 function glideToShelf(lake, x, lag) {
-  const tilt0 = tilt(D),
-    z = lake - D + lag * cos(tilt0)
+  const tilt0 = tilt(runState.D),
+    z = lake - runState.D + lag * cos(tilt0)
   const height0 = snowShelf(x, z) + height(lake)
   const slope = Math.atan(snowShelf(x, z - 0.5) - snowShelf(x, z + 0.5))
-  return [(height0 - height(D) + sin(tilt0) * lag) / cos(tilt0), slope - tilt0]
+  return [(height0 - height(runState.D) + sin(tilt0) * lag) / cos(tilt0), slope - tilt0]
 }
 const glacierTongue = (() => {
   const n = 40,
@@ -329,7 +329,7 @@ const glacierTongue = (() => {
 function snowTongue(s, sec) {
   const prior = M,
     y = height(sec.finish) - trackY,
-    z = D - s
+    z = runState.D - s
   const j = floor(sec.end / 10)
   M = identity
   if (j % 3 === 0) {
@@ -338,7 +338,7 @@ function snowTongue(s, sec) {
     draw(o.ice, 0, y, z + 10, 1, 1, 1, 0x7098b2, 2.636)
     draw(o.water, 0, y, z + 10, 1, 1, 1, 0x438192, 5.71)
   }
-  if (j === 0) draw(glacierTongue.front, 0, y, D - sec.finish, 1, 1, 1, 0x6496b8, 2.636)
+  if (j === 0) draw(glacierTongue.front, 0, y, runState.D - sec.finish, 1, 1, 1, 0x6496b8, 2.636)
   if (j < 2) draw(seaSurface[1], 0, y - 0.62, z, 42, 1.24, 10, 0x079cc8, 2.16)
   M = prior
 }
@@ -489,7 +489,7 @@ function glacierSpillway(a) {
 function glacierRunoff() {
   const keep = occlusion,
     group = layer,
-    lake = courseAt(D).lake
+    lake = courseAt(runState.D).lake
   for (const { side: a, station, body, path, n } of meltStreams) {
     at(
       0,
@@ -501,7 +501,7 @@ function glacierRunoff() {
       () => {
         glacierSpillway(a)
         draw(body, 0, 0, 0, 1, 1, 1, 0x63a1af, 5.71)
-        const v = step(95, 54, lake + station - D)
+        const v = step(95, 54, lake + station - runState.D)
         if (!v) return
         layer = 2
         for (let j = 0; j < 16; j++) {

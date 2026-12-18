@@ -609,7 +609,7 @@ function strandSurface(s, sec) {
   if (occlusion === 1) return
   if (!stageAt(s)) wetShore()
   footprints(floor(sec.u / 10), s)
-  const close = step(39, 12, abs(D - s) / (0.51 + 0.49 * geomDetail))
+  const close = step(39, 12, abs(runState.D - s) / (0.51 + 0.49 * geomDetail))
   if (close > 0)
     for (let j = 0; j < 47; j++) {
       const x = (rnd() - 0.5) * 18
@@ -756,10 +756,10 @@ function strandWater(s, sec) {
   draw(seaSurface[0], 18.31, -0.714, 0, 14.81, 1.24, 10, 0x0d8a9f, 2.18)
   box(69.607, -0.722, 0, 87.898, 1.233, 10, 0x0d8a9f, 2.102)
   if (sec.u % 80 === 35 && sec.end > 38) sailboat(47.615 + 1.81 * sin(s), -0.138, 0)
-  if (s === clamp(floor(D / 10) * 10 + 5, sec.start + 5, sec.finish - 5)) beachBreakers(s, sec)
+  if (s === clamp(floor(runState.D / 10) * 10 + 5, sec.start + 5, sec.finish - 5)) beachBreakers(s, sec)
 }
 function shoreSwimmers(s, i) {
-  const amount = step(71, 51, s - D) * step(-13, -8, s - D)
+  const amount = step(71, 51, s - runState.D) * step(-13, -8, s - runState.D)
   if (!amount) return
   const fade = occlusion
   occlusion = 1 - (1 - fade) * amount
@@ -804,7 +804,7 @@ function resortFront(s, sec, i, stairs) {
     })
   })
   strandWalk.traffic(s, sec)
-  const bloom = stairs ? 0 : step(62, 43, s - D)
+  const bloom = stairs ? 0 : step(62, 43, s - runState.D)
   if (bloom)
     for (let j = -2; j <= 2; j++)
       for (let k = 0; k < 3; k++)
@@ -821,7 +821,7 @@ function resortFront(s, sec, i, stairs) {
         )
 }
 function strand(s, sec, near) {
-  if (s - D < -16) return
+  if (s - runState.D < -16) return
   const { u, end } = sec,
     i = floor(u / 10),
     stairs = (i % 7 === 3 || i % 17 === 4) && end > 24
@@ -964,7 +964,7 @@ function strandCrossing(i) {
   }
 }
 function duneTrack(s, sec) {
-  if (s - D < -16) return
+  if (s - runState.D < -16) return
   const { u, end } = sec,
     i = floor(u / 10),
     f = stageAt(s),
@@ -974,7 +974,7 @@ function duneTrack(s, sec) {
   const bridge = start % 190 === 135 && length > 88
   const save = M
   M = identity
-  at(0, height(s) - branchHeight(s, sec) - trackY, D - s, 0, 0, 0, () => {
+  at(0, height(s) - branchHeight(s, sec) - trackY, runState.D - s, 0, 0, 0, () => {
     strandWater(s, sec)
     wetShore()
     box(-13.275, -1.178, 0, 7.72, 2.321, 10, 0xe2bd87, 7.11)

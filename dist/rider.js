@@ -288,7 +288,7 @@ function streetDeck(lo, hi) {
   return mesh(out)
 }
 const skateboard = [streetDeck(0, 0.012), streetDeck(0.012, 0.027), streetDeck(0.027, 0.032)]
-function skateDeck(r, gear, travel = D, length = 1) {
+function skateDeck(r, gear, travel = runState.D, length = 1) {
   const old = M
   const bank = -r.bank * 0.194,
     facing = gear.air ? freeDeck(gear, bank, length) : 1
@@ -750,7 +750,7 @@ function pickupGear(p, o, m, worldSpace) {
   const { b, c, dive, bore, shore, e, f, street, hop } = o
   const { jump, leap, duck, gear, r } = m
   const track = M,
-    course = courseAt(D)
+    course = courseAt(runState.D)
   // All physical mounts keep their actual scale, even while distant.
   // Hide only far equipment and the last metre behind the camera.
   const show = (fade, fn) => {
@@ -781,7 +781,7 @@ function pickupGear(p, o, m, worldSpace) {
     // The pickup waits in the selected channel. Only the board's small
     // lateral carve needs to settle out as the rider reaches the saddle.
     const x = mix(p.lineX ?? p.x, p.x, step(22, 2, approach))
-    const water = approach || dive > -6 ? height(course.lake) - height(D) : 0
+    const water = approach || dive > -6 ? height(course.lake) - height(runState.D) : 0
     const y = water + r.heave + jump * step(2, 8.7, c) * step(0.1, -3.45, dive)
     const fade = step(83, 62, approach) * step(13, 8, lag)
     M = worldSpace
@@ -811,7 +811,7 @@ function pickupGear(p, o, m, worldSpace) {
         bind * leap * (0.198 + 0.208 * cos(m.jumpPhase * PI)),
         (r.yaw + 0.155 * duck) * steer,
         0,
-        () => skateDeck(r, gear, D - z)
+        () => skateDeck(r, gear, runState.D - z)
       )
     })
   }
@@ -819,9 +819,9 @@ function pickupGear(p, o, m, worldSpace) {
   // then rolls out of view behind us at the drawbridge. Keep the wheel
   // radius and the ground plane fixed throughout both handoffs.
   const { beach, pier } = course
-  if (D > beach - 113 && D < pier + 25) {
-    const dt = (D - beach) / speedAt(beach),
-      leave = (D - pier) / speedAt(pier)
+  if (runState.D > beach - 113 && runState.D < pier + 25) {
+    const dt = (runState.D - beach) / speedAt(beach),
+      leave = (runState.D - pier) / speedAt(pier)
     const parking = dt < -0.255 ? -dt : dt < 0.255 ? (0.255 - dt) ** 2 / 1.02 : 0
     const lag = leave < -0.25 ? 0 : leave < 0.25 ? (leave + 0.25) ** 2 : leave
     const z = speedAt(pier) * lag - speedAt(beach) * parking
@@ -833,13 +833,13 @@ function pickupGear(p, o, m, worldSpace) {
     if (z < 13)
       at(
         p.x + x,
-        height(D - z) - height(D) + jump * weight,
+        height(runState.D - z) - height(runState.D) + jump * weight,
         z,
         0.197 * leap * cos(m.jumpPhase * PI) * weight,
         r.yaw * weight,
         0,
         () => {
-          fourWheeler(r.steer * weight, m.shock * weight, D - z, r.bank * weight, o.atv > 0.001 ? gear : null)
+          fourWheeler(r.steer * weight, m.shock * weight, runState.D - z, r.bank * weight, o.atv > 0.001 ? gear : null)
         }
       )
     M = riderSpace
@@ -854,7 +854,7 @@ function pickupGear(p, o, m, worldSpace) {
     show(step(78, 59, approach) * step(13, 8, lag), () => {
       at(x, jump * bind, z, 0.136 * leap * cos(m.jumpPhase * PI) * bind, r.yaw * steer, 0, () => {
         gear.kart = M
-        goKart(orange, r.steer * steer, gear, D - z)
+        goKart(orange, r.steer * steer, gear, runState.D - z)
       })
     })
   }
@@ -906,7 +906,7 @@ function renderRider(p, source) {
     fall = crash * free,
     r = p.ride,
     worldSpace = M
-  at(p.x, 0, 0, tilt(D), 0, 0, () => {
+  at(p.x, 0, 0, tilt(runState.D), 0, 0, () => {
     if (m.wheelie) {
       // Carry the rig and both pairs of contacts around the rear axle.
       // Steering is around the course normal, even on the downhill trail.

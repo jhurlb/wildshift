@@ -984,7 +984,7 @@ function createAmbience(ctx, output) {
   function signal(type, n) {
     if (type === 'cityWarning') calls.add(n)
     else if (type === 'gridGreen') {
-      grid = section(D).track.circuit
+      grid = section(runState.D).track.circuit
       green = elapsed
       flag = -10
     } else {
@@ -997,7 +997,7 @@ function createAmbience(ctx, output) {
   }
   function kartPass(h) {
     const s = obstacleS(h),
-      z = s - D
+      z = s - runState.D
     if (abs(z) > 38) return
     const x = actorX(h, s) - runner.x,
       d = sqrt(x * x + z * z + 4.5),
@@ -1021,17 +1021,17 @@ function createAmbience(ctx, output) {
   function raceTrack(sec, surge) {
     // At the next grid the previous lap's green is still in the past.
     // Let the new engine idle until its own green, including after a save.
-    const t = (D - sec.track.circuit) / speed,
+    const t = (runState.D - sec.track.circuit) / speed,
       finish = elapsed - flag
     const age = t < 0 || grid !== sec.track.circuit || elapsed < green ? t : elapsed - green
     const launch = step(-0.3, 0.17, age) * step(1.89, 0.29, age)
     const cheer = step(0, 0.12, finish) * step(2.61, 0.47, finish)
-    const engage = step(-0.52, 0.09, t) * step(0, 0.38, (sec.track.city - D) / speed)
+    const engage = step(-0.52, 0.09, t) * step(0, 0.38, (sec.track.city - runState.D) / speed)
     if (engage) {
       // Flying start, a rapid pull through two gears and then brief
       // throttle lifts at each bend. Let the motor spin free off the deck.
       const r = runner.ride,
-        turn = bend(D)
+        turn = bend(runState.D)
       const spool =
         0.91 +
         0.47 * step(0, 0.66, age) -
@@ -1063,10 +1063,10 @@ function createAmbience(ctx, output) {
     let left = 0,
       right = 0
     const pit = line.forks.get(sec.track.circuit)
-    for (let s = floor(D / 10) * 10 - 25; s < D + 27; s += 10) {
+    for (let s = floor(runState.D / 10) * 10 - 25; s < runState.D + 27; s += 10) {
       if (s < sec.track.circuit || s >= sec.track.city || (pit?.choice === 1 && s >= pit.from && s < pit.to)) continue
       const bay = section(s),
-        near = step(27, 5, abs(D - s))
+        near = step(27, 5, abs(runState.D - s))
       if (spectatorBay(bay, -1)) left = max(left, near)
       if (spectatorBay(bay, 1)) right = max(right, near)
     }
@@ -1090,7 +1090,7 @@ function createAmbience(ctx, output) {
     if (h.hit) return
     if (h.race) return kartPass(h)
     if (isCityScenario(h)) return cityPass(h, add)
-    if (!h.drive || h.s - D > 58) return
+    if (!h.drive || h.s - runState.D > 58) return
     let name,
       amp,
       rate = 1
@@ -1128,7 +1128,7 @@ function createAmbience(ctx, output) {
     } else return
     const s = obstacleS(h),
       length = h.id === 0 || h.id === 7 ? obstacleDepth(h) : 0
-    const z = s - D + clamp(D - s, 0, length),
+    const z = s - runState.D + clamp(runState.D - s, 0, length),
       x = h.l * LANE - runner.x
     const d = sqrt(x * x + z * z + 5),
       ahead = z / d,
@@ -1162,7 +1162,7 @@ function createAmbience(ctx, output) {
   // A helicopter is a world source, never a lane warning. Widen the
   // audible approach a little on late laps without pitching up the rotor.
   function rotor(x, z, winch = false) {
-    const reach = clamp(0.96 * speedAt(D), 69, 176)
+    const reach = clamp(0.96 * speedAt(runState.D), 69, 176)
     if (abs(z) > reach) return
     const lateral = x - runner.x
     const pan = (0.815 * lateral) / Math.hypot(lateral, 6, 0.27 * z)
@@ -1184,7 +1184,7 @@ function createAmbience(ctx, output) {
       if (id === 0 || id === 1) {
         const side = runner.x / LANE
         for (const a of signs) {
-          const station = D - track.cliff - (a < 0 ? 24 : 42)
+          const station = runState.D - track.cliff - (a < 0 ? 24 : 42)
           const reach = Math.hypot(station, 18 - a * side * 4.1)
           const wash = step(107, 12, reach) * (0.982 + 0.124 * a * side)
           const bend = station / reach
@@ -1199,7 +1199,7 @@ function createAmbience(ctx, output) {
           )
         }
       }
-      const dive = (D - track.dive) / speedAt(track.dive)
+      const dive = (runState.D - track.dive) / speedAt(track.dive)
       // The last whale sounds at the cut. Its quieter reply travels
       // with the diver below the surface.
       whale('dive', dive + 1.74, 0.57, 0.131, 0.86)
@@ -1212,8 +1212,8 @@ function createAmbience(ctx, output) {
         3600 - 2220 * skyState.submerged
       )
       const rise = track.bore ?? track.beach
-      const crest = (D - rise) / speedAt(rise)
-      const shore = (D - track.beach) / speedAt(track.beach)
+      const crest = (runState.D - rise) / speedAt(rise)
+      const shore = (runState.D - track.beach) / speedAt(track.beach)
       if (track.bore) {
         const launch = step(-1.21, -0.19, crest) * step(1.01, 0.186, crest)
         add('surface', 'breakers', 0.112 * launch, 0.47, 1.12, 4700 - 3560 * skyState.submerged, 0.71)
@@ -1226,19 +1226,19 @@ function createAmbience(ctx, output) {
         1.14,
         4500 - 2860 * skyState.submerged
       )
-      const falls = abs((D - track.lake) / speedAt(track.lake))
+      const falls = abs((runState.D - track.lake) / speedAt(track.lake))
       add('cascade', 'surf', 0.085 * step(1.41, 0.13, falls), -0.21, 1.53)
       if (id === 5) {
         // The bubble vents and the fish schools on the two sides of the
         // arches drift past at different intervals.
         const first = track.dive + 94,
-          vent = first + 43 * Math.round((D - first) / 43)
+          vent = first + 43 * Math.round((runState.D - first) / 43)
         if (vent >= first && vent < rise - 38 && (typeof gardenSpan !== 'function' || !gardenSpan(section(vent)))) {
           const side = (vent - first) % 86 === 0 ? -1 : 1
           add(
             'vent',
             'water',
-            0.057 * step(20, 2, abs(D - vent)),
+            0.057 * step(20, 2, abs(runState.D - vent)),
             side * 0.86,
             0.79 + 0.05 * side,
             1770,
@@ -1246,8 +1246,8 @@ function createAmbience(ctx, output) {
           )
         }
         const middle = (track.dive + rise) * 0.5
-        whale('deep', (D - middle) / speedAt(middle), -0.67, 0.126, 0.81)
-        const school = track.dive + 48 + 62 * Math.round((D - track.dive - 48) / 62)
+        whale('deep', (runState.D - middle) / speedAt(middle), -0.67, 0.126, 0.81)
+        const school = track.dive + 48 + 62 * Math.round((runState.D - track.dive - 48) / 62)
         if (
           school >= track.dive + 48 &&
           school < rise - 48 &&
@@ -1258,7 +1258,7 @@ function createAmbience(ctx, output) {
           add(
             'shoal',
             'fin',
-            0.064 * step(24, 1, abs(D - school)),
+            0.064 * step(24, 1, abs(runState.D - school)),
             clamp((x - runner.x) * 0.17, -0.84, 0.84),
             1.71,
             2300,
@@ -1285,15 +1285,15 @@ function createAmbience(ctx, output) {
       }
       if (id === 7) {
         for (
-          let s = track.city + 25 + 60 * Math.ceil((D - track.city - 42) / 60);
-          s < min(track.finish, D + 95);
+          let s = track.city + 25 + 60 * Math.ceil((runState.D - track.city - 42) / 60);
+          s < min(track.finish, runState.D + 95);
           s += 60
         ) {
           if (s < track.city || stageAt(s)) continue
           const v = crossingVehicle(s, section(s))
           if (!v) continue
           const dx = v.x - runner.x,
-            d = Math.hypot(dx, s + 2 - D)
+            d = Math.hypot(dx, s + 2 - runState.D)
           add(
             'cross' + s,
             'road',
@@ -1306,19 +1306,19 @@ function createAmbience(ctx, output) {
       }
       // A four-car train crosses the last street above the player.
       const edge = id === 0 && track.round ? track.base : track.finish
-      const t = (D - edge) / speedAt(edge)
+      const t = (runState.D - edge) / speedAt(edge)
       add('metro', 'rail', 0.09 * step(1.49, 0.11, abs(t)), 0.68 * clamp(t, -1, 1), 1.1 - 0.11 * t, 2900)
     }
     if (f?.yeti || f?.slides) {
       // Keep the calls and cracks aligned with their world positions,
       // even after a pause, seek, or a change in boost speed.
-      const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(D)
+      const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
       if (f.yeti) {
         const v = f.yeti,
           offset = yetiTime(v) + 0.516
         if (offset >= 0 && offset < fieldLengths.roar) {
           const x = v.x - runner.x,
-            z = v.s - D
+            z = v.s - runState.D
           const pan = (0.89 * x) / Math.hypot(x, z, 1.45)
           const rear = step(1, -14, z),
             level = (0.527 * (1 - 0.31 * rear)) / (1 + 0.012 * abs(x))
@@ -1333,19 +1333,19 @@ function createAmbience(ctx, output) {
             const peak = step(0.13, 1.932, t) * step(4.007, 2.489, t)
             add(key, 'fracture', 0.393, q.a * (0.336 + 0.41 * peak), pitch * pace, 3770 + 1360 * peak, offset)
           }
-          front(q, timeAt(D) - q.at, q.a < 0 ? 1.031 : 0.93)
-          if (q.echo) front(q.echo, timeAt(D) - q.echo, 1.097)
+          front(q, timeAt(runState.D) - q.at, q.a < 0 ? 1.031 : 0.93)
+          if (q.echo) front(q.echo, timeAt(runState.D) - q.echo, 1.097)
         }
     }
     if (!f?.event.length) return
     const k = sec.wild?.incident ?? id,
       mark = f.event[1] || f.event[0]
-    const t = (D - mark.s) / speedAt(mark.s),
+    const t = (runState.D - mark.s) / speedAt(mark.s),
       fx = f.fx || 0
     if (k === 3) {
       // Follow the blow, then the impact. The estuary sits farther up
       // its channel, so time the two washes to the local water contact.
-      const age = sec.wild ? timeAt(D) - timeAt(mark.s) + 0.416 : crossingAge(f)
+      const age = sec.wild ? timeAt(runState.D) - timeAt(mark.s) + 0.416 : crossingAge(f)
       const fall = age - (sec.wild ? 0.303 : 0.418)
       const pan = 0.354 + 0.412 * step(-1.19, 0.521, age)
       const spout = step(-1.32, -0.891, age) * step(-0.265, -0.763, age)
@@ -1356,25 +1356,33 @@ function createAmbience(ctx, output) {
     }
     if (f.feeder || index === 11) {
       const at = f.feeder || frontierEvent.switchStation(f.event[0])
-      const age = timeAt(D) - timeAt(at) + (f.feeder ? 0.353 : 0.416)
+      const age = timeAt(runState.D) - timeAt(at) + (f.feeder ? 0.353 : 0.416)
       const pitch = f.feeder ? 1 : 0.914,
         offset = age * pitch
       if (offset >= 0 && offset < fieldLengths.relay) {
         const x = (f.feeder ? 4.13 : 6.53) - runner.x
-        const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(D)
-        add('trip', 'relay', 0.104, (0.765 * x) / Math.hypot(x, 3, 0.136 * (at - D)), pitch * pace, 4670, offset)
+        const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
+        add(
+          'trip',
+          'relay',
+          0.104,
+          (0.765 * x) / Math.hypot(x, 3, 0.136 * (at - runState.D)),
+          pitch * pace,
+          4670,
+          offset
+        )
       }
     }
     if (!fx) return
     if (k === 0)
       add('express', 'rail', 0.086 * fx * step(1.86, 0.15, abs(t)), 0.56 * clamp(t, -1, 1), 1 - 0.08 * t, 3100)
     if (index === 7) {
-      const age = timeAt(D) - timeAt(mark.s)
-      rotor(7.462, D - frontierEvent.liftStation(mark, age), true)
+      const age = timeAt(runState.D) - timeAt(mark.s)
+      rotor(7.462, runState.D - frontierEvent.liftStation(mark, age), true)
     } else if (index === 1) {
       // The lead plane reaches the rider before its two wingmen peel
       // away. Use their individual paths for sound as well as smoke.
-      const age = timeAt(D) - timeAt(mark.s)
+      const age = timeAt(runState.D) - timeAt(mark.s)
       if (age > -2.23 && age < 2.73)
         for (let a = -1; a <= 1; a++) {
           const [x, y, z] = frontierEvent.flight(mark, a, age),
@@ -1394,21 +1402,29 @@ function createAmbience(ctx, output) {
         }
     }
     if (k === 5) {
-      const ring = Math.round((D - f.event[0].s) / 33),
-        z = D - f.event[0].s - 33 * ring
+      const ring = Math.round((runState.D - f.event[0].s) / 33),
+        z = runState.D - f.event[0].s - 33 * ring
       const side = ring % 2 ? 1 : -1
       add('school', 'fin', fx * (0.025 + 0.051 * step(16, 2, abs(z))), 0.63 * side, 1.22 + 0.18 * side, 1800)
     }
     if (index === 8) {
-      const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(D)
+      const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
       for (let i = 0; i < f.event.length; i++) {
         const s = frontierEvent.rockStation(f.event[i]),
-          age = timeAt(D) - timeAt(s) + 0.631
+          age = timeAt(runState.D) - timeAt(s) + 0.631
         const pitch = 0.957 + 0.052 * i,
           offset = age * pitch
         if (offset < 0 || offset >= fieldLengths.talus) continue
         const x = (i % 2 ? -7 : 7) - runner.x
-        add('scree' + i, 'talus', 0.123 * fx, (0.88 * x) / Math.hypot(x, 3, 0.11 * (s - D)), pitch * pace, 3490, offset)
+        add(
+          'scree' + i,
+          'talus',
+          0.123 * fx,
+          (0.88 * x) / Math.hypot(x, 3, 0.11 * (s - runState.D)),
+          pitch * pace,
+          3490,
+          offset
+        )
       }
     } else if (index === 2 || index === 5 || index === 9) {
       const sea = index === 2,
@@ -1433,7 +1449,7 @@ function createAmbience(ctx, output) {
   function crossingScene(sec) {
     const past = sec.u < sec.end,
       edge = past ? sec.start : sec.finish,
-      z = D - edge
+      z = runState.D - edge
     if (!edge || abs(z) > 168) return
     if (!sec.wild && edge !== sec.track.summit && edge !== sec.track.pier) return
     const v = speedAt(edge),
@@ -1551,7 +1567,7 @@ function createAmbience(ctx, output) {
       bank = abs(r.bank),
       turn = clamp(0.71 * bank + 0.8 * abs(r.trim) + r.load * 0.38)
     const power = clamp((speed - 27) / 58),
-      wreck = side ? step(0, 0.49, min(D - side.from, side.to - D) / speed) : 0
+      wreck = side ? step(0, 0.49, min(runState.D - side.from, side.to - runState.D) / speed) : 0
     add('deepWater', 'reef', sub * (0.053 + 0.011 * sin(1.21 * time)), -0.32, 0.79 + 0.044 * turn, 1390)
     add(
       'screw',
@@ -1562,7 +1578,7 @@ function createAmbience(ctx, output) {
       1260 + 940 * turn + 245 * power
     )
     for (const a of signs) {
-      const near = 0.54 + 0.46 * sin(0.053 * D * a + 1.2 * sin(0.018 * D) + a * 66)
+      const near = 0.54 + 0.46 * sin(0.053 * runState.D * a + 1.2 * sin(0.018 * runState.D) + a * 66)
       add(
         'coral' + a,
         'coral',
@@ -1573,7 +1589,7 @@ function createAmbience(ctx, output) {
         (a + 1) * 1.347
       )
     }
-    if (wreck) add('wreck', 'hull', 0.069 * wreck, 0.61 * sin(0.046 * D), 0.76 + 0.018 * turn, 1130)
+    if (wreck) add('wreck', 'hull', 0.069 * wreck, 0.61 * sin(0.046 * runState.D), 0.76 + 0.018 * turn, 1130)
   }
   // The steep face and its trailing wash are decorrelated. On a hard
   // cut, pressure follows the engaged edge and spray fans out behind it.
@@ -1622,9 +1638,9 @@ function createAmbience(ctx, output) {
     const grove = step(0.16, 0.203, u) * step(0.359, 0.312, u)
     add('roots', 'canopy', grove * 0.037, -0.6, 0.941, 3480)
     const wharf = step(0.314, 0.423, u) * step(0.792, 0.709, u)
-    add('fleet', 'hull', wharf * (stageAt(D) ? 0.054 : 0.033), 0.62 * sin(0.034 * D), 0.83, 1770)
+    add('fleet', 'hull', wharf * (stageAt(runState.D) ? 0.054 : 0.033), 0.62 * sin(0.034 * runState.D), 0.83, 1770)
     if (typeof boreBridge !== 'function') return
-    const d = boreBridge(sec) - D,
+    const d = boreBridge(sec) - runState.D,
       lift = boreLift(d),
       chain = 4 * lift * (1 - lift)
     add('hoist', 'road', 0.079 * chain, -0.417, 0.72 + 0.28 * lift, 1120)
@@ -1691,7 +1707,7 @@ function createAmbience(ctx, output) {
           for (let k = floor(u / 10) - 3; k <= floor(u / 10) + 3; k++) {
             const s = sec.start + k * 10 + 5
             if (k < 0 || !spillOutlet(k, a, stageAt(s), sec.finish - s)) continue
-            near = max(near, step(29, 4, abs(D - s - 2.132)))
+            near = max(near, step(29, 4, abs(runState.D - s - 2.132)))
           }
           add(
             'lock' + a,
@@ -1739,7 +1755,14 @@ function createAmbience(ctx, output) {
     }
     if (!wild && (id === 8 || id === 7)) {
       const street = id === 7
-      add('spectators', 'crowd', (street ? 0.028 : 0.038) * fade, 0.56 * sin(0.031 * D), 0.93, street ? 1150 : 1690)
+      add(
+        'spectators',
+        'crowd',
+        (street ? 0.028 : 0.038) * fade,
+        0.56 * sin(0.031 * runState.D),
+        0.93,
+        street ? 1150 : 1690
+      )
     }
     if (i === 8 || i === 2) {
       add('grove', 'canopy', fade * (i === 8 ? 0.028 : 0.041), -0.66, i === 2 ? 0.94 : 0.68, 4230)
@@ -1749,12 +1772,12 @@ function createAmbience(ctx, output) {
     }
   }
   function update(now, surge = 0) {
-    const sec = section(D),
+    const sec = section(runState.D),
       { id, index: i, wild } = sec,
       r = runner.ride
     const sub = skyState.submerged || 0
     const rain = step(0.016, 0.98, skyState.rain || 0) ** 0.54 * (1 - sub)
-    const sideRoute = stageAt(D),
+    const sideRoute = stageAt(runState.D),
       shelter = skyState.shelter || 0,
       f = skyState.front
     // Wind pushes the edge of the shower across the two banks. The
@@ -1825,7 +1848,7 @@ function createAmbience(ctx, output) {
     if (line.wake) {
       // This wash leaves the lip with the rider. Measure from takeoff
       // so the tail shortens under Boost and restores on rewind.
-      const t = (D - line.wake.at) / line.wake.speed
+      const t = (runState.D - line.wake.at) / line.wake.speed
       add(
         'spray',
         'railSpray',

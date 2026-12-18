@@ -90,7 +90,7 @@ function gravelInsert(slab, kind) {
 const railwayGravel = [false, true].map(b => [0, 1, 2].map(i => gravelInsert(b, i)))
 function railFittings(s, sec) {
   const slab = sec.u % 120 < 80 && sec.end > 30
-  const near = step(36, 13, abs(s - D))
+  const near = step(36, 13, abs(s - runState.D))
   const drawBay = (shape, c, g) => draw(shape, 0, 0, 0, 1, 1, 1, c, g)
   const kit = railBed
   drawBay(kit.ties[0], 0x968778, 6.06)
@@ -107,7 +107,7 @@ function railFittings(s, sec) {
     const variant = floor(s / 10)
     for (let i = 0; i < 4; i++) {
       const z = (i - 1.5) * 2.5,
-        fade = step(21, 9, abs(s - D - z)) * size
+        fade = step(21, 9, abs(s - runState.D - z)) * size
       if (!fade) continue
       const part = railwayGravel[+slab][(variant + i) % 3]
       draw(part, 0, -0.017 + 0.051 * fade, z, 1, fade, 1, ballastTones[(variant + 3 * i) % 5], 3.38)
@@ -228,8 +228,8 @@ function expressCar(x, lead, last, near) {
   })
 }
 function passingExpress(pivot) {
-  const delta = timeAt(D) - timeAt(pivot.s),
-    z = D - pivot.s
+  const delta = timeAt(runState.D) - timeAt(pivot.s),
+    z = runState.D - pivot.s
   if (z < -156 || z > 12) return
   const head = 31.45 + 17.4 * delta
   if (head < -31 || head > 65) return

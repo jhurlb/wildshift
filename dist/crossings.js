@@ -13,13 +13,13 @@ const waterfall = surface(28, 19, (i, t) => {
   return [0.421 * sin(t) + 0.89 * lip + 0.177 * cos(z * 4.44 + u) + 0.084 * sin(z * 7 - u * 3), 12.61 * u - 0.31, z]
 })
 function crossings() {
-  const current = section(D)
+  const current = section(runState.D)
   const next = current.u < 42 && current.start > 0 ? section(current.start - 1) : current
-  if (next.finish - D > 156 || D - next.finish > 41) return
+  if (next.finish - runState.D > 156 || runState.D - next.finish > 41) return
   const s = next.finish,
-    t = (D - s) / speedAt(s)
-  occlusion = step(110, 156, s - D)
-  at(0, height(s) - trackY, D - s, 0, 0, 0, () => {
+    t = (runState.D - s) / speedAt(s)
+  occlusion = step(110, 156, s - runState.D)
+  at(0, height(s) - trackY, runState.D - s, 0, 0, 0, () => {
     switch (next.id) {
       case 0:
         cliffGantry(t)

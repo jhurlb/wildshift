@@ -171,7 +171,7 @@ function reefSplash(x, z, t, r, crest, sea, river = false) {
   if (t < 0 || t > 1.54) return
   const alpha = occlusion,
     group = layer,
-    level = sea + (river ? boreLevel(x, M[11] + z) : waveY(x, D - M[11] - z, time))
+    level = sea + (river ? boreLevel(x, M[11] + z) : waveY(x, runState.D - M[11] - z, time))
   const n = (river ? 13 : 31) + (river ? 29 : 69) * geomDetail
   const tint = fade(river ? 0x70ced8 : 0xafcbd8, 0xe2fafa, skyState.day)
   layer = 2
@@ -216,7 +216,7 @@ const breachLip = surface(108, 7, (j, a) => {
 })
 function breachWash(x, z, t, r, h, sea) {
   if (t < 0 || t > 1.43) return
-  const level = sea + waveY(x, D - z, time),
+  const level = sea + waveY(x, runState.D - z, time),
     alpha = occlusion,
     group = layer
   const q = clamp(t / 0.728),
@@ -256,11 +256,11 @@ function crossingStation(f) {
 }
 function crossingAge(f) {
   const s = crossingStation(f)
-  return timeAt(D) - timeAt(s - 66)
+  return timeAt(runState.D) - timeAt(s - 66)
 }
 function whaleCrossing(f) {
   const s = crossingStation(f),
-    ahead = s - D
+    ahead = s - runState.D
   if (ahead > 153 || ahead < -16) return
   const sea = height(s) - trackY,
     alpha = occlusion
@@ -299,7 +299,7 @@ function whaleCrossing(f) {
 }
 
 function diveScene(t) {
-  const { dive } = courseAt(D)
+  const { dive } = courseAt(runState.D)
   const sea = height(dive - 5) - height(dive)
   // A second member of the pod sounds at the flooded pass. The back
   // arches first. The flukes turn towards the rider and disappear just
@@ -331,7 +331,7 @@ function diveScene(t) {
   reefSplash(9.542, -2.047, t + 0.378, 3.34, 3.07, sea)
 }
 function boreMouth(t) {
-  const { bore } = courseAt(D),
+  const { bore } = courseAt(runState.D),
     start = M[11]
   // A small school climbs the rock wall into the light. Cool silver,
   // entirely outside the brighter collision silhouettes.
@@ -371,7 +371,7 @@ function boreMouth(t) {
     if (ahead < -5.6 || ahead > 51 || abs(age) > 1.71) continue
     const up = 1.917 + 0.162 * i - 4.905 * age * age
     const pitch = -atan2(-9.81 * age * step(-1.4, -0.679, up), 6.771)
-    const base = boreLevel(x, D - bore + z)
+    const base = boreLevel(x, runState.D - bore + z)
     const y = base + max(-1.02, up)
     at(
       x,
@@ -436,7 +436,7 @@ function surfaceFan(a, s, x, y, age, level, weight) {
   const r = 0.132 + 0.419 * arc
   layer = 3
   occlusion = 1 - 0.742 * w
-  draw(softPuff, xx, yy + 0.37 * arc, D - s, r * 1.37, r * 1.886, r * 2.034, 0xc1edee, 8.32)
+  draw(softPuff, xx, yy + 0.37 * arc, runState.D - s, r * 1.37, r * 1.886, r * 2.034, 0xc1edee, 8.32)
   for (let j = 0; j < 3; j++) {
     const root = sin(phase + j * 4.31),
       size = 0.038 + 0.018 * cos(2.76 * phase + j)
@@ -445,7 +445,7 @@ function surfaceFan(a, s, x, y, age, level, weight) {
       gem,
       xx + a * (0.186 * root + 0.61 * arc),
       yy + arc * (1.01 + 0.94 * cos(phase * 3.09 + j)),
-      D - s + 0.163 * cos(phase + j),
+      runState.D - s + 0.163 * cos(phase + j),
       size,
       size * (1.33 + 0.61 * root),
       size,

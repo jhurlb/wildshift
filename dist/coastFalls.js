@@ -7,7 +7,7 @@ const coastFall = (() => {
   const spring = (u, start, period, decay = 11) =>
     u < start ? 0 : sin(((u - start) * TAU) / period) * exp(-decay * (u - start))
   function local(q, fn) {
-    at(q.x, 0, 0, tilt(D), 0, 0, fn)
+    at(q.x, 0, 0, tilt(runState.D), 0, 0, fn)
   }
   function opacity(v, fn) {
     if (v <= 0) return
@@ -407,7 +407,7 @@ const coastFall = (() => {
         yaw,
         0,
         () => {
-          skateDeck(r, board, D - move - 1.931 * coast)
+          skateDeck(r, board, runState.D - move - 1.931 * coast)
         }
       )
     })
@@ -580,7 +580,7 @@ const coastFall = (() => {
         released: (p, g, m) => {
           at(0, m.jump, 0, 0.136 * m.leap * cos(m.jumpPhase * PI), m.r.yaw, 0, () => {
             m.gear.kart = M
-            goKart(orange, m.r.steer, m.gear, D + 0.965 * path.arc)
+            goKart(orange, m.r.steer, m.gear, runState.D + 0.965 * path.arc)
           })
         }
       })
@@ -775,7 +775,7 @@ const coastFall = (() => {
         r.yaw + turn,
         0,
         () => {
-          fourWheeler(r.steer, r.shock, D + 0.891 * settle, r.bank, gear)
+          fourWheeler(r.steer, r.shock, runState.D + 0.891 * settle, r.bank, gear)
         }
       )
     })

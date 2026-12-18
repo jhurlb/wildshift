@@ -9,7 +9,7 @@ function sprayFrame() {
     r = sin(cam.roll)
   const tan = Math.tan(cam.fov * 0.5),
     aspect = W / H,
-    b = roadFrame(D),
+    b = roadFrame(runState.D),
     scratch = {}
   return {
     unit: tan * min(aspect, 1),
@@ -25,7 +25,7 @@ function sprayFrame() {
       let z = pz,
         dx
       for (let i = 0; i < 2; i++) {
-        const a = roadFrame(D - z, scratch)
+        const a = roadFrame(runState.D - z, scratch)
         dx = (px - a.x) / a.c
         z = pz + a.s * dx
       }
@@ -78,7 +78,7 @@ function powderBurst(q, t) {
       size = scale * (1.27 + 2.66 * spread)
     const z = q.d - q.nose - 0.44 * rise - t * (4.88 - 5.4 * t) + 0.38 * v
     const x = q.x + a * (0.37 + (1.14 + 0.782 * v) * rise + 1.124 * t)
-    const y = height(D - z) - trackY + (j > 2 ? 1.467 : 0.329) + scale * (0.735 + 0.66 * u) * spread
+    const y = height(runState.D - z) - trackY + (j > 2 ? 1.467 : 0.329) + scale * (0.735 + 0.66 * u) * spread
     occlusion = 1 - (a ? 0.774 : 0.594) * step(0, 0.047, b) * step(0.516, j ? 0.168 : 0.071, t)
     if (occlusion < 1) releaseGas(x, y, z, size * (j ? 1.06 : 1.568), size * (j ? 0.939 : 0.68), size, f, u, v)
   }
@@ -90,7 +90,7 @@ function powderBurst(q, t) {
     if (t >= life) continue
     const x = q.x + a * (0.24 + 0.526 * v + rise * (1.41 * u + 0.317) + t * 3.01 * u)
     const z = q.d - q.nose + 0.55 * t - v * (0.26 + 1.827 * rise)
-    const y = height(D - z) - trackY + 0.116 + 0.949 * u + scale * t * (2.4 + 7.69 * v - 13.2 * t)
+    const y = height(runState.D - z) - trackY + 0.116 + 0.949 * u + scale * t * (2.4 + 7.69 * v - 13.2 * t)
     const w = 0.037 + 0.168 * u
     occlusion = 1 - 0.961 * step(life, life * 0.627, t)
     at(x, y, z, j + 7 * t, 6.37 * t, u + t * 5, () => draw(softPuff, 0, 0, 0, w * 1.43, w, w * 1.13, 0xe5f5ff, 8.352))
@@ -121,7 +121,7 @@ function snowOnLens(q, t, eye) {
       arc = g * (1 - g)
     const w = d * eye.unit * (stick ? 0.164 + 0.121 * v : 0.064 + 0.099 * v) * (1 + 0.46 * pop)
     const from = q.x + a * (0.238 + 0.426 * u)
-    const y1 = height(D) - trackY + 1.182 + 0.846 * v
+    const y1 = height(runState.D) - trackY + 1.182 + 0.846 * v
     occlusion =
       1 - (stick ? 0.928 : 0.959) * step(0, 0.31, g) * (stick ? step(0.399, 0.153, slip) : step(1.1, 0.973, g))
     const flat = step(0.79, 1, g)

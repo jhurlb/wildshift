@@ -18,7 +18,7 @@ let hazards = [],
   through = 0,
   usedControls = false,
   failureTip = ''
-const distance = () => max(0, floor(D - (practice?.start ?? startD)))
+const distance = () => max(0, floor(runState.D - (practice?.start ?? startD)))
 function put(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
 }
@@ -208,13 +208,13 @@ function generate(sec) {
 }
 function extend() {
   // Build through the complete 1.79 s practice approach, including fast late entries.
-  while (through < D + max(170, speed * 2.05)) {
+  while (through < runState.D + max(170, speed * 2.05)) {
     let r = section(through)
     generate(r)
     through = r.finish
   }
-  hazards = hazards.filter(h => h.s > D || obstacleS(h) > D - 10 - obstacleDepth(h))
-  tokens = tokens.filter(c => c.s > D - 10)
+  hazards = hazards.filter(h => h.s > runState.D || obstacleS(h) > runState.D - 10 - obstacleDepth(h))
+  tokens = tokens.filter(c => c.s > runState.D - 10)
 }
 function resetRunState() {
   dev.prefix = ''
@@ -222,7 +222,7 @@ function resetRunState() {
   resetReel()
   runResult = null
   practice = null
-  D = startD
+  runState.D = startD
   time = elapsed = score = combo = speed = through = noteTime = 0
   lastCoin = -10
   record = false
@@ -233,11 +233,11 @@ function enterPractice(slot) {
   const edge = courseAt(0).edges[slot]
   if (slot) {
     time = elapsed = timeAt(edge) - 1.79
-    D = positionAt(elapsed)
-    through = section(D).start
-    speed = speedAt(D)
+    runState.D = positionAt(elapsed)
+    through = section(runState.D).start
+    speed = speedAt(runState.D)
   }
-  practice = { slot, start: D }
+  practice = { slot, start: runState.D }
 }
 function clearWorld() {
   particles = []
@@ -300,13 +300,13 @@ function ready(slot = null) {
   uiState.mode = 'home'
   if (practice) {
     runner.age = step(0, 0.42, elapsed)
-    weather(D)
+    weather(runState.D)
   }
 }
 function play() {
   if (uiState.mode !== 'home') ready(practice?.slot)
   uiState.mode = 'play'
-  speed = speedAt(D)
+  speed = speedAt(runState.D)
   audio.setLive(true, true)
   audio.fx('begin')
 }
@@ -387,7 +387,7 @@ function action(a) {
   if (a === 'left' || a === 'right') {
     let l = clamp(p.target + (a === 'left' ? -1 : 1), -1, 1)
     if (l !== p.target) {
-      redirect(p, posture(D), l)
+      redirect(p, posture(runState.D), l)
       audio.fx('shift')
     }
   }
@@ -433,7 +433,7 @@ function puff(x, y, s, c, count = 8, k = 1) {
 function pickupBurst(o, ring) {
   const x = o.l * LANE,
     s = o.s,
-    h = pickupY(o) + (section(s).id === 9 ? boreLevel(x, D - s) : 0)
+    h = pickupY(o) + (section(s).id === 9 ? boreLevel(x, runState.D - s) : 0)
   const n = ring ? 22 : o.boost ? 16 : 5,
     offset = 2.41 * combo + s
   for (let j = 0; j < n; j++) {
@@ -465,7 +465,7 @@ function movingEffects(dt, pose) {
     b.y += dt * b.vy
     b.vy -= (b.gravity ?? (b.droplet || b.powder ? 15 : 8)) * dt
     b.s -= b.vz * dt
-    return b.life > 0 && D - b.s < 9
+    return b.life > 0 && runState.D - b.s < 9
   })
   if (p.shield && uiState.mode === 'play') shieldTrail(p, pose, dt)
   if (p.jump > 0.06 || pose.hop > 0.12 || uiState.mode !== 'play') return
@@ -476,7 +476,7 @@ function movingEffects(dt, pose) {
     particles.push({
       x: p.x - a * 0.358,
       y: 0.158,
-      s: D - 0.68,
+      s: runState.D - 0.68,
       vx: -a * (0.42 + Math.random()),
       vy: 0.41 + 0.91 * Math.random(),
       vz: 2.4,
@@ -503,10 +503,10 @@ function finish() {
   audio.fx('crash')
 }
 const auraSaveGrace = 1.65
-function detect(pose = posture(D)) {
+function detect(pose = posture(runState.D)) {
   let p = runner
   for (let o of tokens) {
-    if (o.collected || abs(o.s - D) > 1.06 || abs(p.x - o.l * LANE) > 1.08) continue
+    if (o.collected || abs(o.s - runState.D) > 1.06 || abs(p.x - o.l * LANE) > 1.08) continue
     let y = o.line ? o.y : cruisingHeight(section(o.s).id)
     if (!o.ring && abs(pickupY(o) - (y + jumpHeight(pose, 1.8) * p.jump - 0.41 * p.low)) > 1.13) continue
     o.collected = true
@@ -541,8 +541,8 @@ function detect(pose = posture(D)) {
     let front = (rideObstacles[h.id] ?? plainObstacles).front(h, back)
     const nose = obstacleS(h)
     closePass(h, nose, front, back)
-    if (h.race && !h.settled && D - nose > back) scoreOvertake(h)
-    if (h.hit || D - nose > back || nose - D > front || !occupiesLane(h)) continue
+    if (h.race && !h.settled && runState.D - nose > back) scoreOvertake(h)
+    if (h.hit || runState.D - nose > back || nose - runState.D > front || !occupiesLane(h)) continue
     if ((h.type === 1 && p.jump > 0.44) || (h.type === 2 && p.low > 0.48)) continue
     if (p.shield || p.inv > 0) {
       h.hit = true
@@ -559,7 +559,7 @@ function detect(pose = posture(D)) {
       // Record the debris with the last live pose so the very first
       // frames of a rewind reassemble the snowman as the rider gets up.
       const kind = contactModel(h, nose)
-      p.collision = { kind, h, side: h.l || 1, x: actorX(h, nose), d: D, nose }
+      p.collision = { kind, h, side: h.l || 1, x: actorX(h, nose), d: runState.D, nose }
       if (kind === 'snowman') p.collision.parts = looseParts(p.collision)
       finish()
       return
@@ -581,7 +581,7 @@ function tick(dt) {
   }
   if (uiState.mode === 'fall') {
     runner.fall = clamp(runner.fall + dt / fallDuration)
-    movingEffects(dt, posture(D))
+    movingEffects(dt, posture(runState.D))
     if (runner.fall === 1) uiState.mode = 'over'
     return
   }
@@ -596,13 +596,13 @@ function tick(dt) {
   elapsed += real
   time += dt
   let p = runner,
-    last = section(D)
-  const before = D
+    last = section(runState.D)
+  const before = runState.D
   speed = startSpeed + acceleration * elapsed
-  D += dt * (speed - acceleration * real * 0.5)
+  runState.D += dt * (speed - acceleration * real * 0.5)
   extend()
-  let pose = posture(D)
-  if (before < last.finish - speedAt(last.finish) * 1.24 && D >= last.finish - speedAt(last.finish) * 1.24)
+  let pose = posture(runState.D)
+  if (before < last.finish - speedAt(last.finish) * 1.24 && runState.D >= last.finish - speedAt(last.finish) * 1.24)
     audio.fx('approach', last.id)
   // At high speed the continuous wheel sound carries the fine texture.
   // Accent real deck joints at most once per frame, even on a late boost.
@@ -612,7 +612,7 @@ function tick(dt) {
     p.jump < 0.02 &&
     line.grind < 0.004 &&
     elapsed >= (line.nextSeam || 0) &&
-    floor(D / 5) !== floor(before / 5)
+    floor(runState.D / 5) !== floor(before / 5)
   ) {
     line.nextSeam = max(elapsed - 0.02, line.nextSeam || 0) + 0.1
     audio.fx('seam')
@@ -690,11 +690,11 @@ function camera(pose) {
     fly = pose.fly
   // Use the average grade over a short stretch of travel to keep the
   // horizon stable at crests. Only the camera uses this longer chord.
-  const span = 1 + 0.36 * max(0, speedAt(D) - 27)
-  const slope = (height(D + span) - height(D - span)) / (2 * span)
+  const span = 1 + 0.36 * max(0, speedAt(runState.D) - 27)
+  const slope = (height(runState.D + span) - height(runState.D - span)) / (2 * span)
   const t = Math.atan(slope),
     hop = pose.hop
-  let boundary = section(D),
+  let boundary = section(runState.D),
     v = max(20, speed)
   // Keep the downhill line centered on narrow screens while giving
   // the snowbank a little more room as the rider approaches.
@@ -842,19 +842,19 @@ function sightRange() {
 const rewardTraffic = [[], [], []]
 const animalContact = new Float32Array(6 * 3)
 function frame(dt) {
-  let pose = posture(D),
+  let pose = posture(runState.D),
     immersion
-  trackY = height(D)
+  trackY = height(runState.D)
   camera(pose)
   // Switch perspective at the chase camera, a few metres behind the dive.
   if (!expedition && pose.swim > 0) {
-    const { dive, bore } = courseAt(D)
-    if (D > dive - 8 && D < bore + 8) {
+    const { dive, bore } = courseAt(runState.D)
+    if (runState.D > dive - 8 && runState.D < bore + 8) {
       const eyeDepth = height(dive - 5) - trackY - cam.y
       immersion = step(-1.16, 1.09, eyeDepth)
     }
   }
-  weather(D, immersion)
+  weather(runState.D, immersion)
   aimLights()
   world(true)
   for (const lane of rewardTraffic) lane.length = 0
@@ -864,10 +864,10 @@ function frame(dt) {
   // Overtaken karts close at a fraction of the rider's speed and are
   // already visible well in advance. Keep their existing fade.
   for (let h of hazards)
-    if (!h.hit && (h.race || h.s < D + horizon + 63)) {
+    if (!h.hit && (h.race || h.s < runState.D + horizon + 63)) {
       const range = h.race ? 96 : horizon
       let nose = obstacleS(h),
-        passed = D - nose
+        passed = runState.D - nose
       if (passed <= -range - 41 || passed > 10 + obstacleDepth(h)) continue
       const animal = h.id === 5 && !expedition
       if (passed > -horizon - 41 && (h.race || animal || h.drive?.speed < 0)) rewardTraffic[h.l + 1].push(nose)
@@ -922,18 +922,21 @@ function frame(dt) {
   world(false)
   distanceScenery()
   atmosphere(pose)
-  const oTrack = courseAt(D)
+  const oTrack = courseAt(runState.D)
   // Let the pickup line enter the same atmospheric path as the
   // obstacles it guides us around. A boost never moves this boundary.
   laneSubject = horizon > 96 ? 2 : 0
   for (let o of tokens)
-    if (!o.collected && o.s > D - 3 && o.s < D + horizon + 41) {
-      occlusion = max(step(horizon, horizon + 41, o.s - D), step(0, 0.123, runner.fall) * step(9, 4, o.s - D))
+    if (!o.collected && o.s > runState.D - 3 && o.s < runState.D + horizon + 41) {
+      occlusion = max(
+        step(horizon, horizon + 41, o.s - runState.D),
+        step(0, 0.123, runner.fall) * step(9, 4, o.s - runState.D)
+      )
       // A rival may cross a future reward line before we catch it.
       for (const s of rewardTraffic[o.l + 1]) occlusion = max(occlusion, step(2.36, 1.38, abs(s - o.s)))
       if (occlusion >= 1) continue
       let x = o.l * LANE,
-        z = D - o.s,
+        z = runState.D - o.s,
         y = height(o.s) - trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
       if (!expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
       if (o.line && o.line.count < transferLineCoins) transferMarker(x, y - 0.54, z)
@@ -967,18 +970,18 @@ function frame(dt) {
       if (b.dust) {
         const size = b.sz * (0.47 + b.age * 6.54)
         occlusion = 0.31 + 0.69 * step(0.082, 0.246, b.age)
-        draw(softPuff, b.x, y, D - b.s, size * 1.49, size, size * 1.96, b.c, 8.31)
+        draw(softPuff, b.x, y, runState.D - b.s, size * 1.49, size, size * 1.96, b.c, 8.31)
         occlusion = 0
-      } else draw(gem, b.x, y, D - b.s, r * 0.6, r * 0.52, r * 1.11, b.c, -0.32)
+      } else draw(gem, b.x, y, runState.D - b.s, r * 0.6, r * 0.52, r * 1.11, b.c, -0.32)
     } else if (b.spark) {
-      draw(gem, b.x, b.y + height(b.s) - trackY, D - b.s, r * 0.73, r, r * 4.15, b.c, -0.46)
+      draw(gem, b.x, b.y + height(b.s) - trackY, runState.D - b.s, r * 0.73, r, r * 4.15, b.c, -0.46)
     } else if (b.droplet || b.chip) {
       let y = b.y + height(b.s) - trackY
       if (b.y < 0 && !b.wash) continue
-      at(b.x, y, D - b.s, 0, 0, -atan2(b.vx, b.vy), () =>
+      at(b.x, y, runState.D - b.s, 0, 0, -atan2(b.vx, b.vy), () =>
         draw(gem, 0, 0, 0, r, r * (b.droplet ? 2.21 : 0.51), r * 1.42, b.c, b.droplet ? 1.805 : 3.03)
       )
-    } else draw(gem, b.x, b.y + height(b.s) - trackY, D - b.s, r, r, r * 1.6, b.c, -0.37)
+    } else draw(gem, b.x, b.y + height(b.s) - trackY, runState.D - b.s, r, r, r * 1.6, b.c, -0.37)
   }
   layer = 1
   if (!expedition) waterline()

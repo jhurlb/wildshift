@@ -77,9 +77,9 @@ function frontierBoostPose(m, o) {
 function frontierBoostTrace() {
   const v = line.stream,
     prev = v.at(-1)
-  if (prev && D - prev.s < 0.189) return
-  v.push({ x: runner.x, s: D, yaw: runner.ride.yaw })
-  while (v.length > 29 || D - v[0].s > 6.1) v.shift()
+  if (prev && runState.D - prev.s < 0.189) return
+  v.push({ x: runner.x, s: runState.D, yaw: runner.ride.yaw })
+  while (v.length > 29 || runState.D - v[0].s > 6.1) v.shift()
 }
 function frontierBoostWake(o) {
   const p = runner,
@@ -93,7 +93,7 @@ function frontierBoostWake(o) {
     wet = o.wild.water,
     hot = i === 6
   const t = line.thrust,
-    grade = Math.tan(tilt(D)),
+    grade = Math.tan(tilt(runState.D)),
     reach = clamp(cam.z - 1.22, 2.06, 5.21)
   // Speed reads even during a release or tuck. Flecks travel with the
   // grade, outside the pilot's sight line, through the actual weather.
@@ -101,7 +101,7 @@ function frontierBoostWake(o) {
   const glow = hot ? 0xff6128 : i === 8 ? 0xd0e875 : cold ? 0x92dcff : i === 0 || i === 5 ? 0xffba59 : 0x72d7ff
   for (let j = 0; j < 28 + 25 * geomDetail; j++) {
     const a = j % 2 ? 1 : -1,
-      u = mod(D / 21 + 0.618034 * j, 1)
+      u = mod(runState.D / 21 + 0.618034 * j, 1)
     const depth = 21 * u - 17,
       spread = 2.619 + 1.227 * (1 + sin(1.72 * j))
     const y = 1.972 + 0.797 * o.fly + 2.223 * sin(17.173 * j) - grade * depth
@@ -122,7 +122,7 @@ function frontierBoostWake(o) {
     const planted = k * step(0.084, 0.009, p.jump + o.hop + abs(line.kickY || 0) + line.grind)
     const rig = g.pegs?.frame
     const point = (f, x, y, z) => pointInFrame(f, [x, y, z])
-    const water = (x, z) => (wet ? waveY(x, D - z, time) : 0)
+    const water = (x, z) => (wet ? waveY(x, runState.D - z, time) : 0)
     const ice = i === 10,
       board = i === 11,
       kayak = i === 3
@@ -133,14 +133,14 @@ function frontierBoostWake(o) {
     // Move each piece of the wake onto the line occupied at emission.
     // Use heading as well as position, especially on the swept wing.
     function slip(d, tail) {
-      const at = D - d
+      const at = runState.D - d
       let j = trail.length - 1
       while (j >= 0 && trail[j].s > at) j--
       if (j < 0) j = 0
       const q = trail[j]
       if (!q) return 0
       const next = trail[j + 1],
-        u = clamp((at - q.s) / max(0.001, (next?.s ?? D) - q.s))
+        u = clamp((at - q.s) / max(0.001, (next?.s ?? runState.D) - q.s))
       return mix(q.x, next?.x ?? p.x, u) - p.x + tail * (mix(q.yaw, next?.yaw ?? r.yaw, u) - r.yaw)
     }
     function air(start, a, power, range, spread, rise, diameter, spin = 0, axis = null) {
@@ -154,7 +154,7 @@ function frontierBoostWake(o) {
       for (let j = 1; j <= n; j++) {
         const u = j / n,
           d = length * u,
-          angle = (i === 7 ? 2.71 : 1.79) * (D - d) + a * 2.84
+          angle = (i === 7 ? 2.71 : 1.79) * (runState.D - d) + a * 2.84
         const size = (0.24 + step(0, 0.34, u)) * (1 - 0.979 * u)
         const radius = spin * u * (2 - u),
           drift = spread * (1 - (1 - u) ** 3)
@@ -195,7 +195,7 @@ function frontierBoostWake(o) {
         stone = kind === 3,
         leaf = kind === 4,
         salt = kind === 5
-      const pace = D / length
+      const pace = runState.D / length
       for (let j = 0; j < n * dense; j++) {
         const tick = pace + j * 0.618034 + 0.293 * a,
           u = mod(tick, 1),
