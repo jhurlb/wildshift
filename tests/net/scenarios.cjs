@@ -269,6 +269,16 @@ function steps(list,drive,hz=60){
  return policy
 }
 const key=code=>[{type:'keydown',code},{type:'keyup',code}];
+// Continues a closed-loop recording at another frame interval.
+function proceed(game,b,policy,frames,interval=b.interval){
+ for(let i=0;i<frames;i++){
+  const events=policy(game,b.frame,i)||[];
+  for(const ev of events)b.event(ev);
+  game.frame(interval,events);
+  b.wait(1,interval)
+ }
+ return game
+}
 const tap=label=>({type:'click',label});
 const devmode=b=>{for(const c of 'DEVMODE')b.keydown('Key'+c).wait(2).keyup('Key'+c).wait(2);return b};
 const devKeys=()=>[...'DEVMODE'].map(c=>({type:'keydown',code:'Key'+c}));
@@ -678,5 +688,95 @@ const menus={
  }
 };
 Object.assign(scenarios,menus);
+
+const display={
+ 'tiers-down':{
+  about:'Coast Run whose frames slow to 38 fps (26 ms) in play: the graphics tier drops 3 > 2 > 1 > 0; then a 600 ms stall, a pause at 30 fps, play at 30 fps and back to 60 Hz.',
+  make(file){
+   const id='tiers-down';
+   const b=new Builder(id,{seed:43});
+   b.seconds(1).press('Space');
+   const w=watch(pilot({seed:43})),then=extra=>(g,f,i)=>[...w.policy(g,f,i),...extra];
+   const game=record(file,b,w.policy,{frames:60*4});
+   proceed(game,b,w.policy,Math.round(12000/26),26);
+   proceed(game,b,()=>[],1,600);
+   proceed(game,b,then(key('KeyP')),1,1000/30);
+   proceed(game,b,w.policy,60,1000/30);
+   proceed(game,b,then(key('KeyP')),1,1000/30);
+   proceed(game,b,w.policy,150,1000/30);
+   proceed(game,b,w.policy,240,1000/60);
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,seen.tiers.join()==='3,2,1,0','tiers 3 > 2 > 1 > 0',seen);
+   need(id,visits(seen,'play','pause','play'),'pause and resume at 30 fps',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'tiers-recover':{
+  about:'A session that already lost its graphics context starts at tier 1 and climbs to tiers 2 and 3 in steady 60 Hz Frontier play; a second context loss and restore then shows the failure notice instead of reloading.',
+  make(file){
+   const id='tiers-recover';
+   const b=new Builder(id,{seed:47,session:{'wildshift.lost':'1'}});
+   b.seconds(1).press('ArrowRight').seconds(.3).press('Enter');
+   const drive=pilot({seed:47});
+   const w=watch(steps([
+    [0,s=>s.quality===3,null],[1,null,{type:'event',target:'canvas',name:'webglcontextlost',cancelable:true}],[.5,'pause',{type:'event',target:'canvas',name:'webglcontextrestored'}]
+   ],drive));
+   const game=record(file,b,w.policy,{frames:60*22});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,seen.tiers.join()==='1,2,3','tiers 1 > 2 > 3',seen);
+   need(id,seen.flags.has('failure')&&seen.last.mode==='pause','the failure notice after a second loss',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'context-lost':{
+  about:'Coast Run on a 1366x768 dpr 2 screen: the WebGL context is lost in play (pause) and restored (one reload request), then play resumes with P.',
+  make(file){
+   const id='context-lost';
+   const b=new Builder(id,{seed:53,viewport:{width:1366,height:768,dpr:2}});
+   b.seconds(1).press('Enter');
+   const w=watch(steps([
+    [4,'play',{type:'event',target:'canvas',name:'webglcontextlost',cancelable:true}],[1,'pause',{type:'event',target:'canvas',name:'webglcontextrestored'}],[1,null,key('KeyP')]
+   ],pilot({seed:53})));
+   const game=record(file,b,w.policy,{frames:60*10});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'play','pause','play')&&!seen.flags.has('failure')&&game.read("sessionStorage.getItem('wildshift.lost')")==='1','a lost and restored context',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'pacing-50hz':{
+  about:'Ultrawide 2560x1080 display at 50 Hz: the title adapts the refresh estimate, then 20 s of Frontier play stay at the top tier.',
+  make(file){
+   const id='pacing-50hz';
+   const b=new Builder(id,{seed:59,viewport:{width:2560,height:1080,dpr:1}});
+   b.rate(50).seconds(5).click('FRONTIER').seconds(.4).press('Space');
+   const w=watch(pilot({seed:59}));
+   const game=record(file,b,w.policy,{frames:50*20});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,seen.tiers.join()==='3'&&seen.last.mode==='play','tier 3 throughout 50 Hz play',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'pacing-30fps':{
+  about:'Landscape phone (844x390, dpr 3, notch insets) capped at 30 fps: the title adapts the refresh estimate, Play by tap, 20 s of swiped Coast Run stay at the top tier, then a resize to portrait.',
+  make(file){
+   const id='pacing-30fps',vp={width:844,height:390,dpr:3};
+   const b=new Builder(id,{seed:61,viewport:vp,maxTouchPoints:5,insets:{left:47,right:47,bottom:21}});
+   b.rate(30).seconds(5).click('PLAY');
+   const drive=pilot({seed:61,touch:true});
+   drive.swipeAt.x=422;drive.swipeAt.y=250;
+   const w=watch(steps([[18,null,{type:'resize',width:390,height:844}]],drive,30));
+   const game=record(file,b,w.policy,{frames:30*21});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,seen.tiers.join()==='3'&&seen.last.mode==='play'&&seen.last.H===844,'tier 3 throughout 30 fps play and the portrait resize',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+};
+Object.assign(scenarios,display);
 
 module.exports={scenarios,driver,pilot,observeSource,pilotSource}
