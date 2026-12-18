@@ -385,23 +385,6 @@ function fence(s, side, wood = false) {
   for (let h of [0.75, 1.27]) box(x, h, 0, 0.115, 0.103, 10, dark)
   if (!wood) box(x - side * 0.21, 0.23, 0, 0.075, 0.14, 10, 0xf3ae38)
 }
-function pennants(s, h, w, colorful = true) {
-  let last = [-w, h, 0]
-  for (let i = 1; i <= 18; i++) {
-    let u = i / 18,
-      next = [(2 * u - 1) * w, h - 4 * u * (1 - u) * 1.06, 0]
-    rod(last, next, 0.029, ink, 1, 5)
-    if (colorful) {
-      let x = (last[0] + next[0]) / 2,
-        y = (last[1] + next[1]) / 2
-      let wind = 0.231 + 0.247 * (skyState.wet || 0) + 0.161 * sin(4.7 * time + i * 0.48 + s)
-      at(x, y, 0, wind, 0.072 * sin(time * 3.6 + i), 0.067 * sin(i + time * 5.7), () => {
-        draw(flag, 0, -0.292, 0, 0.41, 0.61, 0.04, [berry, cream, turq, yellow][i % 4])
-      })
-    }
-    last = next
-  }
-}
 const flag = prism([
   [0, -0.5],
   [0.5, 0.5],
