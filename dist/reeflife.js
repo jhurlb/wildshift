@@ -1,4 +1,39 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  box,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  lathe,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rnd,
+  rod,
+  sin,
+  sqrt,
+  step
+} from './render.js'
+import { drawLOD, pebble, refinements, sampleKeys, softPuff, surface } from './models.js'
+import { cetacean, fleck, reefFish } from './worldModels.js'
+import { LANE, coastBed, height, mod, section, signs, speedAt, timeAt } from './route.js'
+import { viaduct } from './coast.js'
+import { girder } from './crossings.js'
+import { stageAt } from './stages.js'
 // Tidal Gardens. Build each colony as an instanced volume rather than a
 // draw submission for every fork, stem and polyp. The high mesh carries the
 // exact lower silhouette plus twigs that recede into their parent branches.
@@ -283,7 +318,7 @@ const reefMeshes = {
     return [f * sin(t) + 0.12 * y * y, y + 0.073 * y * y * cos(3 * t), f * cos(t)]
   })
 }
-function reefSeed(n) {
+export function reefSeed(n) {
   let h = Math.imul(n ^ (n >>> 16), 0x7feb352d)
   h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
@@ -301,7 +336,7 @@ const bedGrid = bedX.map(x =>
     return [x, y, u * 10 - 5]
   })
 )
-const gardenBed = (() => {
+export const gardenBed = (() => {
   const data = []
   for (let i = 1; i < bedX.length; i++)
     for (let j = 1; j <= 12; j++) quad(data, bedGrid[i - 1][j - 1], bedGrid[i - 1][j], bedGrid[i][j], bedGrid[i][j - 1])
@@ -320,7 +355,7 @@ function sandAt(x, z) {
     b = bedGrid[i + 1]
   return (1 - max(u, v)) * a[j][1] + min(u, v) * b[j + 1][1] + (u > v ? b[j][1] : a[j + 1][1]) * abs(u - v)
 }
-function reefFloor(s, sec) {
+export function reefFloor(s, sec) {
   const bed = t => height(t) - 1.37 * (1 - step(0, 45, min(t - sec.start, sec.finish - t)))
   const y0 = bed(s - 5),
     y1 = bed(s + 5),
@@ -442,7 +477,7 @@ function whaleStation(track, side) {
   const mark = side > 0 ? track.dive : (track.dive + track.bore) * 0.5
   return mark + (side > 0 ? 1.9 : 2.3) * speedAt(mark)
 }
-function reef(s, sec, wreck = false) {
+export function reef(s, sec, wreck = false) {
   wreck = wreck === true
   const delta = s - D
   if (delta < -17) return
@@ -593,7 +628,7 @@ function reef(s, sec, wreck = false) {
 
 // The old estuary viaduct reappears below the waterline. A few pairs
 // of piers still carry a full span. Later only the springers remain.
-function gardenSpan(sec) {
+export function gardenSpan(sec) {
   const i = floor(sec.u / 10),
     cells = sec.len / 10
   const run = i - floor(0.349 * cells),
@@ -677,7 +712,7 @@ const openingRim = lathe(
   ],
   20
 )
-function lostHull(s, sec) {
+export function lostHull(s, sec) {
   if (s - D < -14) return
   if (abs(s - whaleStation(sec.track, -1)) < 24) return reef(s, sec)
   reef(s, sec, true)
@@ -785,10 +820,10 @@ function lostHull(s, sec) {
 
 // Small fish travel in loose shoals over the lanes. Keep them high and
 // cool-coloured so a single warm silhouette below means a real hazard.
-function reefSchoolClear(s) {
+export function reefSchoolClear(s) {
   return !stageAt(s) && !gardenSpan(section(s)) && !gardenSpan(section(s - 4)) && !gardenSpan(section(s + 4))
 }
-function gardenShoal(s, track) {
+export function gardenShoal(s, track) {
   const sway = time * 0.7 + s
   const side = (s - track.dive) % 124 === 48 ? 1 : -1
   const x = side * 2 + 2.55 * sin(sway),
@@ -816,7 +851,7 @@ function gardenShoal(s, track) {
     )
   }
 }
-function baitBall(f) {
+export function baitBall(f) {
   const d = f.event[0].s,
     last = f.event.at(-1).s
   const saved = occlusion
@@ -851,7 +886,7 @@ function baitBall(f) {
   }
   occlusion = saved
 }
-function reefWhales(track) {
+export function reefWhales(track) {
   for (let a of signs) {
     const s = whaleStation(track, a),
       ahead = s - D
@@ -871,7 +906,7 @@ function reefWhales(track) {
     )
   }
 }
-function bubbleVents(track) {
+export function bubbleVents(track) {
   const old = occlusion,
     group = layer
   layer = 2
