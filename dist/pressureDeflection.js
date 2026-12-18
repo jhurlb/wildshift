@@ -17,8 +17,8 @@ const brineArc = surface(13, 28, (i, theta) => {
     w = (r * sin(theta)) / Math.hypot(x, y)
   return [-(0.417 + 2.906 * u) * u + w * y, (3.849 - 2.461 * u) * u + w * x, 0.241 * u + r * cos(theta)]
 })
-// Steam cut, salt works and spillway. Follow the course with the loose
-// fittings, but keep the supply lines and foundations at their station.
+// Follow the course with the loose fittings, but keep the supply lines
+// and foundations at their station.
 export function pressureDeflection(q, t, cast) {
   const { kind, side } = q,
     travel = D - q.d,
@@ -39,8 +39,6 @@ export function pressureDeflection(q, t, cast) {
   }
   cast(0, { fade: leave })
   if (kind === 'pier') {
-    // The hollow gate shears off at the footing, takes on water and
-    // dives under its freed fenders. Only the old wash stays behind.
     cast(14, { y: waveY(q.x, q.nose, time) - waveY(q.x, q.nose, time - t), fade: leave })
     if (fade >= 1) return
     const sink = step(0.044, 0.186, t)
@@ -96,7 +94,6 @@ export function pressureDeflection(q, t, cast) {
         fade
       })
     }
-    // The rungs unzip from the bottom, alternating left and right.
     for (let j = 0; j < 6; j++) {
       const a = side * (j % 2 ? 1 : -1),
         loose = max(0, t - 0.04 - j * 0.0186)
@@ -114,8 +111,6 @@ export function pressureDeflection(q, t, cast) {
   }
   if (fade >= 1) return
   if (kind === 'steam') {
-    // The two flanges uncouple. Residual pressure spins the elbows
-    // in opposite directions before blowing the safety cap at .192.
     const advance = move(21.1),
       y = 0.85 * lift,
       r = max(0, t - 0.192)
@@ -178,8 +173,6 @@ export function pressureDeflection(q, t, cast) {
     }
     return
   }
-  // The well launches its drum and short risers. The handwheel first
-  // spins on the valve stem, then slips off towards the open shoulder.
   const advance = move(22),
     y = 0.686 * lift,
     r = max(0, t - 0.097)
@@ -222,8 +215,6 @@ export function pressureDeflection(q, t, cast) {
   const plume = step(0, 0.095, r) * step(0.423, 0.191, r) * (1 - fade)
   if (plume)
     impactLocal(q, advance, () => {
-      // Side load bends the riser. Peel the brine over the open pipe,
-      // then separate the sheet into drops before it falls back to earth.
       const lip = 1.769 + y
       const jet = u => [
         x - side * plume * (0.417 + 2.906 * u) * u,
