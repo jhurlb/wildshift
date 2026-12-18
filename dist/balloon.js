@@ -33,7 +33,6 @@ function balloonPassenger(a, v, t, detail) {
         if (cry) beachOval(0, -0.084, 0.136, 0.091 * cry, 0.103 * cry, 0.039, 0x371e20)
       })
       for (const b of signs) {
-        // Uncurl the elbow before the wrist, then windmill in the slipstream.
         const outside = b === a
         const hand = step(0.021, 0.163, u)
         const armAngle = mix(-0.422, (outside ? 0.771 : 1.147) + 0.31 * wave, reach)
@@ -154,7 +153,6 @@ export function balloonRig(o, detail, t = 0, a = 1) {
             at(0, -1, 0, 0, 0, 0, () => wickerBasket(v, t, detail))
           }
         )
-      // Leave the passenger's hat hanging in the updraft for a beat.
       const opacity = occlusion
       occlusion = max(opacity, step(0.654, 0.843, t))
       if (occlusion < 1)
