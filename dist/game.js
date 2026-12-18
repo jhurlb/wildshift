@@ -248,11 +248,7 @@ function clearWorld() {
   resetTrails()
   resetTraffic()
 }
-function ready(slot = null) {
-  resetRunState()
-  if (slot !== null) enterPractice(slot)
-  clearWorld()
-  extend()
+function resetRider() {
   Object.assign(runner, {
     ride: newRide(),
     cloth: newCloth(),
@@ -293,6 +289,13 @@ function ready(slot = null) {
     buffer: null,
     pace: 0
   })
+}
+function ready(slot = null) {
+  resetRunState()
+  if (slot !== null) enterPractice(slot)
+  clearWorld()
+  extend()
+  resetRider()
   cam.x = 0
   cam.roll = 0
   mode = 'home'
