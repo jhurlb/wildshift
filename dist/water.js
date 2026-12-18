@@ -1,10 +1,10 @@
-'use strict';
+'use strict'
 // Surface gradients share the three gravity waves sampled by waveY() for
 // boat motion. Only the short, wind-driven capillaries are shader detail.
 // Height and direction of the bore correspond to boreLevel in surf.js.
 // A single face peels along one shoulder. The opposite shoulder trails
 // behind the board. The wash rides the wave instead of the riverbed.
-const boreVertex=`
+const boreVertex = `
 uniform vec3 boreBounds,boreShape;
 float peel(float x){
  return smoothstep(.01,.929,sign(x)*boreShape.x);
@@ -46,8 +46,8 @@ vec3 turnOver(float x,float u){
  y+=.111*back*power;
  return vec3(x-sign(x)*reach*.951,y,z-1.29*reach);
 }
-`;
-const waterShader=`
+`
+const waterShader = `
 uniform highp sampler2D mirrorMap;
 uniform vec3 capture,stern,trailA,trailB,trailC,boreBounds;
 float wash(vec2 p,vec2 detail,float bubbles){
@@ -294,4 +294,4 @@ vec4 seaShade(vec3 p,vec3 dir,float d,float g,vec3 lit,float sh,float lamp,float
  }
  return vec4(water,alpha);
 }
-`;
+`
