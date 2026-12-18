@@ -1,7 +1,11 @@
 'use strict'
+import { PI, TAU, abs, cam, clamp, cos, draw, exp, floor, half, max, sin, step } from './render.js'
+import { pebble } from './models.js'
+import { acceleration, signs } from './route.js'
+import { impactLocal } from './deflection.js'
 // The numbered groups are the original models in local space. Keep
 // pivots on a wheel, hinge or stem so attachments never float away.
-function beachCargo(q, t, cast) {
+export function beachCargo(q, t, cast) {
   if (t > 0.837) return
   const { kind, side: a, h } = q,
     travel = D - q.d
