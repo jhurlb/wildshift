@@ -1,11 +1,39 @@
 'use strict'
-const canvas = document.getElementById('game'),
+import { uiState } from './failsafe.js'
+import { bakeMaterials } from './materials.js'
+import { makeVapour, volumeShader } from './volumes.js'
+import { createMirror, reflectScene } from './reflections.js'
+import { submergedShader } from './subsea.js'
+import { boreVertex, waterShader } from './water.js'
+import { frontierSurface } from './frontier.js'
+import { tumbleContact } from './impacts.js'
+import {
+  acceleration,
+  boulder,
+  height,
+  mod,
+  runState,
+  section,
+  signs,
+  skyState,
+  speedAt,
+  startD,
+  startSpeed
+} from './route.js'
+import { bindWash, seaGlass, shieldGlass } from './dynamics.js'
+import { posture, runner } from './rider.js'
+import { beams } from './traffic.js'
+import { stageAt } from './stages.js'
+import { reel, rewindPower } from './rewind.js'
+import { exhaustLight } from './coastBoost.js'
+import { railHeat } from './derailment.js'
+export const canvas = document.getElementById('game'),
   gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' })
 if (!gl) {
   document.getElementById('msg').textContent = 'Wildshift needs WebGL 2. Enable graphics acceleration to play.'
   throw Error('WebGL2 unavailable')
 }
-const { PI, sin, cos, abs, sqrt, max, min, floor, atan2, pow, exp } = Math,
+export const { PI, sin, cos, abs, sqrt, max, min, floor, atan2, pow, exp } = Math,
   TAU = 2 * PI,
   half = PI / 2,
   clamp = (v, a = 0, b = 1) => min(b, max(a, v)),
@@ -13,15 +41,15 @@ const { PI, sin, cos, abs, sqrt, max, min, floor, atan2, pow, exp } = Math,
   ease = t => t * t * (3 - 2 * t),
   step = (a, b, x) => ease(clamp((x - a) / (b - a))),
   damp = (a, b, k, dt) => mix(a, b, 1 - exp(-k * dt))
-function rnd() {
+export function rnd() {
   seed = (Math.imul(seed, 1664525) + 1013904223) | 0
   return (seed >>> 0) / 4294967296
 }
-function pick(a) {
+export function pick(a) {
   return a[floor(a.length * rnd())]
 }
-const rgb = c => [(c >>> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]
-function fade(a, b, t) {
+export const rgb = c => [(c >>> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255]
+export function fade(a, b, t) {
   let v = 1 - t
   return (
     (((a >> 16) * v + (b >> 16) * t) << 16) +
@@ -29,7 +57,7 @@ function fade(a, b, t) {
     floor((a & 255) * v + (b & 255) * t)
   )
 }
-const vertex = `#version 300 es
+export const vertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 norm;
@@ -1579,7 +1607,7 @@ void main(){
  res=vec4(result,opacity);
 }
 `
-function program(vs, fs) {
+export function program(vs, fs) {
   const p = gl.createProgram()
   for (const [src, type] of [
     [vs, gl.VERTEX_SHADER],
@@ -1600,7 +1628,7 @@ const materialTexture = bakeMaterials(),
 const mainShader = program(vertex, fragment),
   depthShader = program(vertex, '#version 300 es\nprecision highp float;void main(){}')
 const locations = new Map()
-function uniform(name, v) {
+export function uniform(name, v) {
   let cache = locations.get(used)
   if (!cache) locations.set(used, (cache = {}))
   if (!(name in cache)) cache[name] = gl.getUniformLocation(used, name)
@@ -1611,7 +1639,7 @@ function uniform(name, v) {
   else gl.uniform3fv(loc, v)
 }
 // The controller responds to sustained frame times and uses a slower recovery window.
-let displayFPS = 0,
+export let displayFPS = 0,
   frameSum = 0,
   totalFrames = 0,
   qualityDwell = 460
@@ -1623,7 +1651,7 @@ const startTier = (() => {
     return 3
   }
 })()
-let W,
+export let W,
   H,
   ss = [512, 768, 1152, 1536][startTier],
   quality = startTier,
@@ -1634,7 +1662,7 @@ let W,
   fastFrames = 0
 // Frame cost is judged against the display's own interval, so 50 Hz and 30 fps capped screens keep full quality.
 let refreshMs = 16.7
-function qualityControl(ms) {
+export function qualityControl(ms) {
   if (document.hidden || ms <= 0 || ms > 500) return
   frameSum += ms
   totalFrames++
@@ -1703,8 +1731,8 @@ gl.drawBuffers([gl.NONE])
 gl.readBuffer(gl.NONE)
 gl.bindFramebuffer(gl.FRAMEBUFFER, null)
 gl.enable(gl.DEPTH_TEST)
-const mirror = createMirror()
-const items = [],
+export const mirror = createMirror()
+export const items = [],
   BA = gl.ARRAY_BUFFER
 // Index identical corners once at construction time. Keep both normals and
 // the parent's coordinates in the key so hard edges and CLOD seams survive.
@@ -1745,12 +1773,12 @@ function indexCorners(data, parent) {
   }
   return { vertices: vertices.subarray(0, end), coarse: coarse?.subarray(0, end), indices }
 }
-function submitInstances(o, count) {
+export function submitInstances(o, count) {
   gl.bindVertexArray(o.v)
   if (o.indices) gl.drawElementsInstanced(gl.TRIANGLES, o.n, gl.UNSIGNED_SHORT, 0, count)
   else gl.drawArraysInstanced(gl.TRIANGLES, 0, o.n, count)
 }
-function mesh(data, parent = null, profile = false) {
+export function mesh(data, parent = null, profile = false) {
   const { vertices, coarse, indices } = indexCorners(data, parent)
   // Only meshes that have a coarser parent carry the extra attributes.
   const stride = profile ? 19 : parent ? 18 : 17
@@ -1834,7 +1862,7 @@ function mesh(data, parent = null, profile = false) {
   items.push(obj)
   return obj
 }
-function tri(out, a, b, c, n) {
+export function tri(out, a, b, c, n) {
   if (!n) {
     let x = b[0] - a[0],
       y = b[1] - a[1],
@@ -1846,11 +1874,11 @@ function tri(out, a, b, c, n) {
   }
   out.push(...a, ...n, ...b, ...n, ...c, ...n)
 }
-function quad(out, a, b, c, d, n) {
+export function quad(out, a, b, c, d, n) {
   tri(out, a, b, c, n)
   tri(out, c, d, a, n)
 }
-function prism(points, indices, profile = false) {
+export function prism(points, indices, profile = false) {
   let o = [],
     A = points.map(([x, y]) => [x, y, 0.5]),
     B = points.map(([x, y]) => [x, y, -0.5])
@@ -1877,7 +1905,7 @@ const unitBox = () =>
     [-0.5, -0.5],
     [0.5, -0.5]
   ])
-const cube = unitBox(),
+export const cube = unitBox(),
   skyHull = unitBox(),
   cloudCell = unitBox()
 function roundedPrism() {
@@ -1890,7 +1918,7 @@ function roundedPrism() {
   return prism(points, null, true)
 }
 const curvedBlock = roundedPrism()
-function lathe(rings, N = 12, smooth = false, profile = false) {
+export function lathe(rings, N = 12, smooth = false, profile = false) {
   let a = []
   function pt(j, i) {
     let [y, r] = rings[j],
@@ -1913,7 +1941,7 @@ function lathe(rings, N = 12, smooth = false, profile = false) {
   return mesh(a, null, profile)
 }
 const tubeCache = {}
-function tubeGeom(n) {
+export function tubeGeom(n) {
   return (tubeCache[n] ??= lathe(
     [
       [-0.5, 0],
@@ -1926,7 +1954,7 @@ function tubeGeom(n) {
     true
   ))
 }
-function globe(n, smooth) {
+export function globe(n, smooth) {
   let a = []
   for (let i = 0; i <= n; i++) {
     let t = (PI * i) / n - half
@@ -1934,11 +1962,11 @@ function globe(n, smooth) {
   }
   return lathe(a, n * 2, smooth)
 }
-const skyGlobe = globe(24, true)
-const sphere = globe(7, true),
+export const skyGlobe = globe(24, true)
+export const sphere = globe(7, true),
   rock = globe(4, false),
   gem = globe(3, false)
-function transform(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+export function transform(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   let a = cos(rx),
     b = sin(rx),
     c = cos(ry),
@@ -1958,7 +1986,7 @@ function transform(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   }
   return o
 }
-function at(x, y, z, rx, ry, rz, fn, sx = 1, sy = sx, sz = sx) {
+export function at(x, y, z, rx, ry, rz, fn, sx = 1, sy = sx, sz = sx) {
   let m = M
   M = transform(x, y, z, rx, ry, rz, sx, sy, sz)
   fn()
@@ -1971,7 +1999,7 @@ const translucent = [[], [], [], []]
 // Store only the rigid fittings in each 10 m bay. The camera-relative
 // translation, current fade, shadows and reflections are reapplied on
 // every draw. Moving subjects and adaptive meshes stay out of this path.
-function sceneryBays() {
+export function sceneryBays() {
   const slots = []
   return (s, variant, build) => {
     const m = M
@@ -2030,7 +2058,7 @@ function fadingBatch(o) {
   if (!b.i) translucent[layer].push(b)
   return b
 }
-function draw(o, x, y, z, w, h, l, c, g = 0, collapse = 0, px = 0, py = 0) {
+export function draw(o, x, y, z, w, h, l, c, g = 0, collapse = 0, px = 0, py = 0) {
   if (!w || !h || !l || occlusion >= 1) return
   if (buildingBay) {
     let bucket = buildingBay.get(o)
@@ -2071,16 +2099,16 @@ function draw(o, x, y, z, w, h, l, c, g = 0, collapse = 0, px = 0, py = 0) {
   }
   o.i = p
 }
-const box = (x, y, z, w, h, d, c, g) => draw(cube, x, y, z, w, h, d, c, g)
-const ball = (x, y, z, w, h, d, c, g) => draw(sphere, x, y, z, w, h, d, c, g)
-const stone = (...p) => boulder(...p)
-function round(x, y, z, w, h, d, r, c, g = 0) {
+export const box = (x, y, z, w, h, d, c, g) => draw(cube, x, y, z, w, h, d, c, g)
+export const ball = (x, y, z, w, h, d, c, g) => draw(sphere, x, y, z, w, h, d, c, g)
+export const stone = (...p) => boulder(...p)
+export function round(x, y, z, w, h, d, r, c, g = 0) {
   draw(curvedBlock, x, y, z, w, h, d, c, g, 0, min(0.495, r / w), min(0.495, r / h))
 }
-function cyl(x, y, z, w, h, c, t = 1, n = 10, g = 0) {
+export function cyl(x, y, z, w, h, c, t = 1, n = 10, g = 0) {
   draw(tubeGeom(n), x, y, z, w, h, w, c, g, 0, -1, t)
 }
-function beam(a, b, w, c, shape = cube, d = w, g = 0, taper = 1) {
+export function beam(a, b, w, c, shape = cube, d = w, g = 0, taper = 1) {
   let x = b[0] - a[0],
     y = b[1] - a[1],
     z = b[2] - a[2],
@@ -2090,7 +2118,7 @@ function beam(a, b, w, c, shape = cube, d = w, g = 0, taper = 1) {
   draw(shape, 0, 0, 0, w, l, d, c, g, 0, -1, taper)
   M = m
 }
-function rod(a, b, w, c, t = 1, n = 8, g = 0) {
+export function rod(a, b, w, c, t = 1, n = 8, g = 0) {
   beam(a, b, w, c, tubeGeom(n), w, g, t)
 }
 // Leave the opening bends untouched. Beyond this design speed, longer
@@ -2104,7 +2132,7 @@ function roadStation(s, v) {
 function turnScale(s = D, v = speedAt(s)) {
   return (0.79 + 0.21 * step(35, 110, s)) * (1 - 0.52 * step(56, 130, v))
 }
-let cam = { x: 0, y: 3.3, z: 6, pitch: 0.23, fov: 1, roll: 0 },
+export let cam = { x: 0, y: 3.3, z: 6, pitch: 0.23, fov: 1, roll: 0 },
   pal = { sky: 0x008df4, haze: 0xfff5cf, light: 0xffffff }
 // Snap the shadow projection to the light's texel grid in course space.
 // This keeps shadows on rails and trees steady as the floating origin moves.
@@ -2115,7 +2143,7 @@ function shadowGrid(axis, x) {
 }
 // Horizontal course profile and its unit tangent. This is the CPU
 // counterpart of roadFrame() in the vertex shader.
-function roadFrame(s, out = {}) {
+export function roadFrame(s, out = {}) {
   const v = sqrt(max(1, startSpeed ** 2 + 2 * acceleration * (s - startD)))
   const a = clamp((s - 35) / 75),
     b = clamp((v - 56) / 74)
@@ -2160,7 +2188,7 @@ function bindAtmosphere(b) {
   }
   uniform('bulbRay[0]', bulbRays)
 }
-function bindProjection(v) {
+export function bindProjection(v) {
   uniform('heading', [v.x, v.c, v.s])
   const v0 = speedAt(D),
     u = roadStation(D, v0)
@@ -2296,11 +2324,11 @@ function visibleInstances(o, batch, v, cast) {
   batch.i = size
   if (cast) o.casters = shadows
 }
-function uploadBatch(o, data, length) {
+export function uploadBatch(o, data, length) {
   gl.bindBuffer(BA, o.b)
   gl.bufferData(BA, data.subarray(0, length), gl.DYNAMIC_DRAW)
 }
-function flush(ui = false) {
+export function flush(ui = false) {
   const active = [],
     cast = !ui && geomDetail > 0.132,
     view = ui ? null : viewBounds()
@@ -2437,6 +2465,6 @@ function flush(ui = false) {
     o.casters = 0
   }
 }
-function sealShadows() {
+export function sealShadows() {
   for (let o of items) o.casters = o.i
 }
