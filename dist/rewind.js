@@ -145,7 +145,7 @@ function restoreFrame(f) {
   for (const c of tokens) c.collected = false
   for (const c of f.collected) c.collected = true
   for (const [line, n] of f.counts) line.count = n
-  particles = f.particles
+  restoreParticles(f.particles)
   tracks = f.tracks.slice()
   vortices = f.vortices.slice()
   for (let j = 0; j < 2; j++) jets[j] = f.jets[j].slice()

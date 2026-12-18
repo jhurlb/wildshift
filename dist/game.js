@@ -23,6 +23,9 @@ function clearParticles() {
 function snapshotParticles() {
   return particles.map(b => ({ ...b }))
 }
+function restoreParticles(list) {
+  particles = list
+}
 const transferLineCoins = 17,
   transferLineBonus = 10,
   spareAuraCoins = 15,
