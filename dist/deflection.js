@@ -25,8 +25,7 @@ import { pressureDeflection } from './pressureDeflection.js'
 import { mineralDeflection, pisteDeflection } from './mountainDeflection.js'
 import { rigidDeflection, snowmanDeflection } from './propDeflection.js'
 import { hazardList, obstacleDepth } from './game.js'
-// Classify the visible obstacle at contact. Chapter IDs describe the
-// physical course. A handling ID alone can mean a kart or a brine well.
+// Chapter IDs describe the physical course. A handling ID alone can mean a kart or a brine well.
 export function contactModel(h, s) {
   const { id, type: t, chapter: i, activity: a, street } = h
   if (i !== undefined) {
@@ -187,8 +186,7 @@ export function drawDeflections() {
   }
 }
 
-// A short compression and release of the chase camera. Evaluate it from
-// the impact time so pausing, scrubbing and replaying have the same pose.
+// Evaluate it from the impact time so pausing, scrubbing and replaying have the same pose.
 export function impactCamera(slope) {
   if (!line.impacts.length) return
   for (const q of line.impacts) {
@@ -215,7 +213,6 @@ export function impactCamera(slope) {
 }
 
 // Positive advance moves down the course from the contact point.
-// Keep the same height, bank and bend as the current length of track.
 export function impactLocal(q, advance, draw) {
   const s = q.nose + advance
   at(q.x, height(s) - trackY, D - s, tilt(s), 0, 0, draw)
@@ -298,7 +295,6 @@ export function drawPieces(items, coarse = null, fine = null) {
   M = frame
 }
 
-// The impulse leaves a pair of broken arcs where the Aura opened.
 // Every spark, splinter, bubble and droplet is a solid 3D instance.
 // All trajectories are functions of the impact time, even in reverse.
 function impactWake(q, t) {
@@ -334,8 +330,6 @@ function impactWake(q, t) {
     }
   }
   if (spend && spark && t < 0.371) {
-    // Glowing scales are peeled off the edge in front of the player.
-    // Vary the material between enamel, brass and hot bare metal.
     const rail = k === 'train'
     for (let i = 0; i < (rail ? 24 : 13); i++) {
       const a = i % 2 ? 1 : -1,
