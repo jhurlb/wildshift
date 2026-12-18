@@ -233,7 +233,7 @@ function rewindWake() {
       z = runState.D - f.D
     occlusion = 1 - (0.36 - 0.072 * j) * power
     suitLight = j === 1 ? 64 : 80
-    at(0, height(f.D) - runState.trackY, z, tilt(f.D) - tilt(runState.D), 0, 0, () => {
+    at(0, height(f.D) - trackY, z, tilt(f.D) - tilt(runState.D), 0, 0, () => {
       avatar({ ...f.player, echo: true, shield: false, inv: 0 }, posture(f.D))
     })
   }
@@ -249,7 +249,7 @@ function rewindWake() {
     const angle = a * (4.37 * f + 1.1 * phase) + 5.915 * j
     const r = power * (1.75 + 1.81 * (1 - f) + 0.49 * sin(37.8 * j))
     const x = p.x * 0.87 + r * cos(angle) * (1 - 0.046 * z)
-    const y = height(runState.D - z) - runState.trackY + 1.55 + r * 0.71 * sin(angle) + p.jump
+    const y = height(runState.D - z) - trackY + 1.55 + r * 0.71 * sin(angle) + p.jump
     const w = 0.052 * power * step(0, 0.18, f) * step(1, 0.864, f)
     if (w > 0.001) {
       const dx = a * 0.22 * sin(angle),

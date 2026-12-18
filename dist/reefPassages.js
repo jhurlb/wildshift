@@ -262,7 +262,7 @@ function whaleCrossing(f) {
   const s = crossingStation(f),
     ahead = s - runState.D
   if (ahead > 153 || ahead < -16) return
-  const sea = height(s) - runState.trackY,
+  const sea = height(s) - trackY,
     alpha = occlusion
   const age = crossingAge(f)
   const x = 13.82 - 2.179 * age,
@@ -320,7 +320,7 @@ function diveScene(t) {
         0.077 + 1.334 * bend,
         () => {
           cetacean(t * 1.817 - 0.419)
-          blowhole(t, sea + height(dive) - runState.trackY)
+          blowhole(t, sea + height(dive) - trackY)
         },
         1.138
       )
@@ -432,7 +432,7 @@ function surfaceFan(a, s, x, y, age, level, weight) {
   const phase = TAU * reefSeed(37 * Math.round(s * 10) + a * 11)
   const arc = age * (6.842 - 11.36 * age)
   const xx = x + a * (0.15 + age * (6.7 + 0.86 * sin(phase)))
-  const yy = surface - runState.trackY + 0.076
+  const yy = surface - trackY + 0.076
   const r = 0.132 + 0.419 * arc
   layer = 3
   occlusion = 1 - 0.742 * w

@@ -236,12 +236,12 @@ function wingMist(h) {
     const side = a < 0 ? 'left' : 'right',
       tip = vortices.at(-1)?.[side]
     if (!tip || tip.t !== time) continue
-    let prev = [tip.x, tip.y - runState.trackY, runState.D - tip.s],
+    let prev = [tip.x, tip.y - trackY, runState.D - tip.s],
       size = 0.081
     coastWakePath(vortices, side, 0.216, 1.34, (c, b, t, x, z, d, i, fade) => {
       const r = d * (0.057 + 0.026 * h.strike)
       const phase = d * 2.79 + 1.87 * mix(c.t, b.t, t)
-      const y = mix(c.y, b.y, t) - runState.trackY
+      const y = mix(c.y, b.y, t) - trackY
       const curl = [x + a * r * (1.538 + cos(phase)), y + r * (sin(phase) - 0.47), z]
       const w = 0.083 + 0.193 * step(0, 1.8, d) + 0.049 * sin(2.78 * d)
       const k = h.k * fade
@@ -281,7 +281,7 @@ function shearSnow(g) {
     const edge = mix(c.edge, b.edge, t),
       slide = mix(c.slide, b.slide, t)
     const edgeWidth = 0.51 * (0.238 - 0.125 * abs(edge) + 0.11 * slide)
-    const snow = height(runState.D - z) - runState.trackY
+    const snow = height(runState.D - z) - trackY
     for (const a of signs) {
       const cut = clamp(0.5 - a * edge),
         power = 0.29 + cut * (0.537 + 0.684 * slide) + 0.189 * h.strike
@@ -409,7 +409,7 @@ function pushWake(g, skate) {
       if (k < 0.027) return
       z += mix(c.back, b.back, t)
       const push = mix(c.push, b.push, t),
-        y = height(runState.D - z) - runState.trackY
+        y = height(runState.D - z) - trackY
       const q = 0.5 + 0.5 * sin(i * 13.7 + a * 1.4),
         v = 0.5 + 0.5 * cos(i * 18.13 - a)
       if (skate) {

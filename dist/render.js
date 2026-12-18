@@ -2121,7 +2121,7 @@ let cam = { x: 0, y: 3.3, z: 6, pitch: 0.23, fov: 1, roll: 0 },
 // This keeps shadows on rails and trees steady as the floating origin moves.
 function shadowGrid(axis, x) {
   const texel = 46 / ss,
-    dist = axis[0] * x + axis[1] * runState.trackY - axis[2] * (runState.D + 13)
+    dist = axis[0] * x + axis[1] * trackY - axis[2] * (runState.D + 13)
   return dist - Math.round(dist / texel) * texel
 }
 // Horizontal course profile and its unit tangent. This is the CPU
@@ -2161,7 +2161,7 @@ function bindAtmosphere(b) {
   let i = 0
   for (let s = first; s < first + (grid ? 80 : 50); s += spacing) {
     const r = roadFrame(s),
-      y = height(s) - runState.trackY + (grid ? 8.309 : 4.689) - cam.y
+      y = height(s) - trackY + (grid ? 8.309 : 4.689) - cam.y
     const hidden = grid && stageAt(s)
     for (const a of signs) {
       bulbRays[i++] = r.x + r.c * a * width - x
@@ -2383,7 +2383,7 @@ function flush(ui = false) {
       uniform('laneVisibility', runState.expedition ? [k, k, -1] : [k, k * step(0, 96, sec.u), sec.end])
     }
     uniform('cloudDeck', skyState.deck || [0, 0, 1])
-    uniform('flow', [runState.D % 64000, time, runState.trackY % 8192])
+    uniform('flow', [runState.D % 64000, time, trackY % 8192])
     const fall = runner.fall ? tumbleContact : null,
       pose = posture(runState.D)
     uniform('contactPoint', fall ? [fall.x, fall.y, fall.z] : [runner.x, 0, 0])

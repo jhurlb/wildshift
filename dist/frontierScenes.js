@@ -294,7 +294,7 @@ function basinHeight(s, sec) {
 function coastalBasin(s, sec, x, w) {
   const b = basinHeight(s - 5, sec),
     f = basinHeight(s + 5, sec)
-  const datum = (b + f) * 0.5 - runState.trackY - M[7]
+  const datum = (b + f) * 0.5 - trackY - M[7]
   plumb(() => {
     M[6] = (b - f) * 0.1
     box(x, datum - 1, 0, w, 2, 10, sea, 2.08)
@@ -438,7 +438,7 @@ const frontierWatershed = (() => {
       const [ox, oh, other] = basins[frontierOrder[mod(slot + (u < end ? -1 : 1), 12)]]
       const mixIn = step(156, 0, min(u, end)) * 0.5
       const snow = step(track.summit - 621, track.summit - 216, s) * step(track.lake + 293, track.lake - 21, s)
-      const y = datum(s) - runState.trackY
+      const y = datum(s) - trackY
       const grade = (datum(s + 60) - datum(s - 60)) / 120
       occlusion = step(211, 318, s - runState.D)
       for (const a of signs) {
@@ -480,7 +480,7 @@ function frontierDistance() {
       i = sec.index,
       k = floor(s / 40)
     const datum = height(s) - branchHeight(s, sec)
-    at(0, datum - runState.trackY, runState.D - s, 0, 0, 0, () => {
+    at(0, datum - trackY, runState.D - s, 0, 0, 0, () => {
       for (const a of signs) {
         const z = sin(s + a) * 4.31,
           n = mod(k + 3 * a, 5)
@@ -1082,7 +1082,7 @@ function canyonFloor() {
     const snow = step(479, 127, to - (a + b) * 0.5)
     // A meltwater stream drains the ice field back into the warm basin.
     // Shear the river bed with the water to avoid leaving steps in it.
-    at(0, 0.5 * (u + v) - runState.trackY - 37, runState.D - 0.5 * (a + b), 0, 0, 0, () => {
+    at(0, 0.5 * (u + v) - trackY - 37, runState.D - 0.5 * (a + b), 0, 0, 0, () => {
       M[6] = (u - v) / (b - a)
       draw(basin[0], 0, 0, 0, 116, 26, b - a, fade(0x855436, 0xb5c3ce, snow), 3.45)
       box(0, -1.71, 0, 111, 3.811, b - a, fade(0x347485, 0x77c1ce, snow), 2.08)
@@ -1437,7 +1437,7 @@ function nightMarket(s, sec, k, a, v, near, fine, branch, u, end) {
     // A vertical offset in the rising bridge frame would pull adjacent
     // shops apart in Z, and tip the shopfronts with the viaduct.
     const parent = M
-    const base = sec.track.heights[sec.slot] + frontierGrade(sec.wild, u, sec.len) - runState.trackY
+    const base = sec.track.heights[sec.slot] + frontierGrade(sec.wild, u, sec.len) - trackY
     const slope = -sec.wild.grade,
       n = 1 / Math.hypot(1, slope)
     M = [a, 0, 0, parent[3], 0, n, slope, base, 0, -slope * n, 1, parent[11]]

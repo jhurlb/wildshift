@@ -262,7 +262,7 @@ function underflight() {
   // end in through the haze before its leading edge enters clear air.
   for (let s = cliff + 95; s < summit + 95; s += 190) {
     if (s - runState.D < -114 || s - runState.D > 306) continue
-    const y = datum - 0.47 * (s - cliff - 26) - runState.trackY - 86
+    const y = datum - 0.47 * (s - cliff - 26) - trackY - 86
     occlusion = max(fade, step(224, 306, s - runState.D), step(-79, -114, s - runState.D))
     at(0, y, runState.D - s, pitch, 0, 0, () => {
       drawLOD(basin, step(0.129, 0.38, geomDetail), 0, 0, 0, 298, 68, length, 0x62927b, 2.48)

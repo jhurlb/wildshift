@@ -328,7 +328,7 @@ const glacierTongue = (() => {
 })()
 function snowTongue(s, sec) {
   const prior = M,
-    y = height(sec.finish) - runState.trackY,
+    y = height(sec.finish) - trackY,
     z = runState.D - s
   const j = floor(sec.end / 10)
   M = identity

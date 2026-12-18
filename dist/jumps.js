@@ -257,7 +257,7 @@ function drawKickers(range = sightRange()) {
         if (d > -3) {
           occlusion = step(range, range + 41, k.from - runState.D)
           const width = style.deck ? 1.116 : 0.995
-          at(x, height(s) - runState.trackY, runState.D - s, 0, 0, 0, () => {
+          at(x, height(s) - trackY, runState.D - s, 0, 0, 0, () => {
             M[6] = -kickGrade(k)
             draw(style.deck ? kickDeck : kickBank, 0, 0.004, 0, width, h, len, style.base, style.surface)
             draw(kickBorder, 0, 0.017, 0, width, h, len, style.edge, 1.87)
@@ -284,7 +284,7 @@ function drawKickers(range = sightRange()) {
           if (!c.collected && c.s > runState.D - 2.5 && c.s < runState.D + range + 41) {
             occlusion = step(range, range + 41, c.s - runState.D)
             const alt = airCoinY(k, c)
-            coin(x, height(c.s) - runState.trackY + alt, runState.D - c.s, 0.306, 1.14 * sin(time * 2.61 + c.u * 3.27))
+            coin(x, height(c.s) - trackY + alt, runState.D - c.s, 0.306, 1.14 * sin(time * 2.61 + c.u * 3.27))
           }
       }
   occlusion = old

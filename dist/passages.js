@@ -195,7 +195,7 @@ function skyMarkers(s, sec) {
   for (const a of signs) {
     const wind = sin(s * 0.767 + time * 1.61 + a),
       x = (5.76 + 0.123 * wind) * a,
-      y = height(s) - runState.trackY,
+      y = height(s) - trackY,
       z = runState.D - s
     const color = a < 0 ? 0xc74429 : 0x0d827e
     const top = y + 3.13 + wind * 0.226

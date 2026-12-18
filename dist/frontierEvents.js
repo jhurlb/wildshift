@@ -57,7 +57,7 @@ const frontierEvent = (() => {
       const depth = s - runState.D,
         visibility = strength * step(-13, 6, depth) * step(97, 67, depth)
       if (!visibility) continue
-      const y = height(s) - runState.trackY,
+      const y = height(s) - trackY,
         grade = abs(height(s + 15) - height(s - 15)) * 0.5
       for (const a of signs) {
         const t = s * 0.631 + a * 4.72
@@ -92,7 +92,7 @@ const frontierEvent = (() => {
         d = s - runState.D
       const visibility = strength * step(-6, 6, d) * step(3 * (lim - 3), 3 * (lim - 8), d)
       if (visibility === 0) continue
-      const ground = height(s) - runState.trackY
+      const ground = height(s) - trackY
       for (let j = 0; j < (leaves ? 2 : 4); j++) {
         const a = j % 2 ? 1 : -1,
           u = mod(0.6161 * k + 0.4117 * j, 1),
@@ -173,7 +173,7 @@ const frontierEvent = (() => {
     if (u < -1.51 || runState.D > mark.s + 32) return
     const s = mark.s + 18 - 1.043 * u,
       x = 9.574 - 1.443 * u
-    const y = height(s) - runState.trackY + 2.79 - 5.178 * u * u
+    const y = height(s) - trackY + 2.79 - 5.178 * u * u
     const bank = mix(-0.883, 0.934, step(-1.03, 1.114, u))
     at(x, y, runState.D - s, 0, 0.276, 0, () => {
       at(0, 0, 0, -0.441 - 0.411 * u, 0, bank, () => cetacean(u * 3.19), 0.826)
@@ -184,7 +184,7 @@ const frontierEvent = (() => {
       if (age < 0 || age > 1.74) continue
       const station = mark.s + (a < 0 ? 19.512 : 15.61)
       const dx = a < 0 ? 10.844 : 7.037,
-        sea = height(station) - runState.trackY
+        sea = height(station) - trackY
       const pulse = step(0, 0.29, age) * step(1.74, 0.51, age)
       for (let j = 0; j < 13; j++) {
         const angle = (TAU * j) / 13,
@@ -221,7 +221,7 @@ const frontierEvent = (() => {
       fan = turn * turn
     const s = mark.s + 32.73 - 33.31 * t + (a ? 14.72 : 0)
     const x = 2.943 - 1.71 * t + a * (5.632 + 12.443 * fan)
-    const y = height(s) - runState.trackY + 6.544 + (a ? 3.54 : 9.81) * fan + (a ? 0 : 1.719)
+    const y = height(s) - trackY + 6.544 + (a ? 3.54 : 9.81) * fan + (a ? 0 : 1.719)
     return [x, y, runState.D - s]
   }
   const vapourTube = lathe(
@@ -305,7 +305,7 @@ const frontierEvent = (() => {
     const s = liftStation(mark, t),
       z = runState.D - s
     if (z < -169 || z > 14) return
-    const y = height(s) - runState.trackY + 5.951 + 1.352 * lift + 0.126 * sin(time * 5.84)
+    const y = height(s) - trackY + 5.951 + 1.352 * lift + 0.126 * sin(time * 5.84)
     const bank = 0.067 * sin(time * 3.12),
       lean = 0.04 * cos(time * 5.71)
     occlusion = step(112, 169, -z)

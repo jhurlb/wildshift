@@ -326,7 +326,7 @@ function reefFloor(s, sec) {
     y1 = bed(s + 5),
     parent = M
   M = identity
-  at(0, (y0 + y1) * 0.5 - runState.trackY, runState.D - s, atan2(y1 - y0, 10), 0, 0, () => {
+  at(0, (y0 + y1) * 0.5 - trackY, runState.D - s, atan2(y1 - y0, 10), 0, 0, () => {
     const span = Math.hypot(10, y1 - y0)
     if (occlusion === 1) return coastBed(s, cube, 0, -0.5, 48, 1, span, 0xd7b575, 5.21)
     coastBed(s, gardenBed, 0, 0, 1, 1, span * 0.1, 0xd7b575, 5.21)
@@ -792,7 +792,7 @@ function gardenShoal(s, track) {
   const sway = time * 0.7 + s
   const side = (s - track.dive) % 124 === 48 ? 1 : -1
   const x = side * 2 + 2.55 * sin(sway),
-    y = height(s) - runState.trackY + 5.329
+    y = height(s) - trackY + 5.329
   const yaw = -atan2(1.785 * cos(sway), 0.62)
   const n = 21 + 18 * geomDetail
   for (let j = 0; j < n; j++) {
@@ -858,7 +858,7 @@ function reefWhales(track) {
     if (ahead < -19 || ahead > 90) continue
     const t = timeAt(runState.D) - timeAt(s),
       travel = clamp(t * 1.44, -4, 0.5)
-    const y = height(s) - runState.trackY + 4.819 + 0.132 * sin(1.35 * t)
+    const y = height(s) - trackY + 4.819 + 0.132 * sin(1.35 * t)
     at(
       a * (9.544 - travel),
       y,
@@ -876,7 +876,7 @@ function bubbleVents(track) {
     group = layer
   layer = 2
   const first = track.dive + 94,
-    level = height(track.dive - 5) - runState.trackY
+    level = height(track.dive - 5) - trackY
   for (
     let s = first + max(0, Math.ceil((runState.D - first - 10) / 43)) * 43;
     s < min(runState.D + 54, track.bore - 38);
@@ -890,7 +890,7 @@ function bubbleVents(track) {
         t = mod(time * (0.237 + 0.151 * rand) + j * 0.617, 1)
       const p = TAU * t + j,
         r = (0.044 + 0.107 * rand) * (0.72 + 0.39 * t)
-      const y = height(s) - runState.trackY + 0.116 + t * 5.419
+      const y = height(s) - trackY + 0.116 + t * 5.419
       const dx = 0.231 * sin(p) + t * 0.116 * sin(2 * p),
         dz = 0.273 * cos(p)
       occlusion = 1 - (0.26 + 0.454 * rand) * step(1, 0.76, t) * step(54, 31, -z) * step(0.129, 0.579, level - y)

@@ -146,14 +146,14 @@ const weatherBand = (() => {
     // Use the same two endpoints as each ten-metre road or water tile.
     // This keeps a contact on its face even at a change in gradient.
     let tile = floor(first / 10) * 10,
-      y0 = height(tile) - runState.trackY,
-      y1 = height(tile + 10) - runState.trackY
+      y0 = height(tile) - trackY,
+      y1 = height(tile + 10) - trackY
     for (let j = 0; j < rows; j++) {
       const s = first + j * 0.5
       if (s >= tile + 10) {
         tile += 10
         y0 = y1
-        y1 = height(tile + 10) - runState.trackY
+        y1 = height(tile + 10) - trackY
       }
       floorY[j] = mix(y0, y1, (s - tile) * 0.1)
     }

@@ -323,7 +323,7 @@ function drawYeti(v) {
   const yaw = atan2(runner.x - v.x, max(1, -z))
   at(
     v.x,
-    height(v.s) - runState.trackY,
+    height(v.s) - trackY,
     z,
     tilt(v.s),
     0,
@@ -482,7 +482,7 @@ function avalancheScene(slides) {
       const u = clamp(age / 1.921),
         fall = u * u
       const face = step(178, 116, d),
-        h = height(s) - runState.trackY,
+        h = height(s) - trackY,
         slope = tilt(s)
       occlusion = 1 - face
       layer = pass

@@ -11,13 +11,13 @@ function jelly(t, c) {
 function oceanLife(k) {
   const track = courseAt(runState.D),
     { dive, bore } = track
-  const sea = height(dive - 5) - runState.trackY,
+  const sea = height(dive - 5) - trackY,
     old = occlusion
   seed = 823388
   for (let i = 0; i < 62 + 103 * detail; i++) {
     const x = rnd() * 19 - 9.5,
       z = mod(runState.D + 53 * rnd(), 53) - 47
-    const y = height(runState.D - z) - runState.trackY + mod(rnd() * 7.64 + time * (0.43 + 0.38 * rnd()), 7.64)
+    const y = height(runState.D - z) - trackY + mod(rnd() * 7.64 + time * (0.43 + 0.38 * rnd()), 7.64)
     const r = k * (0.012 + rnd() * 0.036) * step(0.048, 0.39, sea - y)
     draw(gem, x + 0.32 * sin(y + i), y, z, r, r * 1.263, r, 0x95b5bd, 1.86)
   }
@@ -29,7 +29,7 @@ function oceanLife(k) {
     s < min(bore - 48, runState.D + 80);
     s += 62
   ) {
-    if (sea + runState.trackY - height(s) < 6.55 || !reefSchoolClear(s)) continue
+    if (sea + trackY - height(s) < 6.55 || !reefSchoolClear(s)) continue
     occlusion = 1 - (1 - old) * step(80, 56, s - runState.D) * step(0.14, 0.75, k)
     gardenShoal(s, track)
   }

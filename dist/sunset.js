@@ -507,7 +507,7 @@ function lightShow(sec, f) {
     const v = f.fx * step(-148, -107, z),
       phase = time * 4.31 - 1.98 * i
     occlusion = 1 - v
-    at(0, height(s) - runState.trackY, z, 0, 0, 0, () => {
+    at(0, height(s) - trackY, z, 0, 0, 0, () => {
       for (const a of signs) {
         const c = fade(0x27acbe, 0xd5412b, 0.5 + 0.5 * sin(phase + a * 0.61))
         for (let j = 0; j < 9; j++) {

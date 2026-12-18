@@ -236,7 +236,7 @@ function passingExpress(pivot) {
   occlusion = step(110, 156, -z)
   at(
     0,
-    height(pivot.s) - runState.trackY - 0.618,
+    height(pivot.s) - trackY - 0.618,
     z,
     0,
     0,

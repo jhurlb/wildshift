@@ -19,7 +19,7 @@ function crossings() {
   const s = next.finish,
     t = (runState.D - s) / speedAt(s)
   occlusion = step(110, 156, s - runState.D)
-  at(0, height(s) - runState.trackY, runState.D - s, 0, 0, 0, () => {
+  at(0, height(s) - trackY, runState.D - s, 0, 0, 0, () => {
     switch (next.id) {
       case 0:
         cliffGantry(t)

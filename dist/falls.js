@@ -424,14 +424,14 @@ function reservoirEdge() {
   // Layer two distant cirques behind the breach, clear of the wind
   // corridor, the blimp, and the roadbed of the first air crossing.
   occlusion = max(step(-52, -136, offset), step(132, 154, offset))
-  at(0, height(cliff) - runState.trackY, offset, 0, 0, 0, () => {
+  at(0, height(cliff) - trackY, offset, 0, 0, 0, () => {
     summitMesh(cliff + 133, -49.8, -168, -131, 77, 201, 68, false)
     summitMesh(cliff + 151, 52.1, -171, -153, 82, 179, 51, false)
     cloud(22.1, 1.91, -143, 18.31)
     cloud(-35.11, 13.241, -166, 24.72)
   })
   occlusion = max(step(-138, -215, offset), step(111, 154, offset))
-  at(0, height(cliff) - runState.trackY, offset, 0, 0, 0, () => {
+  at(0, height(cliff) - trackY, offset, 0, 0, 0, () => {
     // The walk is cantilevered out from a battered foundation. There is
     // no aquarium wall closing off the void in front of the pilot.
     for (const a of signs) {
