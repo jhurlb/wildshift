@@ -31,7 +31,21 @@ const transferLineCoins = 17,
   spareAuraCoins = 15,
   comboWindow = 0.58
 const coinGap = s => max(2.7, speedAt(s) * 0.079)
-const cruisingHeight = id => (id === 1 || id === 5 ? 1.5 : 1.04)
+const plainLayout = { coinHeight: 1.04, arcHeight: 2.66 },
+  skimLayout = { coinHeight: 1.5, arcHeight: 3.04 }
+const rideLayouts = [
+  plainLayout,
+  skimLayout,
+  plainLayout,
+  plainLayout,
+  plainLayout,
+  skimLayout,
+  plainLayout,
+  plainLayout,
+  plainLayout,
+  plainLayout
+]
+const cruisingHeight = id => (rideLayouts[id] ?? plainLayout).coinHeight
 function transitionLine(edge, lane, side) {
   // Rejoin the last safe lane, weave twice, then follow the actual launch arc.
   const line = { count: 0 },
@@ -78,6 +92,7 @@ function obstacleDepth(h) {
 }
 function generate(sec) {
   const { start: base, id, len, finish } = sec
+  const layout = rideLayouts[id] ?? plainLayout
   const path = []
   let rng = ((base + 8) * 3511) >>> 0
   const dice = () => {
@@ -185,8 +200,7 @@ function generate(sec) {
     }
     if (special) money(base + u, safe, 1.47, true)
     if (type === 1 && row % 2)
-      for (let j = -2; j <= 2; j++)
-        money(base + u + j * gap * 0.92, block, (id === 1 || id === 5 ? 3.04 : 2.66) - 0.201 * j * j)
+      for (let j = -2; j <= 2; j++) money(base + u + j * gap * 0.92, block, layout.arcHeight - 0.201 * j * j)
     path.push({ s: base + u, l: safe, ring: special })
     trail = safe
   }
