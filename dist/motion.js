@@ -38,8 +38,8 @@ import { cycleElbow, frontierRidePose, pedalPole } from './travel.js'
 import { waterBoostArms, waterBoostPose } from './watersideBoost.js'
 import { coastBoostPose, coastDriveArms } from './coastBoost.js'
 import { hazardList, obstacleDepth } from './game.js'
-// Local motion clips made for this rig. The phase starts at heel strike. Time
-// is shared between opposite limbs so changes of pace never restart the gait.
+// The phase starts at heel strike. Time is shared between opposite limbs so changes
+// of pace never restart the gait.
 const strideKeys = [
   // travel (z), heel rise, shoe pitch, upper-arm angle, elbow flexion
   [-0.298, 0.019, 0.084, 0.96, 1.43],
@@ -58,8 +58,6 @@ const strideKeys = [
   [-0.407, 0.067, 0.072, 0.621, 1.55]
 ]
 // Horizontal ankle travel, sole clearance, pitch and two arm angles.
-// Pressure travels from the heel to the forefoot before the leg folds.
-// The boot pivots around the loaded part of the actual outsole.
 const sprintKeys = [
   [-0.234, 0.003, 0.046, 1.11, 1.322],
   [-0.037, 0, 0.002, 1.016, 1.249],
@@ -90,8 +88,6 @@ function sprintSample(u) {
   return sampleKeys(sprintKeys, u * sprintKeys.length, true)
 }
 
-// Each leg sets down under the chest. The wheels roll through the
-// outside edge, transfer to the inside edge, and return heel-first.
 // Lateral and fore-aft ankle travel, wheel gap, heel pitch, heading,
 // lean, and the three coordinates of the counter-swinging wrist.
 const inlineKeys = [
@@ -131,7 +127,6 @@ function inlineStroke(m, o, k) {
   m.neckLift = 0.097 * load
 }
 
-// One asymmetric vault. The lead leg mirrors based on the last planted foot.
 // Each row holds lead and trailing ankle (travel, lift, pitch), spine pitch and
 // twist, then the path of each wrist in shoulder space.
 const vaultKeys = [
@@ -157,7 +152,6 @@ function strideSample(phase) {
 export function mixPoint(a, b, t) {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 }
-// Convert the boot or grip mount to the current joint's unscaled coordinate frame.
 export function mount(frame, x, y, z) {
   const p = i => frame[i] * x + frame[i + 1] * y + frame[i + 2] * z + frame[i + 3] - M[i + 3]
   const u = p(0),
@@ -165,7 +159,6 @@ export function mount(frame, x, y, z) {
     w = p(8)
   return [M[0] * u + M[4] * v + M[8] * w, M[1] * u + M[5] * v + M[9] * w, M[2] * u + M[6] * v + M[10] * w]
 }
-// Analytic two-bone solve. The hint controls the plane of the knee or elbow.
 // Reach is clamped just inside extension to prevent flips at the straight pose.
 export function bendJoint(a, b, hint, upper, lower) {
   let x = b[0] - a[0],
@@ -192,8 +185,7 @@ export function bendJoint(a, b, hint, upper, lower) {
 function cadence() {
   return 1.84 + min(speed, 38) * 0.028
 }
-// Follow a tangent-continuous line between the lane centres. Keep the
-// incoming velocity if the rider changes their mind halfway through a turn.
+// Keep the incoming velocity if the rider changes their mind halfway through a turn.
 export function steer(p, o, dt) {
   const prior = p.x,
     prev = p.lineX
@@ -219,7 +211,6 @@ export function steer(p, o, dt) {
   const steer = clamp(((vx - p.snowV) / dt) * 0.018, -1, 1)
   const load = clamp(steer + arc - 0.31 * sin(phase), -1, 1)
   p.snowV = vx
-  // Change edges before the tail comes round. Relax the edge in flight.
   p.edge = damp(p.edge, load * contact * (1 - 0.21 * p.low), 18.4, dt)
   const target = -atan2(vx, slopeSpeed) - 0.091 * p.edge
   p.bearing = damp(p.bearing, target, contact ? 34 : 9, dt)
@@ -274,8 +265,7 @@ export function poseTick(p, pose, dt) {
     if (pass || abs(r.pass) + abs(r.passRate) > 0.00001) r.pass = coastSpring(r, 'pass', 'passRate', pass, 37, dt)
   }
   p.stride = mod(phase + dt * TAU * cadence() * runnerWeight * (1 - 0.74 * p.low) * (1 - 0.91 * p.jump), TAU)
-  // Match the leading foot to mid-stance during the fully airborne part
-  // of the clip. Release the phase on impact so the next stride carries on.
+  // Release the phase on impact so the next stride carries on.
   if (p.airTime > 0.196 && runnerWeight > 0.97 && (!p.crouch || pose.wild || pose.id !== 0 || p.jump > 0.62))
     p.stride = 0.51 + (p.lead < 0 ? PI : 0)
   if (
@@ -303,7 +293,6 @@ export function poseTick(p, pose, dt) {
 function launchLoad(o) {
   return !o.wild && !o.studio && o.a > -8 && o.a < 17 ? step(-8, -3.94, o.a) * step(16, 5, o.a) : 0
 }
-// Ease the crouch into its limit as the board comes up to meet the rider.
 function boardKneeRoom(m, minHeight, weight) {
   const start = minHeight + 0.074
   if (m.hips < start) m.hips = mix(m.hips, start - 0.074 * Math.tanh((start - m.hips) / 0.074), weight)
@@ -507,8 +496,6 @@ export function rigPose(p, pose) {
   }
   if (m.air) airBody(m, p, pose)
   if (pose.surf) {
-    // Follow the banking deck on a low cutback. Keep both knees over
-    // the board until the rider rolls the shoulders into an aerial grab.
     const stay = pose.surf * (1 - (m.air?.grab || 0))
     const low = step(0.68, 0.35, m.hips) * stay
     boardKneeRoom(m, 0.51, stay)
@@ -531,8 +518,7 @@ export function rigPose(p, pose) {
     if (k) m.pelvis -= k.a * 0.109 * step(0.031, 0.159, k.u) * step(0.61, 0.247, k.u) * k.force * weight
   }
   if (!pose.wild && (jet || atv)) {
-    // Crouch away from the bars instead of folding the shoulders into
-    // the grips. Follow the vehicle's jump and steering from the saddle.
+    // Crouch away from the bars instead of folding the shoulders into the grips.
     const fit = (m.saddle = jet ? jetContact(pose) : quadContact(pose))
     m.cycleYaw = r.yaw * fit
     m.cyclePitch = (jet ? bowAngle(p) : 0.197 * leap * cos(jumpPhase * PI)) * fit
@@ -542,8 +528,6 @@ export function rigPose(p, pose) {
     if (m.lean < -0.945) m.lean += fit * (-0.945 - 0.08 * Math.tanh((-0.945 - m.lean) / 0.08) - m.lean)
     m.cycleBack = (m.cycleBack || 0) + 0.228 * low
     m.pelvis = mix(m.pelvis, jet ? -0.855 * bank : 0.017 * m.turn, 0.594 * low)
-    // Resolve the seat along its banked normal. The rear of the ski
-    // rises under the rider as they shift back into a tuck.
     const seat = jet ? 0.918 + 0.112 * m.cycleBack : 1.109
     const cushion = jet ? r.heave : m.shock
     const floor = cushion + (seat + sin(bank) * m.pelvis) / cos(bank)
@@ -580,9 +564,6 @@ export function rigPose(p, pose) {
     })
   return m
 }
-// Weight follows the line in three phases. A runner drives off the outside
-// leg, crosses over it and brakes on the leading foot. Mounted riders let
-// the steering run ahead of the shoulders and load the inside rail.
 function coastPose(m, p, o) {
   const k = p.echo ? 0 : coastWeight(o)
   m.cut = p.cut
@@ -598,7 +579,6 @@ function coastPose(m, p, o) {
   m.yaw += 0.145 * (cut - p.cut) * (1 - seated)
   m.shoulder -= 0.31 * (cut - p.cut) * (1 - seated - 0.76 * o.air)
   if ((o.run || o.inline) && abs(r.pass) > 0.0001) {
-    // Lead with the hips and recover the outside skate under the body.
     const stride = (m.walking + o.inline * (1 - m.duck)) * (1 - m.leap)
     const tuck = (m.dodge = Math.sign(r.pass) * ease(abs(r.pass)) * stride)
     m.pelvis += 0.181 * tuck
@@ -611,7 +591,6 @@ function coastPose(m, p, o) {
     m.yaw += u * (-0.145 * cut - 0.069 * p.roll + 0.091 * p.chest - 0.326 * drive - 0.131 * push + 0.069 * plant)
     m.shoulder += u * (0.241 * drive + 0.112 * push)
     m.hips -= u * (0.073 * effort + 0.042 * abs(push) + 0.023 * abs(plant))
-    // Compress at midstance and extend through the last toe contact.
     const pressure = cos(p.stride * 2 - 1.33),
       stride = u * (1 - 0.83 * effort)
     m.hips -= stride * (0.011 + 0.009 * pressure)
@@ -632,8 +611,7 @@ function coastPose(m, p, o) {
     m.shoulder -= 0.147 * o.swim * drive
   }
   if (o.atv) {
-    // Keep the pelvis centred on the saddle. Lead the bank with the
-    // shoulders, so the knee on the low side stays outside the tank.
+    // Lead the bank with the shoulders, so the knee on the low side stays outside the tank.
     m.pelvis -= 0.079 * m.turn * o.atv
     m.roll -= 0.097 * m.turn * o.atv
   }
@@ -686,7 +664,6 @@ export function solveLeg(m, o, a, track, p) {
     angle = mix(angle, -recover * 1.1, weight)
   }
   if (duck) {
-    // A heel-led slide. The other foot plants under a bent knee for recovery.
     const u = duck * takeoff
     z = mix(z, lead ? -0.953 : -0.362, u)
     x += u * a * (lead ? 0.013 : 0.073)
@@ -699,8 +676,7 @@ export function solveLeg(m, o, a, track, p) {
     y += u * (lead ? 0.089 : 0.012)
   }
   if (m.sprint || (m.slide && !o.wild && !o.studio)) {
-    // Press the heel down in a slide. Ease the sole into contact
-    // so the planted ankle does not change velocity abruptly.
+    // Ease the sole into contact so the planted ankle does not change velocity abruptly.
     const h = base + soleRise(angle),
       gap = y - h - m.slide * (lead ? 0.041 : 0.01)
     y = h + 0.5 * (gap + sqrt(gap * gap + 0.000009))
@@ -775,8 +751,6 @@ export function solveLeg(m, o, a, track, p) {
       y += weight * (seat - shoeHeight - 0.13 - 0.007 * abs(turn))
     } else if (!o.wild && !o.studio) {
       const [heading, camber] = inlineAngles(m, a)
-      // Roll onto the edge without losing the level wheelbase. Include
-      // the low edge of each wheel as the heel lifts off the back pair.
       if (m.glide) angle += m.glide * atan2(sin(camber) * sin(heading), cos(camber))
       const along = sin(camber) * sin(heading) * cos(angle) - cos(camber) * sin(angle)
       const side = sin(camber) * cos(heading)
@@ -793,7 +767,6 @@ export function solveLeg(m, o, a, track, p) {
     angle -= transfer * (lead ? 0.16 : 0.76)
   }
   if (o.gather) {
-    // The boots clear the spoiler and then straddle the steering column.
     const rail = o.overKart || 0,
       bar = o.overQuad || o.overJet || 0
     const tuck = o.gather,
@@ -801,7 +774,6 @@ export function solveLeg(m, o, a, track, p) {
     x = mix(x, a * (0.251 + 0.173 * rail + 0.212 * bar), tuck)
     z = mix(z, -0.077 + split * (1 - 0.76 * bar) - 0.258 * rail + 0.213 * bar, tuck)
     y = mix(y, base + shoeHeight + o.reach + 0.071 * a * (1 - 0.67 * bar), tuck)
-    // Let both heels drop after clearing the wheel, before rotating the knees forward.
     if (rail) y -= tuck * rail * (0.205 + 0.062 * a) * (0.7 + 0.3 * step(-9, -5, o.street))
     if (o.c > -12 && o.c < 3) {
       const push = step(-10.4, -4.67, o.c) * step(2.58, -1, o.c)
@@ -839,7 +811,6 @@ export function solveLeg(m, o, a, track, p) {
     )
     for (let j = 0; j < 3; j++) C[j] += out[j] * amount * inside
   }
-  // Pull both heels toward the seat while leaving a sideways deck.
   // A track-space tuck at this angle can put one foot behind both knees.
   const gather = o.gather
     ? step(0, 0.82, o.gather) * max(step(0.11, 0.69, board), step(-13, -8.5, o.c) * step(4.8, 1.73, o.c))
@@ -879,7 +850,6 @@ export function solveLeg(m, o, a, track, p) {
   )
   angle = mix(angle, -2.79, o.fly * (1 - binding))
   if (!o.wild && !o.studio && o.a > -7.72 && o.a < 19) {
-    // Plant one boot through the forefoot, then sweep both heels back.
     // The actual jump height stays additive for a manual vault at the lip.
     const q = o.a,
       plant = step(-7.72, -4.03, q),
@@ -905,7 +875,6 @@ export function solveLeg(m, o, a, track, p) {
     C = mixPoint(C, mount(gear.quad, a * 0.434, 0.401, -0.013), quad)
     angle = mix(angle, 0, quad)
     if (o.overQuad) {
-      // Keep the feet outside the rack as its suspension unloads.
       const tuck = o.overQuad * step(0.99, 0.29, quad)
       C = mixPoint(C, [a * 0.457, -0.579 - 0.078 * a, -0.101 - 0.104 * a], tuck)
       clearSeat(gear.quad, 0.456, o.overQuad * step(0, 0.16, 1 - quad))
@@ -925,8 +894,6 @@ export function solveLeg(m, o, a, track, p) {
     angle = mix(angle, pedalPitch, weight)
   }
   if (o.swim > 0) {
-    // Hip leads the flutter. Keep the leg near extension, with the heel
-    // recovering a little later and the toe trailing the calf.
     const phase = kickPhase(a),
       kick = m.finDrive || 1
     const thigh = 0.189 * kick * sin(phase) - 0.129 + 0.076 * a * m.drive
@@ -955,8 +922,6 @@ export function solveLeg(m, o, a, track, p) {
     angle = mix(angle, -0.141 + 0.077 * a, m.clearBar)
   }
   if (m.air && (o.run || o.inline || m.air.cue?.prone)) ({ C, angle } = airLeg(m, o, p, a, C, angle))
-  // Build a forward knee bend perpendicular to the hip-to-ankle vector
-  // and the track's right axis, then express it in the pelvis frame.
   const side = [0, 1, 2].map(i => M[i] * track[0] + M[4 + i] * track[4] + M[8 + i] * track[8])
   const v = [C[0] - A[0], C[1], C[2]]
   const hinge = [side[1] * v[2] - side[2] * v[1], side[2] * v[0] - side[0] * v[2], side[0] * v[1] - side[1] * v[0]]
@@ -972,8 +937,6 @@ export function solveLeg(m, o, a, track, p) {
   const legPlane = mixPoint([a * spread, 0.23, -1], [a * 0.026, -1, -0.05], o.fly + o.swim)
   let pole = mixPoint(legPlane, hinge, o.run)
   if (o.surf && a > 0 && m.air?.grab && gear.deck) {
-    // The lead foot points down the line. Keep its knee over the toe
-    // throughout the grab, independently of the twist in the shoulders.
     const deck = gear.deck
     const axis = [0, 4, 8].map(i => -deck[i] + 0.61 * deck[i + 1] - 0.71 * deck[i + 2])
     pole = mixPoint(
@@ -985,8 +948,6 @@ export function solveLeg(m, o, a, track, p) {
   if (gather) pole = mixPoint(pole, [a * 0.353, 0.59, -0.948], gather)
   if (m.bikeAir) pole = pedalPole(m, a, pole)
   if (o.kart && !o.wild) {
-    // The kneecaps point up and out on either side of the wheel. Express
-    // that direction in seat space, including when the chassis tilts.
     // On faster laps the kart can still be beyond the draw distance mid-vault.
     const frame = gear.kart || gear.track
     const origin = mount(frame, 0, 0, 0),
@@ -1001,7 +962,6 @@ export function solveLeg(m, o, a, track, p) {
     )
   }
   if (m.slide && !o.wild && !o.studio) {
-    // Ease the front leg into extension before the heel takes the load.
     const d = sqrt(dot3(v, v))
     if (d > 0.932) {
       const soft = 0.932 + 0.07 * (1 - exp(-((d - 0.932) / 0.07)))
@@ -1073,7 +1033,6 @@ export function solveArm(m, o, a, p) {
     const rail = mount(gear.deck, -a * 0.29, 0.097, -a * 0.589)
     const grab = duck * step(0.51, 0.17, o.hop) * (0.56 + 0.44 * abs(balance)) * step(0.062, -0.715, inside - 0.117)
     hand = mixPoint(hand, mixPoint(reach, rail, grab), o.surf)
-    // Flare the elbow around the front knee before reaching for a rail.
     const low = o.surf * duck
     hand[0] += a * low * (1 - grab) * 0.201
     if (low > 0.001 && gear[a]) {
@@ -1089,8 +1048,6 @@ export function solveArm(m, o, a, p) {
     const inside = max(0, a * m.edge)
     hand[1] -= inside * 0.514 + 0.076 * m.pressure
     hand[2] += 0.26 * inside + 0.19 * m.bearing
-    // Bring the trailing forearm in as the hips cross the fall line.
-    // Both arms tuck through a gate, then open for the next edge.
     fold = mix(0.367 * duck, 1, step(0.008, 0.696, -a * p.roll)) * o.snow * step(0.88, 0.15, m.leap + o.hop)
     hand = mixPoint(hand, [a * 0.496, 0.274 + 0.123 * duck, a > 0 ? -0.343 : 0.137 + 0.134 * duck], fold)
   }
@@ -1104,12 +1061,9 @@ export function solveArm(m, o, a, p) {
     o.fly
   )
   if (!o.wild && !o.studio) {
-    // Lead with the hands during a dive. On a vault keep both forearms
-    // clear until the boots have passed the wheel or handlebar.
     const dive = step(-6, -4.74, o.dive) * step(0.82, 0.19, o.swim) * step(-13, -17, o.bore)
     if (dive) hand = mixPoint(hand, [a * 0.591, 0.832, -0.563], dive)
     if (o.a > -7.48 && o.a < 13.8) {
-      // Throw the opposite arm forward and open the wing from the wrists.
       const swing = step(-4.65, 0.47, o.a),
         open = step(-0.72, 9.9, o.a)
       const weight = step(-7.48, -4.51, o.a) * step(13.8, 7.61, o.a) * (1 - 0.781 * m.leap)
@@ -1118,7 +1072,6 @@ export function solveArm(m, o, a, p) {
       hand = mixPoint(hand, mixPoint(low, wing, swing), weight)
     }
     if (o.c > -10 && o.c < 4.82) {
-      // Reach out for balance off the board, then forward to the bars.
       const t = step(-9.62, -4.8, o.c) * step(4.82, 0.86, o.c)
       const forward = step(-6.84, 2.94, o.c)
       hand = mixPoint(
@@ -1150,7 +1103,6 @@ export function solveArm(m, o, a, p) {
   }
   if (gear.quad) {
     grasp(gear.quad, a * 0.394, 1.156, -0.479 + a * m.r.steer * 0.079, 0, step(3.26, 8, o.shore) * step(-6.5, -9, o.e))
-    // Carry the wrists around the knees as the quad drops away.
     const lift = step(-8.4, -6.62, o.e) * step(0.85, -4.64, o.e)
     hand[0] += a * 0.274 * lift
     hand[1] += 0.326 * lift
@@ -1195,7 +1147,6 @@ export function solveArm(m, o, a, p) {
   }
   if (gear.bars) {
     grasp(gear.bars.frame, ...gear.bars.points[a > 0 ? 1 : 0], 0, gear.lock)
-    // The hands sweep past the knees on the release and catch.
     if (o.cross || m.solo) {
       const sweep =
         step(0.973, 0.698, gear.lock) * step(0.329, 0.144, o.cross) * step(0.029, 0.076, o.cross + (m.solo || 0))
@@ -1205,7 +1156,6 @@ export function solveArm(m, o, a, p) {
   }
   const braking = !o.wild && !o.studio && !lead ? step(0.25, 0.715, m.slide) * step(0.44, 0, o.hop) : 0
   if (board + o.inline > 0.01 || braking) {
-    // Keep fingers clear of the board and road in a tight tuck.
     const ground = gear.track
     const height = dot3(
       axisOf(ground, 1),
@@ -1221,8 +1171,6 @@ export function solveArm(m, o, a, p) {
     walking
   )
   if (o.kart && !o.wild) {
-    // Raise the bend plane over the shin as that hand rotates down.
-    // The basis follows the chassis, independent of the shoulders.
     const brace = o.kart * step(-1, -4, o.street)
     const frame = gear.kart || gear.track,
       rise = 0.47 * a * m.r.steer - 0.111
@@ -1235,8 +1183,7 @@ export function solveArm(m, o, a, p) {
   }
   if (o.surf) elbow = mixPoint(elbow, [a * 1.07, 0.174, 0.512], duck * o.surf)
   if (o.wild && gear.bars && gear.lock) {
-    // The elbows tuck alongside the ribs. The bend pole belongs to the
-    // handlebar frame so a low torso cannot flip the elbows up over the back.
+    // The bend pole belongs to the handlebar frame so a low torso cannot flip the elbows up over the back.
     const frame = gear.bars.frame
     const paddle = o.index === 3 || o.index === 4
     const pressure = paddle ? step(0.039, 0.396, -a * frame[4]) : 0
@@ -1273,7 +1220,6 @@ export function solveArm(m, o, a, p) {
     elbow = mixPoint(elbow, direction, clamp(m.slide + m.sprint + m.soaring))
   }
   if (m.glideHand) {
-    // Keep a bent elbow through recovery, even in a deep tuck.
     const turn = mixPoint([a * 0.273, hand[2] - 0.129, 0.652 - hand[1]], [a * 0.403, -0.425, 0.782], m.effort)
     elbow = mixPoint(elbow, turn, m.glideHand)
   }
@@ -1300,7 +1246,6 @@ export function solveArm(m, o, a, p) {
       m.saddle
     )
   }
-  // Carry the wrist around the knee through takeoff, tuck and landing.
   if (m.glide && (m.leap || m.duck || p.land > 0.002) && gear[a]) {
     const knee = mount(gear.hip, ...gear[a].B)
     const sweep = step(0.411, 0.199, Math.hypot(knee[1] - hand[1], knee[2] - hand[2])) * step(0.027, 0.61, m.glide)
@@ -1311,7 +1256,6 @@ export function solveArm(m, o, a, p) {
       clamp(0.209 + a * (knee[0] - hand[0]), 0, 0.245)
   }
   // A dive from a spin can bring the knees over the wrists very quickly.
-  // Sweep the free hand round the outside as the knee comes up.
   if (duck > 0.01 && (o.surf || ((o.run || o.inline) && m.air)) && gear[a]) {
     const knee = mount(gear.hip, ...gear[a].B)
     const along = Math.hypot(knee[1] - hand[1], knee[2] - hand[2])
@@ -1328,8 +1272,6 @@ export function solveArm(m, o, a, p) {
     elbow = mixPoint(elbow, [a * 0.208, -0.52, 0.601], abs(m.dodge))
   }
   if (m.sprint) {
-    // Counter the rising knee with the outside elbow. In a narrow
-    // escape the glove lifts along the chest instead of swinging wide.
     const swing = 0.5 - 0.5 * a * cos(p.stride - 0.743)
     const gather = max(0, -a * (m.dodge || 0))
     const load =
