@@ -1,7 +1,48 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { frontier } from './frontier.js'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  ball,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  exp,
+  floor,
+  half,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rod,
+  round,
+  sin,
+  step
+} from './render.js'
+import { loft, surface } from './models.js'
+import { hull, hullMesh, wing } from './worldModels.js'
+import { berry, cream, height, ink, mod, orange, section, signs, speedAt, tilt } from './route.js'
+import { bladeTrace, waveY } from './dynamics.js'
+import { bowAngle } from './handling.js'
+import { axisOf, dot3 } from './attachments.js'
+import { mixPoint, mount } from './motion.js'
+import { navy, runner, skateDeck } from './rider.js'
+import { tire } from './vehicles.js'
+import { carbon, vermilion } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, graphite } from './crossings.js'
+import { frontierAirPose } from './frontierAir.js'
+import { bikeOutlet, frontierBoostPose, sledOutlet } from './frontierBoost.js'
 // The bike, boat and glider builders publish their actual moving
 // attachment frames. Limb IK consumes them in the pelvis coordinate system.
-const tender = hullMesh(
+export const tender = hullMesh(
   [
     [-1.77, 0, 0, 0.36],
     [-1.54, 0.207, 0.156, 0.24],
@@ -38,7 +79,7 @@ const gliderCloth = loft(
   ],
   20
 )
-const racingRim = surface(28, 8, (i, t) => {
+export const racingRim = surface(28, 8, (i, t) => {
   const q = (i * TAU) / 8
   return [0.093 * sin(q), (0.91 + 0.09 * cos(q)) * cos(t), (0.91 + 0.09 * cos(q)) * sin(t)]
 })
@@ -71,7 +112,7 @@ function grabBar(gear, y, z, width, turn) {
 }
 // Rotation about +X must decrease. The top of each wheel and crank
 // advances toward the vanishing point (-Z), including on the left side.
-function crankAngle(i, clock = time) {
+export function crankAngle(i, clock = time) {
   return -0.4 - clock * (i === 1 ? 9 : 7.7)
 }
 function cycleModel(i, gear, steer, air = null) {
@@ -300,7 +341,7 @@ function waterRig(i, r, gear, turn, tuck, dock, fold, spin) {
 }
 // The luff lies directly on the mast. Tension and wind bow the
 // leech outwards, with sewn battens crossing the curved panels.
-function sailPanel(u, v) {
+export function sailPanel(u, v) {
   const full = 0.185 * sin(PI * u)
   return [v * (1.44 * (1 - u) + full), 0.624 + u * 2.8, 0.05 * u + 0.19 * sin(v * PI) * (1 - u)]
 }
@@ -489,7 +530,7 @@ function transferTrack(d) {
   const s = 10 * floor(d / 10)
   return mix(height(s), height(s + 10), (d - s) * 0.1)
 }
-function wildGear(p, o, m) {
+export function wildGear(p, o, m) {
   const r = p.ride,
     gear = m.gear,
     phase = o.dt
@@ -617,7 +658,7 @@ function wildGear(p, o, m) {
   }
   gear.lock = (1 - unlock) * (1 - m.solo)
 }
-function iceBlade(gear, a) {
+export function iceBlade(gear, a) {
   if (gear?.traceIce) bladeTrace(a)
   if (gear?.boost) gear.boost[a] = M
   for (let z of [-0.117, 0.084]) box(0, -0.045, z, 0.056, 0.083, 0.069, carbon, 4.12)
@@ -692,7 +733,7 @@ function cycleAir(m, i) {
   m.look = a * (0.118 * pull - 0.41 * body * show - 0.267 * catchUp)
   m.turn = mix(m.turn, a * 0.25, show)
 }
-function pedalPole(m, a, hint) {
+export function pedalPole(m, a, hint) {
   const { hold, splay } = m.bikeAir,
     f = m.gear.pegs.frame
   const v = [0, 1, 2].map(i => a * splay * f[4 * i] + 0.23 * f[4 * i + 1] - f[4 * i + 2])
@@ -702,7 +743,7 @@ function pedalPole(m, a, hint) {
     hold
   )
 }
-function cycleElbow(m, i, a, hint) {
+export function cycleElbow(m, i, a, hint) {
   const { hold, bar } = m.bikeAir
   const across = i === 8 ? step(0.125, 1.684, abs(bar)) : 0
   const arm = m.bikeAir.a * a
@@ -713,7 +754,7 @@ function cycleElbow(m, i, a, hint) {
 }
 // Lateral speed loads the outside contact. The sprung body and steering
 // follow different parts of the same turn, including a mid-swipe reversal.
-function frontierSteering(p, o) {
+export function frontierSteering(p, o) {
   const r = p.ride,
     i = o.index
   const pass = (1 - (p.fall || 0)) * (1 - step(0.029, 0.439, o.cross || 0))
@@ -737,7 +778,7 @@ function frontierSteering(p, o) {
           : 0
   return { pass, corner, steering, crab: -slip * corner }
 }
-function frontierRidePose(m, p, o) {
+export function frontierRidePose(m, p, o) {
   const r = p.ride,
     rig = o.index
   const { pass, corner, steering, crab } = frontierSteering(p, o)
