@@ -50,23 +50,27 @@ function transitionLine(edge, lane, side) {
     }
   }
 }
+const flyerDepth = h => (h.activity === 'flock' ? 2.86 : h.activity === 'glider' ? 1.06 : 0)
+const sharedDepth = (h, blocker) => flyerDepth(h) || (h.street ? streetLength[h.street] : h.type ? 0.51 : blocker)
+const plainObstacles = { depth: h => sharedDepth(h, 0.6) }
+const rideObstacles = [
+  { depth: h => sharedDepth(h, h.coach ? 17.53 : 8.99) },
+  { depth: h => flyerDepth(h) || (h.type === 2 ? 1.72 : h.type ? 0.6 : 1.17) },
+  plainObstacles,
+  { depth: h => (h.type ? sharedDepth(h, 1.21) : flyerDepth(h) || 2.04) },
+  plainObstacles,
+  { depth: h => flyerDepth(h) || (h.type === 2 ? 1.64 : 1) },
+  { depth: h => sharedDepth(h, 1.21) },
+  { depth: h => sharedDepth(h, h.bus ? 7.85 : 4.08) },
+  { depth: h => (h.type ? 0.77 : 1.08) },
+  { depth: h => (h.activity === 'log' ? 0.57 : h.activity === 'planks' ? 0.66 : h.type === 2 ? 0.75 : 1.25) }
+]
 function obstacleDepth(h) {
   // Rain Steps has full-size parked cars. Only Azure Coast uses the
   // road family's moving vehicles. Still Fjord has much shorter ice.
   if (h.chapter === 11 && !h.type) return 4.08
   if (h.chapter !== undefined && h.chapter !== 1 && h.id !== 3 && h.id !== 1) return h.type ? 0.65 : 1.12
-  if (h.id === 9) return h.activity === 'log' ? 0.57 : h.activity === 'planks' ? 0.66 : h.type === 2 ? 0.75 : 1.25
-  if (h.id === 8) return h.type ? 0.77 : 1.08
-  if (h.activity === 'flock') return 2.86
-  if (h.activity === 'glider') return 1.06
-  if (h.id === 1) return h.type === 2 ? 1.72 : h.type ? 0.6 : 1.17
-  if (h.id === 5) return h.type === 2 ? 1.64 : 1
-  if (h.id === 3 && !h.type) return 2.04
-  if (h.street) return streetLength[h.street]
-  if (h.type) return 0.51
-  if (h.id === 0) return h.coach ? 17.53 : 8.99
-  if (h.id === 7) return h.bus ? 7.85 : 4.08
-  return h.id === 3 || h.id === 6 ? 1.21 : 0.6
+  return (rideObstacles[h.id] ?? plainObstacles).depth(h)
 }
 function generate(sec) {
   const { start: base, id, len, finish } = sec
