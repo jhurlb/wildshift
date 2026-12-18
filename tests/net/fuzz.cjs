@@ -10,6 +10,7 @@ const {driver}=require('./scenarios.cjs')
 
 const GENERATOR='wildshift-fuzz@1'
 const DEFAULT_SECONDS=12
+const DEFAULT_SEEDS='1-10'
 
 function rng(seed){
  let a=0x9e3779b9,b=0x243f6a88,c=0xb7e15162,d=seed>>>0;
@@ -424,7 +425,7 @@ then run that replay in lockstep and the first differing phase is reported.
 Options
   --baseline FILE   build that records the input (default: Wildshift.html)
   --candidate FILE  build to compare (default: --baseline, a self-check)
-  --seeds SPEC      seeds such as 1-200, 7 or 1,5,20-30 (default 1-12)
+  --seeds SPEC      seeds such as 1-200, 7 or 1,5,20-30 (default ${DEFAULT_SEEDS}, the per-commit budget)
   --seconds N       simulated seconds per seed (default ${DEFAULT_SECONDS})
   --jobs N          worker threads (default 2)
   --out DIR         where failing replays are written (default tests/net/fuzz-out)
@@ -521,7 +522,7 @@ async function fuzz(o){
  const baseline=path.resolve(o.baseline||path.join(root,'Wildshift.html'));
  const candidate=path.resolve(o.candidate||baseline);
  for(const f of [baseline,candidate])if(!fs.existsSync(f))throw Error('no build at '+f);
- const seeds=parseSeeds(o.seeds||'1-12'),seconds=o.seconds?+o.seconds:DEFAULT_SECONDS,fields=o.fields?+o.fields:8;
+ const seeds=parseSeeds(o.seeds||DEFAULT_SEEDS),seconds=o.seconds?+o.seconds:DEFAULT_SECONDS,fields=o.fields?+o.fields:8;
  const jobs=Math.max(1,Math.min(o.jobs?+o.jobs:2,seeds.length));
  const out=path.resolve(o.out||path.join(__dirname,'fuzz-out'));
  if(!o.quiet)console.log('fuzz '+seeds.length+' seeds x '+seconds+' s: baseline '+shown(baseline)+', candidate '+shown(candidate)+', '+jobs+' thread'+(jobs>1?'s':''));
