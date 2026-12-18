@@ -1,8 +1,48 @@
 'use strict'
+import { frontierOrder } from './frontier.js'
+import { abs, clamp, cos, floor, max, min, mix, sin, sqrt, step } from './render.js'
+import { cityLengths, cityPass, citySample, isCityScenario } from './cityAudio.js'
+import { scoreLengths, synthSample } from './fallbackMusic.js'
+import { recordings } from './recordings.js'
+import { fallSample } from './impacts.js'
+import { trickRev, trickSample } from './trickAudio.js'
+import { driveSample, kartSpits } from './boostAudio.js'
+import { cueBank, cueSample, cueSpecs, warningLengths } from './sound.js'
+import { yetiTime } from './frostline.js'
+import { flightBridges } from './passages.js'
+import {
+  LANE,
+  height,
+  mod,
+  rescuePosition,
+  runState,
+  section,
+  signs,
+  skyState,
+  speedAt,
+  timeAt,
+  valleyEncounter,
+  valleyStation
+} from './route.js'
+import { roadBend } from './handling.js'
+import { runner } from './rider.js'
+import { gardenSpan, reefSchoolClear } from './reeflife.js'
+import { spectatorBay } from './port.js'
+import { crossingVehicle } from './districts.js'
+import { actorX, closingSpeed, obstacleS, passDoppler } from './traffic.js'
+import { stageAt } from './stages.js'
+import { boostGain } from './boost.js'
+import { spillOutlet } from './frontierScenes.js'
+import { kartTeams } from './karts.js'
+import { boreBridge, boreLift } from './estuary.js'
+import { boreShape, strokePhase } from './surf.js'
+import { crossingAge } from './reefPassages.js'
+import { frontierEvent } from './frontierEvents.js'
+import { hazardList, obstacleDepth } from './game.js'
 // Short, reusable mono recordings synthesized locally. Keep the noise
 // generator separate from the course, particles and musical phrasing.
 const fieldRate = 16000
-const fieldLengths = {
+export const fieldLengths = {
   rain: 4.71,
   surf: 6.37,
   leaves: 4.53,
@@ -809,7 +849,7 @@ function audioQueues(jobs, parallel) {
   }
   return [calls, motion]
 }
-function prepareAmbience() {
+export function prepareAmbience() {
   if (!window.AudioContext && !window.webkitAudioContext) return
   recordings.prepare()
   const jobs = audioJobs()
@@ -888,7 +928,7 @@ function prepareAmbience() {
 
 // The game clock chooses what to hear. The audio clock smooths the
 // controls between frames. Warnings have their own lane and range rules.
-function createAmbience(ctx, output) {
+export function createAmbience(ctx, output) {
   const bus = ctx.createGain(),
     buffers = new Map(),
     live = new Map(),
