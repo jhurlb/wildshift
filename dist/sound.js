@@ -758,10 +758,10 @@ const audio = (() => {
     restorePassing = false
     for (const h of hazards) {
       const stamp = h.beep ?? h.call
-      if (stamp === undefined || stamp > runState.elapsed || h.hit || h.s <= runState.D || isCityScenario(h)) continue
+      if (stamp === undefined || stamp > elapsed || h.hit || h.s <= runState.D || isCityScenario(h)) continue
       const kind = signalFor(h)
       if (!kind || obstacleS(h) - runState.D > warningRange(kind) || !occupiesLane(h)) continue
-      if (!Array.from(passing).some(q => q.h === h)) playStreet(h, kind === 'shout', kind, runState.elapsed - stamp)
+      if (!Array.from(passing).some(q => q.h === h)) playStreet(h, kind === 'shout', kind, elapsed - stamp)
     }
   }
   function stopStreet() {
@@ -868,13 +868,13 @@ const audio = (() => {
     // Restore the precise beat that was playing at the saved position.
     // The rendered buffer already contains the original speed and mix.
     const anchor =
-      played.findLast(p => p.start <= runState.elapsed) || (performanceTrack && played[0]?.stereo ? played[0] : null)
+      played.findLast(p => p.start <= elapsed) || (performanceTrack && played[0]?.stereo ? played[0] : null)
     held.length = 0
     when = ctx.currentTime + 0.019
     if (anchor?.stereo && performanceTrack) {
       performanceTrack.seek(anchor)
       tick = anchor.tick + 4
-      const offset = max(0, runState.elapsed - anchor.start)
+      const offset = max(0, elapsed - anchor.start)
       if (offset < anchor.span) held.push({ beat: anchor, offset })
       played.length = played.indexOf(anchor) + 1
       previousHarmony = harmony = anchor.chord
@@ -901,7 +901,7 @@ const audio = (() => {
     amp.connect((music ? (percussion ? drums : band) : effects)[side + 1])
     if (send) amp.connect(music ? bandDelay : noteDelay())
     if (music) {
-      const start = runState.elapsed + t - ctx.currentTime
+      const start = elapsed + t - ctx.currentTime
       const whole = src.buffer.length / src.buffer.sampleRate / pitch,
         span = gate ? min(gate, whole) : whole
       if (span < whole) {
@@ -909,7 +909,7 @@ const audio = (() => {
         amp.gain.exponentialRampToValueAtTime(0.0001, t + span)
       }
       if (reel.left) {
-        while (played.length && (played[0].start < runState.elapsed - 5.56 || played.length > 299)) played.shift()
+        while (played.length && (played[0].start < elapsed - 5.56 || played.length > 299)) played.shift()
         played.push({ buffer: src.buffer, start, end: start + span, level, pitch, side, tick: tick - 1 })
       }
       bandVoices.add(src)
@@ -1030,7 +1030,7 @@ const audio = (() => {
         if (missedStart) {
           setLive(active, true)
           missedStart = false
-          if (line.surge) surgeAt = max(0, runState.elapsed - (boostSeconds - line.surge))
+          if (line.surge) surgeAt = max(0, elapsed - (boostSeconds - line.surge))
         }
       }
       if (stalled()) ctx.resume()?.catch(() => {})
@@ -1089,7 +1089,7 @@ const audio = (() => {
     src.offset = offset
     if (reel.left) {
       const previous = played.at(-1)
-      beat.start = runState.elapsed + t - ctx.currentTime - offset
+      beat.start = elapsed + t - ctx.currentTime - offset
       if (previous && previous !== beat && abs(beat.start - previous.start - previous.span) < 0.004)
         beat.start = previous.start + previous.span
       beat.end = beat.start + beat.buffer.duration
@@ -1126,7 +1126,7 @@ const audio = (() => {
         return
       }
       if (reel.left) {
-        while (played.length && played[0].start < runState.elapsed - 5.56) played.shift()
+        while (played.length && played[0].start < elapsed - 5.56) played.shift()
       }
       when += playBeat(beat, when)
       tick += 4
@@ -1183,7 +1183,7 @@ const audio = (() => {
   }
   function driveSurge(now, sec = section(runState.D)) {
     if (surgeAt < 0) return 0
-    const age = runState.elapsed - surgeAt
+    const age = elapsed - surgeAt
     if (age < 0 || age >= cueSpecs.surge[1]) return 0
     if (!jet) {
       const src = ctx.createBufferSource(),
@@ -1362,7 +1362,7 @@ const audio = (() => {
   function fx(type, n = 0, lane = 0, name = '', actor) {
     if (type === 'surge' || type === 'cancelSurge') {
       stopSurge()
-      surgeAt = type === 'surge' ? runState.elapsed - n : -10
+      surgeAt = type === 'surge' ? elapsed - n : -10
       if (ctx && active && !muted && !stalled()) driveSurge(ctx.currentTime)
       return
     }

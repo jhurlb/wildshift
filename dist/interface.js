@@ -397,11 +397,11 @@ function drawHud(W, H) {
   }
   // Only dismiss the title once. Retry and early rewind go straight back to play.
   const menu = uiState.mode === 'home',
-    enter = uiState.titleVisible && uiState.mode === 'play' && runState.elapsed < 0.56
+    enter = uiState.titleVisible && uiState.mode === 'play' && elapsed < 0.56
   uiState.titleVisible = menu || enter
   let fpsY = -H * 0.5 + margin + 15 * k
   if (menu || enter) {
-    const start = menu ? 0 : runState.elapsed
+    const start = menu ? 0 : elapsed
     const title = titleLayout(W, H, margin, k)
     const layout = homeLayout(W, H, margin, k, title)
     // Collapse a stacked title into the distance clear of the HUD.

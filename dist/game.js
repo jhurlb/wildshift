@@ -1,6 +1,7 @@
 'use strict'
 let muted = false,
-  best = 0
+  best = 0,
+  elapsed = 0
 const bestKey = () => (runState.expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
@@ -224,7 +225,7 @@ function resetRunState() {
   runResult = null
   runState.practice = null
   runState.D = startD
-  time = runState.elapsed = runState.score = runState.combo = runState.speed = runState.through = runState.noteTime = 0
+  time = elapsed = runState.score = runState.combo = runState.speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
 }
@@ -233,8 +234,8 @@ function enterPractice(slot) {
   // and row seed as a full run. Never generate the entire tour on a seek.
   const edge = courseAt(0).edges[slot]
   if (slot) {
-    time = runState.elapsed = timeAt(edge) - 1.79
-    runState.D = positionAt(runState.elapsed)
+    time = elapsed = timeAt(edge) - 1.79
+    runState.D = positionAt(elapsed)
     runState.through = section(runState.D).start
     runState.speed = speedAt(runState.D)
   }
@@ -300,7 +301,7 @@ function ready(slot = null) {
   cam.roll = 0
   uiState.mode = 'home'
   if (runState.practice) {
-    runner.age = step(0, 0.42, runState.elapsed)
+    runner.age = step(0, 0.42, elapsed)
     weather(runState.D)
   }
 }
@@ -520,7 +521,7 @@ function detect(pose = posture(runState.D)) {
         notifyGame(`+${spareAuraCoins} COINS`)
       } else {
         p.shield = true
-        p.charged = runState.elapsed
+        p.charged = elapsed
         notifyGame('AURA ON')
       }
       pickupBurst(o, true)
@@ -530,8 +531,8 @@ function detect(pose = posture(runState.D)) {
       pickupBurst(o, false)
     } else {
       takeCoin()
-      runState.combo = runState.elapsed - runState.lastCoin < comboWindow ? runState.combo + 1 : 0
-      runState.lastCoin = runState.elapsed
+      runState.combo = elapsed - runState.lastCoin < comboWindow ? runState.combo + 1 : 0
+      runState.lastCoin = elapsed
       if (o.line && ++o.line.count === transferLineCoins) {
         runState.score += transferLineBonus
         notifyGame(`+${transferLineBonus} COINS`)
@@ -598,12 +599,12 @@ function tick(dt) {
   }
   const real = dt
   dt = boostStep(real)
-  runState.elapsed += real
+  elapsed += real
   time += dt
   let p = runner,
     last = section(runState.D)
   const before = runState.D
-  runState.speed = startSpeed + acceleration * runState.elapsed
+  runState.speed = startSpeed + acceleration * elapsed
   runState.D += dt * (runState.speed - acceleration * real * 0.5)
   extend()
   let pose = posture(runState.D)
@@ -616,13 +617,13 @@ function tick(dt) {
     pose.hop < 0.03 &&
     p.jump < 0.02 &&
     line.grind < 0.004 &&
-    runState.elapsed >= (line.nextSeam || 0) &&
+    elapsed >= (line.nextSeam || 0) &&
     floor(runState.D / 5) !== floor(before / 5)
   ) {
-    line.nextSeam = max(runState.elapsed - 0.02, line.nextSeam || 0) + 0.1
+    line.nextSeam = max(elapsed - 0.02, line.nextSeam || 0) + 0.1
     audio.fx('seam')
   }
-  p.age = step(0, 0.42, runState.elapsed)
+  p.age = step(0, 0.42, elapsed)
 
   const oldV = p.lineV
   steer(p, pose, dt)
@@ -691,7 +692,7 @@ function tick(dt) {
 function camera(pose) {
   let wide = W / H,
     portrait = step(1.25, 0.46, wide),
-    intro = step(0, 1.35, runState.elapsed),
+    intro = step(0, 1.35, elapsed),
     fly = pose.fly
   // Use the average grade over a short stretch of travel to keep the
   // horizon stable at crests. Only the camera uses this longer chord.
@@ -705,7 +706,7 @@ function camera(pose) {
   // the snowbank a little more room as the rider approaches.
   const visitor = portrait && line.forks.get(boundary.start)?.yeti
   const sight = visitor ? portrait * step(-2.26, -0.73, yetiTime(visitor)) * step(0.76, -0.26, yetiTime(visitor)) : 0
-  let reveal = max(step(1.47, 0.12, boundary.end / v), step(1.03, 0, boundary.u / v) * step(2, 3, runState.elapsed))
+  let reveal = max(step(1.47, 0.12, boundary.end / v), step(1.03, 0, boundary.u / v) * step(2, 3, elapsed))
   let bonus = 0.7 * reveal + 0.3 * step(-30, 0, pose.a) * step(47, 7, pose.a)
   let back =
     mix(3.384, 5.49, intro) + portrait * mix(2.3, 3.05, intro) + 0.8 * reveal + 0.48 * pose.atv - 0.42 * pose.snow

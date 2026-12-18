@@ -136,9 +136,7 @@ const beachBreakers = (() => {
   }
   function breakers(s, i, activity) {
     const phase = mod(
-      (runState.elapsed - timeAt(s)) * 0.118 +
-        0.147 * sin(i * 1.4186) +
-        [0.623, 0.714, 2.421, 0.537, 0.764, 0.572][i % 6],
+      (elapsed - timeAt(s)) * 0.118 + 0.147 * sin(i * 1.4186) + [0.623, 0.714, 2.421, 0.537, 0.764, 0.572][i % 6],
       3
     )
     const f = mod(phase, 1),
@@ -418,7 +416,7 @@ const beachBreakers = (() => {
         type = j % 2
       const station = sec.start + sec.len * index
       const speed = type ? 4.873 : -5.167
-      const centre = station + 34 * Math.tanh((speed * (runState.elapsed - timeAt(station))) / 34)
+      const centre = station + 34 * Math.tanh((speed * (elapsed - timeAt(station))) / 34)
       const d = centre - runState.D
       if (d > 198 || d < -54) continue
       occlusion = max(prior, step(151, 197, d), step(-36, -54, d))

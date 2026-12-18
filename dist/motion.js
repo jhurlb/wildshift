@@ -164,7 +164,7 @@ function steer(p, o, dt) {
   p.lineX = mix(p.from, p.target * LANE, ease(t)) + v * t * (1 - t) ** 2
   p.lineV = p.shift === 1 ? 0 : (p.lineX - prev) / dt
   // Shallow linked turns keep the edge working even on a straight run.
-  const phase = runState.elapsed * 3.19 + 0.34 * sin(runState.elapsed * 1.62)
+  const phase = elapsed * 3.19 + 0.34 * sin(elapsed * 1.62)
   p.x = p.lineX + 0.264 * o.snow * sin(phase)
   const vx = (p.x - prior) / dt
   p.roll = damp(p.roll, clamp(vx * 0.057, -1, 1), 13, dt)

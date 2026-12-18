@@ -985,10 +985,10 @@ function createAmbience(ctx, output) {
     if (type === 'cityWarning') calls.add(n)
     else if (type === 'gridGreen') {
       grid = section(runState.D).track.circuit
-      green = runState.elapsed
+      green = elapsed
       flag = -10
     } else {
-      flag = runState.elapsed
+      flag = elapsed
       place = n || 9
     }
   }
@@ -1022,8 +1022,8 @@ function createAmbience(ctx, output) {
     // At the next grid the previous lap's green is still in the past.
     // Let the new engine idle until its own green, including after a save.
     const t = (runState.D - sec.track.circuit) / runState.speed,
-      finish = runState.elapsed - flag
-    const age = t < 0 || grid !== sec.track.circuit || runState.elapsed < green ? t : runState.elapsed - green
+      finish = elapsed - flag
+    const age = t < 0 || grid !== sec.track.circuit || elapsed < green ? t : elapsed - green
     const launch = step(-0.3, 0.17, age) * step(1.89, 0.29, age)
     const cheer = step(0, 0.12, finish) * step(2.61, 0.47, finish)
     const engage = step(-0.52, 0.09, t) * step(0, 0.38, (sec.track.city - runState.D) / runState.speed)
@@ -1890,9 +1890,7 @@ function createAmbience(ctx, output) {
     landmarks(sec, line.forks.get(sec.start))
     if (
       !wild &&
-      (id === 6 ||
-        (sec.next === 6 && sec.end < max(56, 0.52 * runState.speed)) ||
-        (id === 7 && runState.elapsed - flag < 2.61))
+      (id === 6 || (sec.next === 6 && sec.end < max(56, 0.52 * runState.speed)) || (id === 7 && elapsed - flag < 2.61))
     )
       raceTrack(sec, surge)
     mixFrame(now)

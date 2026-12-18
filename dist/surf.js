@@ -432,8 +432,7 @@ function riverSwimmer(h, s, k, fling) {
     hair = [0x27222a, 0x5d3019, 0x4b2923, 0x342a25][v % 4]
   const z = runState.D - s,
     x = h.l * LANE,
-    signal =
-      h.beep === undefined ? 0 : step(0, 0.13, runState.elapsed - h.beep) * step(0.72, 0.45, runState.elapsed - h.beep)
+    signal = h.beep === undefined ? 0 : step(0, 0.13, elapsed - h.beep) * step(0.72, 0.45, elapsed - h.beep)
   const yaw = paddle ? 0.062 * sin(phase) : 0.379 * sin(t * 0.67) + 0.23 * (v % 2 ? 1 : -1)
   const edge = paddle ? 0.081 * sin(phase) : 0.053 * cos(t * 1.74)
   const surface = fling?.surface || surfAttitude(x, z, yaw, edge)

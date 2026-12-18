@@ -209,7 +209,7 @@ function cityPass(h, add, warning = false) {
     )
   }
   if (!warning || !moving) return
-  const age = runState.elapsed - h.beep
+  const age = elapsed - h.beep
   const call = kind === 'tram' ? 'streetWarnTram' : kind === 'engine' ? 'streetWarnFire' : 'streetWarnPatrol'
   const duration = cityLengths[call],
     end = duration - 0.18

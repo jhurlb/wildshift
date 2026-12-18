@@ -122,7 +122,7 @@ function link(name, points, plain = false) {
   // an obstacle clear or a change of move. Passive race results and
   // checkpoint bonuses shouldn't re-arm a run of identical spins.
   if (plain) {
-    l.lastBasic = runState.elapsed
+    l.lastBasic = elapsed
     if (l.basic >= 3) {
       if (l.basic === 3) callout('LAND WITH DOWN', 0.94)
       l.basic = 4
@@ -133,8 +133,8 @@ function link(name, points, plain = false) {
     l.basic = 0
   l.chain++
   l.peak = max(l.chain, l.peak)
-  l.until = runState.elapsed + chainWindow
-  l.last = runState.elapsed
+  l.until = elapsed + chainWindow
+  l.last = elapsed
   if (l.chain >= flowChain) l.flow = active ? min(flowMaxSeconds, l.flow + flowExtension) : flowSeconds
   const award = points * (active ? flowMultiplier : 1)
   runState.score += award
@@ -215,7 +215,7 @@ function lineInput(a) {
   if (a === transferKey(s.id) && dt > transferClose && dt < transferOpen && l.transfer !== s.finish) {
     l.transfer = s.finish
     l.pass = 1
-    l.launch = runState.elapsed
+    l.launch = elapsed
     audio.fx('spin')
     return true
   }
@@ -281,8 +281,8 @@ function closePass(h, nose, front, back) {
   if (h.race && nose > runState.D) {
     const gap = (nose - runState.D) / max(1, runState.speed + closingSpeed(h, nose))
     if (gap < slipstreamReach && occupiesLane(h) && !runner.airTime) {
-      h.tow ??= runState.elapsed
-      if (gap < slipstreamGap && runState.elapsed - h.tow >= slipstreamHold) h.pass = 'SLIPSTREAM'
+      h.tow ??= elapsed
+      if (gap < slipstreamGap && elapsed - h.tow >= slipstreamHold) h.pass = 'SLIPSTREAM'
     } else h.tow = undefined
   }
   const z = runState.D - nose,
@@ -298,12 +298,12 @@ function closePass(h, nose, front, back) {
   // cancels the close call even if its nose was dodged successfully.
   if (z > back && h.pass) {
     h.paid = true
-    if (runState.elapsed - line.cut > passCooldown) {
+    if (elapsed - line.cut > passCooldown) {
       link(
         h.pass,
         h.pass === 'SLIPSTREAM' ? slipstreamPoints : h.pass === 'NEAR MISS' ? nearMissPoints : clearPassPoints
       )
-      line.cut = runState.elapsed
+      line.cut = elapsed
     }
   }
 }
@@ -313,19 +313,16 @@ function lineTick(dt, o, last) {
     s = section(runState.D)
   // Rewind samples keep their own reference to the fragments until
   // they age out. Release this run's copy after the last impact fades.
-  if (l.impacts.length && runState.elapsed - l.impacts.at(-1).at >= contactLife) l.impacts = []
+  if (l.impacts.length && elapsed - l.impacts.at(-1).at >= contactLife) l.impacts = []
   if (!p.airTime) l.lift = 0
   if (l.wake && runState.D > l.wake.end + 4) l.wake = null
   l.flash = max(0, l.flash - dt)
   l.accent = max(0, l.accent - dt * 2.9)
   l.flow = max(0, l.flow - dt)
-  if (!l.flow && runState.elapsed >= l.until) l.chain = 0
-  if (l.basic && (runState.elapsed - l.lastBasic >= chainWindow || s.start !== last.start)) l.basic = 0
+  if (!l.flow && elapsed >= l.until) l.chain = 0
+  if (l.basic && (elapsed - l.lastBasic >= chainWindow || s.start !== last.start)) l.basic = 0
   l.boost = damp(l.boost, l.flow ? 1 : 0, 4.6, dt)
-  l.catchAir =
-    l.launch === undefined
-      ? 0
-      : step(0, 0.31, runState.elapsed - l.launch) * step(1.04, 0.49, runState.elapsed - l.launch)
+  l.catchAir = l.launch === undefined ? 0 : step(0, 0.31, elapsed - l.launch) * step(1.04, 0.49, elapsed - l.launch)
   if (s.start !== last.start) l.landing = { entry: true, perfect: !!l.pass && l.transfer === s.start }
   if (s.start !== last.start && l.pass && l.transfer === s.start) {
     l.pass = 0
@@ -348,10 +345,10 @@ function lineTick(dt, o, last) {
   // One continuous slide pays once, even if it crosses multiple lanes.
   if (slide) l.drift += abs(p.lineV) * dt
   else if (p.shift === 1 || p.low < 0.14) {
-    if (!l.slidePaid && l.drift > driftDistance && runState.elapsed - l.cut > driftCooldown) {
+    if (!l.slidePaid && l.drift > driftDistance && elapsed - l.cut > driftCooldown) {
       l.slidePaid = true
       link(o.surf ? 'RAIL CUT' : o.kart ? 'POWER SLIDE' : o.snow ? 'DEEP CARVE' : 'DRIFT', driftPoints)
-      l.cut = runState.elapsed
+      l.cut = elapsed
     }
     l.drift = 0
   }
