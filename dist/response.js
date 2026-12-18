@@ -1,7 +1,44 @@
 'use strict'
+import {
+  PI,
+  at,
+  atan2,
+  ball,
+  beam,
+  box,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  floor,
+  half,
+  min,
+  mix,
+  rod,
+  round,
+  sin,
+  step,
+  transform
+} from './render.js'
+import { softPuff } from './models.js'
+import { cityCab } from './cityAudio.js'
+import { fleck } from './worldModels.js'
+import { LANE, ink, mod, signs } from './route.js'
+import { mixPoint, mount } from './motion.js'
+import { navy } from './rider.js'
+import { tire, traffic } from './vehicles.js'
+import { carbon } from './coast.js'
+import { beachSkins, guestArm, guestFoot, guestHead, linen, shirt, shortsWaist } from './strand.js'
+import { fleetMark, trafficPylon } from './highStreet.js'
+import { portPromenade } from './port.js'
+import { graphite } from './crossings.js'
+import { headlamps, lampMist } from './traffic.js'
+import { fittings } from './frontierScenes.js'
 // The incident is tied to a particular lit bay of a real building.
 // Cross streets, the viaduct, concourse and open quay have no windows.
-function fireAddress(h, sec) {
+export function fireAddress(h, sec) {
   const u = 10 * floor((h.s - sec.start) * 0.1) + 5
   if (
     u % 60 === 25 ||
@@ -16,7 +53,7 @@ function fireAddress(h, sec) {
 }
 // One street address owns each convoy, its obstacle span and the
 // positions used for sound. Positive local Z points back at the skater.
-const cityResponse = (() => {
+export const cityResponse = (() => {
   const enamel = 0xd52823,
     vanilla = 0xffeed2,
     midnight = 0x13263d,
