@@ -152,20 +152,23 @@ function startTrick(dir) {
   const p = runner,
     l = line,
     t = p.airTime
-  if (t < 0.008 || t > 0.44 || l.roll || p.crouch || p.inv > 0) return
+  if (t < 0.008 || t > trickWindow || l.roll || p.crouch || p.inv > 0) return
   const sec = section(D)
-  if (min(sec.end, sec.u) < 1.45 * speed || (!expedition && sec.id === 6 && t > 0.396)) return
+  if (min(sec.end, sec.u) < 1.45 * speed || (!expedition && sec.id === 6 && t > kartTrickWindow)) return
   // Take the impulse from the active turn. With a fixed riding stance
   // and no directional input, trade sides on successive aerials.
   const turn = p.shift < 1 ? Math.sign(p.target * LANE - p.from) : 0
   const fixed = sec.wild || (sec.id !== 0 && sec.id !== 7)
   const direction = dir || turn || (fixed ? -l.lastSpin : 0) || p.lead
   l.lastSpin = direction
-  l.roll = { start: time, direction, from: t, section: sec, land: false, early: t < 0.31 }
+  l.roll = { start: time, direction, from: t, section: sec, land: false, early: t < earlyTrickWindow }
   audio.fx('spin')
 }
 const perfectTrickPoints = 6,
-  trickPoints = 3
+  trickPoints = 3,
+  trickWindow = 0.44,
+  kartTrickWindow = 0.396,
+  earlyTrickWindow = 0.31
 function touchdown() {
   const t = line.roll
   line.roll = null
