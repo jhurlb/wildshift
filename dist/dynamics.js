@@ -151,6 +151,10 @@ function newestTrack() {
 function addTrack(mark) {
   tracks.push(mark)
 }
+function dropFadedTrails() {
+  while (tracks.length && (D - tracks[0].s > 10 || time - tracks[0].t > 0.68)) tracks.shift()
+  while (vortices.length && time - vortices[0].t > 0.29) vortices.shift()
+}
 // Four samples of the real hull trail supply the water's foam mask.
 // Interpolate by distance instead of age so it follows a turn at any speed.
 function bindWash(depthOnly = false) {
@@ -695,8 +699,7 @@ function trailTick(o, dt) {
 }
 function drawTrails() {
   if (jets[0].length) scooterWash()
-  while (tracks.length && (D - tracks[0].s > 10 || time - tracks[0].t > 0.68)) tracks.shift()
-  while (vortices.length && time - vortices[0].t > 0.29) vortices.shift()
+  dropFadedTrails()
   for (let i = 1; i < vortices.length; i++) {
     for (let side of ['left', 'right']) {
       let u = vortices[i - 1][side],
