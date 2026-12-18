@@ -187,7 +187,6 @@ export function traceBoost(o) {
   const r = runner.ride,
     yaw = r.yaw + 0.155 * runner.low,
     truck = yaw + 0.204 * r.steer
-  // Centre and half-axle in the course frame, including the countersteer.
   v.push({
     s: D,
     x: runner.x + 0.41 * sin(yaw),
