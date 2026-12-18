@@ -59,7 +59,6 @@ export const frontierEvent = (() => {
   function light(sec, strength) {
     const i = sec.index,
       day = skyState.day
-    // Mist picks up the colour of its source, from ochre salt to river spray.
     if (i === 2 || i === 4) {
       pal.haze = fade(pal.haze, fade(0x344962, 0x99b1ba, day), 0.51 * strength)
       skyState.airData[1] += (i === 4 ? 0.49 : 0.31) * strength
@@ -72,7 +71,6 @@ export const frontierEvent = (() => {
     } else if (i === 0) {
       skyState.lamps = [0.996 * strength, 20, 4.965]
     } else if (i === 10) {
-      // A cool fill on the skater and the facing snow under the auroral band.
       const w = strength * (1 - day) * skyState.deck[2]
       skyState.hemi[1] += 0.117 * w
       skyState.hemi[2] += 0.034 * w
@@ -201,8 +199,6 @@ export const frontierEvent = (() => {
     occlusion = prev
   }
 
-  // The flukes sweep parallel to the quay. The splash at the head and the
-  // wash at the tail originate separately, both at the local water level.
   function breach(mark, t) {
     const u = t + 0.416
     if (u < -1.51 || D > mark.s + 32) return
@@ -248,8 +244,7 @@ export const frontierEvent = (() => {
     }
   }
 
-  // The lead plane pulls up while the two wingmen peel away. Smoke is
-  // sampled along the same world trajectory as the aircraft's tail.
+  // Smoke is sampled along the same world trajectory as the aircraft's tail.
   function flight(mark, a, t) {
     const turn = step(-0.716, 1.08, t),
       fan = turn * turn
@@ -360,7 +355,6 @@ export const frontierEvent = (() => {
           rod([-0.703, 0.484, -0.406], [-1.317, 0.484, -0.406], 0.143, graphite)
           rod([-0.751, 0.096, -0.406], [-1.317, 0.49, -0.406], 0.096, alloy)
           rod([-1.329, 0.489, -0.594], [-1.329, 0.489, -0.19], 0.292, orange, 1, 9, 6.18)
-          // Keep the cable plumb as the fuselage pitches over the winch.
           const length = 10.427 - 6.868 * lift,
             sway = 0.214 * sin(time * 2.971)
           at(-1.329, 0.47, -0.406, -lean, 0, 0, () =>
@@ -370,8 +364,6 @@ export const frontierEvent = (() => {
               at(sway, -length - 1.134, 0.206, 0, 0.211 * sin(time * 1.75), 0, litter)
             })
           )
-          // The flood at the winch illuminates the recovery sling. Both
-          // beams move with the aircraft, well clear of the flight lanes.
           ball(-1.323, 0.298, -0.412, 0.217, 0.168, 0.225, linen, 3.94)
           layer = 2
           const alpha = 1 - occlusion
@@ -384,8 +376,7 @@ export const frontierEvent = (() => {
     )
   }
 
-  // Keep both the fall and its runout in the cutting behind the catch
-  // fence. Slabs start seated in the wall and tumble end over end.
+  // Keep both the fall and its runout in the cutting behind the catch fence.
   function rockStation(mark) {
     return floor((mark.s + 17) / 10) * 10 + 5
   }
@@ -491,8 +482,6 @@ export const frontierEvent = (() => {
     occlusion = prev
   }
 
-  // The work lights are bolted into the clear margin between the painted
-  // shoulder and the container locks, at the stations that light the road.
   function yard(s, sec) {
     if (s % 20 !== 5 || sec.end < 55) return
     const f = line.forks.get(sec.start),
@@ -520,8 +509,6 @@ export const frontierEvent = (() => {
     })
   }
 
-  // One service bay loses power just before the first gate. The ceramic
-  // cutout drops clear of the line and the arc extinguishes with it.
   function switchStation(mark) {
     return floor((mark.s - 1.18 * speedAt(mark.s)) / 10) * 10 + 5
   }
