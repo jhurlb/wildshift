@@ -233,7 +233,7 @@ function warningRange(sound) {
   return sound === 'shout' || sound === 'surfer' ? shoutRange : sound === 'rival' ? rivalRange : hornRange
 }
 function trafficTick() {
-  for (const h of hazards) {
+  for (const h of hazardList()) {
     if (h.hit || h.s <= D || h.s - D > 54 || h.beep !== undefined || h.call !== undefined || !occupiesLane(h)) continue
     const sound = signalFor(h)
     if (!sound) continue
@@ -267,7 +267,7 @@ const beams = [
 ]
 function aimLights() {
   let count = 0
-  for (const h of hazards) {
+  for (const h of hazardList()) {
     if (h.hit || !h.drive || (h.id !== 0 && h.id !== 7)) continue
     const near = obstacleS(h) - D
     if (near <= -8 || near >= 49) continue
