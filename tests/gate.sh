@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 base="${TMPDIR:-/tmp}/wildshift-baseline.html"
+npx eslint dist
 python3 build.py
 node tests/browser/build-ref.cjs "$(cat tests/baseline.ref)" "$base" >/dev/null
 node tests/gameplay.cjs >/dev/null
