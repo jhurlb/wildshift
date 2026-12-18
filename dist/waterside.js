@@ -43,7 +43,6 @@ import { boreLevel, looseTimber, riderFoil, riverSuits, waveStripe } from './sur
 import { inletRing, lifeBuoy } from './inlet.js'
 import { startledFace } from './livingDeflection.js'
 import { modelPart } from './deflection.js'
-// The striped juice kiosks on Sunset Pier are supplied by handcart.
 // Identical running gear under both loads keeps the deck contact legible.
 export function pierMarketHazard(h) {
   const gate = h.type === 2,
@@ -126,7 +125,6 @@ export function pierMarketHazard(h) {
         modelPart(2)
       }
       modelPart(0)
-      // Raised citrus emblem on the cabinet.
       rod([0, 0.673, 0.334], [0, 0.673, 0.374], 0.544, linen, 1, 18)
       rod([0, 0.673, 0.365], [0, 0.673, 0.383], 0.466, 0xee8119, 1, 18)
       if (detail)
@@ -148,8 +146,8 @@ export function pierMarketHazard(h) {
       const x = a * 0.485,
         fruit = a > 0 ? 0xff7213 : v % 2 ? 0xd2c828 : 0xffc818
       modelPart(a < 0 ? 3 : 4)
-      // A recessed tray with a real open top. The fruit rests on the tray
-      // and the raised rims stay with each crate when the load scatters.
+      // The fruit rests on the tray and the raised rims stay with each crate
+      // when the load scatters.
       const sides = stall ? wood : enamel,
         material = stall ? 3.03 : 6.217
       box(x, base + 0.093, -0.024, 0.879, 0.186, 0.593, sides, material)
@@ -196,8 +194,6 @@ export function pierMarketHazard(h) {
     modelPart(stall ? 1 : 0)
   }
   if (!gate && !stall) return
-  // The canvas panels meet at the ridge. Narrow hanging scallops flutter
-  // about the front rail while the solid arch keeps a stable lower edge.
   if (gate) modelPart(0)
   const span = gate ? 2.79 : 2.31,
     z = -0.027
@@ -216,8 +212,7 @@ export function pierMarketHazard(h) {
     })
   }
 }
-// Closed crests peel away from the bow and a low churn trails the twin
-// outboards. All vertices share the channel's displacement. Keep local
+// All vertices share the channel's displacement. Keep local
 // Y positive and lower the keel of each crest into the water at draw time.
 export const launchCrest = surface(10, 28, (i, t) => {
   const u = i / 28,
@@ -248,7 +243,6 @@ export function launchWake(o, s, power) {
     occlusion = 1 - 0.959 * density
     draw(launchCrest, 0, -0.31 * power, 0, a, power, 1, 0xc4ebef, 2.167)
     if (!near) continue
-    // Short ballistic arcs over the pressure ridge, with a veil of spray.
     for (let j = 0; j < 7; j++) {
       const f = mod(3.13 * time + j * 0.391 + a * 0.21, 1),
         rise = 4 * f * (1 - f)
@@ -267,8 +261,6 @@ export function launchWake(o, s, power) {
   layer = group
   animalPass = pass
 }
-// Bay launches have an open helm. Under way the pilot watches the bow.
-// At a mooring the fenders hang over the rail and the line dives under.
 export function bayWheelhouse(o, loose) {
   const v = o.variant || 0,
     k = step(49, 19, abs(M[11]) / (0.63 + 0.37 * geomDetail))
@@ -283,8 +275,7 @@ export function bayWheelhouse(o, loose) {
   }
   rod([0, 1.05, 1.907], [0, 1.217, 1.906], 0.049, alloy, 0.76, 7, 6.51)
   if (!loose) at(0, 1.008, 1.899, 0, 0, 0.19, () => lifeBuoy(0, 0, 0), 0.544)
-  // Pilot leans across the wheel to sound a warning, with both hands
-  // anchored to its rim. The shoulder radio stays inside the cabin.
+  // The shoulder radio stays inside the cabin.
   const alert = o.beep === undefined ? 0 : step(0, 0.16, elapsed - o.beep) * step(0.67, 0.23, elapsed - o.beep)
   const skin = beachSkins[v % 6],
     y = 1.447 - 0.023 * alert,
@@ -310,7 +301,6 @@ export function bayWheelhouse(o, loose) {
       draw(fleck, a * 0.125, 1.167, 0.223, 0.099, 0.103, 0.097, skin)
     }
   })
-  // White whip aerial and either a spinning scanner or a sealed radome.
   rod([-0.573, 1.852, -0.551], [-0.565, 2.746, -0.673], 0.037, linen, 0.35, 7)
   cyl(-0.562, 1.906, -0.551, 0.117, 0.114, ink, 1, 8)
   if (v % 2) {
@@ -334,7 +324,7 @@ export function bayWheelhouse(o, loose) {
   cyl(0.793 * a, -0.066, 1.667, 0.496, 0.088, linen, 1, 13, 4.23)
 }
 // Independent sealed floats ride the local wave instead of pivoting as
-// one rigid bar. The cable continues under water at its anchored ends.
+// one rigid bar.
 export function bayBoom(x, s, fling) {
   let previous
   for (let j = -1; j <= 1; j++) {
@@ -362,7 +352,7 @@ export function bayBoom(x, s, fling) {
   }
 }
 // As the gull reaches the wave it stops beating its wings and glides
-// just over a tucked rider. Light from the surface catches its breast.
+// just over a tucked rider.
 export function skimGull(h, s, river) {
   const x = h.l * LANE,
     z = D - s,
@@ -403,9 +393,6 @@ export function trailingSkimmers(t, y, z, color) {
   }
 }
 
-// Some surfers in the line-up are holding station on broad paddleboards.
-// Weight moves over the buried blade. Both feet stay on the same deck
-// and both hands follow the shaft as it feathers through the water.
 export function standingBoarder(v, t, signal, k, fling) {
   const a = v === 2 ? -1 : 1,
     phase = t * 2.17,
@@ -458,8 +445,6 @@ export function standingBoarder(v, t, signal, k, fling) {
     guestArm(upper, elbow, wrist, dark, skin, k)
   }
 }
-// Both the broken pier section and the log settle onto the local wave
-// plane. The off-axis samples follow a yawing piece through the crest.
 export function riverDebris(h, x, z, t, k) {
   const log = h.activity === 'log',
     yaw = 0.139 * sin(h.s) + 0.085 * sin(t * 0.43)
@@ -527,8 +512,8 @@ export function riverDebris(h, x, z, t, k) {
       }
 }
 
-// A family's snorkelling kit on a woven mat. Stacked tubes leave the
-// same jump window as the cooler or castle elsewhere on the strand.
+// Stacked tubes leave the same jump window as the cooler or castle
+// elsewhere on the strand.
 export function poolKit(c) {
   box(0, 0.018, 0, 2.119, 0.036, 1.338, linen, 3.63)
   for (let a of signs) for (let j = 0; j < 2; j++) box(a * (0.817 + 0.112 * j), 0.038, 0, 0.071, 0.006, 1.333, c, 3.62)
