@@ -4,7 +4,8 @@
 const boostCost = 50,
   boostSeconds = 3,
   boostGain = 0.25,
-  spareBoostCoins = 15
+  spareBoostCoins = 15,
+  surgeCoinBonus = 1
 function chargeBoost(n) {
   if (mode !== 'play' || line.surge > 0 || line.charge >= boostCost) return
   line.charge = min(boostCost, line.charge + n)
@@ -23,7 +24,7 @@ function bankBoost() {
   audio.fx('boostCell')
 }
 function takeCoin() {
-  score += (line.flow ? flowMultiplier : 1) + (line.surge > 0 ? 1 : 0)
+  score += (line.flow ? flowMultiplier : 1) + (line.surge > 0 ? surgeCoinBonus : 0)
   line.trialScore++
   chargeBoost(1)
 }
