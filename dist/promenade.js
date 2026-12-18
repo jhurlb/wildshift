@@ -1,7 +1,64 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  box,
+  cos,
+  cyl,
+  draw,
+  floor,
+  geomDetail,
+  half,
+  mesh,
+  min,
+  quad,
+  rod,
+  round,
+  sin,
+  step,
+  transform,
+  tri
+} from './render.js'
+import { loft, pebble } from './models.js'
+import { flag, mod, signs } from './route.js'
+import { bendJoint } from './motion.js'
+import { navy } from './rider.js'
+import { carbon } from './coast.js'
+import {
+  beachBall,
+  beachGuest,
+  beachOval,
+  beachPose,
+  beachSkins,
+  cabana,
+  cooler,
+  guestArm,
+  guestFoot,
+  guestHead,
+  guestRound,
+  linen,
+  longboard,
+  lookout,
+  parasol,
+  rentalRack,
+  resort,
+  shirt,
+  shortsWaist,
+  volley,
+  walkingGuest
+} from './strand.js'
+import { alloy, girder, graphite } from './crossings.js'
+import { fittings } from './frontierScenes.js'
+import { waveStripe } from './surf.js'
+import { racingRim } from './travel.js'
+import { poolKit } from './waterside.js'
+import { startledFace } from './livingDeflection.js'
+import { modelPart } from './deflection.js'
 // The arcade's shop floor, bike path and boardwalk share one datum,
 // including the stretch where Green Cut drops down behind the dunes.
-const strandWalk = (() => {
+export const strandWalk = (() => {
   const deck = 1.12,
     rail = -11.231,
     curb = -12.994
@@ -173,7 +230,7 @@ const sandStep = (() => {
   for (let j = 0; j < 4; j++) pad((j - 1.6) * 0.027, 0.12 - 0.004 * j * j, 0.016 - 0.0017 * j, 0.018 - 0.002 * j)
   return [mesh(heel), mesh(lip)]
 })()
-function footprints(i, s) {
+export function footprints(i, s) {
   const amount = step(29, 8, (s - D) / (0.58 + 0.42 * geomDetail))
   if (!amount) return
   for (let j = 0; j < (i % 7 === 2 ? 2 : 1); j++) {
@@ -230,7 +287,7 @@ function beachPail(x, z, c) {
   for (const a of signs) rod([x + 0.172 * a, 0.249, z], [x + 0.069 * a, 0.465, z], 0.021, alloy)
   rod([x - 0.077, 0.463, z], [x + 0.077, 0.463, z], 0.032, navy)
 }
-function dayAtBeach(s, sec, access) {
+export function dayAtBeach(s, sec, access) {
   const j = floor(sec.u / 10),
     col = resort[(j * 5) % 6],
     other = resort[mod(floor(j / 4) + 1, 6)]
@@ -355,7 +412,7 @@ const rescueBand = loft(
   0,
   0.754
 )
-function rescueCrew(j, release = 0, fling) {
+export function rescueCrew(j, release = 0, fling) {
   const phase = j + time * 1.84,
     lift = 0.018 * sin(phase) + 0.021 * release
   const alert = step(-25, -5, M[11]),
@@ -412,7 +469,7 @@ function rescueCrew(j, release = 0, fling) {
     }
   })
 }
-function beachPile(j, c) {
+export function beachPile(j, c) {
   if (j % 4 === 0) {
     at(0, 0, 0, 0, 0, 0, () => tideFort(c, true), 0.889, 0.614, 0.889)
     modelPart(12)
