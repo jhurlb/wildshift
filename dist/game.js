@@ -553,8 +553,7 @@ function finish() {
   audio.fx('crash')
 }
 const auraSaveGrace = 1.65
-function detect(pose = posture(D)) {
-  let p = runner
+function collectCoins(p, pose) {
   for (let o of coinList()) {
     if (o.collected || abs(o.s - D) > 1.06 || abs(p.x - o.l * LANE) > 1.08) continue
     let y = o.line ? o.y : cruisingHeight(section(o.s).id)
@@ -586,6 +585,10 @@ function detect(pose = posture(D)) {
       pickupBurst(o, false)
     }
   }
+}
+function detect(pose = posture(D)) {
+  let p = runner
+  collectCoins(p, pose)
   for (let h of hazardList()) {
     let back = obstacleDepth(h)
     let front = (rideObstacles[h.id] ?? plainObstacles).front(h, back)
