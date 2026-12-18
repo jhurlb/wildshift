@@ -86,7 +86,6 @@ function railWheels(q, t) {
           a * 0.482 * sin(17 * gap),
           () => {
             at(-x, -y, -z, 0, 0, 0, () => drawPieces(wheels))
-            // The bright machined face is on the inboard side of the wheel.
             rod([-0.096 * a, 0, 0], [-0.128 * a, 0, 0], 0.508, 0x9b9086, 1, 16, 6.51)
             rod([-0.124 * a, 0, 0], [-0.174 * a, 0, 0], 0.288, graphite, 1, 12, 6.29)
             for (let j = 0; j < 5; j++) {
@@ -140,8 +139,6 @@ function railLaunch(q, t) {
             if (!parts[j] || j === c.axle || j === c.axle + 1) continue
             drawPieces(parts[j])
           }
-          // The new view exposes the brake gear and the cut end of the
-          // axle. Seat the transmission inside the longitudinal beams.
           for (let i = 0; i < 4; i++) {
             const z = -1.36 - i * 2.03
             rod([-0.791, 0.561, z], [0.791, 0.561, z], 0.212, graphite, 1, 10, 6.29)
@@ -210,8 +207,6 @@ function railSplit(q, t) {
         })
       })
   }
-  // A two-car set has an articulated coupling. The trailing coach kicks
-  // the other way a beat later, leaving the broken bellows behind it.
   if (parts[c.coach]) {
     const late = max(0, t - 0.043),
       slip = 1 - exp(-8.4 * late)
@@ -231,8 +226,7 @@ function railSplit(q, t) {
   occlusion = was
 }
 
-// The release travels along both rails. Short hot cores bloom inside
-// slower expanding soot. All light, gas and fragments use scene depth.
+// All light, gas and fragments use scene depth.
 export const railHeat = { power: 0, left: [0, 0, 0], right: [0, 0, 0] }
 function railBurst(q, t) {
   if (t >= 0.55) return
@@ -265,7 +259,6 @@ function railBurst(q, t) {
       occlusion = 1 - 0.937 * step(1, 0.394, f)
       releaseGas(x, y, z, size * 1.22, size * (1.06 + 0.51 * f), size * 1.57, f, u, v, true)
     }
-    // Glowing rivets keep moving after the flash has burned out.
     for (let i = 0; i < (burst ? 29 : 17); i++) {
       const a = i % 2 ? 1 : -1,
         u = mod(i * 0.37589 + 0.053 * q.nose, 1),
