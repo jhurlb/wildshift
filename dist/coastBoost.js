@@ -238,7 +238,7 @@ function wingMist(h) {
     if (!tip || tip.t !== time) continue
     let prev = [tip.x, tip.y - trackY, D - tip.s],
       size = 0.081
-    coastWakePath(vortices, side, 0.216, 1.34, (c, b, t, x, z, d, i, fade) => {
+    coastWakePath(vortexList(), side, 0.216, 1.34, (c, b, t, x, z, d, i, fade) => {
       const r = d * (0.057 + 0.026 * h.strike)
       const phase = d * 2.79 + 1.87 * mix(c.t, b.t, t)
       const y = mix(c.y, b.y, t) - trackY
@@ -276,7 +276,7 @@ function shearSnow(g) {
   const h = g.boost,
     last = newestTrack()
   if (!h.k || !g.deck || g.binding < 0.99 || !last || last.k !== 2 || last.sled || D - last.s > 0.92) return
-  coastWakePath(tracks, null, 0.219, 1.29, (c, b, t, x, z, d, i, fade) => {
+  coastWakePath(trackList(), null, 0.219, 1.29, (c, b, t, x, z, d, i, fade) => {
     if (c.k !== 2 || b.k !== 2) return
     const edge = mix(c.edge, b.edge, t),
       slide = mix(c.slide, b.slide, t)

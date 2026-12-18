@@ -145,6 +145,12 @@ function waterline() {
 }
 let tracks = [],
   vortices = []
+function trackList() {
+  return tracks
+}
+function vortexList() {
+  return vortices
+}
 function newestTrack() {
   return tracks.at(-1)
 }
