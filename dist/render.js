@@ -1940,8 +1940,6 @@ const skyGlobe = globe(24, true)
 const sphere = globe(7, true),
   rock = globe(4, false),
   gem = globe(3, false)
-const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
-let M = identity
 function transform(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   let a = cos(rx),
     b = sin(rx),

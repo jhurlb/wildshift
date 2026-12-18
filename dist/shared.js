@@ -13,3 +13,5 @@ let occlusion = 0,
   animalPass = 0,
   suitLight = 0,
   laneSubject = 0
+const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+let M = identity
