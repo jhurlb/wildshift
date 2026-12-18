@@ -31,17 +31,17 @@ const transferLineCoins = 17,
   spareAuraCoins = 15,
   comboWindow = 0.58
 const coinGap = s => max(2.7, speedAt(s) * 0.079)
-const plainLayout = { coinHeight: 1.04, arcHeight: 2.66 },
-  skimLayout = { coinHeight: 1.5, arcHeight: 3.04 }
+const plainLayout = { rowSpacing: 27, clearance: 1.6, openingTypes: [], coinHeight: 1.04, arcHeight: 2.66 },
+  skimLayout = { ...plainLayout, openingTypes: [1, 0, 2], coinHeight: 1.5, arcHeight: 3.04 }
 const rideLayouts = [
+  { ...plainLayout, rowSpacing: 30, clearance: 9 },
+  skimLayout,
+  plainLayout,
+  { ...plainLayout, openingTypes: [0] },
   plainLayout,
   skimLayout,
   plainLayout,
-  plainLayout,
-  plainLayout,
-  skimLayout,
-  plainLayout,
-  plainLayout,
+  { ...plainLayout, clearance: 9 },
   plainLayout,
   plainLayout
 ]
@@ -134,8 +134,7 @@ function generate(sec) {
         if (u >= len - margin) break
       }
       rows.push(u)
-      const clearance = id === 0 || id === 7 ? 9 : 1.6
-      u += max(id === 0 ? 30 : 27, 35 - (base + u) / 720, 0.725 * speedAt(base + u) + clearance) + dice() * 3
+      u += max(layout.rowSpacing, 35 - (base + u) / 720, 0.725 * speedAt(base + u) + layout.clearance) + dice() * 3
     }
   const rings = max(2, Math.round(rows.length / 10))
   const ringRows = new Set(Array.from({ length: rings }, (_, j) => floor((rows.length * (j + 0.5)) / rings)))
@@ -160,8 +159,7 @@ function generate(sec) {
       type = [0, 1, 2][row]
       pair = row === 2
     }
-    if ((id === 1 || id === 5) && row < 3) type = [1, 0, 2][row]
-    if (id === 3 && row === 0) type = 0
+    if (row < layout.openingTypes.length) type = layout.openingTypes[row]
     if (id === 8 && row % 4 < (sec.wild ? 2 : 3)) type = 0
     if (circuit) type = 0
     let color = dice() > 0.39 ? 0xf33a25 : 0x0eb6d0
