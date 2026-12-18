@@ -965,10 +965,10 @@ function frame(dt) {
   weather(D, immersion)
   aimLights()
   world(true)
+  const horizon = sightRange()
   for (const lane of rewardTraffic) lane.length = 0
   let contact = 0
   if (skyState.submerged > 0) animalContact.fill(-200)
-  const horizon = sightRange()
   // Overtaken karts close at a fraction of the rider's speed and are
   // already visible well in advance. Keep their existing fade.
   for (let h of hazardList())
