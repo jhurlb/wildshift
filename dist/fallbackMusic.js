@@ -1,7 +1,9 @@
 'use strict'
+import { clamp, exp, floor, max } from './render.js'
+import { startSpeed } from './route.js'
 // Fallback sequencer. Drum and oscillator samples are made once
 // in the audio worker. The live sequencer only schedules short takes.
-const scoreLengths = {
+export const scoreLengths = {
   floorKick: 0.483,
   lowSaw: 0.513,
   clap: 0.476,
@@ -21,7 +23,7 @@ const scoreLengths = {
 }
 
 // Self-contained so it can also run in the local-file fallback.
-function synthSample(name, rate, duration) {
+export function synthSample(name, rate, duration) {
   const { PI, sin, cos, exp, sqrt, max, min, abs } = Math,
     TAU = 2 * PI
   const n = Math.round(rate * duration),
@@ -398,7 +400,7 @@ function synthSample(name, rate, duration) {
   return filtered
 }
 
-const scoreChords = [
+export const scoreChords = [
   [40, 47, 52, 55, 59], // Em
   [48, 55, 60, 64, 67], // C
   [43, 50, 55, 59, 62], // G
@@ -550,19 +552,19 @@ const scoreParts = [
   [2, 1, 2, 0],
   [6, 0, 0, 1]
 ]
-function scoreTempo(v, thrust) {
+export function scoreTempo(v, thrust) {
   // Keep accelerating the ride at a constant rate. Give the groove
   // its own headroom so even a very late boost can still be felt.
   const climb = max(0, v - startSpeed)
   return 110 + 20 * (1 - exp(-climb / 62)) + 8 * clamp(thrust)
 }
-function scorePart(sec) {
+export function scorePart(sec) {
   return sec.wild ? 10 + sec.index : sec.id
 }
-function scoreHarmony(part, bar) {
+export function scoreHarmony(part, bar) {
   return scoreChanges[scoreParts[part][1]][bar % 16]
 }
-function scoreStep(play, t, i, dt, part, harmony, power, thrust, lift) {
+export function scoreStep(play, t, i, dt, part, harmony, power, thrust, lift) {
   const [motion, , phrase, colour] = scoreParts[part],
     bar = floor(i / 16),
     cycle = bar % 16
