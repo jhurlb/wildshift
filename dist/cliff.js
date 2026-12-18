@@ -1,6 +1,13 @@
 'use strict'
+import { abs, at, ball, box, cos, cyl, draw, floor, geomDetail, half, mesh, rod, round, sin, step } from './render.js'
+import { LANE, boat, cream, height, ink, lanes, mod, orange, signs, timeAt } from './route.js'
+import { stacks } from './shoreline.js'
+import { ballastChips, ballastTones, bayArch, carbon, cement, limestone, spire, vermilion, viaduct } from './coast.js'
+import { alloy, girder, graphite, oxide } from './crossings.js'
+import { stageAt } from './stages.js'
+import { fittings, onlooker } from './frontierScenes.js'
 // Repeated window bays, slats and railings on the built coast.
-const spireGlazing = fittings(
+export const spireGlazing = fittings(
   signs.flatMap(a =>
     [-1, 0, 1].flatMap(j => [
       [a * 0.499, 0, j * 0.186, 0.008, 0.961, 0.092],
@@ -8,17 +15,17 @@ const spireGlazing = fittings(
     ])
   )
 )
-const depotSlats = fittings(Array.from({ length: 9 }, (_, i) => [0, 0, (i - 4) * 1.97, 0.071, 19.36, 0.046]))
-const resortRails = fittings(Array.from({ length: 11 }, (_, j) => [0, 0, 1.874 * (j - 5), 0.076, 0.893, 0.076]))
-const resortMullions = fittings(Array.from({ length: 9 }, (_, j) => [0, 0, 2.01 * (j - 4), 0.282, 2.819, 0.164]))
+export const depotSlats = fittings(Array.from({ length: 9 }, (_, i) => [0, 0, (i - 4) * 1.97, 0.071, 19.36, 0.046]))
+export const resortRails = fittings(Array.from({ length: 11 }, (_, j) => [0, 0, 1.874 * (j - 5), 0.076, 0.893, 0.076]))
+export const resortMullions = fittings(Array.from({ length: 9 }, (_, j) => [0, 0, 2.01 * (j - 4), 0.282, 2.819, 0.164]))
 // A ten-metre bay of the permanent way. Reuse the same hardware on
 // every tile. The two tie colours, clips and bolts are separate batches.
-const railFence = fittings(
+export const railFence = fittings(
   Array.from({ length: 5 }, (_, i) => [0, 0.688, 2 * i - 4, 0.114, 1.146, 0.115]).concat(
     [0.68, 0.899, 1.22].map(y => [0, y, 0, 0.137, y > 1 ? 0.111 : 0.049, 10])
   )
 )
-const railCaps = fittings(Array.from({ length: 5 }, (_, i) => [0, 0.269, 2 * i - 4, 0.206, 0.25, 0.225]))
+export const railCaps = fittings(Array.from({ length: 5 }, (_, i) => [0, 0.269, 2 * i - 4, 0.206, 0.25, 0.225]))
 const railBed = (() => {
   const ties = [[], []],
     seats = [],
@@ -88,7 +95,7 @@ function gravelInsert(slab, kind) {
   return mesh(out)
 }
 const railwayGravel = [false, true].map(b => [0, 1, 2].map(i => gravelInsert(b, i)))
-function railFittings(s, sec) {
+export function railFittings(s, sec) {
   const slab = sec.u % 120 < 80 && sec.end > 30
   const near = step(36, 13, abs(s - D))
   const drawBay = (shape, c, g) => draw(shape, 0, 0, 0, 1, 1, 1, c, g)
@@ -122,10 +129,10 @@ function railFittings(s, sec) {
 
 // The causeway is fixed to one survey station, independent of whether
 // the event is running. Its end bays are open tunnels for the express.
-const expressSleepers = fittings(
+export const expressSleepers = fittings(
   Array.from({ length: 76 }, (_, j) => [1.08 * (j - 37.5), 7.641, 0, 0.253, 0.137, 2.386])
 )
-const expressBrace = fittings(
+export const expressBrace = fittings(
   Array.from({ length: 10 }, (_, j) => [1.366 * (j - 4.5), 6.801, 0, 0.149, 1.02, 0.177, (j % 2 ? 1 : -1) * 1.376])
 )
 const expressWindows = fittings(
@@ -159,7 +166,7 @@ function expressMouth(x, length) {
     box(inner, 7.368, a * 2.687, 0.638, 0.623, 1.318, limestone, 6.1)
   }
 }
-function expressBridge() {
+export function expressBridge() {
   box(0, 7.359, 0, 82, 0.431, 4.04, 0x494e51, 6.29)
   draw(expressSleepers, 0, 0, 0, 1, 1, 1, 0x644c3a, 3.04)
   // Steel heads top out at 7.827. The girder webs stay below the sill
@@ -201,7 +208,7 @@ function expressBridge() {
     cyl(x, 23.757, 0, 2.689, 0.31, graphite, 1, 16, 6.29)
   }
 }
-function expressCar(x, lead, last, near) {
+export function expressCar(x, lead, last, near) {
   at(x, 7.827, 0, 0, 0, 0, () => {
     round(0, 1.784, 0, 8.904, 2.594, 2.466, 0.41, lead ? 0xc56a30 : 0xc5b59f, 6.51)
     round(0, 1.941, 0, 8.892, 1.527, 2.495, 0.254, 0x243136, 6.33)
@@ -227,7 +234,7 @@ function expressCar(x, lead, last, near) {
     }
   })
 }
-function passingExpress(pivot) {
+export function passingExpress(pivot) {
   const delta = timeAt(D) - timeAt(pivot.s),
     z = D - pivot.s
   if (z < -156 || z > 12) return
@@ -256,7 +263,9 @@ function passingExpress(pivot) {
 
 // Recessed cabinets, duct runs and tiled station walls. Preserve a solid
 // foundation beneath every descending tile of the optional lower line.
-const stationTiles = fittings(Array.from({ length: 12 }, (_, j) => [0, 2.831, (j - 5.5) * 0.811, 0.062, 2.684, 0.753]))
+export const stationTiles = fittings(
+  Array.from({ length: 12 }, (_, j) => [0, 2.831, (j - 5.5) * 0.811, 0.062, 2.684, 0.753])
+)
 const ductBars = fittings(Array.from({ length: 6 }, (_, j) => [0, 1.704 + 0.193 * j, 0, 0.111, 0.078, 3.453]))
 const depotDoor = fittings(Array.from({ length: 14 }, (_, j) => [0, 0.31 + 0.22 * j, 0, 0.128, 0.2, 4.182]))
 function lowStation(s, sec) {
@@ -278,7 +287,7 @@ function lowStation(s, sec) {
     for (let j = 0; j < 2; j++) box(side * 5.963, 5.359 + j * 0.19, 0, 0.154, 0.139, 10, j ? alloy : oxide, 6.29)
   }
 }
-function waysideSignal(side, index) {
+export function waysideSignal(side, index) {
   const x = 5.178 * side
   box(x, 0.384, 0, 0.417, 0.453, 0.354, 0x7f7768, 6.1)
   cyl(x, 1.684, 0, 0.123, 2.46, graphite, 0.799, 8, 6.29)
@@ -301,7 +310,7 @@ function waysideSignal(side, index) {
   box(x, 2.038, 0, 0.438, 0.363, 0.121, cream, 6.1)
   box(x, 2.052, 0.069, 0.234, 0.112, 0.049, ink, 6.29)
 }
-function railwayDepot(i) {
+export function railwayDepot(i) {
   const door = i % 3 === 0
   box(-8.051, -0.254, -4.99, 3.841, 0.789, 19.937, 0x8a7c6d, 6.1)
   at(-9.466, 0, -5.621, 0, 0, 0, () => {
@@ -325,7 +334,7 @@ function railwayDepot(i) {
     }
   })
 }
-function endGallery() {
+export function endGallery() {
   // The upper path turns into the hillside at its far end.
   box(-4.792, 5.531, -28.338, 8.598, 0.715, 3.011, limestone, 6.1)
   box(-4.791, 6.054, -29.771, 8.661, 0.431, 0.193, cement, 6.1)
@@ -336,7 +345,7 @@ function endGallery() {
   box(-0.543, 6.528, -28.339, 0.082, 0.492, 0.084, graphite, 6.29)
   girder([-6.317, 3.98, -28.348], [-4.939, 5.316, -28.348], 0.362, 0.642, cement, 6.1)
 }
-function stationBridge(u) {
+export function stationBridge(u) {
   at(0, 0, 0, 0, 0.21, 0, () => {
     bayArch(7.38, 7.48, 1.33, 5.54, 1.01)
     at(16.778, 0, 0, 0, 0, 0, () => bayArch(7.38, 7.48, 1.33, 5.53, 1.006))
@@ -381,7 +390,7 @@ function stationBridge(u) {
 }
 
 // A survey launch, winch and instrument shed at the tidal steps.
-function surveyQuay() {
+export function surveyQuay() {
   box(9.73, -2.138, 0, 6.65, 4.512, 16.745, 0x766858, 6.1)
   box(9.73, 0.086, 0, 6.824, 0.237, 16.907, cement, 6.1)
   for (const a of signs) {
@@ -414,12 +423,12 @@ function surveyQuay() {
   cyl(16.088, -2.119, 5.462, 0.791, 1.09, orange, 0.794, 10, 6.18)
   cyl(16.088, -2.161, 5.462, 0.771, 0.262, cream, 0.811, 10, 6.18)
 }
-function surveyLaunch(s) {
+export function surveyLaunch(s) {
   at(16.591, -2.829, -1.647, 0.013 * sin(time), 0, 0.021 * cos(time), () =>
     boat({ s: s + 1.647, l: 5.82, color: oxide }, s + 1.647)
   )
 }
-function surveyCrew(s) {
+export function surveyCrew(s) {
   onlooker(8.569, 0.207, 1.226, floor(s / 20), 'crew', -0.88)
   onlooker(10.893, 0.207, 2.974, floor(s / 20) + 3, 'crew', -0.69)
 }
