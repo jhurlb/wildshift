@@ -1,4 +1,11 @@
 'use strict'
+import { abs, at, box, cos, cyl, draw, exp, max, mix, rod, round, sin, step } from './render.js'
+import { crown, pebble } from './models.js'
+import { gores } from './worldModels.js'
+import { cream, orange, signs } from './route.js'
+import { beachOval, guestArm, guestHead, linen, shirt } from './strand.js'
+import { alloy, graphite } from './crossings.js'
+import { impactLocal } from './deflection.js'
 // Both tours use the same aircraft. The pilot, passenger and burner
 // travel with the wicker gondola. Only the load tapes and the crown
 // travel with the envelope. The same rig also flies over the valley.
@@ -80,7 +87,7 @@ function wickerBasket(v, t, detail) {
     draw(crown, 0, 2.258 + burn * 0.212, -0.064, 0.139, burn * 0.563, 0.159, cream, 3.94)
   }
 }
-function balloonRig(o, detail, t = 0, a = 1) {
+export function balloonRig(o, detail, t = 0, a = 1) {
   const v = o?.variant ?? 0,
     desert = o?.chapter === 7,
     phase = time + (o?.s || 0)
@@ -165,7 +172,7 @@ function balloonRig(o, detail, t = 0, a = 1) {
     o ? 0.91 : 1
   )
 }
-function balloonDeflection(q, t) {
+export function balloonDeflection(q, t) {
   const advance = D - q.d + 3.47 * (1 - exp(-8.4 * t))
   const old = animalPass
   if (q.h.chapter === undefined) animalPass = 16
