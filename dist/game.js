@@ -925,6 +925,35 @@ function drawParticles() {
     } else draw(gem, b.x, b.y + height(b.s) - trackY, D - b.s, r, r, r * 1.6, b.c, -0.37)
   }
 }
+function drawCoins(horizon, oTrack) {
+  for (let o of coinList())
+    if (!o.collected && o.s > D - 3 && o.s < D + horizon + 41) {
+      occlusion = max(step(horizon, horizon + 41, o.s - D), step(0, 0.123, runner.fall) * step(9, 4, o.s - D))
+      // A rival may cross a future reward line before we catch it.
+      for (const s of rewardTraffic[o.l + 1]) occlusion = max(occlusion, step(2.36, 1.38, abs(s - o.s)))
+      if (occlusion >= 1) continue
+      let x = o.l * LANE,
+        z = D - o.s,
+        y = height(o.s) - trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
+      if (!runState.expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
+      if (o.line && o.line.count < transferLineCoins) transferMarker(x, y - 0.54, z)
+      if (o.ring) auraRing(x, y, z, 1.04, time * 0.85)
+      else if (o.boost) at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => boostPickup(0, 0, 0, 0.91, time * 1.23))
+      else {
+        let a = 0.25 + time * 2.61 + o.s * 0.123
+        const guide = o.guide || (o.line ? 0.73 * step(74, 148, -z) : 0)
+        const read = guide * step(52, 126, speed)
+        const u = clamp(-z - 14, 0, o.compact ? 35 : 128),
+          r = 0.291 * (1 + (0.0187 * read * u * u) / (u + 10))
+        const yaw = (1.166 * sin(a) + 0.204) * (1 - 0.593 * read * step(14, 48, -z))
+        at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => coin(0, 0, 0, r, yaw))
+        if (cos(a) > 0.51) {
+          let r = 0.22 * step(0.51, 1, cos(a))
+          draw(twinkle, x + 0.22, y + 0.286, z + 0.106, r, r * 1.52, 0.064, cream, -0.27)
+        }
+      }
+    }
+}
 function frame(dt) {
   let pose = posture(D),
     immersion
@@ -1010,33 +1039,7 @@ function frame(dt) {
   // Let the pickup line enter the same atmospheric path as the
   // obstacles it guides us around. A boost never moves this boundary.
   laneSubject = horizon > 96 ? 2 : 0
-  for (let o of coinList())
-    if (!o.collected && o.s > D - 3 && o.s < D + horizon + 41) {
-      occlusion = max(step(horizon, horizon + 41, o.s - D), step(0, 0.123, runner.fall) * step(9, 4, o.s - D))
-      // A rival may cross a future reward line before we catch it.
-      for (const s of rewardTraffic[o.l + 1]) occlusion = max(occlusion, step(2.36, 1.38, abs(s - o.s)))
-      if (occlusion >= 1) continue
-      let x = o.l * LANE,
-        z = D - o.s,
-        y = height(o.s) - trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
-      if (!runState.expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
-      if (o.line && o.line.count < transferLineCoins) transferMarker(x, y - 0.54, z)
-      if (o.ring) auraRing(x, y, z, 1.04, time * 0.85)
-      else if (o.boost) at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => boostPickup(0, 0, 0, 0.91, time * 1.23))
-      else {
-        let a = 0.25 + time * 2.61 + o.s * 0.123
-        const guide = o.guide || (o.line ? 0.73 * step(74, 148, -z) : 0)
-        const read = guide * step(52, 126, speed)
-        const u = clamp(-z - 14, 0, o.compact ? 35 : 128),
-          r = 0.291 * (1 + (0.0187 * read * u * u) / (u + 10))
-        const yaw = (1.166 * sin(a) + 0.204) * (1 - 0.593 * read * step(14, 48, -z))
-        at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => coin(0, 0, 0, r, yaw))
-        if (cos(a) > 0.51) {
-          let r = 0.22 * step(0.51, 1, cos(a))
-          draw(twinkle, x + 0.22, y + 0.286, z + 0.106, r, r * 1.52, 0.064, cream, -0.27)
-        }
-      }
-    }
+  drawCoins(horizon, oTrack)
   laneSubject = occlusion = 0
   layer = 2
   drawParticles()
