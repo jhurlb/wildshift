@@ -112,11 +112,11 @@ function deflect(h, nose, spend) {
   // Favour the open shoulder. In a pair, steer clear of the neighbour,
   // including a rival kart staggered just behind this row.
   let side = h.l || Math.sign(x - runner.x) || ((h.variant || 0) % 2 ? 1 : -1)
-  if (!h.l && hazards.some(o => o !== h && !o.hit && o.l === side && abs(obstacleS(o) - nose) < 8)) side = -side
+  if (!h.l && hazardList().some(o => o !== h && !o.hit && o.l === side && abs(obstacleS(o) - nose) < 8)) side = -side
   const q = { kind, sound, side, spend, at: elapsed, d: D, x, nose, h: { ...h } }
   if ([freightDeflection, pisteDeflection, mineralDeflection, snowmanDeflection].includes(propMotion.get(kind))) {
     q.clearance = Infinity
-    for (const o of hazards) {
+    for (const o of hazardList()) {
       if (o.s > h.s + 0.5) q.clearance = min(q.clearance, o.s - nose)
       if (o === h || o.hit || abs(h.l - o.l) !== 1) continue
       const gap = obstacleS(o) - nose
