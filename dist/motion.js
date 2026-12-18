@@ -196,7 +196,7 @@ function closeVehicle(p, pose) {
   const dir = Math.sign(p.lineV),
     reach = 0.26 * speed
   let close = 0
-  for (const h of hazards) {
+  for (const h of hazardList()) {
     if (h.hit || h.type || h.id !== pose.id || h.s > D + reach) continue
     const side = (p.x - h.l * LANE) * dir
     if (side < 0 || side >= LANE) continue
