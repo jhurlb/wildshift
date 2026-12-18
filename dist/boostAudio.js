@@ -104,7 +104,6 @@ export function driveSample(id, rate, seconds) {
         (0.66 + heat * strike) * (0.426 * body + 0.183 * grain + 0.091 * mist) +
         (i >= 2 * pipe ? 0.323 * out[i - pipe] - 0.153 * out[i - 2 * pipe] : 0)
       if (id === 3) {
-        // Jetski intake cavitates as the pump comes up on plane.
         y += 0.169 * sin(4.13 * p + 0.81 * bass) + (0.73 + 0.27 * sin(0.24 * p)) * (0.91 * grain + 0.73 * mist)
       } else if (id === 6) {
         y += (0.141 * sin(4.09 * p + 0.48 * twitch) + 0.129 * sin(8 * p) * strike + 0.198 * grain) * (1 - 0.67 * cut)
@@ -134,12 +133,9 @@ export function driveSample(id, rate, seconds) {
       if (id === 18) y += 0.77 * grain * twitch + 1.16 * body + 0.61 * bass
       if (id === 21) y += 0.49 * mist + 0.17 * hiss + 0.106 * sin(p * 0.51)
     } else if (id === 0) {
-      // Air passing through the rail clips, gated live by the two strides.
       p += dt * (31 + 14 * drive + 4 * lo)
       y = (0.76 + 0.34 * sin(2 * p) + 0.17 * twitch) * (1.35 * bass + grain + 0.41 * mist) + 0.083 * sin(p * 5 + mid)
     } else if (id === 1 || id === 17 || id === 15) {
-      // The suit flutters at the shoulders. A taut cable and a salt-flat
-      // sail produce different narrow bands over a much wider wake.
       const suit = id === 1,
         sail = id === 15
       p += dt * (suit ? 19 : sail ? 11 : 27) * (flow + 0.23 * twitch + 0.5 * lo)
@@ -156,7 +152,6 @@ export function driveSample(id, rate, seconds) {
       y = cut * (0.73 * grain + 0.63 * mist + 0.319 * hiss + 0.857 * body)
       y += ice ? 0.072 * sin(p) + 0.043 * sin(p * 2.9) * cut + 0.38 * body : 0.094 * sin(p) + 1.297 * bass
     } else if (id === 5) {
-      // A sealed electric impeller, with soft bubbles added below.
       p += dt * (71 + 67 * drive + 2 * twitch + 8 * lo)
       y =
         0.24 * sin(p) +
