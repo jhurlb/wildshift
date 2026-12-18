@@ -52,6 +52,9 @@ function driver({seed=7,jumpEvery=[1.4,3.2],swipeShare=.25,dodge=()=>true,lazy=0
    const options=[-1,0,1].filter(l=>Math.abs(l-s.target)===1).map(l=>({l,...threat(l)}));
    options.sort((a,b)=>b.t-a.t||Math.abs(a.l)-Math.abs(b.l));
    const best=options[0];
+   // Wait for an obstacle alongside to clear the goal's lane rather than
+   // dodging away from the goal (the ROOT SOUND compass).
+   if(goal&&goal.key&&Math.abs(goal.l-s.target)===1&&here.t>.5&&threat(goal.l).t<0)return out();
    if(best&&best.t>here.t+.15){press(best.l<s.target?'ArrowLeft':'ArrowRight',true);cooldown=5+lazy;return events}
    if(here.kind===1&&here.t<.42&&!s.jump){press('ArrowUp',true);cooldown=8;return events}
    if(here.kind===2&&here.t<.4){press('ArrowDown',true);cooldown=8;return events}
@@ -63,6 +66,283 @@ function driver({seed=7,jumpEvery=[1.4,3.2],swipeShare=.25,dodge=()=>true,lazy=0
   return events
  }
 }
+
+const pilotSource=`(()=>{
+ const p=runner,out={mode,D,speed,target:p.target,x:p.x,jump:p.jump,low:p.low,air:p.airTime,crouch:p.crouch,shield:p.shield,inv:p.inv,rewinds:reel.left,lane:LANE,hz:[],rows:[],goals:[]};
+ if(mode!=='play')return out;
+ const sec=section(D),f=line.forks.get(sec.start),v=Math.max(speed,1);
+ out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
+ out.end=sec.end/speedAt(sec.finish);out.u=sec.u;out.len=sec.len;out.key=transferKey(sec.id);out.locked=line.transfer===sec.finish;
+ out.roll=line.roll?{land:line.roll.land,abort:!!line.roll.abort}:null;
+ out.boost=line.charge===boostCost&&!line.surge;
+ for(const h of hazards){
+  if(h.hit)continue;
+  const n=obstacleS(h);
+  if(n<D-8||n>D+v*2.2+24)continue;
+  out.hz.push({n,x:actorX(h,n),type:h.type,depth:obstacleDepth(h),cv:closingSpeed(h,n)})
+ }
+ if(f){
+  for(const r of f.rows)if(r.s>D+1&&r.s<D+v*2.2)out.rows.push({s:r.s,l:r.l});
+  if(!f.choice)out.goals.push({kind:'gate',s:f.gate.s,l:f.gate.l,key:'up',at:.36});
+  else if(f.choice===1&&!f.stamp)out.goals.push({kind:'compass',s:f.mid.s,l:f.mid.l,key:'up',at:.38});
+  if(!f.bonus)out.goals.push({kind:f.move,s:f.skill.s,l:f.skill.l,key:f.move==='LAUNCH'?'up':'down',at:f.move==='LAUNCH'?.18:.22});
+  if(f.idx<f.event.length)out.goals.push({kind:'event',s:f.event[f.idx].s,l:f.event[f.idx].l,key:null});
+  out.goals.sort((a,b)=>a.s-b.s)
+ }
+ return out
+})()`
+
+// Plays a ride the way its prompts ask: follows the coin rows, takes the
+// side route and compass, the ride's move, the event gates and the transfer,
+// lands tricks on the cue and fires Boost. Only the inputs are stored.
+// aura: spend each Aura on the next obstacle. fallAt: crash that many seconds
+// into the run and rewind with R during the fall.
+function pilot({seed=1,swipeShare=0,crashAt=Infinity,fallAt=Infinity,aura=false,tricks=.25,boost=.6,clickBoost=0,touch=false,wasd=false}={}){
+ const rand=prng(seed);
+ let cooldown=0,releases=[],crashing=false,started=-1,nextTrick=0,falling=false,fell=-1;
+ const stats={goals:{},tricks:0,landings:0,transfers:0,boosts:0,swipes:0,rewinds:0};
+ const keys=wasd?{ArrowLeft:'KeyA',ArrowRight:'KeyD',ArrowUp:'KeyW',ArrowDown:'KeyS'}:{};
+ const swipe=(frame,code)=>{
+  const d={ArrowLeft:[-90,0],ArrowRight:[90,0],ArrowUp:[0,-90],ArrowDown:[0,90]}[code];
+  const x=Math.round(swipeAt.x+Math.floor(rand()*120)-60),y=Math.round(swipeAt.y+Math.floor(rand()*80)-40);
+  releases.push([frame,{type:'pointerdown',x,y,pointerType:'touch',id:7}],[frame,{type:'pointermove',x:x+d[0]/2,y:y+d[1]/2,pointerType:'touch',id:7,buttons:1}],
+   [frame,{type:'pointermove',x:x+d[0],y:y+d[1],pointerType:'touch',id:7,buttons:1}],[frame+2,{type:'pointerup',x:x+d[0],y:y+d[1],pointerType:'touch',id:7}]);
+  stats.swipes++
+ };
+ const swipeAt={x:500,y:400};
+ const policy=(game,frame)=>{
+  const s=game.read(pilotSource);
+  if(s.mode!=='play'){cooldown=0}
+  else if(started<0){started=frame;nextTrick=frame+90}
+  if(started>=0&&(frame-started)/60>=crashAt)crashing=true;
+  if(started>=0&&fallAt<Infinity&&(frame-started)/60>=fallAt){fallAt=Infinity;falling=true}
+  const plan=[];
+  const press=(code,canSwipe=true)=>{
+   if(canSwipe&&(touch||rand()<swipeShare)&&code.startsWith('Arrow'))return swipe(frame,code);
+   code=keys[code]||code;
+   plan.push({type:'keydown',code});
+   releases.push([frame+3+Math.floor(rand()*4),{type:'keyup',code}])
+  };
+  const out=()=>{
+   const due=releases.filter(r=>r[0]<=frame).map(r=>r[1]);
+   releases=releases.filter(r=>r[0]>frame);
+   return [...due,...plan]
+  };
+  if(falling&&s.mode==='fall'){
+   if(fell<0)fell=frame;
+   if(frame-fell===24&&s.rewinds>0){plan.push(...['keydown','keyup'].map(type=>({type,code:'KeyR'})));falling=false;fell=-1;stats.rewinds++}
+  }
+  if(s.mode!=='play')return out();
+  if(cooldown>0){cooldown--;return out()}
+  const key=a=>({up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'})[a];
+  const v=Math.max(s.speed,1);
+  const spend=aura&&s.shield&&!s.inv&&!s.air&&!(s.goals[0]&&(s.goals[0].s-s.D)/v<2.4);
+  if(crashing||falling||spend){
+   const near=s.hz.map(h=>({l:Math.round(h.x/s.lane),t:(h.n-s.D)/Math.max(1,v+h.cv)})).filter(h=>Math.abs(h.l)<=1);
+   const ahead=near.some(h=>h.l===s.target&&h.t>-.05&&h.t<.6)?null:near.filter(h=>h.t>.3&&h.t<1.3).sort((a,b)=>a.t-b.t)[0];
+   if(ahead&&ahead.l!==s.target){press(ahead.l<s.target?'ArrowLeft':'ArrowRight');cooldown=8}
+   if(crashing||falling||ahead||near.some(h=>h.l===s.target&&h.t>-.05&&h.t<.6))return out()
+  }
+  const threat=l=>{
+   let t=Infinity,kind=-1;
+   for(const h of s.hz){
+    if(Math.abs(h.x-l*s.lane)>1.75)continue;
+    const dt=(h.n-s.D)/Math.max(1,v+h.cv);
+    if(dt< -(h.depth+1)/v||dt>1.35)continue;
+    if(dt<t){t=dt;kind=h.type}
+   }
+   return {t,kind}
+  };
+  if(s.roll&&!s.roll.land&&!s.roll.abort&&s.air>=.6){press('ArrowDown');stats.landings++;cooldown=3;return out()}
+  if(s.end>.2&&s.end<.5&&!s.locked){press(key(s.key));stats.transfers++;cooldown=4;return out()}
+  const here=threat(s.target);
+  const goal=s.goals.find(g=>(g.s-s.D)/v>-.05&&(g.s-s.D)/v<2.1);
+  const row=s.rows.find(r=>(r.s-s.D)/v<1.6);
+  const want=goal?goal.l:row?row.l:s.target;
+  const goalT=goal?(goal.s-s.D)/v:0;
+  const committed=goal&&goal.key&&goal.l===s.target&&goalT<.6&&here.t>goalT+.25;
+  if(here.t<1.05&&!committed){
+   // A low or high obstacle can still be jumped or ducked, so a lane
+   // that only holds one of those is worth moving into; so is the goal's
+   // lane when its next obstacle comes after the goal.
+   const room=o=>(o.kind===1||o.kind===2)&&o.t>.45||goal&&goal.key&&o.l===goal.l&&o.t>goalT+.25?o.t+1:o.t;
+   const options=[-1,0,1].filter(l=>l!==s.target).map(l=>({l,...threat(l)}))
+    .filter(o=>Math.abs(o.l-s.target)===1||threat(0).t>.35);
+   options.sort((a,b)=>room(b)-room(a)||Math.abs(a.l-s.target)-Math.abs(b.l-s.target)||Math.abs(a.l-want)-Math.abs(b.l-want));
+   const best=options[0];
+   // Wait for an obstacle alongside to clear the goal's lane rather than
+   // dodging away from the goal (the ROOT SOUND compass).
+   if(goal&&goal.key&&Math.abs(goal.l-s.target)===1&&here.t>.5&&threat(goal.l).t<0)return out();
+   if(here.kind===1&&here.t<.42&&!s.jump){press('ArrowUp');cooldown=8;return out()}
+   if(here.kind===2&&here.t<.4){press('ArrowDown');cooldown=8;return out()}
+   if(best&&room(best)>room(here)+.15){press(best.l<s.target?'ArrowLeft':'ArrowRight');cooldown=5;return out()}
+  }
+  if(want!==s.target){
+   const next=s.target+Math.sign(want-s.target);
+   if(threat(next).t>.55){press(next<s.target?'ArrowLeft':'ArrowRight');cooldown=5;return out()}
+  }
+  if(goal&&goal.key&&goal.l===s.target&&Math.abs(s.x-goal.l*s.lane)<.6){
+   const left=(goal.s-s.D)/v;
+   if(left<goal.at&&left>goal.at-.12&&!(goal.key==='up'&&s.air)){
+    press(key(goal.key));stats.goals[goal.kind]=(stats.goals[goal.kind]||0)+1;cooldown=6;return out()
+   }
+  }
+  if(s.boost&&rand()<boost/60){
+   if(touch||rand()<clickBoost)plan.push({type:'click',label:'Activate three second speed boost'});else press('ShiftLeft',false);
+   stats.boosts++;cooldown=2;return out()
+  }
+  if(frame>=nextTrick&&here.t>1.2&&!s.air&&!s.crouch&&!(goal&&(goal.s-s.D)/v<1.4)&&s.u>2*v&&s.end>2){
+   if(touch){swipe(frame,'ArrowUp');swipe(frame+9,'ArrowUp')}
+   else if(rand()<.5)press('KeyX',false);
+   else{press('ArrowUp');releases.push([frame+9,{type:'keydown',code:keys.ArrowUp||'ArrowUp'}],[frame+12,{type:'keyup',code:keys.ArrowUp||'ArrowUp'}])}
+   stats.tricks++;nextTrick=frame+Math.round(60*(1+rand()*2)/Math.max(.05,tricks));cooldown=14;return out()
+  }
+  return out()
+ };
+ policy.stats=stats;
+ policy.crash=on=>{crashing=on};
+ policy.swipeAt=swipeAt;
+ return policy
+}
+
+const coastRides=['CLIFFSIDE','CLOUD SEA','FROSTLINE','GLASS BAY','TIDAL GARDENS','TIDAL BORE','COPPER STRAND','SUNSET PIER','PORT CIRCUIT','HIGH STREET'];
+const coastSeconds=[35,39,36,34,32,38,34,27,30,32];
+const frontierRides=['BREAKBULK','AZURE COAST','SPILLWAY','OLD ESTUARY','ROOT SOUND','SALT MIRROR','CINDER CONE','RED NARROWS','NORTH PASS','STILL FJORD','FIR LINE','RAIN STEPS'];
+const frontierSeconds=[33,33,34,34,34,33,33,33,33,33,33,33];
+
+const watchSource=`(()=>{
+ const live=mode==='play'||mode==='fall'||mode==='rewind'||mode==='pause'||mode==='over';
+ const sec=live?section(D):null,f=sec&&line.forks.get(sec.start);
+ return {mode,quality,expedition,practice:practice?practice.slot:null,left:reel.left,record,best,showFPS,muted,shieldStyle,coat:journal.coat,
+  ride:sec?(sec.wild?sec.wild.name:routes[sec.id].name)+(sec.round?' #'+(sec.round+1):''):null,
+  fork:f?{choice:f.choice,stamp:f.stamp,bonus:!!f.bonus,won:f.won,gates:f.event.length,trial:f.trial}:null,
+  flow:line.flow>0,save:runner.inv>0,perfect:line.perfect,wins:line.wins,surge:line.surge>0,personal:line.personal,rank:runResult?runResult.rank:null,
+  viewTour,boardOrigin,rideCursor,rideColumns,failure:failureShown,W,H}
+})()`
+
+// Records what a scenario reached, frame by frame, so make() can check it.
+function watch(policy){
+ const seen={modes:[],rides:[],tiers:[],forks:{},flags:new Set(),last:null};
+ const wrapped=(game,frame,i)=>{
+  const s=game.read(watchSource);
+  if(seen.modes.at(-1)!==s.mode)seen.modes.push(s.mode);
+  if(s.ride&&s.mode==='play'&&seen.rides.at(-1)!==s.ride)seen.rides.push(s.ride);
+  if(seen.tiers.at(-1)!==s.quality)seen.tiers.push(s.quality);
+  if(s.fork&&s.mode==='play'){
+   const f=seen.forks[s.ride]||{choice:-1,stamp:false,bonus:false,won:0,gates:s.fork.gates,trial:0};
+   seen.forks[s.ride]={choice:Math.max(f.choice,s.fork.choice),stamp:f.stamp||s.fork.stamp,bonus:f.bonus||s.fork.bonus,won:Math.max(f.won,s.fork.won),gates:s.fork.gates,trial:Math.max(f.trial,s.fork.trial)}
+  }
+  for(const k of ['flow','save','surge','personal','showFPS','muted','record','failure'])if(s[k])seen.flags.add(k);
+  seen.last=s;
+  return policy?policy(game,frame,i,s):[]
+ };
+ return {seen,policy:wrapped}
+}
+function need(name,ok,what,seen){
+ if(!ok)throw Error('scenario '+name+' did not reach: '+what+'\n  modes '+seen.modes.join(' > ')+'\n  rides '+seen.rides.join(' > ')+'\n  tiers '+seen.tiers.join(' > ')+'\n  last '+JSON.stringify(seen.last))
+}
+const visits=(seen,...modes)=>{let k=0;for(const m of seen.modes)if(m===modes[k])k++;return k===modes.length};
+function finish(name,game,seen){
+ seen.final=game.read(watchSource);
+ need(name,!game.host.errors.length,'a run without uncaught errors ('+game.host.errors.map(e=>e.message).join('; ')+')',seen);
+ return {outcome:outcome(game)}
+}
+
+// Steps run in order; each waits for its condition and a minimum delay
+// after the previous step, then returns its input events once.
+function steps(list,drive,hz=60){
+ let k=0,since=0;
+ const policy=(game,frame,i,s)=>{
+  const events=drive?drive(game,frame,i,s):[];
+  while(k<list.length){
+   const [after,when,act]=list[k];
+   const ready=i-since>=Math.round(after*hz)&&(when==null||(typeof when==='string'?s.mode===when:when(s,game)));
+   if(!ready)break;
+   const out=typeof act==='function'?act(s,game,i):act;
+   if(out)events.push(...[].concat(out));
+   k++;since=i;
+   if(after>0||when!=null)break
+  }
+  return events
+ };
+ policy.done=()=>k>=list.length;
+ return policy
+}
+const key=code=>[{type:'keydown',code},{type:'keyup',code}];
+const tap=label=>({type:'click',label});
+const devmode=b=>{for(const c of 'DEVMODE')b.keydown('Key'+c).wait(2).keyup('Key'+c).wait(2);return b};
+const columns=(vp,wild)=>vp.width>1.645*vp.height&&vp.height<716?(wild?4:5):2;
+const slug=n=>n.toLowerCase().replace(/ /g,'-');
+
+// One practice ride: entered from the developer ride browser, played
+// through its side route, move, event gates and the next transfer.
+function rideScenario(tour,slot,o={}){
+ const wild=tour==='frontier',name=(wild?frontierRides:coastRides)[slot],seconds=(wild?frontierSeconds:coastSeconds)[slot];
+ const names=wild?frontierRides:coastRides,next=names[slot+1]||names[0]+' #2';
+ const vp={width:1366,height:768,dpr:1,...o.viewport};
+ const parts=[o.crash?'rides into '+next+' and crashes there':'rides into '+next,o.entry==='keys'?'picked with arrow keys':o.entry==='switch'?'switched to from another practice ride':'picked by click',
+  o.touch?'swipes only':o.swipe?'keys and swipes':o.wasd?'WASD keys':'arrow keys',vp.width+'x'+vp.height+(vp.dpr!==1?' dpr '+vp.dpr:'')].concat(o.note||[]);
+ return {
+  about:'Practice '+name+' ('+(wild?'Frontier':'Coast Run')+' slot '+slot+'): side route, compass, ride move, Kite, event gates, tricks, Boost, Aura saves on purpose and a crash rewound mid-ride; '+parts.join(', ')+'.',
+  make(file){
+   const id='ride-'+tour+'-'+slug(name),seed=o.seed??(wild?40:20)+slot;
+   const b=new Builder(id,{seed,viewport:vp,...(o.touch?{maxTouchPoints:5}:{}),...o.env});
+   b.seconds(1);devmode(b).seconds(.4);
+   if(wild)b.press('ArrowRight').seconds(.3);
+   b.press('Enter').seconds(.6);
+   if(o.entry==='keys'){
+    const c=columns(vp,wild);
+    for(let j=0;j<Math.floor(slot/c);j++)b.press('ArrowDown').wait(4);
+    for(let j=0;j<slot%c;j++)b.press('ArrowRight').wait(4);
+    b.seconds(.3).press(o.select||'Enter')
+   }else if(o.entry==='switch'){
+    const from=o.from??(slot+3)%(wild?12:10);
+    b.click('Practice '+(wild?frontierRides:coastRides)[from]).seconds(3).press('KeyP').seconds(.5).click('Change practice ride').seconds(.5).click('Practice '+name)
+   }else b.click('Practice '+name);
+   const drive=pilot({seed,swipeShare:o.swipe||0,touch:!!o.touch,wasd:!!o.wasd,clickBoost:o.clickBoost||0,crashAt:o.crash?seconds+(slot?1.79:0)+.3:Infinity,aura:true,fallAt:(slot?1.79:0)+.62*seconds});
+   drive.swipeAt.x=vp.width/2;drive.swipeAt.y=vp.height*.62;
+   const after=o.crash?[[1.5,'over',o.after?tap(o.after):null]]:[];
+   const w=watch(steps(after,drive));
+   const game=record(file,b,w.policy,{frames:Math.round((seconds+1.79+(o.crash?11:2.6)+4)*60)});
+   const seen=w.seen,f=seen.forks[name];
+   finish(id,game,seen);
+   need(id,seen.rides.includes(name),'the ride '+name,seen);
+   need(id,seen.last.practice===slot||o.after,'practice slot '+slot,seen);
+   need(id,f&&f.choice===1&&f.stamp,'the side route and compass of '+name,seen);
+   need(id,f&&f.trial===2&&f.won>=1,'the Kite race and event gates of '+name,seen);
+   need(id,visits(seen,'play','fall','rewind','play')&&seen.flags.has('save'),'an Aura save and a rewound crash',seen);
+   need(id,seen.rides.includes(next),'the transfer into '+next,seen);
+   if(o.crash)need(id,visits(seen,'play','fall','over'),'a crash into the results screen',seen);
+   if(o.after==='Change practice ride')need(id,seen.modes.at(-1)==='rides','the ride browser from the results',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+}
+
+const rideTable=[
+ ['coast',0,{}],
+ ['coast',1,{viewport:{width:844,height:390,dpr:3},touch:true,entry:'keys',env:{insets:{left:47,right:47,bottom:21}}}],
+ ['coast',2,{crash:true,after:'Change practice ride',swipe:.3}],
+ ['coast',3,{viewport:{width:1280,height:720,dpr:2},wasd:true,seed:5}],
+ ['coast',4,{viewport:{width:2560,height:1080,dpr:1},crash:true,after:'TRY AGAIN'}],
+ ['coast',5,{viewport:{width:320,height:568,dpr:2},touch:true,env:{insets:{top:20}}}],
+ ['coast',6,{env:{worker:false},crash:true,after:'Main menu',note:'without Worker'}],
+ ['coast',7,{entry:'switch',from:5}],
+ ['coast',8,{viewport:{width:1920,height:1080,dpr:1},crash:true,swipe:.2}],
+ ['coast',9,{viewport:{width:768,height:1024,dpr:2},touch:true,entry:'keys'}],
+ ['frontier',0,{entry:'keys',select:'Space'}],
+ ['frontier',1,{viewport:{width:390,height:844,dpr:3},touch:true,env:{insets:{top:47,bottom:34}}}],
+ ['frontier',2,{crash:true,after:'Change practice ride'}],
+ ['frontier',3,{viewport:{width:1280,height:720,dpr:2},swipe:.25}],
+ ['frontier',4,{viewport:{width:844,height:390,dpr:3},touch:true,entry:'keys',crash:true}],
+ ['frontier',5,{wasd:true}],
+ ['frontier',6,{viewport:{width:2560,height:1080,dpr:1},entry:'switch',from:2}],
+ ['frontier',7,{crash:true,after:'TRY AGAIN',swipe:.3}],
+ ['frontier',8,{viewport:{width:1440,height:900,dpr:2},clickBoost:1}],
+ ['frontier',9,{env:{worker:false},note:'without Worker'}],
+ ['frontier',10,{viewport:{width:568,height:320,dpr:2},touch:true,crash:true,after:'Main menu'}],
+ ['frontier',11,{entry:'keys'}]
+];
 
 const scenarios={
  'title-idle':{
@@ -132,4 +412,6 @@ const scenarios={
  }
 }
 
-module.exports={scenarios,driver,observeSource}
+for(const [tour,slot,o] of rideTable)scenarios['ride-'+tour+'-'+slug((tour==='frontier'?frontierRides:coastRides)[slot])]=rideScenario(tour,slot,o);
+
+module.exports={scenarios,driver,pilot,observeSource,pilotSource}
