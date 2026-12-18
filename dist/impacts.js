@@ -1,9 +1,13 @@
 'use strict'
-const fallDuration = 1.55
+import { clamp, cos, max, sin, transform } from './render.js'
+import { tilt } from './route.js'
+import { coastFall } from './coastFalls.js'
+import { frontierFall } from './frontierFalls.js'
+export const fallDuration = 1.55
 
 // The contact frame follows the pitch of the track. Undo its origin
 // before drawing so the rig can use its ordinary foot and hand solves.
-function fallFrame(p, x, y, z, rx, ry, rz, draw, pivotY = 0) {
+export function fallFrame(p, x, y, z, rx, ry, rz, draw, pivotY = 0) {
   const saved = M,
     a = tilt(D)
   M = transform(p.x, 0, 0, a, 0, 0)
@@ -16,8 +20,8 @@ function fallFrame(p, x, y, z, rx, ry, rz, draw, pivotY = 0) {
 }
 // Use the resting point of the board, wheel or body. A displaced
 // shadow makes a grounded object look as though it is still airborne.
-const tumbleContact = { x: 0, y: 0, z: 0, weight: 0 }
-function fallContact(q, x, z, lift = 0) {
+export const tumbleContact = { x: 0, y: 0, z: 0, weight: 0 }
+export function fallContact(q, x, z, lift = 0) {
   const r = tilt(D),
     f = tumbleContact
   f.x = q.x + x
@@ -25,7 +29,7 @@ function fallContact(q, x, z, lift = 0) {
   f.z = z * cos(r)
   f.weight = 1 - clamp(q.jump + 0.69 * max(0, lift))
 }
-function wipeout(p, pose) {
+export function wipeout(p, pose) {
   fallContact(p, 0, 0, 2)
   const side = p.x > 0.6 ? -1 : p.x < -0.6 ? 1 : p.lead || 1
   const react = pose.wild ? frontierFall : coastFall
@@ -34,7 +38,7 @@ function wipeout(p, pose) {
 
 // One contact sequence per ride, keyed by Coast ID or 10 + Frontier index.
 // The timing of each contact is a fraction of its animation.
-function fallSample(name, rate, duration) {
+export function fallSample(name, rate, duration) {
   const scene = +name.slice(4),
     out = new Float32Array(Math.round(rate * duration))
   const { imul, cos, sin, exp, sqrt, PI, min, max, abs } = Math
