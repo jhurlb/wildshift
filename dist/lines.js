@@ -114,7 +114,7 @@ const flowChain = 3,
   flowMaxSeconds = 9,
   flowExtension = 1.65,
   flowMultiplier = 2
-function link(name, points = 2, plain = false) {
+function link(name, points, plain = false) {
   if (mode !== 'play' || runner.inv > 0) return
   const l = line,
     active = l.flow > 0
