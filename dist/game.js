@@ -1023,6 +1023,16 @@ function sharedKey(e, cmd) {
   }
 }
 const screenKeys = {
+  rides(e, cmd) {
+    const count = rideList().length
+    if (e.code === 'Escape' || e.code === 'KeyP') choose('dev')
+    else if (e.code === 'Space' || e.code === 'Enter') choose('ride' + rideCursor)
+    else if (cmd === 'left' || cmd === 'right' || cmd === 'up' || cmd === 'down') {
+      const step = cmd === 'left' ? -1 : cmd === 'right' ? 1 : cmd === 'up' ? -rideColumns : rideColumns
+      rideCursor = mod(rideCursor + step, count)
+      if (e.target.tagName === 'BUTTON') hot.get('ride' + rideCursor)?.focus()
+    }
+  },
   shields(e, cmd) {
     if (e.code === 'Escape' || e.code === 'KeyP') choose('shieldCancel')
     else if (e.code === 'Space' || e.code === 'Enter') choose('shieldApply')
@@ -1061,15 +1071,6 @@ window.addEventListener('keydown', e => {
     if (e.code === 'Escape' || e.code === 'KeyP') ready()
     else if (e.code === 'Enter' || e.code === 'Space') choose('rides')
     else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontier' : 'coast')
-  } else if (mode === 'rides') {
-    const count = rideList().length
-    if (e.code === 'Escape' || e.code === 'KeyP') choose('dev')
-    else if (e.code === 'Space' || e.code === 'Enter') choose('ride' + rideCursor)
-    else if (cmd === 'left' || cmd === 'right' || cmd === 'up' || cmd === 'down') {
-      const step = cmd === 'left' ? -1 : cmd === 'right' ? 1 : cmd === 'up' ? -rideColumns : rideColumns
-      rideCursor = mod(rideCursor + step, count)
-      if (e.target.tagName === 'BUTTON') hot.get('ride' + rideCursor)?.focus()
-    }
   } else (screenKeys[mode] ?? sharedKey)(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
