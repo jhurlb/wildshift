@@ -13,6 +13,12 @@ const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
 function spawnHazard(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
 }
+function hazardList() {
+  return hazards
+}
+function newestHazard() {
+  return hazards.at(-1)
+}
 function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
@@ -128,7 +134,7 @@ function generate(sec) {
   if (!base && sec.wild) u = 87
   if (!base && !sec.wild) {
     spawnHazard(38.4, -1, 0, 0, 0xb45522)
-    hazards.at(-1).coach = true
+    newestHazard().coach = true
     for (let j = 0; j < 5; j++) spawnCoin(36.37 + j * 2.067, 1, 0.719)
     for (let s = 49; s < 84; s += 2.8) spawnCoin(s, 0)
     u = 92
@@ -192,7 +198,7 @@ function generate(sec) {
       const stagger = circuit ? 0.093 * speedAt(base + u) : 0
       spawnHazard(base + u + stagger, alt, !sec.wild && id === 8 && row % 3 === 1 ? 0 : second, id, color)
     }
-    const blockRow = hazards.slice(pair ? -2 : -1)
+    const blockRow = hazardList().slice(pair ? -2 : -1)
     if (!sec.wild && id === 7) {
       planStreet(section(base + u), row, blockRow)
       type = blockRow[0].type
