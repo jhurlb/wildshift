@@ -48,8 +48,6 @@ const surveyBars = fittings(
 )
 const routeChevron = fittings(signs.map(a => [a * 0.224, 0, 0, 0.448, 0.152, 0.031, 0, a * 0.344]))
 function railSkates(high, near) {
-  // A small flanged wheel at either end of each skate sits on the polished
-  // running strip. The gantry feet sit outside the wheel tread.
   for (const a of signs) {
     const x = a * 0.799
     for (const b of signs) {
@@ -85,7 +83,6 @@ function trackCrew(h, style, near) {
     coat = [0xe1a42a, 0xc6591e, 0x277172][style]
   railSkates(high, near)
   if (!high) {
-    // Portable feeder set, strapped replacement sleepers, cable reels.
     box(0, 0.54, 0, 2.233, 0.124, 0.756, graphite, 6.52)
     if (style === 0) {
       modelPart(1)
@@ -132,8 +129,7 @@ function trackCrew(h, style, near) {
     serviceStrip(0.651, 0.447, false, near)
     return
   }
-  // A rolling scaffold, inspection bridge or cable lift. Outriggers tuck
-  // into the two skates so adjoining trains keep their full loading gauge.
+  // Outriggers tuck into the two skates so adjoining trains keep their full loading gauge.
   for (const a of signs) {
     const x = 1.072 * a
     for (const b of signs) box(x, 1.856, b * 0.251, 0.102, 2.463, 0.098, coat, 6.22)
@@ -158,7 +154,6 @@ function trackCrew(h, style, near) {
     round(0, 2.953, 0, 2.443, 0.244, 0.65, 0.046, coat, 6.22)
     box(0, 2.822, 0, 2.237, 0.058, 0.466, graphite, 6.51)
     if (style === 2) {
-      // The axle hangs in a pair of bearing straps, with a winch alongside.
       modelPart(3)
       for (const a of signs) box(0.337, 2.619, -0.026 + 0.407 * a, 0.121, 0.436, 0.042, graphite, 6.29)
       cableReel(0.337, 2.409, -0.026, 0.754, near)
@@ -180,9 +175,7 @@ function trackCrew(h, style, near) {
   }
 }
 
-// Two folded surfaces of a heavy race banner with the hems and the white
-// racing V sewn into the mesh. Both wind poses share the same anchor
-// points at their poles, including the fabric on the back of the gate.
+// Both wind poses share the same anchor points at their poles, including the fabric on the back of the gate.
 const raceBanner = (() => {
   function weave(wind) {
     // The two sewn halves share their centre seam until it parts.
@@ -279,7 +272,6 @@ function pisteJump(style, near) {
     drawLOD(packedSnow, detail, x, y, z, w, h, d, 0xe5f3ff, 2.69)
   }
   if (style === 0) {
-    // A dark ledge breaking through the wind slab.
     modelPart(1)
     boulder(-0.313, 0.19, 0, 1.463, 0.953, 0.868, 0x43465b)
     modelPart(3)
@@ -289,7 +281,6 @@ function pisteJump(style, near) {
     modelPart(6)
     cap(0.51, 0.532, 0, 1.101, 0.368, 0.739)
   } else if (style === 1) {
-    // A stripped trunk held across the fall line by a pair of cut limbs.
     modelPart(1)
     rod([-1.091, 0.331, -0.043], [1.109, 0.401, 0.061], 0.664, 0x754432, 0.813, 12, 3.03)
     modelPart(4)
@@ -303,8 +294,6 @@ function pisteJump(style, near) {
     modelPart(5)
     cap(0.023, 0.633, -0.041, 2.113, 0.292, 0.543)
   } else {
-    // A rescue sled with its brake down. The rolled stretcher and the
-    // medical pack are lashed to the two crossbars of the litter.
     for (const a of signs) {
       modelPart(1)
       rod([-0.892, 0.051, a * 0.28], [0.892, 0.051, a * 0.28], 0.071, alloy, 1, 8, 6.52)
@@ -330,7 +319,6 @@ function pisteJump(style, near) {
     }
   }
   for (const a of signs) {
-    // Low avalanche probes mark the two edges even in deep shadow.
     const x = a * 1.184
     modelPart(0)
     cap(0.85 * a, 0.023, 0.011, 0.771, 0.397, 0.937)
