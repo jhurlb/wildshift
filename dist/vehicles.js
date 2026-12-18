@@ -1,5 +1,19 @@
 'use strict'
-function tire(x, y, z, r, w, trim, travel, bare = false) {
+import { PI, TAU, abs, at, ball, box, cos, cyl, draw, geomDetail, half, max, rod, round, sin, step } from './render.js'
+import { crown, loft } from './models.js'
+import { fleck, hull, hullMesh } from './worldModels.js'
+import { cream, ice, ink, mod, orange, signs, skyState, yellow } from './route.js'
+import { nozzleTrace } from './dynamics.js'
+import { jointFrame } from './attachments.js'
+import { mixPoint, mount } from './motion.js'
+import { navy, red } from './rider.js'
+import { carbon } from './coast.js'
+import { beachSkins, guestHead, linen, shirt } from './strand.js'
+import { fleetMark } from './highStreet.js'
+import { alloy, graphite, oxide } from './crossings.js'
+import { lampMist, liveries } from './traffic.js'
+import { inletRing } from './inlet.js'
+export function tire(x, y, z, r, w, trim, travel, bare = false) {
   const a = Math.sign(x)
   const disk = (dx, radius, depth, c, g = 0) =>
     rod([x + a * dx, y, z], [x + a * (dx + depth), y, z], radius * 2, c, 1, 16, g)
@@ -22,7 +36,7 @@ function tire(x, y, z, r, w, trim, travel, bare = false) {
     }
   }
 }
-function inlineWheels() {
+export function inlineWheels() {
   for (const z of [-0.144, 0.075]) round(0, -0.006, z, 0.121, 0.036, 0.113, 0.016, graphite, 4.12)
   for (const a of signs) {
     round(a * 0.034, -0.043, -0.037, 0.015, 0.068, 0.361, 0.006, 0x454e54, 4.21)
@@ -36,7 +50,7 @@ function inlineWheels() {
     rod([-0.047, -0.074, z], [0.047, -0.074, z], 0.021, alloy, 1, 6, 4.21)
   }
 }
-function seaScooter(rider, wash = true) {
+export function seaScooter(rider, wash = true) {
   // The diver's shoulder frame has its Y axis pointing along the dive.
   for (let a of signs) {
     rod([a * 0.115, 0.065, 0], [a * 0.626, 0.059, 0], 0.089, 0xffae19)
@@ -73,7 +87,7 @@ function seaScooter(rider, wash = true) {
   cyl(0, 0.22, 0, 0.516, 0.037, ice, 1, 24, 3.93)
   for (let a of signs) ball(0.098 * a, 0.614, 0.091, 0.138, 0.122, 0.126, ice, 3.93)
 }
-function diveMask(t) {
+export function diveMask(t) {
   const old = occlusion,
     slide = 1 - step(0.05, 0.78, t)
   occlusion = 1 - (1 - old) * step(0.05, 0.46, t)
@@ -119,7 +133,7 @@ const windscreen = hullMesh(
   2,
   0.457
 )
-function roofFan(near) {
+export function roofFan(near) {
   cyl(0, 0, 0, 0.926, 0.054, 0x253139, 1, 14, 4.13)
   if (near)
     for (let b = -2; b <= 2; b++) box(0.151 * b, 0.036, 0, 0.026 * near, 0.037, 0.844 - 0.051 * b * b, alloy, 4.21)
@@ -202,7 +216,7 @@ function busCab(c, z, flash, spill) {
   occlusion = old
   layer = group
 }
-function traffic(c, bus, travel = 0, flash = 0, spill = -1) {
+export function traffic(c, bus, travel = 0, flash = 0, spill = -1) {
   const L = bus ? 7.84 : 4.06,
     w = bus ? 2.35 : 2.08
   at(0, 0, -L * 0.5, 0, 0, 0, () => {
@@ -301,7 +315,7 @@ function traffic(c, bus, travel = 0, flash = 0, spill = -1) {
 }
 // A sand quad with independent steering, exposed half-shafts, suspension,
 // a rear rack and two low-pressure tires on each axle.
-function fourWheeler(turn, shock, wheelDistance, bank = 0, gear = null) {
+export function fourWheeler(turn, shock, wheelDistance, bank = 0, gear = null) {
   // The tire contact patches stay on the sand. Both inner wishbone pins
   // and the upper damper eye follow the sprung chassis through a turn.
   const roll = 0.062 * bank
@@ -446,7 +460,7 @@ const helmetShell = loft(
   0,
   0.87
 )
-function roadHelmet() {
+export function roadHelmet() {
   draw(helmetShell, 0, 0.003, 0, 1, 1, 1, 0x273338, 4.02)
   draw(helmetShell, 0, 0.008, 0, 1.031, 1.014, 0.94, 0xe7debc, 4.02)
   draw(helmetShell, 0, 0.012, 0, 0.338, 1.014, 0.967, 0x993923, 4.03)
