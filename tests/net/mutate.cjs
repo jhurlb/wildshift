@@ -63,6 +63,7 @@ Statuses
   killed    a replay diverged from the baseline
   crashed   the mutant failed while loading (counted as killed, listed apart)
   timeout   the mutant exceeded its time budget (counted as killed)
+  error     the worker process died, e.g. out of memory (not counted; --resume runs it again)
   survived  every replay that executed the mutated code matched the baseline
 
 The first run of a build and corpus records baseline frames and V8 block
@@ -554,7 +555,7 @@ function execute(c,todo,onResult){
     if(s.w!==w||s.stopping||failed)return;
     if(!s.ready){fail(Error('worker failed to start: '+errText(s.error||'exit '+(signal||code))));return}
     const job=s.job;s.job=null;
-    if(job)onResult(job,{status:'crashed',reason:'worker died: '+errText(s.error||(signal?'signal '+signal:'exit code '+code))});
+    if(job)onResult(job,{status:'error',reason:'worker died: '+errText(s.error||(signal?'signal '+signal:'exit code '+code))});
     start(s)
    })
   };
@@ -585,6 +586,7 @@ const DETECTED=new Set(['killed','crashed','timeout'])
 function table(rows,keyName){
  const out=new Map();
  for(const r of rows){
+  if(r.status==='error')continue;
   const k=r[keyName];
   if(!out.has(k))out.set(k,{total:0,killed:0,crashed:0,timeout:0,survivedExecuted:0,survivedUnexecuted:0,executed:0,executedDetected:0});
   const t=out.get(k);t.total++;
@@ -711,7 +713,7 @@ async function run(o){
  const runKey=sha(JSON.stringify([c.build.digest,c.replays.map(r=>r.digest),!o.noPrune]),12);
  fs.mkdirSync(c.out,{recursive:true});
  const resultsFile=path.join(c.out,'results.jsonl'),done=new Map();
- if(o.resume&&fs.existsSync(resultsFile))for(const l of fs.readFileSync(resultsFile,'utf8').split('\n'))if(l){const r=JSON.parse(l);if(r.runKey===runKey)done.set(r.id,r)}
+ if(o.resume&&fs.existsSync(resultsFile))for(const l of fs.readFileSync(resultsFile,'utf8').split('\n'))if(l){const r=JSON.parse(l);if(r.runKey===runKey&&r.status!=='error')done.set(r.id,r)}
  if(!o.resume)fs.writeFileSync(resultsFile,'');
  const rows=[],total=picked.mutants.length,t0=Date.now();
  const record=(m,r)=>{
