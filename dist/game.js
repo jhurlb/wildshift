@@ -28,7 +28,8 @@ function money(s, l, y = 1.04, ring = false, line = null) {
 }
 const transferLineCoins = 17,
   transferLineBonus = 10,
-  spareAuraCoins = 15
+  spareAuraCoins = 15,
+  comboWindow = 0.58
 const coinGap = s => max(2.7, speedAt(s) * 0.079)
 const cruisingHeight = id => (id === 1 || id === 5 ? 1.5 : 1.04)
 function transitionLine(edge, lane, side) {
@@ -495,7 +496,7 @@ function detect(pose = posture(D)) {
       pickupBurst(o, false)
     } else {
       takeCoin()
-      combo = elapsed - lastCoin < 0.58 ? combo + 1 : 0
+      combo = elapsed - lastCoin < comboWindow ? combo + 1 : 0
       lastCoin = elapsed
       if (o.line && ++o.line.count === transferLineCoins) {
         score += transferLineBonus
