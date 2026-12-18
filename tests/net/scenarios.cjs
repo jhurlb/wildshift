@@ -414,4 +414,32 @@ const scenarios={
 
 for(const [tour,slot,o] of rideTable)scenarios['ride-'+tour+'-'+slug((tour==='frontier'?frontierRides:coastRides)[slot])]=rideScenario(tour,slot,o);
 
+// A whole tour from the title, as far as the pilot can go, then a crash.
+function fullRun(tour,crashAt){
+ const wild=tour==='frontier',id=tour+'-full-run';
+ return {
+  about:(wild?'Frontier':'Coast Run')+' from the title on a fresh device: every ride of the first lap and the first rides of the second, driven through side routes, moves, gates, transfers, tricks, Boost and Aura saves on purpose, then a crash at '+crashAt+' s, a new best and the Best Runs page from the results.',
+  make(file){
+   const b=new Builder(id,{seed:wild?17:13});
+   b.seconds(1.2);if(wild)b.press('ArrowRight').seconds(.4);b.press(wild?'Space':'Enter');
+   const drive=pilot({seed:wild?17:13,swipeShare:.12,crashAt,aura:true});
+   const w=watch(steps([[2,'over',tap('Best runs')],[1,'scores',key('ArrowRight')],[.8,null,key('ArrowLeft')],[.8,null,tap('RESULTS')]],drive));
+   const game=record(file,b,w.policy,{frames:Math.round((crashAt+18)*60)});
+   const seen=w.seen,names=wild?frontierRides:coastRides;
+   finish(id,game,seen);
+   for(const n of names)need(id,seen.rides.includes(n),'ride '+n,seen);
+   need(id,seen.rides.includes(names[0]+' #2')&&seen.rides.includes(names[1]+' #2'),'the second lap',seen);
+   need(id,Object.values(seen.forks).filter(f=>f.choice===1&&f.stamp).length>=names.length,'every side route and compass',seen);
+   need(id,visits(seen,'play','fall','over','scores','over')&&seen.flags.has('record')&&seen.last.rank===1,'a new best on the results and Best Runs',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+}
+
+const runs={
+ 'coast-full-run':fullRun('coast',400),
+ 'frontier-full-run':fullRun('frontier',438)
+};
+Object.assign(scenarios,runs);
+
 module.exports={scenarios,driver,pilot,observeSource,pilotSource}
