@@ -1,6 +1,7 @@
 const uiState = {
   failureShown: false,
   titleVisible: false,
+  seen: new Set(),
   uiScale: 1,
   insetX: 0,
   insetY: 0

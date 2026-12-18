@@ -7,11 +7,10 @@ const ui = document.getElementById('ui'),
   midInk = 0x3c494c,
   white = 0xf6f4ed
 const hot = new Map()
-let seen = new Set(),
-  hover = '',
+let hover = '',
   down = ''
 function hit(id, label, x, y, w, h) {
-  seen.add(id)
+  uiState.seen.add(id)
   let b = hot.get(id)
   if (!b) {
     b = document.createElement('button')
@@ -389,7 +388,7 @@ function helpPanel(w, h) {
   playButton('close', 'GOT IT', 0, (44 - height / 2) * k, 0.88 * k)
 }
 function drawHud(W, H) {
-  seen.clear()
+  uiState.seen.clear()
   let k = (uiState.uiScale = hudScale(W, H)),
     margin = max(9, 24 * k),
     r = 26 * k
@@ -470,7 +469,7 @@ function drawHud(W, H) {
     }
   }
   for (let [id, b] of hot)
-    if (!seen.has(id)) {
+    if (!uiState.seen.has(id)) {
       b.remove()
       hot.delete(id)
     }
