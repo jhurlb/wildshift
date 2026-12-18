@@ -779,4 +779,88 @@ const display={
 };
 Object.assign(scenarios,display);
 
+// Rides with the pilot until a trick fits (and, with aura, until it holds
+// an Aura), starts one and dives out of it before the landing window, then
+// steers into the next obstacle of the ride being practised, preferring
+// one type (0 tall, 1 low, 2 high), and no longer jumps or ducks.
+function rammer(seed){
+ const drive=pilot({seed,tricks:.01});
+ let ride=null,prefer=0,aura=false,cooldown=0,phase=0;
+ const held=new Set();
+ const policy=(game,frame,i,s)=>{
+  // Once the pilot is overruled, pass on only the releases of keys it holds.
+  const own=drive(game,frame,i,s),ups=own.filter(e=>e.type==='keyup'&&held.delete(e.code));
+  const p=game.read(pilotSource);
+  const pass=()=>{for(const e of own)if(e.type==='keydown')held.add(e.code);else if(e.type==='keyup')held.delete(e.code);return own};
+  if(p.mode!=='play'||p.ride!==ride)return pass();
+  const v=Math.max(p.speed,1);
+  const near=p.hz.map(h=>({l:Math.round(h.x/p.lane),type:h.type,t:(h.n-p.D)/Math.max(1,v+h.cv)})).filter(h=>Math.abs(h.l)<=1);
+  if(phase===0){
+   if(p.end<4)phase=2;
+   else if(aura&&!p.shield)return pass();
+   else if(!p.air&&p.u>2.2*v&&!near.some(h=>h.l===p.target&&h.t>-.1&&h.t<1)){phase=1;cooldown=4;return [...ups,...key('KeyX')]}
+   else return pass()
+  }
+  if(cooldown>0){cooldown--;return ups}
+  if(p.air){
+   if(phase===1&&p.roll&&!p.roll.abort&&p.air>=.2){phase=2;cooldown=6;policy.dives++;return [...ups,...key('ArrowDown')]}
+   return ups
+  }
+  phase=2;
+  if(p.inv>0)policy.saved.add(ride);
+  if(near.some(h=>h.l===p.target&&h.t>-.05&&h.t<.6))return ups;
+  const ahead=near.filter(h=>h.t>.3&&h.t<2.2).sort((a,b)=>(a.type!==prefer)-(b.type!==prefer)||a.t-b.t)[0];
+  if(ahead&&ahead.l!==p.target){cooldown=8;return [...ups,...key(ahead.l<p.target?'ArrowLeft':'ArrowRight')]}
+  return ups
+ };
+ policy.aim=(name,type,withAura)=>{ride=name;prefer=type;aura=withAura;phase=0};
+ policy.dives=0;policy.saved=new Set();
+ return policy
+}
+
+// Practises every ride of a tour from the developer ride browser and
+// crashes on it, letting the fall play out to the results each time.
+function crashTour(tour,prefer,aura,seed){
+ const wild=tour==='frontier',names=wild?frontierRides:coastRides;
+ return {
+  about:(wild?'Frontier':'Coast Run')+' from the developer ride browser: practise each ride, dive out of a trick before the landing window, steer into an obstacle (first with an Aura on some rides) and let the whole fall play out to the results, then Change Practice Ride to the next; after the last crash, rewind from the results and queue two moves on both axes as time locks back in.',
+  make(file){
+   const id='crash-'+tour;
+   const b=new Builder(id,{seed});
+   b.seconds(1);devmode(b).seconds(.4);
+   if(wild)b.press('ArrowRight').seconds(.3);
+   b.press('Enter').seconds(.6);
+   const ram=rammer(seed),crashed=[];
+   const list=names.flatMap((name,k)=>[
+    [k?.6:0,'rides',()=>{ram.aim(name,prefer[k],aura.includes(name));return tap('Practice '+name)}],
+    [0,'fall',s=>{crashed.push(s.ride)}],
+    [1,'over',k<names.length-1?tap('Change practice ride'):null]
+   ]).concat([
+    [0,null,tap('Rewind two seconds, 2 remaining')],
+    [0,(s,g)=>g.read('mode==="rewind"&&reel.age>=rewindDuration-.25'),[...key('ArrowLeft'),...key('ArrowUp'),...key('ArrowRight')]],
+    [1,'play',key('KeyP')]
+   ]);
+   // Runs until a second after the last step rather than for a fixed time.
+   const plan=steps(list,ram),w=watch(plan);
+   let k=0;const policy=(g,frame)=>w.policy(g,frame,k++);
+   const game=record(file,b,policy,{frames:0});
+   for(let n=0;n<14*names.length&&!plan.done();n++)proceed(game,b,policy,60);
+   proceed(game,b,policy,60);
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,crashed.join()===names.join(),'a crash on every ride ('+crashed.join(', ')+')',seen);
+   need(id,ram.dives>=names.length/2,'a dive out of a trick on most rides ('+ram.dives+')',seen);
+   need(id,aura.every(n=>ram.saved.has(n)),'an Aura save on '+aura.join(', ')+' ('+[...ram.saved].join(', ')+')',seen);
+   need(id,plan.done()&&visits(seen,'over','rewind','play','pause'),'a rewind from the last results with queued moves',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+}
+
+const crashes={
+ 'crash-coast':crashTour('coast',[0,1,1,1,1,1,1,1,0,0],['CLIFFSIDE','FROSTLINE','HIGH STREET'],67),
+ 'crash-frontier':crashTour('frontier',[0,0,1,1,1,1,1,1,1,1,1,1],['AZURE COAST','NORTH PASS','FIR LINE'],71)
+};
+Object.assign(scenarios,crashes);
+
 module.exports={scenarios,driver,pilot,observeSource,pilotSource}
