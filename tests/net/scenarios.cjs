@@ -442,4 +442,135 @@ const runs={
 };
 Object.assign(scenarios,runs);
 
+const runRow=(metres,coins,style,peak)=>({metres,coins,style,peak});
+const lowCoast=JSON.stringify([runRow(150,10,50,2),runRow(90,4,0,1),runRow(60,2,25,1)]);
+const highCoast=JSON.stringify(Array.from({length:10},(_,i)=>runRow(9000-i*400,600-i*20,5000-i*200,12-i)));
+
+const recovery={
+ 'rewind-paths':{
+  about:'Coast Run with three stored runs: passes the top score, crashes, skips the fall with Enter, rewinds from the results by click with a hold (Escape) and resume (Space), crashes again and rewinds with R during the fall with a hold (P) and the Resume button and a queued swipe, then crashes with no rewinds left, R does nothing, Best Runs from the results, Try Again and Main Menu.',
+  make(file){
+   const id='rewind-paths';
+   const b=new Builder(id,{seed:23,storage:{'wildshift.runs.coast':lowCoast,'wildshift.best':'150'}});
+   b.seconds(1).press('Space');
+   const drive=pilot({seed:23,swipeShare:.2});
+   const crash=on=>()=>{drive.crash(on);return []};
+   const w=watch(steps([
+    [14,'play',crash(true)],
+    [0,s=>s.mode==='fall',null],
+    [.5,null,key('Enter')],
+    [.8,'over',tap('Rewind two seconds, 2 remaining')],
+    [.4,'rewind',key('Escape')],
+    [.6,null,key('Space')],
+    [.8,null,key('ArrowLeft')],
+    [0,'play',crash(false)],
+    [6,'play',crash(true)],
+    [.3,'fall',key('KeyR')],
+    [.3,'rewind',key('KeyP')],
+    [.5,null,tap('Resume rewind')],
+    [.85,null,[{type:'pointerdown',x:600,y:450,pointerType:'touch',id:3},{type:'pointermove',x:700,y:450,pointerType:'touch',id:3,buttons:1},{type:'pointerup',x:700,y:450,pointerType:'touch',id:3}]],
+    [0,'play',crash(false)],
+    [5,'play',crash(true)],
+    [0,'fall',null],
+    [2.5,'over',key('KeyR')],
+    [.6,null,tap('Best runs')],
+    [1,'scores',tap('FRONTIER scores')],
+    [.8,null,key('Escape')],
+    [.8,'over',tap('TRY AGAIN')],
+    [0,'play',crash(false)],
+    [3,'play',key('KeyP')],
+    [.6,'pause',tap('Main menu')]
+   ],drive));
+   const game=record(file,b,w.policy,{frames:60*48});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,seen.flags.has('personal'),'NEW TOP SCORE during the run',seen);
+   need(id,visits(seen,'play','fall','over','rewind','play','fall','rewind','play','fall','over','scores','over','play','pause','home'),'both rewinds, the results, Best Runs, Try Again and Main Menu',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'rewind-frontier-touch':{
+  about:'Frontier on a touch tablet with no saved data: a crash rewound by tapping Rewind during the fall with a queued swipe, a second crash left to the results with a new best saved, Try Again, a shorter run that sets no record, and Main Menu.',
+  make(file){
+   const id='rewind-frontier-touch',vp={width:1024,height:768,dpr:2};
+   const b=new Builder(id,{seed:29,viewport:vp,maxTouchPoints:5});
+   b.seconds(1).click('FRONTIER').seconds(.5).click('PLAY');
+   const drive=pilot({seed:29,touch:true});
+   drive.swipeAt.x=512;drive.swipeAt.y=480;
+   const crash=on=>()=>{drive.crash(on);return []};
+   const swipe=(dx,dy)=>[{type:'pointerdown',x:500,y:500,pointerType:'touch',id:4},{type:'pointermove',x:500+dx,y:500+dy,pointerType:'touch',id:4,buttons:1},{type:'pointerup',x:500+dx,y:500+dy,pointerType:'touch',id:4}];
+   const w=watch(steps([
+    [9,'play',crash(true)],
+    [.4,'fall',tap('Rewind two seconds, 2 remaining')],
+    [.95,'rewind',swipe(0,-90)],
+    [0,'play',crash(false)],
+    [6,'play',crash(true)],
+    [3,'over',null],
+    [1,null,tap('TRY AGAIN')],
+    [0,'play',crash(true)],
+    [0,'fall',null],
+    [3,'over',tap('Main menu')]
+   ],drive));
+   const game=record(file,b,w.policy,{frames:60*34});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'play','fall','rewind','play','fall','over','play','fall','over','home'),'rewind by tap, results, retry and Main Menu',seen);
+   need(id,seen.flags.has('record'),'a new best distance',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'storage-legacy':{
+  about:'A device with only Skybreak saves (best distances, mute, a full Field Log, a pre-update aura): the import, every jacket unlocked, a jacket chosen, unmute, a Frontier run and a crash.',
+  make(file){
+   const id='storage-legacy';
+   const b=new Builder(id,{seed:71,storage:{'skybreak.best':'420','skybreak.frontier':'876','skybreak.mute':'1','skybreak.log':JSON.stringify({stamps:4194303,coat:5,duels:3,flow:9}),'wildshift.shield':'1'}});
+   const drive=pilot({seed:71});
+   const w=watch(steps([
+    [1,null,tap('Gear and field log')],[.8,'log',tap('TITANIUM jacket')],[.5,null,tap('FRONTIER')],[.5,null,tap('DONE')],[.5,'home',key('KeyM')],[.5,null,key('Enter')],
+    [5,'play',()=>{drive.crash(true);return []}],[0,'fall',null],[3,'over',null]
+   ],drive));
+   const game=record(file,b,w.policy,{frames:60*16});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,seen.last.coat===6&&seen.last.expedition&&seen.last.mode==='over'&&!seen.last.muted,'imported saves, a jacket and a Frontier crash',seen);
+   need(id,game.read("localStorage.getItem('wildshift.frontier')")==='876','the imported Frontier best',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'storage-corrupt':{
+  about:'Corrupt and out-of-range saves, no Web Audio and no OpenGame: the title, Best Runs for both tours, the Field Log and aura, a Coast Run and a crash to the results.',
+  make(file){
+   const id='storage-corrupt';
+   const b=new Builder(id,{seed:73,audio:false,openGame:false,storage:{'wildshift.best':'abc','wildshift.frontier':'-5','wildshift.mute':'maybe','wildshift.log':'{oops',
+    'wildshift.runs.coast':'not json','wildshift.runs.frontier':JSON.stringify([runRow(1e12,1,0,0),{metres:5,coins:'x'},null,runRow(10,2,3,1),runRow(0,0,0,0)]),'wildshift.shield.v2':'7','skybreak.best':'99'}});
+   const drive=pilot({seed:73});
+   const w=watch(steps([
+    [1,null,tap('Best runs')],[.8,'scores',tap('FRONTIER scores')],[.8,null,key('Escape')],[.5,'home',tap('Gear and field log')],[.8,'log',tap('Preview aura styles')],[.6,'shields',key('Escape')],
+    [.5,'log',tap('DONE')],[.5,'home',key('Space')],[5,'play',()=>{drive.crash(true);return []}],[0,'fall',null],[3,'over',null]
+   ],drive));
+   const game=record(file,b,w.policy,{frames:60*17});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'home','scores','home','log','shields','log','home','play','fall','over'),'menus and a run on corrupt saves',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'storage-records':{
+  about:'A device with a full top 10 far above reach: a Coast Run that ends short of the table (points to reach the top 10), Best Runs from the results and back.',
+  make(file){
+   const id='storage-records';
+   const b=new Builder(id,{seed:79,storage:{'wildshift.runs.coast':highCoast,'wildshift.best':'9000'}});
+   b.seconds(1).press('Enter');
+   const drive=pilot({seed:79});
+   const w=watch(steps([[6,'play',()=>{drive.crash(true);return []}],[0,'fall',null],[3,'over',tap('Best runs')],[1,'scores',key('Enter')]],drive));
+   const game=record(file,b,w.policy,{frames:60*16});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'play','fall','over','scores','over')&&seen.last.rank===0,'a run outside the top 10',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+};
+Object.assign(scenarios,recovery);
+
 module.exports={scenarios,driver,pilot,observeSource,pilotSource}
