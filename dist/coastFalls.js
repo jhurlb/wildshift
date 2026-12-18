@@ -1,7 +1,45 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  ball,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  exp,
+  gem,
+  half,
+  max,
+  mix,
+  rod,
+  round,
+  sin,
+  sphere,
+  sqrt,
+  step
+} from './render.js'
+import { crown, drawLOD, pebble, softPuff, surface } from './models.js'
+import { fallContact, fallFrame } from './impacts.js'
+import { fanFin, fleck, gullBody, hull, reefFish } from './worldModels.js'
+import { packedSnow, snowman } from './frostline.js'
+import { cream, ice, ink, mod, orange, signs, tilt } from './route.js'
+import { axisOf, cross3, frameAxes, jointFrame, pointInFrame, shoeHeight, unit3 } from './attachments.js'
+import { mixPoint, mount, rigPose } from './motion.js'
+import { renderRider, skateDeck, snowDeck } from './rider.js'
+import { fourWheeler } from './vehicles.js'
+import { carbon } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, graphite, oxide } from './crossings.js'
+import { goKart } from './karts.js'
+import { boreLevel, surfAttitude, surfboardModel } from './surf.js'
 // The simulation stops on impact. Keep all ten reactions on that clock
 // and in the local frame of the grade, including the secondary action.
-const coastFall = (() => {
+export const coastFall = (() => {
   const arc = t => 4 * t * (1 - t)
   const beat = (u, start, end) => arc(clamp((u - start) / (end - start)))
   const spring = (u, start, period, decay = 11) =>
