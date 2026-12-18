@@ -52,9 +52,6 @@ function driver({seed=7,jumpEvery=[1.4,3.2],swipeShare=.25,dodge=()=>true,lazy=0
    const options=[-1,0,1].filter(l=>Math.abs(l-s.target)===1).map(l=>({l,...threat(l)}));
    options.sort((a,b)=>b.t-a.t||Math.abs(a.l)-Math.abs(b.l));
    const best=options[0];
-   // Wait for an obstacle alongside to clear the goal's lane rather than
-   // dodging away from the goal (the ROOT SOUND compass).
-   if(goal&&goal.key&&Math.abs(goal.l-s.target)===1&&here.t>.5&&threat(goal.l).t<0)return out();
    if(best&&best.t>here.t+.15){press(best.l<s.target?'ArrowLeft':'ArrowRight',true);cooldown=5+lazy;return events}
    if(here.kind===1&&here.t<.42&&!s.jump){press('ArrowUp',true);cooldown=8;return events}
    if(here.kind===2&&here.t<.4){press('ArrowDown',true);cooldown=8;return events}
