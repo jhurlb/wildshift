@@ -2,7 +2,7 @@
 const moved={
  uiState:['uiScale','failureShown','titleVisible','insetX','insetY','seen','measureInsets','rideColumns','hover','down','rideCursor','swipe','showFPS','mode'],
  runState:['failureTip','usedControls','record','note','noteTime','lastCoin','combo','through','practice','expedition','score'],
- entities:['particles','hazards','tokens','tracks']
+ entities:['particles','hazards','tokens','tracks','vortices']
 }
 
 const access=n=>'get '+n+'(){return __real&&'+JSON.stringify(n)+' in __real?__real.'+n+':'+n+'},'+

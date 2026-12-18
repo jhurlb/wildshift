@@ -293,7 +293,8 @@ const entities = {
   particles: [],
   hazards: [],
   tokens: [],
-  tracks: []
+  tracks: [],
+  vortices: []
 }
 // Match the straight chords between the ends of the ten-metre bays.
 // A tangent at one end can leave the other end well above the track.

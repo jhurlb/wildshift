@@ -143,12 +143,11 @@ function waterline() {
     draw(seaGlass, 0, y - 0.62, D - s, 126, 1.24, 10, 0x137689, 2.23)
   }
 }
-let vortices = []
 function trackList() {
   return entities.tracks
 }
 function vortexList() {
-  return vortices
+  return entities.vortices
 }
 function newestTrack() {
   return entities.tracks.at(-1)
@@ -157,10 +156,10 @@ function addTrack(mark) {
   entities.tracks.push(mark)
 }
 function newestVortex() {
-  return vortices.at(-1)
+  return entities.vortices.at(-1)
 }
 function addVortex(pair) {
-  vortices.push(pair)
+  entities.vortices.push(pair)
 }
 function snapshotTracks() {
   return entities.tracks.slice()
@@ -169,15 +168,15 @@ function restoreTracks(list) {
   entities.tracks = list.slice()
 }
 function snapshotVortices() {
-  return vortices.slice()
+  return entities.vortices.slice()
 }
 function restoreVortices(list) {
-  vortices = list.slice()
+  entities.vortices = list.slice()
 }
 function dropFadedTrails() {
   while (entities.tracks.length && (D - entities.tracks[0].s > 10 || time - entities.tracks[0].t > 0.68))
     entities.tracks.shift()
-  while (vortices.length && time - vortices[0].t > 0.29) vortices.shift()
+  while (entities.vortices.length && time - entities.vortices[0].t > 0.29) entities.vortices.shift()
 }
 // Four samples of the real hull trail supply the water's foam mask.
 // Interpolate by distance instead of age so it follows a turn at any speed.
@@ -215,7 +214,7 @@ function bindWash(depthOnly = false) {
 const jets = [[], []]
 function resetTrails() {
   entities.tracks = []
-  vortices = []
+  entities.vortices = []
   for (const trail of jets) trail.length = 0
 }
 // Store the exhaust positions after banking and trim, so bubbles left
@@ -302,9 +301,9 @@ function wingTip(a, Q) {
   const s = D - pos(8)
   let v = { x: pos(0), y: pos(4) + trackY, s, t: time }
   if (a === -1) {
-    if (vortices.length && newestVortex().t === time) return
+    if (entities.vortices.length && newestVortex().t === time) return
     addVortex({ t: time, left: v })
-  } else if (vortices.length) newestVortex().right = v
+  } else if (entities.vortices.length) newestVortex().right = v
 }
 // Refractive-looking shell and a pair of counter-rotating currents. All
 // sparks and their trailing fragments are world-space, depth-tested meshes.
@@ -724,10 +723,10 @@ function trailTick(o, dt) {
 function drawTrails() {
   if (jets[0].length) scooterWash()
   dropFadedTrails()
-  for (let i = 1; i < vortices.length; i++) {
+  for (let i = 1; i < entities.vortices.length; i++) {
     for (let side of ['left', 'right']) {
-      let u = vortices[i - 1][side],
-        v = vortices[i][side]
+      let u = entities.vortices[i - 1][side],
+        v = entities.vortices[i][side]
       if (!u || !v) continue
       let point = h => [h.x + 0.049 * sin(21 * h.t), h.y - trackY + 0.47 * (time - h.t), D - h.s]
       let w = step(0.29, 0.04, time - v.t)
