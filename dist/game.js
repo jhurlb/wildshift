@@ -844,6 +844,33 @@ function sightRange() {
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic = [[], [], []]
 const animalContact = new Float32Array(6 * 3)
+function drawParticles() {
+  for (let b of particles) {
+    if (b.landing) {
+      drawLanding(b)
+      continue
+    }
+    let r = b.sz * clamp(b.life * 5, 0.02, 1.6)
+    if (b.powder) {
+      if (b.y < 0 && !b.wash) continue
+      const y = b.y + height(b.s) - runState.trackY
+      if (b.dust) {
+        const size = b.sz * (0.47 + b.age * 6.54)
+        occlusion = 0.31 + 0.69 * step(0.082, 0.246, b.age)
+        draw(softPuff, b.x, y, runState.D - b.s, size * 1.49, size, size * 1.96, b.c, 8.31)
+        occlusion = 0
+      } else draw(gem, b.x, y, runState.D - b.s, r * 0.6, r * 0.52, r * 1.11, b.c, -0.32)
+    } else if (b.spark) {
+      draw(gem, b.x, b.y + height(b.s) - runState.trackY, runState.D - b.s, r * 0.73, r, r * 4.15, b.c, -0.46)
+    } else if (b.droplet || b.chip) {
+      let y = b.y + height(b.s) - runState.trackY
+      if (b.y < 0 && !b.wash) continue
+      at(b.x, y, runState.D - b.s, 0, 0, -atan2(b.vx, b.vy), () =>
+        draw(gem, 0, 0, 0, r, r * (b.droplet ? 2.21 : 0.51), r * 1.42, b.c, b.droplet ? 1.805 : 3.03)
+      )
+    } else draw(gem, b.x, b.y + height(b.s) - runState.trackY, runState.D - b.s, r, r, r * 1.6, b.c, -0.37)
+  }
+}
 function frame(dt) {
   let pose = posture(runState.D),
     immersion
@@ -961,31 +988,7 @@ function frame(dt) {
     }
   laneSubject = occlusion = 0
   layer = 2
-  for (let b of particles) {
-    if (b.landing) {
-      drawLanding(b)
-      continue
-    }
-    let r = b.sz * clamp(b.life * 5, 0.02, 1.6)
-    if (b.powder) {
-      if (b.y < 0 && !b.wash) continue
-      const y = b.y + height(b.s) - runState.trackY
-      if (b.dust) {
-        const size = b.sz * (0.47 + b.age * 6.54)
-        occlusion = 0.31 + 0.69 * step(0.082, 0.246, b.age)
-        draw(softPuff, b.x, y, runState.D - b.s, size * 1.49, size, size * 1.96, b.c, 8.31)
-        occlusion = 0
-      } else draw(gem, b.x, y, runState.D - b.s, r * 0.6, r * 0.52, r * 1.11, b.c, -0.32)
-    } else if (b.spark) {
-      draw(gem, b.x, b.y + height(b.s) - runState.trackY, runState.D - b.s, r * 0.73, r, r * 4.15, b.c, -0.46)
-    } else if (b.droplet || b.chip) {
-      let y = b.y + height(b.s) - runState.trackY
-      if (b.y < 0 && !b.wash) continue
-      at(b.x, y, runState.D - b.s, 0, 0, -atan2(b.vx, b.vy), () =>
-        draw(gem, 0, 0, 0, r, r * (b.droplet ? 2.21 : 0.51), r * 1.42, b.c, b.droplet ? 1.805 : 3.03)
-      )
-    } else draw(gem, b.x, b.y + height(b.s) - runState.trackY, runState.D - b.s, r, r, r * 1.6, b.c, -0.37)
-  }
+  drawParticles()
   layer = 1
   if (!runState.expedition) waterline()
   flush()
