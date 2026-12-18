@@ -76,7 +76,7 @@ function tower(x, z, w, h, d, c, detailLevel) {
 function crossingVehicle(s, sec) {
   const line = s + 2
   let next = Infinity
-  for (const h of hazards) {
+  for (const h of hazardList()) {
     if (h.s < line + 2.66 && h.s + obstacleDepth(h) > line - 2.66) return
     if (h.s >= line && h.s < next) next = h.s
   }
