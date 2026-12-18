@@ -5,8 +5,7 @@ import { waveY } from './dynamics.js'
 import { boreLevel } from './surf.js'
 import { landingSpray } from './livingDeflection.js'
 import { impactLocal, pieceCenter } from './deflection.js'
-// Start at the measured centre of the broken limb, including the wave
-// slope and the yaw it had at contact. Rewind can visit any pose directly.
+// Rewind can visit any pose directly.
 export function driftDeflection(q, t, cast) {
   if (t > 0.684) return
   const { kind, h, side: a } = q,
@@ -15,8 +14,8 @@ export function driftDeflection(q, t, cast) {
   const arc = (u, span) => (u > 0 && u < span ? (4 * u * (span - u)) / (span * span) : 0)
   const snap = 1 - exp(-12.8 * t),
     out = (b, open, edge) => b * (h.l === b ? edge : open)
-  // Water takes the momentum back. Let a banked Boost pass the wood
-  // instead of carrying the wreckage into the next row.
+  // Let a banked Boost pass the wood instead of carrying the wreckage
+  // into the next row.
   const carry = travel - max(0, travel - t * (speed - 0.5 * acceleration * t)) * step(0.353, 0.548, t)
   // A rider can enter a fir lane beside the trunk. Carry the broken
   // roots out over the front of the snowmobile before they roll away.
@@ -38,8 +37,7 @@ export function driftDeflection(q, t, cast) {
     if (fade < 1) cast(0, { y: tide ? 0 : -1.768 * sink, fade })
   }
   if (kind === 'fir' || kind === 'snowFir') {
-    // Keep the needles and snow on the falling trunk. The tip slaps the
-    // ground at .35 s and springs back once as the two root spurs part.
+    // Keep the needles and snow on the falling trunk.
     const px = h.variant % 2 ? 0.173 : -0.173,
       fall = step(0.004, 0.35, t)
     const bounce = arc(t - 0.35, 0.176),
@@ -77,7 +75,6 @@ export function driftDeflection(q, t, cast) {
         fade: shade(s, 0.438, b === h.l)
       })
     }
-    // Cones break free on the whip, above the separate powder spray.
     if (t > 0.059 && t < 0.537)
       impactLocal(q, flight(17.577, 0.486), () => {
         for (let j = 0; j < 6; j++) {
@@ -143,8 +140,6 @@ export function driftDeflection(q, t, cast) {
     }
   }
   if (kind === 'snag') {
-    // The live half keeps its crown. The dry fork and the smaller spray
-    // of leaves spin back over the splash of the severed trunk.
     const b = h.l ? -a : h.variant % 2 ? 1 : -1
     skip(1, a, 0.748, 2.87, 18.86, 0.319, 0.794, 0.147, 0, 1.31)
     skip(2, b, 0.134, h.l ? 5.16 : 2.988, 25.91, 0.443, 1.019, 0.481, 0, 0.975)
@@ -153,8 +148,6 @@ export function driftDeflection(q, t, cast) {
     return
   }
   if (kind === 'planks') {
-    // The rope parts first. The three deck boards skip in succession,
-    // leaving the two battens with their orange fenders and rope tails.
     const s = flight(16.84, 0.227)
     if (t < 0.226) cast(6, { advance: s, y: 1.521 * arc(t, 0.319), rz: a * 7.5 * t, fade: step(0.117, 0.226, t) })
     skip(1, -a, 0.203, 2.818, 25.712, 0.304, 1.357, 0.061, -1, 0.92)
@@ -163,8 +156,6 @@ export function driftDeflection(q, t, cast) {
     for (const b of signs) skip(b < 0 ? 4 : 5, b, 0.716, 3.196, 18.075, 0.237, 0.614, 0.018, 1)
     return
   }
-  // The two fresh cuts slap the surface on different beats. Small forks
-  // rebound once more above the floating ends.
   for (const b of signs) {
     const first = b === a
     skip(
