@@ -56,7 +56,11 @@ jobs:
 
   replays:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,4 +77,54 @@ jobs:
 
       # Compared against the baseline build in the same job, because recorded hashes depend on the Node version.
       - name: Compare replays against the baseline
-        run: node tests/net/run.cjs check --build Wildshift.html --against "$RUNNER_TEMP/baseline.html"
+        run: |
+          replays=$(ls tests/net/replays/*.json | awk -v s=${{ matrix.shard }} '(NR-1)%4==s')
+          node tests/net/run.cjs check $replays --build Wildshift.html --against "$RUNNER_TEMP/baseline.html" --jobs 2
+
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the candidate and the baseline
+        run: |
+          python3 build.py
+          node tests/browser/build-ref.cjs "$(cat tests/baseline.ref)" "$RUNNER_TEMP/baseline.html"
+
+      - name: Fuzz the candidate against the baseline
+        run: node tests/net/fuzz.cjs --baseline "$RUNNER_TEMP/baseline.html" --candidate Wildshift.html --seeds 1-12 --seconds 12 --jobs 2
+
+      - name: Upload failing replays
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-failures
+          path: tests/net/fuzz-out/
+          if-no-files-found: ignore
+
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the candidate and the baseline
+        run: |
+          python3 build.py
+          node tests/browser/build-ref.cjs "$(cat tests/baseline.ref)" "$RUNNER_TEMP/baseline.html"
+
+      - name: Check the performance budget
+        run: node tests/net/perf.cjs --baseline "$RUNNER_TEMP/baseline.html" --candidate Wildshift.html --reps 5
