@@ -1,7 +1,20 @@
 'use strict'
+import { TAU, at, box, cam, clamp, cos, cyl, exp, max, min, rod, sin, step } from './render.js'
+import { cityCab } from './cityAudio.js'
+import { acceleration, ink, mod, signs, startSpeed } from './route.js'
+import { roadBend } from './handling.js'
+import { navy } from './rider.js'
+import { roofFan, traffic } from './vehicles.js'
+import { linen } from './strand.js'
+import { trafficPylon } from './highStreet.js'
+import { graphite } from './crossings.js'
+import { headlamps, obstacleS } from './traffic.js'
+import { goKart } from './karts.js'
+import { cityResponse } from './response.js'
+import { impactLocal, impactModel } from './deflection.js'
 // Integrate from the speed at impact. A rewind can visit the same
 // loose wheel at arbitrary points along its bounce.
-function trafficDeflection(q, t) {
+export function trafficDeflection(q, t) {
   const { h, kind, side: a } = q
   const pass = layer,
     mask = occlusion,
