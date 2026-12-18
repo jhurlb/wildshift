@@ -41,38 +41,28 @@ export function coastTrickFrame(p, o, k) {
   const r = p.ride
   let pitch, yaw, bank, pivot
   if (o.id === 1) {
-    // Drop one leading edge, let the shoulders pull the hips through
-    // and open both arm wings early enough to stop the roll.
     const phase = roll + 0.026 * sin(TAU * roll)
     pivot = 1.551
     bank = -a * (late ? 1.579 * hold - 0.19 * settle : TAU * phase)
     yaw = -a * (0.138 * wind - 0.126 * spot)
     pitch = 0.092 * wind - 0.145 * hold + 0.064 * spot - 0.053 * brake
   } else if (o.id === 5) {
-    // Initial resistance, followed by a tighter orbit as the propellers
-    // pull the scooter across. A late call only sweeps the fins through.
     const phase = roll - 0.049 * (1 - cos(TAU * roll))
     pivot = 1.609
     bank = -a * (late ? 0.868 * hold - 0.103 * settle : TAU * phase)
     yaw = -a * (0.189 * cast - 0.211 * spot)
     pitch = -0.157 * wind + 0.198 * hold - 0.09 * spot - 0.093 * brake
   } else if (o.id === 3) {
-    // Unload the bow, send the stern out once and let the outside
-    // sponson meet the water just before the hull comes level.
     pivot = 0.512 + r.heave
     pitch = 0.147 * wind - 0.107 * cast + 0.104 * spot - 0.066 * brake
     yaw = -a * ((late ? 0.46 : 0.917) * cast - 0.113 * wind - 0.186 * spot)
     bank = -a * ((late ? 0.529 : 0.387) * hold + 0.221 * spot + 0.172 * settle - 0.074 * wind - 0.106 * brake)
   } else if (o.id === 6) {
-    // The rigid rear axle lifts one tyre first. Correct the angle of
-    // attack before turning the wheel back into line with the kerb.
     pivot = 0.351
     pitch = 0.057 * wind - 0.079 * spot + 0.031 * settle
     yaw = -a * ((late ? 0.243 : 0.329) * cast - 0.106 * spot)
     bank = a * (0.159 * wind + 0.107 * cast - 0.079 * spot + 0.031 * settle - 0.04 * brake)
   } else {
-    // Pull the machine across the jump, stay above the outside foot
-    // and unwind the steering as the back wheels come underneath.
     pivot = 0.654
     pitch = 0.104 * wind - 0.162 * hold + 0.062 * settle - 0.118 * brake
     yaw = -a * ((late ? 0.577 : ramp ? 0.793 : 0.675) * cast - 0.147 * wind - 0.124 * spot)
@@ -108,8 +98,6 @@ export function coastTrickBody(m, o, k) {
     m.lean += 0.135 * wind - 0.156 * cast + 0.083 * spot
     m.look = -a * (0.276 * wind - 0.324 * spot)
     m.neckLift = 0.108 * spot
-    // Hold both grips on the actual DPV. The leading wrist pulls in
-    // first. Straighten the scooter before the fins finish the kick.
     const pull = 0.71 * cast + 0.402 * spot,
       steer = cast - 0.546 * spot
     cue.arm = {
@@ -165,8 +153,6 @@ export function coastTrickBoot(m, o, a, C, angle) {
     C[1] += pull + 0.062 * hold
     C[2] -= 0.087 * hold + 0.048 * abs(pull)
   } else {
-    // The thigh initiates a scissor. Its toe reverses last, just after
-    // the opposite knee has started the recovery stroke.
     const reach = (late ? 0.113 : 0.061) * hold
     const y = side * (0.274 * cast - 0.311 * spot + 0.127 * settle)
     const spread = 0.044 * hold + 0.087 * cast
@@ -176,8 +162,6 @@ export function coastTrickBoot(m, o, a, C, angle) {
   }
   return { C, angle }
 }
-// The soles follow the solved shins. Once the knees straighten the
-// existing foot stroke takes over, with a little lag at the blade tip.
 export function coastFinPitch(m, o, a, B, C, angle) {
   const { u, back } = m.air
   const foot = step(0, 0.273, u) * step(1, 0.71, u) * (1 - back)
@@ -196,7 +180,6 @@ export function coastTrickGrip(m, o, a, hand, elbow) {
     hand = mixPoint(hand, target, weight)
     elbow = mixPoint(elbow, [a * 0.142, -0.769, 0.481], weight)
   } else if (o.id === 8) {
-    // Stay wide at the bend as the knee rises toward the lowered grip.
     const pressure = step(0, 0.173, u) * step(0.976, 0.733, u) * force
     elbow = mixPoint(elbow, [a * 1.693, 0.168, 0.724], pressure)
   }
