@@ -1,4 +1,10 @@
 'use strict'
+import { TAU, abs, at, clamp, cos, draw, floor, geomDetail, half, max, mix, pow, rnd, sin, step } from './render.js'
+import { drawLOD, surface } from './models.js'
+import { buoy, sloop } from './worldModels.js'
+import { mod } from './route.js'
+import { headlands, summitMesh } from './terrain.js'
+import { waveY } from './dynamics.js'
 // Closed blocks cut from the same tilted beds. The broad planar faces
 // come from the angular profile. Successive ledges retreat at different
 // heights but carry the same vertical joints all the way to the tide.
@@ -71,7 +77,7 @@ function seaStack(kind) {
   }
   return { stack, surf }
 }
-const stacks = Array.from({ length: 5 }, (_, i) => seaStack(i))
+export const stacks = Array.from({ length: 5 }, (_, i) => seaStack(i))
 const chalk = [0x989187, 0x918e88, 0x777d81, 0x8f8a80, 0xa19e95]
 // Recessed fracture planes, stepped buttresses and skerries on the
 // exposed edge. Use only station-derived variation, independent of LOD.
@@ -110,7 +116,7 @@ function outcrop(id, w, h, d, water = true) {
 }
 // Back the harbour with long ridges running parallel to the coast.
 // Breaks between the nearer shelves frame the towers across open water.
-function railShore(s, sec) {
+export function railShore(s, sec) {
   const u = sec.u
   if (u % 80 === 50 && sec.end > 58) {
     const i = floor(u / 80)
