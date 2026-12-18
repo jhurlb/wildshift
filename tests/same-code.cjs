@@ -19,7 +19,8 @@ const files=only.length?only:git('diff','--name-only',ref,'--','dist/*.js').spli
 
 const tree=code=>strip(acorn.parse(code,{ecmaVersion:'latest',sourceType:'script'}))
 function strip(node){
- if(Array.isArray(node))return node.map(strip)
+ // A lone semicolon in a statement list is a no-op; formatting without semicolons adds them before ( and [.
+ if(Array.isArray(node))return node.filter(n=>n?.type!=='EmptyStatement').map(strip)
  if(!node||typeof node!=='object')return node
  const out={}
  for(const k of Object.keys(node).sort()){
