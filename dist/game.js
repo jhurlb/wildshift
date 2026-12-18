@@ -72,7 +72,7 @@ const rideObstacles = [
   { depth: h => sharedDepth(h, h.coach ? 17.53 : 8.99), front: nearFront },
   { depth: h => flyerDepth(h) || (h.type === 2 ? 1.72 : h.type ? 0.6 : 1.17), front: h => airFront(h) },
   plainObstacles,
-  { depth: h => (h.type ? sharedDepth(h, 1.21) : flyerDepth(h) || 2.04), front: h => (!h.type ? 2.05 : 0.43) },
+  { depth: h => (h.type ? sharedDepth(h) : flyerDepth(h) || 2.04), front: h => (!h.type ? 2.05 : 0.43) },
   plainObstacles,
   { depth: h => flyerDepth(h) || (h.type === 2 ? 1.64 : 1), front: () => 1 },
   { depth: h => sharedDepth(h, 1.21), front: h => (!h.type ? 1.38 : 0.43) },
