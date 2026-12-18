@@ -143,19 +143,18 @@ function waterline() {
     draw(seaGlass, 0, y - 0.62, D - s, 126, 1.24, 10, 0x137689, 2.23)
   }
 }
-let tracks = [],
-  vortices = []
+let vortices = []
 function trackList() {
-  return tracks
+  return entities.tracks
 }
 function vortexList() {
   return vortices
 }
 function newestTrack() {
-  return tracks.at(-1)
+  return entities.tracks.at(-1)
 }
 function addTrack(mark) {
-  tracks.push(mark)
+  entities.tracks.push(mark)
 }
 function newestVortex() {
   return vortices.at(-1)
@@ -164,10 +163,10 @@ function addVortex(pair) {
   vortices.push(pair)
 }
 function snapshotTracks() {
-  return tracks.slice()
+  return entities.tracks.slice()
 }
 function restoreTracks(list) {
-  tracks = list.slice()
+  entities.tracks = list.slice()
 }
 function snapshotVortices() {
   return vortices.slice()
@@ -176,7 +175,8 @@ function restoreVortices(list) {
   vortices = list.slice()
 }
 function dropFadedTrails() {
-  while (tracks.length && (D - tracks[0].s > 10 || time - tracks[0].t > 0.68)) tracks.shift()
+  while (entities.tracks.length && (D - entities.tracks[0].s > 10 || time - entities.tracks[0].t > 0.68))
+    entities.tracks.shift()
   while (vortices.length && time - vortices[0].t > 0.29) vortices.shift()
 }
 // Four samples of the real hull trail supply the water's foam mask.
@@ -201,12 +201,12 @@ function bindWash(depthOnly = false) {
     uniform('stern', [0, 0, 9])
     return
   }
-  let j = tracks.length - 1,
+  let j = entities.tracks.length - 1,
     z = 1
   for (const name of ['stern', 'trailA', 'trailB', 'trailC']) {
-    while (j > 0 && tracks[j - 1].k === last.k && D - tracks[j - 1].s < z) j--
-    const a = tracks[j],
-      b = j > 0 && tracks[j - 1].k === last.k ? tracks[j - 1] : a
+    while (j > 0 && entities.tracks[j - 1].k === last.k && D - entities.tracks[j - 1].s < z) j--
+    const a = entities.tracks[j],
+      b = j > 0 && entities.tracks[j - 1].k === last.k ? entities.tracks[j - 1] : a
     const t = clamp((z - D + a.s) / max(0.001, a.s - b.s))
     uniform(name, [mix(a.x, b.x, t), mix(a.slide, b.slide, t), D - last.s])
     z += 2
@@ -214,7 +214,7 @@ function bindWash(depthOnly = false) {
 }
 const jets = [[], []]
 function resetTrails() {
-  tracks = []
+  entities.tracks = []
   vortices = []
   for (const trail of jets) trail.length = 0
 }
@@ -734,9 +734,9 @@ function drawTrails() {
       if (w > 0.02) rod(point(u), point(v), 0.021 * w, 0xd6f8ff, 1.045, 5, -1.3)
     }
   }
-  for (let i = 1; i < tracks.length; i++) {
-    let u = tracks[i - 1],
-      v = tracks[i]
+  for (let i = 1; i < entities.tracks.length; i++) {
+    let u = entities.tracks[i - 1],
+      v = entities.tracks[i]
     if (v.k !== u.k || v.s - u.s > max(0.7, speed * (v.blades ? 0.057 : 0.02))) continue
     let jet = v.k === 3,
       snow = v.k === 2,

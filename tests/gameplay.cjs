@@ -1238,17 +1238,17 @@ run(`{
  entities.hazards=[];entities.tokens=[];sample(18);
  action('right');sample(15);
  if(runner.bearing>=-.18||runner.edge<=.22||runner.pressure<.31)throw Error('No loaded turn');
- if(!tracks.some(p=>p.k===2&&p.slide>.28)||!entities.particles.some(b=>b.powder))throw Error('No carve trace');
+ if(!entities.tracks.some(p=>p.k===2&&p.slide>.28)||!entities.particles.some(b=>b.powder))throw Error('No carve trace');
  const before=runner.x;
  action('left');sample(1);
  if(runner.x<before||runner.x>before+.14)throw Error('Abrupt carve reversal');
  sample(52);
  if(runner.target!==0||Math.abs(runner.x)>.27)throw Error('Missed centre lane');
- action('up');sample(14);let last=tracks.at(-1);
+ action('up');sample(14);let last=entities.tracks.at(-1);
  sample(39);
- if(!runner.jump||tracks.at(-1)!==last||runner.pressure>.015)throw Error('Airborne edge contact');
+ if(!runner.jump||entities.tracks.at(-1)!==last||runner.pressure>.015)throw Error('Airborne edge contact');
  sample(66);
- if(runner.jump||tracks.at(-1)===last||runner.land<=0)throw Error('No landing');
+ if(runner.jump||entities.tracks.at(-1)===last||runner.land<=0)throw Error('No landing');
  shieldStyle=0;runner.shield=true;sample(12);
  if(!entities.particles.some(b=>b.spark))throw Error('Missing active shield trail');
  avatar(runner,posture(D));
@@ -2284,15 +2284,15 @@ run(`{
   if(p.shift!==1||p.x!==0)throw Error('Missed lane centre '+id);
   if(id===3||id===8||id===6){
    action('left');stepMany(14);
-   const last=tracks.at(-1),rear=id===3?.96:id===8?.658:.671;
+   const last=entities.tracks.at(-1),rear=id===3?.96:id===8?.658:.671;
    if(last.k!==id||abs(last.x-p.x-rear*sin(r.yaw))>.001||
       abs(D-last.s-rear*cos(r.yaw))>.001)throw Error('Trail outside contact patch '+id);
    if(id===3&&!(r.pitch>0&&entities.particles.some(b=>b.droplet)))throw Error('Dry hull');
    if(id===8&&!r.shock)throw Error('Rigid suspension');
    action('up');stepMany(48);
-   if(tracks.at(-1)!==last||r.grip||r.load>.003)throw Error('Airborne contact '+id);
+   if(entities.tracks.at(-1)!==last||r.grip||r.load>.003)throw Error('Airborne contact '+id);
    stepMany(62);
-   if(tracks.at(-1)===last||r.impact<.1)throw Error('No landing load '+id)
+   if(entities.tracks.at(-1)===last||r.impact<.1)throw Error('No landing load '+id)
   }
   for(let i=0;i<36;i++){
    action(i%4<2?'right':'left');stepMany(6);
@@ -2301,7 +2301,7 @@ run(`{
  }
  if(timings.size!==8)throw Error('Shared handling');
  play();
- if(p.ride.yaw||p.ride.bank||p.ride.load||p.ride.impact||tracks.length)throw Error('Stale steering')
+ if(p.ride.yaw||p.ride.bank||p.ride.load||p.ride.impact||entities.tracks.length)throw Error('Stale steering')
 }`)
 console.log('Verified ride timing, steering reversals, takeoffs and contact patches.')
 
@@ -2581,7 +2581,7 @@ run(`{
    }
   };
   tire=(x,y,z)=>{
-   const t=tracks.at(-1),q=pointInFrame(M,[x,y,z]),a=abs(x)>.2?Math.sign(x):0;
+   const t=entities.tracks.at(-1),q=pointInFrame(M,[x,y,z]),a=abs(x)>.2?Math.sign(x):0;
    const dx=a?t.x+a*t.dx:t.bowX,ds=a?t.s+a*t.ds:t.bowS;
    if(!(Math.hypot(dx-q[0],D-ds-q[2])<.006))throw Error('Yacht track missed wheel');
    seen++
@@ -2590,9 +2590,9 @@ run(`{
    if(i===28||i===61)action(i===28?'left':'right');
    tick(1/120);trackY=height(D);avatar(runner,posture(D))
   }
-  const mark=tracks.at(-1);
+  const mark=entities.tracks.at(-1);
   action('up');for(let i=0;i<44;i++)tick(1/120);
-  if(mark!==tracks.at(-1)||seen!==303||windows!==101)throw Error('Missing yacht contacts or window')
+  if(mark!==entities.tracks.at(-1)||seen!==303||windows!==101)throw Error('Missing yacht contacts or window')
  }finally{
   tire=wheel;draw=emit;runState.expedition=false;ready()
  }
