@@ -1,7 +1,11 @@
 'use strict'
+import { PI, TAU, clamp, cos, floor, sin, step } from './render.js'
+import { runner } from './rider.js'
+import { trickClock, trickPhase } from './air.js'
+import { crankAngle } from './travel.js'
 // Short contact recordings, made once alongside the score and fall
 // library. Durations include the decay of the resonating material.
-const trickClips = {
+export const trickClips = {
   tread: 0.158,
   grip: 0.134,
   ply: 0.129,
@@ -50,7 +54,7 @@ const trickClips = {
   clatter: 0.31
 }
 // This whole function also runs inside the sample worker.
-function trickSample(name, rate, duration) {
+export function trickSample(name, rate, duration) {
   const { PI, sin, cos, exp, min, max, abs, sqrt } = Math,
     TAU = PI * 2
   const n = Math.round(rate * duration),
@@ -528,14 +532,14 @@ function trickSample(name, rate, duration) {
 
 // Read the same linear time as the pose. The animation may speed up
 // under boost and slow down for a moment at the end of a rewind.
-function trickRev() {
+export function trickRev() {
   const t = line.roll
   if (!t || t.abort) return 1
   const u = trickClock(t)
   // Free spin, throttle lift, then power on as the wheels line up.
   return 1 + 0.097 * step(0, 0.16, u) - 0.261 * step(0.23, 0.67, u) + 0.197 * step(0.71, 0.99, u)
 }
-function createTrickAudio(ctx, output, clip) {
+export function createTrickAudio(ctx, output, clip) {
   const bus = ctx.createGain(),
     voices = new Set()
   bus.gain.value = 1.34
