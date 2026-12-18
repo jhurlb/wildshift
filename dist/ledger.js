@@ -498,7 +498,6 @@ function movePrompt(t) {
       cue = timing(f.skill, f.move, lift ? 'UP' : 'DOWN', lift ? 0.34 : 0.48, lift ? -0.08 : 0.052, 1.45)
     } else if (!t.start && elapsed > 10 && elapsed < 13 && !l.peak) cue = 'UP TWICE TO TRICK'
   }
-  // Teach one safe lane change as the opening coin trail branches.
   if (
     !cue &&
     !t.start &&
@@ -534,7 +533,6 @@ function lineHud({ k, edge, lower, bottom }, t) {
   }
   const { cue, tone, wait, width } = movePrompt(t)
   if (cue) {
-    // Put the next command below the riding line at a stable size.
     // Reserve the FPS badge's real footprint, even on narrow phones.
     const space = (2 * edge - (uiState.showFPS ? 110 : 0)) * k
     const scale = min(space / width, max(k, min(0.986, H / 407)))
