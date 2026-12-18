@@ -1010,6 +1010,18 @@ const keyCommands = {
   KeyS: 'down',
   Space: 'up'
 }
+function sharedKey(e, cmd) {
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (mode === 'pause') unpause()
+    else if (mode === 'help' || mode === 'log') ready()
+    else pause()
+  } else if (mode === 'play' && cmd) action(cmd)
+  else if (e.code === 'Space' || e.code === 'Enter') {
+    if (mode === 'over' || mode === 'home') play()
+    else if (mode === 'help' || mode === 'log') ready()
+    else unpause()
+  }
+}
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (devSequence(e)) {
@@ -1055,16 +1067,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'Escape' || e.code === 'KeyP') choose('shieldCancel')
     else if (e.code === 'Space' || e.code === 'Enter') choose('shieldApply')
     else if (cmd === 'left' || cmd === 'right') choose(cmd === 'left' ? 'shieldPrev' : 'shieldNext')
-  } else if (e.code === 'Escape' || e.code === 'KeyP') {
-    if (mode === 'pause') unpause()
-    else if (mode === 'help' || mode === 'log') ready()
-    else pause()
-  } else if (mode === 'play' && cmd) action(cmd)
-  else if (e.code === 'Space' || e.code === 'Enter') {
-    if (mode === 'over' || mode === 'home') play()
-    else if (mode === 'help' || mode === 'log') ready()
-    else unpause()
-  }
+  } else sharedKey(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
