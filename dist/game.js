@@ -1023,6 +1023,11 @@ function sharedKey(e, cmd) {
   }
 }
 const screenKeys = {
+  dev(e, cmd) {
+    if (e.code === 'Escape' || e.code === 'KeyP') ready()
+    else if (e.code === 'Enter' || e.code === 'Space') choose('rides')
+    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontier' : 'coast')
+  },
   rides(e, cmd) {
     const count = rideList().length
     if (e.code === 'Escape' || e.code === 'KeyP') choose('dev')
@@ -1067,10 +1072,6 @@ window.addEventListener('keydown', e => {
   else if (mode === 'scores') {
     if (['Escape', 'KeyP', 'Enter', 'Space'].includes(e.code)) choose('scoreBack')
     else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontierScores' : 'coastScores')
-  } else if (mode === 'dev') {
-    if (e.code === 'Escape' || e.code === 'KeyP') ready()
-    else if (e.code === 'Enter' || e.code === 'Space') choose('rides')
-    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontier' : 'coast')
   } else (screenKeys[mode] ?? sharedKey)(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
