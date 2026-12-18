@@ -112,13 +112,11 @@ export function trickFrame(p, o) {
     z = 0
   let pivot = 1.97 * p.jump + 0.83
   if (o.run) {
-    // Vault. Drive the lead knee through before drawing the arms in.
     y = a * ((late ? 0.853 * w : TAU * v) - 0.159 * push)
     x = -0.339 * w + 0.147 * open
     z = -a * 0.403 * w
   } else if (o.inline) {
     if (o.wild) {
-      // Ice. A split leap opens across the ice and closes on one edge.
       y = a * (0.831 * w - 0.143 * open)
       z = -a * (0.128 * w - 0.071 * open)
       x = 0.079 * w
@@ -130,12 +128,10 @@ export function trickFrame(p, o) {
   } else if (o.snow || o.surf) {
     const snow = o.snow
     pivot += 0.167 * (o.surf ? boreLevel(p.x, 0) : 0)
-    // A low banked spin on the wave. More off-axis on a snow kicker.
     x = snow ? -0.257 * w + 0.118 * open : 0.117 * w - 0.163 * open
     z = a * (snow ? -(ramp ? 0.953 : 0.691) * w : 0.322 * w - 0.161 * open)
     y = a * ((late ? 1.277 * w : TAU * v) - 0.167 * push + 0.133 * open)
   } else if (o.skate) {
-    // The rider stays above the trucks while the board rotates freely.
     y = a * (-0.209 * push + 0.126 * w - 0.053 * open)
     z = a * (0.137 * w - 0.049 * open)
     x = 0.067 * w
@@ -175,8 +171,6 @@ export function airBody(m, p, o) {
     m.look = -a * (0.21 * wind - 0.262 * open)
     m.neckLift = (m.neckLift || 0) - 0.178 * w
   } else if (o.snow || o.surf) {
-    // Fold toward the toe edge, pull the board toward the hand and
-    // let the head find the exit before letting go of the grab.
     const grab = (k.grab = step(0.083, 0.388, u) * step(0.859, 0.563, u) * (1 - k.back))
     m.hips += 0.088 * open - 0.091 * push
     m.hips = mix(m.hips, 0.436, grab)
@@ -198,7 +192,6 @@ export function airLeg(m, o, p, a, C, angle) {
   let foot = null,
     tip = 0
   if (o.run) {
-    // One knee leads the vault. The trailing heel stays up and behind.
     foot = lead ? [a * 0.151, -0.513, -0.293] : [a * 0.204, -0.428, 0.394]
     tip = lead ? -0.292 : -1.357
   } else if (o.inline) {
@@ -266,7 +259,6 @@ export function airArms(m, o, p, a, hand, elbow) {
   return { hand, elbow }
 }
 
-// A street deck rolls a kickflip. A longer deck spins flat, wheels down.
 // The feet follow the original deck only through the pop and the catch.
 // Keep the long wheelbase out of the rotation so the board stays rigid.
 export function freeDeck(g, bank, len) {
