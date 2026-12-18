@@ -1,7 +1,8 @@
 const uiState = {
   failureShown: false,
   titleVisible: false,
-  uiScale: 1
+  uiScale: 1,
+  insetX: 0
 }
 function showFailure(text) {
   if (uiState.failureShown) return

@@ -304,18 +304,17 @@ function startTips(layout, slide) {
 }
 // Symmetric margins keep the action centred, including in landscape when
 // the camera cutout may be at either edge. Read CSS only after a resize.
-let insetX = 0,
-  insetY = 0,
+let insetY = 0,
   measureInsets = true
 window.addEventListener('resize', () => (measureInsets = true))
 function hud(dt) {
   if (measureInsets && window.getComputedStyle) {
     const css = getComputedStyle(ui)
-    insetX = max(parseFloat(css.paddingLeft) || 0, parseFloat(css.paddingRight) || 0)
+    uiState.insetX = max(parseFloat(css.paddingLeft) || 0, parseFloat(css.paddingRight) || 0)
     insetY = max(parseFloat(css.paddingTop) || 0, parseFloat(css.paddingBottom) || 0)
     measureInsets = false
   }
-  drawHud(W - 2 * min(W * 0.16, insetX), H - 2 * min(H * 0.16, insetY))
+  drawHud(W - 2 * min(W * 0.16, uiState.insetX), H - 2 * min(H * 0.16, insetY))
   flush(true)
 }
 function fpsBadge(x, y, k) {
