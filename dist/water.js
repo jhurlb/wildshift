@@ -4,7 +4,7 @@
 // Height and direction of the bore correspond to boreLevel in surf.js.
 // A single face peels along one shoulder. The opposite shoulder trails
 // behind the board. The wash rides the wave instead of the riverbed.
-const boreVertex = `
+export const boreVertex = `
 uniform vec3 boreBounds,boreShape;
 float peel(float x){
  return smoothstep(.01,.929,sign(x)*boreShape.x);
@@ -47,7 +47,7 @@ vec3 turnOver(float x,float u){
  return vec3(x-sign(x)*reach*.951,y,z-1.29*reach);
 }
 `
-const waterShader = `
+export const waterShader = `
 uniform highp sampler2D mirrorMap;
 uniform vec3 capture,stern,trailA,trailB,trailC,boreBounds;
 float wash(vec2 p,vec2 detail,float bubbles){
