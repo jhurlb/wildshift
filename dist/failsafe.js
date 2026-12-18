@@ -9,7 +9,8 @@ const uiState = {
   insetY: 0,
   measureInsets: true,
   rideCursor: 0,
-  rideColumns: 2
+  rideColumns: 2,
+  swipe: null
 }
 function showFailure(text) {
   if (uiState.failureShown) return

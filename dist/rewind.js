@@ -117,7 +117,7 @@ function rewindRun() {
   reel.from = runner.fall
   reel.index = v.length - 1
   reel.queued.length = 0
-  swipe = null
+  uiState.swipe = null
   mode = 'rewind'
   audio.fx('reverse')
 }

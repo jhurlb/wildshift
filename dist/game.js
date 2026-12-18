@@ -986,26 +986,25 @@ function frame(dt) {
   flush()
   hud(dt)
 }
-let swipe = null
 canvas.addEventListener('pointerdown', e => {
   if (!e.isPrimary) return
   audio.open()
-  swipe = [e.clientX, e.clientY]
+  uiState.swipe = [e.clientX, e.clientY]
   canvas.setPointerCapture(e.pointerId)
 })
 canvas.addEventListener('pointermove', e => {
-  if (!swipe || !e.isPrimary || (mode !== 'play' && mode !== 'rewind')) return
-  let dx = e.clientX - swipe[0],
-    dy = e.clientY - swipe[1]
+  if (!uiState.swipe || !e.isPrimary || (mode !== 'play' && mode !== 'rewind')) return
+  let dx = e.clientX - uiState.swipe[0],
+    dy = e.clientY - uiState.swipe[1]
   if (max(abs(dx), abs(dy)) > clamp(W * 0.047, 19, 45)) {
     const cmd = abs(dx) > abs(dy) ? (dx > 0 ? 'right' : 'left') : dy < 0 ? 'up' : 'down'
     if (mode === 'rewind') queueRecovery(cmd)
     else action(cmd)
-    swipe = null
+    uiState.swipe = null
   }
 })
-window.addEventListener('pointerup', () => (swipe = null))
-window.addEventListener('pointercancel', () => (swipe = null))
+window.addEventListener('pointerup', () => (uiState.swipe = null))
+window.addEventListener('pointercancel', () => (uiState.swipe = null))
 const keyCommands = {
   ShiftLeft: 'boost',
   ShiftRight: 'boost',
