@@ -82,7 +82,6 @@ export function planStreet(sec, row, group) {
   if (middle && (at < 0.236 || at > 0.737) && bay % 2 === 1) middle.street = 'tram'
   if (bay === 0 && group.length > 1) group[1].street = 'bus'
   if (bay === 1 && middle) middle.street = 'car'
-  // Some addresses have a second story after the ordinary rush hour.
   // A stopped crew always has a sidewalk and a genuine target window.
   const streetLevel = at < 0.216 || at > 0.753
   const curb = group.find(o => o.l !== 0)
@@ -104,11 +103,9 @@ export function planStreet(sec, row, group) {
     o.bus = o.street === 'bus'
   }
 }
-// A low-flange track set flush with the street. The conductor and its
-// suspension use the same height as the collector on the cars below.
+// The conductor and its suspension use the same height as the collector on the cars below.
 export function tramWay(s, sec, cross) {
   const span = sec.u === 5 || sec.end === 5
-  // The last pair ends against the station sill.
   if (sec.end !== 5)
     for (const a of signs) {
       const x = 0.799 * a
@@ -137,8 +134,7 @@ export function tramWay(s, sec, cross) {
   if (last) rod([0, 5.68, z], [0, 6.08, z], 0.053, graphite, 1, 8)
   if (line.forks.get(sec.start)?.feeder === s) tramFeeder(s)
 }
-// The flash stays at the live end of the insulator. Fragments drop
-// against the sky beyond the right lane and burn out above head height.
+// Fragments drop against the sky beyond the right lane and burn out above head height.
 function tramFeeder(s) {
   const x = 4.39,
     y = 6.084,
@@ -168,7 +164,6 @@ function tramFeeder(s) {
   layer = pass
 }
 export function fleetMark(str, x, y, z, size, colour, material = 4.34) {
-  // Thin extruded letters anchored to the body panel.
   at(x, y, z, 0, 0, 0, () => text3(str, 0, 0, 0, size, colour, 0, 0, material), 1, 1, 0.082)
 }
 function tram(o, detail) {
@@ -225,7 +220,6 @@ function tram(o, detail) {
       box(0, 1.264, z + 0.038 * a, 2.036, 0.119, 0.047, amber, 4.14)
       round(0, 2.688, z + 0.014 * a, 1.853, 0.388, 0.111, 0.044, steel, 4.12)
     }
-    // A recessed cab leaves room for a seated driver, dash and mirrors.
     round(0, 1.374, 4.648, 2.344, 0.448, 0.972, 0.097, 0xf2e1b5, 4.31)
     round(0, 2.721, 4.654, 2.341, 0.341, 0.963, 0.123, 0xf2e1b5, 4.31)
     for (const a of signs) {
@@ -267,7 +261,7 @@ function tram(o, detail) {
       }
       occlusion = old
     }
-    // Diamond collector. The sliding shoe meets the wire at 5.66 m.
+    // The sliding shoe meets the wire at 5.66 m.
     box(0, 3.31, 0, 1.139, 0.171, 1.609, steel, 4.12)
     for (const a of signs)
       for (const b of signs) {
@@ -324,8 +318,6 @@ export function trafficPylon(x, z, scale = 1) {
 }
 function worksBoard(y, z, down, width = 2.353) {
   const plate = down ? 0.34 : 0.354
-  // Only the facing sheet reflects the headlights. The reverse
-  // exposes an unlit ribbed moulding and the two mounting sockets.
   round(0, y, z - 0.002, width, plate, 0.08, 0.028, 0xbb4723, 4.13)
   round(0, y, z + 0.04, width - 0.04, plate - 0.008, 0.004, 0.024, worksWhite, 1.92)
   for (const a of signs) {
@@ -334,7 +326,6 @@ function worksBoard(y, z, down, width = 2.353) {
     for (const b of signs)
       rod([a * 0.824, y + 0.081 * b, z - 0.048], [a * 0.824, y + 0.081 * b, z - 0.064], 0.047, alloy, 1, 6, 6.51)
   }
-  // Painted stripes are separate shallow solids on a rigid plank.
   for (let j = -4; j <= 4; j++) {
     if (down && abs(j) < 2) continue
     beam(
@@ -420,7 +411,6 @@ function streetWorks(o, s, detail) {
     return
   }
   const top = 0.066
-  // Low trench, cable drums, conduit bundles and fresh concrete forms.
   // All four versions share a reflective edge at the real jump height.
   box(0, 0.031, -0.368, 2.389, 0.062, 1.374, 0x2b2c30, 3.36)
   const job = v % 4
@@ -515,7 +505,6 @@ function streetCrew(o, s, detail) {
   const old = occlusion
   occlusion = 1 - (1 - old) * detail
   at(a * (6.537 - LANE), walkTop, -3.51, 0, 0, 0, () => {
-    // A protected repair bay and a compressor sit behind the lamps.
     for (const side of signs) {
       trafficPylon(1.08 * a, side * 2.063, 1.04)
       trafficPylon(-0.458 * a, side * 2.195, 0.969)
