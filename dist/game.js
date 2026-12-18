@@ -217,7 +217,7 @@ function extend() {
   hazards = hazards.filter(h => h.s > D || obstacleS(h) > D - 10 - obstacleDepth(h))
   tokens = tokens.filter(c => c.s > D - 10)
 }
-function ready(slot = null) {
+function resetRunState() {
   dev.prefix = ''
   resetLine()
   resetReel()
@@ -227,6 +227,9 @@ function ready(slot = null) {
   time = elapsed = score = combo = speed = through = noteTime = 0
   lastCoin = -10
   record = false
+}
+function ready(slot = null) {
+  resetRunState()
   // Enter on the clear run-up to the actual transfer, using the same clock
   // and row seed as a full run. Never generate the entire tour on a seek.
   if (slot !== null) {
