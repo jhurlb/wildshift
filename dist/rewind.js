@@ -188,7 +188,7 @@ function rewindTick(dt) {
   restoreFrame(a)
   resetTraffic()
   for (const [sound, last] of a.warnings) warningTimes.set(sound, last)
-  if (!practice && (journal.duels !== a.duels || journal.stamps !== a.stamps)) {
+  if (!runState.practice && (journal.duels !== a.duels || journal.stamps !== a.stamps)) {
     journal.duels = a.duels
     journal.stamps = a.stamps
     storeJournal()

@@ -10,7 +10,7 @@ muted = savedValue('mute') === '1'
 let hazards = [],
   tokens = [],
   particles = []
-const distance = () => max(0, floor(runState.D - (practice?.start ?? startD)))
+const distance = () => max(0, floor(runState.D - (runState.practice?.start ?? startD)))
 function put(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
 }
@@ -213,7 +213,7 @@ function resetRunState() {
   resetLine()
   resetReel()
   runResult = null
-  practice = null
+  runState.practice = null
   runState.D = startD
   time = elapsed = score = runState.combo = speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
@@ -229,7 +229,7 @@ function enterPractice(slot) {
     runState.through = section(runState.D).start
     speed = speedAt(runState.D)
   }
-  practice = { slot, start: runState.D }
+  runState.practice = { slot, start: runState.D }
 }
 function clearWorld() {
   particles = []
@@ -290,13 +290,13 @@ function ready(slot = null) {
   cam.x = 0
   cam.roll = 0
   uiState.mode = 'home'
-  if (practice) {
+  if (runState.practice) {
     runner.age = step(0, 0.42, elapsed)
     weather(runState.D)
   }
 }
 function play() {
-  if (uiState.mode !== 'home') ready(practice?.slot)
+  if (uiState.mode !== 'home') ready(runState.practice?.slot)
   uiState.mode = 'play'
   speed = speedAt(runState.D)
   audio.setLive(true, true)
@@ -338,8 +338,8 @@ function choose(id) {
   else if (id === 'log') uiState.mode = 'log'
   else if (id === 'dev' && uiState.mode === 'rides') uiState.mode = 'dev'
   else if (id === 'frames' && uiState.mode === 'dev') uiState.showFPS = !uiState.showFPS
-  else if (id === 'rides' && (uiState.mode === 'dev' || practice)) {
-    uiState.rideCursor = practice?.slot ?? 0
+  else if (id === 'rides' && (uiState.mode === 'dev' || runState.practice)) {
+    uiState.rideCursor = runState.practice?.slot ?? 0
     ready()
     uiState.mode = 'rides'
   } else if (uiState.mode === 'rides' && /^ride[0-9]+$/.test(id)) {
@@ -483,10 +483,10 @@ function finish() {
   markImpact()
   cutBoost()
   finishScore()
-  if (!practice) saveRecord()
+  if (!runState.practice) saveRecord()
   uiState.mode = 'fall'
   runner.fall = 0
-  runState.record = !practice && distance() > best
+  runState.record = !runState.practice && distance() > best
   if (runState.record) {
     best = distance()
     saveValue(bestKey(), best)

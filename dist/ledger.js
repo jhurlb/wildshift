@@ -1,6 +1,5 @@
 'use strict'
 const seaGlassUI = 0x77e5d6
-let practice = null
 const rideList = () => (expedition ? frontierOrder : order)
 // The seven-key sequence is intentionally local to a single title visit.
 // A wrong key or an elapsed five seconds requires a new leading D.
@@ -247,7 +246,7 @@ function runHud(w, h) {
       plate(0, 0, 0, 152, 55)
       const total = pointsNow(),
         target = topPoints(expedition)
-      const tint = target && !practice && total > target ? seaGlassUI : white
+      const tint = target && !runState.practice && total > target ? seaGlassUI : white
       fitText(total + ' PTS', -63, 9, 10, 18.6, runner.shield ? 111 : 127, tint, 0.08, -1)
       if (runner.shield) draw(bolt, 56, 9, 13, 14, 17, 2, turq)
       fitText(distance() + ' M', -63, -13, 12, 11.8, 64, 0xcfdee3, 0, -1)
@@ -272,11 +271,11 @@ function runHud(w, h) {
       // The speed shares the ride plate. Reserve fixed columns so another
       // digit or a changing kart position never moves the progress bar.
       const stack = chip < 222,
-        height = (stack ? 57 : 43) + (practice ? 14 : 0)
-      const baseline = (practice ? -2 : 5) + (stack ? 8 : 0),
+        height = (stack ? 57 : 43) + (runState.practice ? 14 : 0)
+      const baseline = (runState.practice ? -2 : 5) + (stack ? 8 : 0),
         half = chip * 0.5
       plate(0, 0, 0, chip, height)
-      if (practice) text3('PRACTICE', 0, height * 0.5 - 11, 10, 9.3, seaGlassUI)
+      if (runState.practice) text3('PRACTICE', 0, height * 0.5 - 11, 10, 9.3, seaGlassUI)
       const f = l.forks.get(t.start),
         split = half - 100
       const labelX = stack ? 0 : -49,
@@ -461,7 +460,7 @@ function movePrompt(t) {
     !cue &&
     !t.start &&
     !runState.usedControls &&
-    !practice &&
+    !runState.practice &&
     reel.left === rewindLimit &&
     !best &&
     !topPoints(false) &&

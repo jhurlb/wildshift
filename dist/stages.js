@@ -264,7 +264,7 @@ function stageTick(sec, dt) {
   if (!f.stamp && abs(ahead) < 1.22 && f.choice === 1 && abs(p.x - f.mid.l * LANE) < 1.07 && p.jump > 0.48) {
     const prior = unlocked(),
       newOne = !(journal.stamps & (1 << f.item))
-    if (!practice) {
+    if (!runState.practice) {
       journal.stamps |= 1 << f.item
       storeJournal()
     }
@@ -273,7 +273,13 @@ function stageTick(sec, dt) {
     link('BRASS COMPASS', compassPoints)
     audio.fx('ring')
     notifyGame(
-      practice ? 'COMPASS BONUS' : prior < unlocked() ? 'NEW JACKET' : newOne ? 'COMPASS FOUND' : 'COMPASS BONUS'
+      runState.practice
+        ? 'COMPASS BONUS'
+        : prior < unlocked()
+          ? 'NEW JACKET'
+          : newOne
+            ? 'COMPASS FOUND'
+            : 'COMPASS BONUS'
     )
   }
   // Race a pacing ghost in the first third. Its lead responds to clean
@@ -304,7 +310,7 @@ function stageTick(sec, dt) {
       const win = l.trialScore >= f.goal
       if (win) {
         l.wins++
-        if (!practice) {
+        if (!runState.practice) {
           journal.duels++
           storeJournal()
         }

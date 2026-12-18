@@ -341,7 +341,7 @@ class Director{
   const r=this.r,mode=game.read('uiState.mode'),out=[];
   if(mode!==this.mode){this.mode=mode;this.since=f;this.dwell=r.int(...(mode==='play'?[0,0]:mode==='fall'?[20,90]:[8,this.style==='menus'?160:80]));this.coverage.modes.add(mode)}
   if(mode==='play'){
-   const p=game.eval("practice&&[expedition?'F':'C',practice.slot,practice.start]"),key=p&&p.join(':');
+   const p=game.eval("runState.practice&&[expedition?'F':'C',runState.practice.slot,runState.practice.start]"),key=p&&p.join(':');
    if(key!==this.slotKey){
     this.slotKey=key;
     if(p){this.coverage.practice.push(p[0]+p[1]);this.hopAt=this.style==='hop'?f+Math.round(r.range(...this.stay)*clock.hz):Infinity}

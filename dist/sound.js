@@ -1552,7 +1552,9 @@ const audio = (() => {
     }
     let part
     if (reset) {
-      part = scorePart(practice?.slot ? section(courseAt(0).edges[practice.slot]) : section(runState.D))
+      part = scorePart(
+        runState.practice?.slot ? section(courseAt(0).edges[runState.practice.slot]) : section(runState.D)
+      )
       surgeAt = -10
       played.length = held.length = 0
       performanceTrack = recordings.enabled ? createPerformance(ctx, recordings, part) : null

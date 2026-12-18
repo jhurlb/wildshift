@@ -35,7 +35,7 @@ function storeRuns(tour, rows) {
   saveValue(runKey(tour), JSON.stringify(rows))
 }
 function finishScore() {
-  if (practice || runResult) return
+  if (runState.practice || runResult) return
   const row = { metres: distance(), coins: score, style: line.style, peak: line.peak }
   if (!rowPoints(row)) return
   const previous = runsFor(expedition),
@@ -70,7 +70,7 @@ function stylePoints(name, n) {
   return move
 }
 function scoreControl(id) {
-  if (id === 'scores' && (uiState.mode === 'home' || uiState.mode === 'over') && !practice) {
+  if (id === 'scores' && (uiState.mode === 'home' || uiState.mode === 'over') && !runState.practice) {
     boardOrigin = uiState.mode
     viewTour = expedition
     uiState.mode = 'scores'
@@ -195,7 +195,7 @@ function resultDetails() {
   const rank = runResult?.rank,
     reference = runResult?.previous[0]
   let caption = 'FIRST RUN'
-  if (practice) caption = 'PRACTICE'
+  if (runState.practice) caption = 'PRACTICE'
   else if (rank === 1) caption = reference ? 'NEW TOP SCORE    +' + (pointsNow() - rowPoints(reference)) : 'FIRST PLACE'
   else if (rank)
     caption = 'RANK ' + rank + ' / 10    /    ' + (1 + rowPoints(reference) - pointsNow()) + ' TO BEAT BEST'

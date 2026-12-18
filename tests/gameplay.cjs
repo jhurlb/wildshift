@@ -182,11 +182,11 @@ run(`{
   l.roll={};runner.buffer=null;
   uiState.showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
   const cruise=speed;
-  speed=114.6;practice={slot:5,start:runState.D-99};frameCheck();
+  speed=114.6;runState.practice={slot:5,start:runState.D-99};frameCheck();
   if(!labels.some(q=>q[4]==='114.6'))throw Error('Five-minute speed missing');
   l.thrust=1;frameCheck();
   if(!labels.some(q=>q[4]==='143.3'))throw Error('Boost speed missing');
-  l.thrust=0;speed=cruise;practice=null;
+  l.thrust=0;speed=cruise;runState.practice=null;
   reel.stop=0;reel.left=2;
   for(const name of ['fall','rewind','home','pause','over','scores','log','shields','help','dev','rides']){
    uiState.mode=name;frameCheck()
@@ -475,7 +475,7 @@ run(`{
    if(!(runState.D<past&&runState.D>start&&rewindPower()>.05))throw Error('Rewind did not travel');
    tick(.5);
    if(uiState.mode!=='play'||runState.D!==start||!runner.ride||reel.left!==1||score!==points||
-      line.surge!==gain||gain<=0||line.flow<=0||practice.slot!==i||
+      line.surge!==gain||gain<=0||line.flow<=0||runState.practice.slot!==i||
       Math.abs(runState.through-q.through)>.001||i&&runState.D>=boundary)throw Error('Partial restore '+i);
    steps(290);if(uiState.mode!=='play'||i&&runState.D<=boundary)throw Error('Cannot resume transfer '+i)
   }
@@ -515,7 +515,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
    for(let slot=0;slot<rideList().length;slot++){
     if(uiState.mode!=='rides')choose('rides');choose('ride'+slot);
     const start=runState.D,origin=best,course=courseAt(0),edge=course.edges[slot];
-    if(uiState.mode!=='play'||slot!==practice?.slot||distance()||start>edge&&slot)throw Error('Wrong practice entry');
+    if(uiState.mode!=='play'||slot!==runState.practice?.slot||distance()||start>edge&&slot)throw Error('Wrong practice entry');
     if(!line.forks.has(edge))throw Error('Practice route missing on entry');
     if(slot&&abs(timeAt(edge)-timeAt(start)-1.79)>1e-6)throw Error('Missing approach');
     while(runState.D<edge+8&&uiState.mode==='play')tick(1/120);
@@ -526,13 +526,13 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
     stageTick(section(runState.D),1/120);
     if(!f.stamp||!line.wins)throw Error('Practice disabled the challenge');
     finish();tick(2);play();
-    if(!practice||runState.D!==start||runState.record||best!==origin||distance()||line.stamp)throw Error('Wrong practice retry');
+    if(!runState.practice||runState.D!==start||runState.record||best!==origin||distance()||line.stamp)throw Error('Wrong practice retry');
     pause();choose('rides');
     if(uiState.mode!=='rides'||uiState.rideCursor!==slot)throw Error('Picker navigation');
    }
   }
   choose('coast');choose('close');
-  if(practice||uiState.mode!=='home')throw Error('Stuck in practice mode')
+  if(runState.practice||uiState.mode!=='home')throw Error('Stuck in practice mode')
  }`)
  assert.equal(prior,run('JSON.stringify(journal)'))
  assert.equal(storage['wildshift.log'],saved)
@@ -2546,7 +2546,7 @@ run(`{
  let support,high=0;
  try{
   expedition=true;ready(frontierOrder.indexOf(10));play();
-  runState.D=courseAt(0).edges[practice.slot]+232;elapsed=time=timeAt(runState.D);speed=speedAt(runState.D);
+  runState.D=courseAt(0).edges[runState.practice.slot]+232;elapsed=time=timeAt(runState.D);speed=speedAt(runState.D);
   extend();hazards=[];tokens=[];draw=()=>{};
   iceBlade=gear=>{
    const up=axisOf(gear.track,1),y=dot3(up,axisOf(gear.track,3));
@@ -2572,7 +2572,7 @@ run(`{
  let seen=0,windows=0;
  try{
   expedition=true;ready(frontierOrder.indexOf(5));play();
-  runState.D=courseAt(0).edges[practice.slot]+427;speed=speedAt(runState.D);elapsed=time=timeAt(runState.D);
+  runState.D=courseAt(0).edges[runState.practice.slot]+427;speed=speedAt(runState.D);elapsed=time=timeAt(runState.D);
   extend();hazards=[];tokens=[];
   draw=(mesh)=>{
    if(mesh===yachtSail[3]){

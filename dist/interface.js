@@ -454,10 +454,10 @@ function drawHud(W, H) {
       rewindButton(-91 * s, -118 * s, 0.96 * s)
       playButton('retry', 'TRY AGAIN', 92 * s, -118 * s, 0.739 * s)
     } else playButton(dead ? 'retry' : 'resume', dead ? 'TRY AGAIN' : 'RESUME', 0, -117 * s, 0.88 * s)
-    const x = practice || dead ? 88 * s : 0
+    const x = runState.practice || dead ? 88 * s : 0
     const q = hit('home', 'Main menu', x, -176 * s, 156 * s, 41 * s)
     text3('MAIN MENU', x, -176 * s, 125, s * q * 13, 0xd1d9d8)
-    if (practice) {
+    if (runState.practice) {
       const v = hit('rides', 'Change practice ride', -x, -176 * s, 167 * s, 41 * s)
       text3('TRY A RIDE', -x, -176 * s, 125, s * v * 13, seaGlassUI)
     } else if (dead) {
