@@ -1,7 +1,11 @@
 'use strict'
+import { at, cam, exp, max, min, step } from './render.js'
+import { boreLevel } from './surf.js'
+import { passingFruit } from './scatter.js'
+import { drawPieces, impactLocal, propMotion } from './deflection.js'
 // A cast keeps a group of original instance transforms together, until
 // the assembly leaves the chase camera or its last moving part settles.
-function rigidDeflection(q, t) {
+export function rigidDeflection(q, t) {
   const k = q.kind
   const initial = occlusion,
     pass = layer
@@ -29,7 +33,7 @@ function rigidDeflection(q, t) {
 // Low debris shares the rider's forward momentum, then sheds it.
 // Measure headroom in metres so Boost never carries a piece into
 // the next row. Sideways room depends on the adjacent obstacle.
-function projectiles(q, t, cast, offset = q.kind === 'pallet' ? 1.479 : 0.762, margin = 0) {
+export function projectiles(q, t, cast, offset = q.kind === 'pallet' ? 1.479 : 0.762, margin = 0) {
   const h = q.h
   const travel = D - q.d,
     snap = 1 - exp(-12.6 * t)
@@ -57,7 +61,7 @@ function projectiles(q, t, cast, offset = q.kind === 'pallet' ? 1.479 : 0.762, m
   }
   return { snap, flight, fade, hop, blocked, span, toss }
 }
-function snowmanDeflection(q, t, cast) {
+export function snowmanDeflection(q, t, cast) {
   const a = q.side,
     travel = D - q.d
   // The middle ball takes the blow. Its twig arms cartwheel uphill
