@@ -25,10 +25,10 @@ function planKickers(sec, f) {
     // The mandatory obstacle always blocks the previous lane, and the
     // normal coin path uses row.l. Only the third lane can host a ramp.
     const l = -a.l - row.l
-    const spare = hazards.find(h => h.s === row.s && h.l === l)
+    const spare = hazardList().find(h => h.s === row.s && h.l === l)
     const t = timeAt(row.s),
       v = speedAt(row.s)
-    const exit = hazards.find(h => h.s === next.s && h.l === l)
+    const exit = hazardList().find(h => h.s === next.s && h.l === l)
     // A landing away from the next line needs time to change lanes
     // before the obstacle's nose. Never require a two-lane return.
     if (exit && abs(l - next.l) > 1) continue
@@ -44,7 +44,9 @@ function planKickers(sec, f) {
     if (special.some(q => timeAt(q.s) > at - 0.563 && timeAt(q.s) < at + 1.366)) continue
     // Account for the complete travel envelope of walking beach traffic,
     // including the length of a carried board, before committing the mesh.
-    if (hazards.some(h => h.l === l && h.s < row.s && h.s + (h.drive?.speed > 0 ? h.drive.room : 0) + 2.36 >= from))
+    if (
+      hazardList().some(h => h.l === l && h.s < row.s && h.s + (h.drive?.speed > 0 ? h.drive.room : 0) + 2.36 >= from)
+    )
       continue
     const h = style.height * clamp(len / (0.203 * v), 0.73, 1)
     const priority = (!exit ? 4 : 0) + (l ? 2 : 0) + (abs(a.l - l) === 1 ? 1 : 0) + min(1, approach)
@@ -69,7 +71,7 @@ function planKickers(sec, f) {
   for (const { spare, ...k } of proposals) {
     if (spare && f.kickers.length >= 2) break
     if (f.kickers.some(p => abs(k.at - p.at) < 4.4)) continue
-    if (spare) hazards.splice(hazards.indexOf(spare), 1)
+    if (spare) removeHazard(spare)
     f.kickers.push(k)
     if (f.kickers.length === 3) break
   }
