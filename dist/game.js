@@ -1022,6 +1022,13 @@ function sharedKey(e, cmd) {
     else unpause()
   }
 }
+const screenKeys = {
+  shields(e, cmd) {
+    if (e.code === 'Escape' || e.code === 'KeyP') choose('shieldCancel')
+    else if (e.code === 'Space' || e.code === 'Enter') choose('shieldApply')
+    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'left' ? 'shieldPrev' : 'shieldNext')
+  }
+}
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (devSequence(e)) {
@@ -1063,11 +1070,7 @@ window.addEventListener('keydown', e => {
       rideCursor = mod(rideCursor + step, count)
       if (e.target.tagName === 'BUTTON') hot.get('ride' + rideCursor)?.focus()
     }
-  } else if (mode === 'shields') {
-    if (e.code === 'Escape' || e.code === 'KeyP') choose('shieldCancel')
-    else if (e.code === 'Space' || e.code === 'Enter') choose('shieldApply')
-    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'left' ? 'shieldPrev' : 'shieldNext')
-  } else sharedKey(e, cmd)
+  } else (screenKeys[mode] ?? sharedKey)(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
