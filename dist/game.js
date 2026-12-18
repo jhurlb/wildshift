@@ -473,6 +473,7 @@ function finish() {
   audio.setLive(false)
   audio.fx('crash')
 }
+const auraSaveGrace = 1.65
 function detect(pose = posture(D)) {
   let p = runner
   for (let o of tokens) {
@@ -538,7 +539,7 @@ function detect(pose = posture(D)) {
       deflect(h, nose, p.inv <= 0)
       if (p.inv <= 0) {
         p.shield = false
-        p.inv = 1.65
+        p.inv = auraSaveGrace
         notifyGame('AURA SAVE')
       }
     } else {
