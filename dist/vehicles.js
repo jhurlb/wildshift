@@ -77,8 +77,7 @@ export function seaScooter(rider, wash = true) {
     })
   }
   if (wash) nozzleTrace()
-  // Seat the battery housing on the inlet collar. Keep the grille
-  // outside the housing and clear of the mask as the diver tucks.
+  // Keep the grille outside the housing and clear of the mask as the diver tucks.
   draw(crown, 0, 0.309, 0, 0.495, 0.763, 0.491, 0xd74c16, 4.03)
   cyl(0, -0.023, 0, 0.328, 0.074, graphite, 0.882, 24, 4.12)
   cyl(0, -0.073, 0, 0.337, 0.054, ink, 1, 24, 4.13)
@@ -99,8 +98,7 @@ export function diveMask(t) {
   })
   occlusion = old
 }
-// Pressed lower body and swept cabin. Inset sills leave clearance for
-// both tire shoulders. The nose stays at the obstacle's meeting point.
+// Inset sills leave clearance for both tire shoulders. The nose stays at the obstacle's meeting point.
 const saloonBody = hullMesh(
   [
     [-2.021, 0, 0, 0.635],
@@ -171,8 +169,6 @@ function busCab(c, z, flash, spill) {
   if (near) {
     occlusion = 1 - (1 - old) * near
     fleetMark(String(306 + v), 0.829, 1.146, z + 0.05, 0.086, steel, 4.12)
-    // The driver leans into the horn and lets go of the wheel if an
-    // Aura sends the vehicle aloft.
     const skin = beachSkins[v % 6],
       brace = step(0, 0.163, spill),
       alert = 0.045 * flash
@@ -313,8 +309,6 @@ export function traffic(c, bus, travel = 0, flash = 0, spill = -1) {
     }
   })
 }
-// A sand quad with independent steering, exposed half-shafts, suspension,
-// a rear rack and two low-pressure tires on each axle.
 export function fourWheeler(turn, shock, wheelDistance, bank = 0, gear = null) {
   // The tire contact patches stay on the sand. Both inner wishbone pins
   // and the upper damper eye follow the sprung chassis through a turn.
@@ -386,11 +380,9 @@ export function fourWheeler(turn, shock, wheelDistance, bank = 0, gear = null) {
       box(0, 0.018, 0, 0.136, 0.007, 0.076, 0x346877, 3.86)
       for (const a of signs) cyl(a * 0.097, 0.01, 0.024, 0.018, 0.013, alloy, 1, 6, 4.21)
     })
-    // The saddle narrows where the rider straddles the engine.
     round(0, 0.818, 0.218, 0.368, 0.358, 0.791, 0.141, 0x282326, 4.61)
     round(0, 0.82, -0.219, 0.281, 0.274, 0.553, 0.117, 0x282326, 4.61)
     for (const a of signs) {
-      // Side covers, cylinder fins, transmission case and frame gussets.
       at(0.306 * a, 0.736, -0.072, -0.097, 0, 0, () => {
         round(0, 0, 0, 0.084, 0.159, 0.659, 0.034, 0xb64818, 4.03)
         box(0.044 * a, 0.027, -0.074, 0.007, 0.021, 0.412, linen)
@@ -445,7 +437,6 @@ export function fourWheeler(turn, shock, wheelDistance, bank = 0, gear = null) {
   })
 }
 
-// Moulded crown, visor peak, reflective panels and rear vent slats.
 const helmetShell = loft(
   [
     [-0.19, 0.125, 0.175],
