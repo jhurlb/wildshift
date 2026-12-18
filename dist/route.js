@@ -273,6 +273,7 @@ const runState = {
   lastCoin: -10,
   note: '',
   noteTime: 0,
+  through: 0,
   usedControls: false,
   failureTip: ''
 }

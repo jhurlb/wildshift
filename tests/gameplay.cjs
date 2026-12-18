@@ -476,7 +476,7 @@ run(`{
    tick(.5);
    if(uiState.mode!=='play'||runState.D!==start||!runner.ride||reel.left!==1||score!==points||
       line.surge!==gain||gain<=0||line.flow<=0||practice.slot!==i||
-      Math.abs(through-q.through)>.001||i&&runState.D>=boundary)throw Error('Partial restore '+i);
+      Math.abs(runState.through-q.through)>.001||i&&runState.D>=boundary)throw Error('Partial restore '+i);
    steps(290);if(uiState.mode!=='play'||i&&runState.D<=boundary)throw Error('Cannot resume transfer '+i)
   }
  }
@@ -752,7 +752,7 @@ run(`{
   ready();play();
   const sec=section(courseAt(start).edges[order.indexOf(id)]);
   runState.D=sec.start+sec.len*.24;elapsed=time=timeAt(runState.D);speed=speedAt(runState.D);
-  runner.age=1;through=sec.start;line.forks.clear();extend();tokens=[];hazards=[];
+  runner.age=1;runState.through=sec.start;line.forks.clear();extend();tokens=[];hazards=[];
   line.forks.get(sec.start).kickers=[];line.charge=boostCost;fireBoost();
   let visible=0;
   for(let j=0;j<32;j++){
@@ -1054,7 +1054,7 @@ run(`{
    const f=line.forks.get(sec.start),q=f.skill;
    if(f.move!==name)throw Error('Feature suited to wrong ride '+name);
    all.add(f.move);f.choice=1;
-   hazards=[];through=sec.finish;
+   hazards=[];runState.through=sec.finish;
    elapsed=time=timeAt(q.s)-.31;runState.D=positionAt(time);speed=speedAt(runState.D);
    const wake=name==='LAUNCH',row=tokens.filter(o=>o.l===q.l&&o.s>runState.D&&o.s<=q.s+4*coinGap(q.s)+.001);
    tokens=wake?row.slice():[];
@@ -1157,7 +1157,7 @@ run(`{
  const submit=draw,bays=[];
  const inspect=d=>{
   runState.D=d;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);
-  through=section(runState.D).start;extend();bays.length=0;frame(0);
+  runState.through=section(runState.D).start;extend();bays.length=0;frame(0);
   if(laneSubject||occlusion)throw Error('Leaked surface mask')
  };
  try{
@@ -2216,7 +2216,7 @@ run(`{
    for(let j=0;j<4;j++)c=courseAt(c.finish+1);
    const slot=expedition?frontierOrder.indexOf(11):order.indexOf(i);
    runState.D=mix(c.edges[slot],c.edges[slot+1],.49);time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);
-   through=c.edges[slot];extend();tokens=[];hazards=[];runner.age=1;
+   runState.through=c.edges[slot];extend();tokens=[];hazards=[];runner.age=1;
    const taps=[];
    audio.fx=(k,n)=>{if(k===(i?'seam':'stride'))taps.push([elapsed,n])};
    if(i){line.charge=boostCost;fireBoost()}
@@ -3363,7 +3363,7 @@ run(`{
   must(sec.index===frontierOrder[i]&&sec.slot===i,'Broken Frontier slot');
   must(sec.prev===frontier[frontierOrder[(i+11)%12]]&&sec.after===section(end).wild,'Wrong transfer');
   must(Math.abs(height(end-.01)-height(end+.01))<.001,'Discontinuous Frontier terrain');
-  must(line.forks.get(s)?.item===9+sec.index||s>=through,'Compass ID changed');
+  must(line.forks.get(s)?.item===9+sec.index||s>=runState.through,'Compass ID changed');
   for(let v of [s+122,sec.finish-4,sec.finish+.1,sec.finish+7]){
    runState.D=v;elapsed=time=timeAt(v);speed=speedAt(runState.D);extend();
    const o=posture(runState.D);
@@ -3699,7 +3699,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    for(let i=0;i<3;i++)tr=courseAt(tr.finish);
    hazards=[];generate(section(tr.city));
    const h=hazards.find(h=>h.street==='pursuit'&&h.drive);
-   hazards=[h];tokens=[];through=tr.finish;
+   hazards=[h];tokens=[];runState.through=tr.finish;
    runner.x=runner.lineX=runner.from=h.l*LANE;runner.target=h.l;
    const approach=gap=>{runState.D=h.s-gap;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);weather(runState.D)};
    if(state==='fail'){approach(143);recordFrame(true)}

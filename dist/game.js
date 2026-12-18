@@ -9,8 +9,7 @@ best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
 let hazards = [],
   tokens = [],
-  particles = [],
-  through = 0
+  particles = []
 const distance = () => max(0, floor(runState.D - (practice?.start ?? startD)))
 function put(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
@@ -201,10 +200,10 @@ function generate(sec) {
 }
 function extend() {
   // Build through the complete 1.79 s practice approach, including fast late entries.
-  while (through < runState.D + max(170, speed * 2.05)) {
-    let r = section(through)
+  while (runState.through < runState.D + max(170, speed * 2.05)) {
+    let r = section(runState.through)
     generate(r)
-    through = r.finish
+    runState.through = r.finish
   }
   hazards = hazards.filter(h => h.s > runState.D || obstacleS(h) > runState.D - 10 - obstacleDepth(h))
   tokens = tokens.filter(c => c.s > runState.D - 10)
@@ -216,7 +215,7 @@ function resetRunState() {
   runResult = null
   practice = null
   runState.D = startD
-  time = elapsed = score = runState.combo = speed = through = runState.noteTime = 0
+  time = elapsed = score = runState.combo = speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
 }
@@ -227,7 +226,7 @@ function enterPractice(slot) {
   if (slot) {
     time = elapsed = timeAt(edge) - 1.79
     runState.D = positionAt(elapsed)
-    through = section(runState.D).start
+    runState.through = section(runState.D).start
     speed = speedAt(runState.D)
   }
   practice = { slot, start: runState.D }
