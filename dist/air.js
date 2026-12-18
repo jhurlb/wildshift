@@ -1,4 +1,21 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { PI, TAU, abs, clamp, cos, ease, max, min, mix, sin, step, transform } from './render.js'
+import { signs, tilt } from './route.js'
+import { bindingYaw, jointFrame } from './attachments.js'
+import { mixPoint, mount } from './motion.js'
+import { runner } from './rider.js'
+import {
+  coastLate,
+  coastTechnique,
+  coastTrickBody,
+  coastTrickBoot,
+  coastTrickFrame,
+  coastTrickGrip
+} from './coastAir.js'
+import { frontierTrickFrame } from './frontierAir.js'
+import { moves } from './lines.js'
+import { boreLevel, foilWidth, waveRocker } from './surf.js'
 // A single jump clock drives the body, any loose board and the landing.
 // Integrate a ramp up to constant angular velocity, then brake. The
 // rotation finishes early enough to spot the landing and open the knees.
@@ -9,13 +26,13 @@ function spinArc(u, from = 0.029, to = 0.902, easeIn = 0.211, easeOut = 0.283) {
   if (t > 1 - easeOut) return 1 - ((1 - t) * (1 - t)) / (2 * easeOut * area)
   return (t - easeIn * 0.5) / area
 }
-function trickClock(t) {
+export function trickClock(t) {
   return t.abort ? t.abort.u : clamp((runner.airTime - t.from) / (0.865 - t.from))
 }
-function trickPhase(t) {
+export function trickPhase(t) {
   return t.abort ? mix(t.abort.phase, t.abort.end, ease(t.returning)) : spinArc(trickClock(t))
 }
-function releaseTrick(t, p) {
+export function releaseTrick(t, p) {
   // A quick dive mirrors the physical jump. Remember the actual pose
   // before that change, including how far the loose board has turned.
   const u = trickClock(t),
@@ -32,11 +49,11 @@ function releaseTrick(t, p) {
   }
   t.returning = 0
 }
-function diveTrick(t, p, dt) {
+export function diveTrick(t, p, dt) {
   t.returning = min(1, t.returning + dt / t.abort.duration)
   p.airTime = mix(t.abort.start, 0.865, t.returning * (0.626 + 0.374 * t.returning))
 }
-function trickMotion(p, o) {
+export function trickMotion(p, o) {
   const t = line?.roll
   if (
     !t ||
@@ -68,7 +85,7 @@ function trickMotion(p, o) {
   if (!o.wild && coastLate[o.id]) k.cue = coastTechnique(k, o, t)
   return k
 }
-function trickTitle(t) {
+export function trickTitle(t) {
   const { id, wild, index } = t.section
   // A late call leaves time for a grab or a short rotation.
   if (!t.early) {
@@ -83,7 +100,7 @@ function trickTitle(t) {
   }
   return wild?.trick || moves[id]
 }
-function trickFrame(p, o) {
+export function trickFrame(p, o) {
   if (o.wild?.cycle) return
   const k = trickMotion(p, o)
   if (!k) return
@@ -135,7 +152,7 @@ function trickFrame(p, o) {
 
 // Work in the local pelvis and chest frames. Build the contact rig from
 // this pose, then solve the soles and grips on the moving equipment.
-function airBody(m, p, o) {
+export function airBody(m, p, o) {
   const k = m.air
   if (k.cue) return coastTrickBody(m, o, k)
   const { u, a, shape: w, push, open, force } = k
@@ -173,7 +190,7 @@ function airBody(m, p, o) {
     m.neckLift = (m.neckLift || 0) + 0.147 * spot
   }
 }
-function airLeg(m, o, p, a, C, angle) {
+export function airLeg(m, o, p, a, C, angle) {
   if (m.air.cue) return coastTrickBoot(m, o, a, C, angle)
   const k = m.air,
     w = k.shape,
@@ -199,7 +216,7 @@ function airLeg(m, o, p, a, C, angle) {
   }
   return { C, angle }
 }
-function airArms(m, o, p, a, hand, elbow) {
+export function airArms(m, o, p, a, hand, elbow) {
   if (m.air.cue) return coastTrickGrip(m, o, a, hand, elbow)
   const k = m.air,
     { shape: w, open, push } = k,
@@ -252,7 +269,7 @@ function airArms(m, o, p, a, hand, elbow) {
 // A street deck rolls a kickflip. A longer deck spins flat, wheels down.
 // The feet follow the original deck only through the pop and the catch.
 // Keep the long wheelbase out of the rotation so the board stays rigid.
-function freeDeck(g, bank, len) {
+export function freeDeck(g, bank, len) {
   const k = g.air,
     { a, u, back, push, force } = k
   const long = len > 1
