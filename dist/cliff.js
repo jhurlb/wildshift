@@ -6,7 +6,6 @@ import { ballastChips, ballastTones, bayArch, carbon, cement, limestone, spire, 
 import { alloy, girder, graphite, oxide } from './crossings.js'
 import { stageAt } from './stages.js'
 import { fittings, onlooker } from './frontierScenes.js'
-// Repeated window bays, slats and railings on the built coast.
 export const spireGlazing = fittings(
   signs.flatMap(a =>
     [-1, 0, 1].flatMap(j => [
@@ -18,8 +17,8 @@ export const spireGlazing = fittings(
 export const depotSlats = fittings(Array.from({ length: 9 }, (_, i) => [0, 0, (i - 4) * 1.97, 0.071, 19.36, 0.046]))
 export const resortRails = fittings(Array.from({ length: 11 }, (_, j) => [0, 0, 1.874 * (j - 5), 0.076, 0.893, 0.076]))
 export const resortMullions = fittings(Array.from({ length: 9 }, (_, j) => [0, 0, 2.01 * (j - 4), 0.282, 2.819, 0.164]))
-// A ten-metre bay of the permanent way. Reuse the same hardware on
-// every tile. The two tie colours, clips and bolts are separate batches.
+// Reuse the same hardware on every tile. The two tie colours, clips and
+// bolts are separate batches.
 export const railFence = fittings(
   Array.from({ length: 5 }, (_, i) => [0, 0.688, 2 * i - 4, 0.114, 1.146, 0.115]).concat(
     [0.68, 0.899, 1.22].map(y => [0, y, 0, 0.137, y > 1 ? 0.111 : 0.049, 10])
@@ -66,8 +65,8 @@ const railBed = (() => {
     rail: rail.map(fittings)
   }
 })()
-// Three sleepers per gravel insert. Use a private seed so neither the
-// choice of detail level nor the order of draws can disturb the stones.
+// Use a private seed so neither the choice of detail level nor the order
+// of draws can disturb the stones.
 function gravelInsert(slab, kind) {
   const out = []
   let key = 49051 + kind * 1657
@@ -198,7 +197,6 @@ export function expressBridge() {
   }
   expressMouth(-27, 28)
   expressMouth(31.48, 19.04)
-  // Paired ventilation towers share a masonry plinth above the portal.
   for (const a of signs) {
     const x = 30 + a * 3.23
     box(x, 17.31, 0, 4.76, 8.551, 5.116, 0xb79a77, 6.1)
@@ -261,8 +259,8 @@ export function passingExpress(pivot) {
   )
 }
 
-// Recessed cabinets, duct runs and tiled station walls. Preserve a solid
-// foundation beneath every descending tile of the optional lower line.
+// Preserve a solid foundation beneath every descending tile of the
+// optional lower line.
 export const stationTiles = fittings(
   Array.from({ length: 12 }, (_, j) => [0, 2.831, (j - 5.5) * 0.811, 0.062, 2.684, 0.753])
 )
@@ -335,7 +333,6 @@ export function railwayDepot(i) {
   })
 }
 export function endGallery() {
-  // The upper path turns into the hillside at its far end.
   box(-4.792, 5.531, -28.338, 8.598, 0.715, 3.011, limestone, 6.1)
   box(-4.791, 6.054, -29.771, 8.661, 0.431, 0.193, cement, 6.1)
   box(-4.791, 6.756, -29.771, 8.719, 0.084, 0.093, graphite, 6.29)
@@ -363,8 +360,6 @@ export function stationBridge(u) {
       box(q, 11.46, 2.801, 3.1, 0.123, 0.418, cement, 6.1)
       for (const a of signs) box(q, 12.381, a * 2.533, 0.114, 1.017, 0.116, graphite, 6.29)
     }
-    // A closed caisson separates the sea from the lift lobby. Its doors
-    // open directly onto the deck. The island has no standalone towers.
     box(30.141, 3.452, 0, 10.027, 16.915, 9.982, 0x968a75, 6.1)
     box(30.171, -1.373, 0, 11.251, 3.282, 10.787, 0x736d65, 6.1)
     box(30.172, 11.703, 0, 10.119, 0.437, 10.287, limestone, 6.1)
@@ -389,7 +384,6 @@ export function stationBridge(u) {
   })
 }
 
-// A survey launch, winch and instrument shed at the tidal steps.
 export function surveyQuay() {
   box(9.73, -2.138, 0, 6.65, 4.512, 16.745, 0x766858, 6.1)
   box(9.73, 0.086, 0, 6.824, 0.237, 16.907, cement, 6.1)
@@ -414,7 +408,6 @@ export function surveyQuay() {
   box(8.586, 1.988, -2.98, 0.832, 0.897, 0.083, 0x2e4c50, 6.33)
   cyl(10.933, 4.72, -5.176, 0.103, 3.789, graphite, 0.588, 7, 6.29)
   for (let i = 0; i < 3; i++) box(10.933, 5.616 + 0.48 * i, -5.176, 1.731 - 0.421 * i, 0.075, 0.113, alloy, 6.52)
-  // Pair of outriggers and a suspended sampling frame.
   const mast = 11.67
   cyl(mast, 2.751, 5.462, 0.352, 5.18, oxide, 0.812, 10, 6.18)
   girder([mast, 4.996, 5.462], [16.118, 6.847, 5.462], 0.248, 0.189, oxide, 6.18)
