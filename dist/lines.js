@@ -109,7 +109,8 @@ const chainWindow = 4.8
 const flowChain = 3,
   flowSeconds = 7,
   flowMaxSeconds = 9,
-  flowExtension = 1.65
+  flowExtension = 1.65,
+  flowMultiplier = 2
 function link(name, points = 2, plain = false) {
   if (mode !== 'play' || runner.inv > 0) return
   const l = line,
@@ -132,14 +133,14 @@ function link(name, points = 2, plain = false) {
   l.until = elapsed + chainWindow
   l.last = elapsed
   if (l.chain >= flowChain) l.flow = active ? min(flowMaxSeconds, l.flow + flowExtension) : flowSeconds
-  const award = points * (active ? 2 : 1)
+  const award = points * (active ? flowMultiplier : 1)
   score += award
   chargeBoost(plain ? 2 : clamp(points, 3, 7))
   l.trialScore += 2
   l.accent = 1
   const bonus = stylePoints(name, l.chain)
   l.style += bonus
-  callout((!active && l.flow ? 'FLOW X2' : name) + '  +' + bonus + ' PTS')
+  callout((!active && l.flow ? `FLOW X${flowMultiplier}` : name) + '  +' + bonus + ' PTS')
   audio.fx(!active && l.flow ? 'flow' : 'style', l.chain, runner.target, name)
   if (!active && l.flow) flowLift()
 }

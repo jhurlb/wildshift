@@ -23,7 +23,7 @@ function bankBoost() {
   audio.fx('boostCell')
 }
 function takeCoin() {
-  score += (line.flow ? 2 : 1) + (line.surge > 0 ? 1 : 0)
+  score += (line.flow ? flowMultiplier : 1) + (line.surge > 0 ? 1 : 0)
   line.trialScore++
   chargeBoost(1)
 }
