@@ -1,17 +1,133 @@
 'use strict'
-let muted = false,
+import { showFailure, uiState } from './failsafe.js'
+import { frontier } from './frontier.js'
+import {
+  H,
+  TAU,
+  W,
+  abs,
+  at,
+  atan2,
+  cam,
+  canvas,
+  clamp,
+  cos,
+  damp,
+  draw,
+  ease,
+  floor,
+  flush,
+  gem,
+  max,
+  min,
+  mix,
+  qualityControl,
+  sealShadows,
+  sin,
+  step
+} from './render.js'
+import { softPuff } from './models.js'
+import { prepareAmbience } from './ambience.js'
+import { fallDuration } from './impacts.js'
+import { audio } from './sound.js'
+import { transferMarker } from './worldModels.js'
+import { airFront } from './updraft.js'
+import { yetiTime } from './frostline.js'
+import {
+  LANE,
+  acceleration,
+  atmosphere,
+  courseAt,
+  cream,
+  distanceScenery,
+  entities,
+  hazard,
+  height,
+  lanes,
+  mod,
+  positionAt,
+  routes,
+  runState,
+  section,
+  skyState,
+  speedAt,
+  startD,
+  startSpeed,
+  tilt,
+  timeAt,
+  twinkle,
+  weather,
+  world
+} from './route.js'
+import { auraRing, boostPickup, coin } from './pickups.js'
+import { clothStep, drawTrails, newCloth, resetTrails, shieldTrail, trailTick, waterline } from './dynamics.js'
+import { newRide, redirect, rideTick } from './handling.js'
+import { poseTick, steer } from './motion.js'
+import { avatar, posture, runner } from './rider.js'
+import { coversCar, planStreet, reserveCurbs, streetLength } from './highStreet.js'
+import { crossings } from './crossings.js'
+import { hot, hud } from './interface.js'
+import { actorX, aimLights, obstacleS, occupiesLane, resetTraffic, scheduleActor, trafficTick } from './traffic.js'
+import { diveTrick } from './air.js'
+import { jumpHeight } from './coastAir.js'
+import { drawLanding } from './landings.js'
+import {
+  closePass,
+  journal,
+  lineInput,
+  lineTick,
+  loseLine,
+  pickupY,
+  resetLine,
+  saveRecord,
+  saveValue,
+  savedValue,
+  storeJournal,
+  touchdown,
+  unlocked
+} from './lines.js'
+import { featureMove, scoreOvertake, stagePlan, stageScene } from './stages.js'
+import { drawKickers, rampCamera, tickKickers } from './jumps.js'
+import {
+  bankBoost,
+  boostCamera,
+  boostGain,
+  boostStep,
+  boostWake,
+  cutBoost,
+  fireBoost,
+  takeCoin,
+  traceBoost
+} from './boost.js'
+import { boreLevel, boreSpray } from './surf.js'
+import { dev, devSequence, rideList } from './ledger.js'
+import { finishScore, scoreControl } from './records.js'
+import { shieldControl } from './shields.js'
+import {
+  markImpact,
+  queueRecovery,
+  recordFrame,
+  reel,
+  resetReel,
+  rewindPower,
+  rewindRun,
+  rewindTick,
+  rewindWake
+} from './rewind.js'
+import { contactModel, deflect, drawDeflections, impactCamera, looseParts } from './deflection.js'
+export let muted = false,
   best = 0
 const bestKey = () => (runState.expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
-const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
+export const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
 function spawnHazard(s, l, type, id, color) {
   entities.hazards.push({ s, l, type, id, color, hit: false })
 }
-function hazardList() {
+export function hazardList() {
   return entities.hazards
 }
-function removeHazard(h) {
+export function removeHazard(h) {
   entities.hazards.splice(entities.hazards.indexOf(h), 1)
 }
 function newestHazard() {
@@ -23,10 +139,10 @@ function dropPassedHazards() {
 function clearHazards() {
   entities.hazards = []
 }
-function snapshotHazards() {
+export function snapshotHazards() {
   return entities.hazards.map(h => ({ ...h }))
 }
-function restoreHazards(list) {
+export function restoreHazards(list) {
   entities.hazards = list
 }
 function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
@@ -41,35 +157,35 @@ function dropPassedCoins() {
 function clearCoins() {
   entities.tokens = []
 }
-function coinList() {
+export function coinList() {
   return entities.tokens
 }
-function keepCoins(test) {
+export function keepCoins(test) {
   entities.tokens = entities.tokens.filter(test)
 }
-function snapshotCoins() {
+export function snapshotCoins() {
   return entities.tokens.slice()
 }
-function restoreCoins(list) {
+export function restoreCoins(list) {
   entities.tokens = list
 }
-function spawnParticle(b) {
+export function spawnParticle(b) {
   entities.particles.push(b)
 }
 function clearParticles() {
   entities.particles = []
 }
-function snapshotParticles() {
+export function snapshotParticles() {
   return entities.particles.map(b => ({ ...b }))
 }
-function restoreParticles(list) {
+export function restoreParticles(list) {
   entities.particles = list
 }
-const transferLineCoins = 17,
+export const transferLineCoins = 17,
   transferLineBonus = 10,
   spareAuraCoins = 15,
   comboWindow = 0.58
-const coinGap = s => max(2.7, speedAt(s) * 0.079)
+export const coinGap = s => max(2.7, speedAt(s) * 0.079)
 const plainLayout = { rowSpacing: 27, clearance: 1.6, openingTypes: [], coinHeight: 1.04, arcHeight: 2.66 },
   skimLayout = { ...plainLayout, openingTypes: [1, 0, 2], coinHeight: 1.5, arcHeight: 3.04 }
 const rideLayouts = [
@@ -84,7 +200,7 @@ const rideLayouts = [
   plainLayout,
   plainLayout
 ]
-const cruisingHeight = id => (rideLayouts[id] ?? plainLayout).coinHeight
+export const cruisingHeight = id => (rideLayouts[id] ?? plainLayout).coinHeight
 function transitionLine(edge, lane, side) {
   // Rejoin the last safe lane, weave twice, then follow the actual launch arc.
   const line = { count: 0 },
@@ -122,7 +238,7 @@ const rideObstacles = [
     front: (h, back) => (h.activity === 'paddler' || !h.type ? 1.25 : min(0.9, back))
   }
 ]
-function obstacleDepth(h) {
+export function obstacleDepth(h) {
   // Rain Steps has full-size parked cars. Only Azure Coast uses the
   // road family's moving vehicles. Still Fjord has much shorter ice.
   if (h.chapter === 11 && !h.type) return 4.08
@@ -370,7 +486,7 @@ function unpause() {
     audio.fx('reverse', reel.age)
   }
 }
-function choose(id) {
+export function choose(id) {
   audio.open()
   if (id === 'rewind') {
     rewindRun()
@@ -415,7 +531,7 @@ function choose(id) {
     ready()
   } else if (id === 'resume') unpause()
 }
-function action(a) {
+export function action(a) {
   let p = runner
   if (uiState.mode !== 'play') return
   runState.usedControls = true
@@ -447,11 +563,11 @@ function action(a) {
     audio.fx('dive')
   }
 }
-function notifyGame(message) {
+export function notifyGame(message) {
   runState.note = message
   runState.noteTime = 1.7
 }
-function puff(x, y, s, c, count = 8, k = 1) {
+export function puff(x, y, s, c, count = 8, k = 1) {
   for (let i = 0; i < count; i++) {
     let a = TAU * Math.random(),
       r = (0.8 + Math.random() * 2.1) * k
@@ -545,7 +661,7 @@ function finish() {
   audio.setLive(false)
   audio.fx('crash')
 }
-const auraSaveGrace = 1.65
+export const auraSaveGrace = 1.65
 function collectCoins(p, pose) {
   for (let o of coinList()) {
     if (o.collected || abs(o.s - D) > 1.06 || abs(p.x - o.l * LANE) > 1.08) continue
@@ -890,13 +1006,13 @@ function camera(pose) {
 // The second lap can move 260 m in one second. Open the view early
 // enough to redirect across two lanes. Use the steadily rising base
 // speed so the start and release of a boost cannot move the horizon.
-function sightRange() {
+export function sightRange() {
   const x = max(0, speed - 103)
   return 96 + min(186, (0.78 * x * x) / (x + 12))
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
 const rewardTraffic = [[], [], []]
-const animalContact = new Float32Array(6 * 3)
+export const animalContact = new Float32Array(6 * 3)
 function drawParticles() {
   for (let b of entities.particles) {
     if (b.landing) {
