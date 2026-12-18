@@ -89,7 +89,7 @@ export function alpineBackdrop(s, sec) {
   }
 }
 function pisteFlood(a, night) {
-  // Inward, down-trail LED banks. The top stays below the lift footwell.
+  // The top stays below the lift footwell.
   const x = 5.94 * a
   cyl(x, 2.05, 0, 0.183, 5.152, graphite, 0.77, 8, 6.29)
   cyl(x, 0.411, 0, 0.347, 1.474, 0xf77724, 0.92, 8, 3.16)
@@ -101,7 +101,7 @@ function pisteFlood(a, night) {
   })
 }
 // The house stands level, on a cut stone plinth deep enough to reach the
-// downhill corner. Eaves shed snow off both sides of the raised gallery.
+// downhill corner.
 function mountainLodge(a, index, s) {
   const k = step(67, 28, abs(s - D) / (0.65 + 0.35 * geomDetail))
   const timber = index % 3 === 1 ? 0x604038 : 0x84482f,
@@ -171,9 +171,7 @@ function mountainLodge(a, index, s) {
     occlusion = old
   })
 }
-// Two sagging spans join through horizontal return wheels. The cabins
-// move continuously round both ends, with their hangers outboard of the
-// central pylons. Reserve the taller Cedar Bowl trees on the side route.
+// Reserve the taller Cedar Bowl trees on the side route.
 export function gondola(s) {
   if (stageAt(s) || stageAt(s - 16) || stageAt(s + 16) || slideClearing(section(s), s, 0, 19)) return
   const y = height(s) - trackY,
@@ -233,8 +231,8 @@ export function alpineAir(pose) {
   const old = occlusion,
     layer0 = layer
   layer = 2
-  // Spindrift rises from fixed banks and curls back down. Only a light
-  // veil crosses the outer trail, leaving the obstacle line clear.
+  // Only a light veil crosses the outer trail, leaving the obstacle line
+  // clear.
   const first = sec.start + 31
   for (let s = first + 46 * max(0, Math.ceil((D - first - 12) / 46)); s < D + 68 && s < sec.finish - 22; s += 46) {
     const bank = (s - first) % 92 === 0 ? 1 : -1
@@ -269,7 +267,6 @@ export function bayBank(x, y, z, w, h, d, c) {
   const depth = Math.hypot(x, M[11] + z) / (0.64 + 0.36 * geomDetail)
   drawLOD(crag, geomLevel(depth, 6, 16, 49), x, y, z, w, h, d, c, 3.45)
 }
-// The snowmelt gorge opens into a series of alternately sheltered coves.
 // Reserve a mouth for the returning whale, the headland light and the
 // final breach. A moored sloop and its lines always share the same tide.
 function bayShore(s, sec) {
@@ -339,8 +336,8 @@ function bayShore(s, sec) {
       harbourMarker(light, a)
     }
   }
-  // Small clusters step up the cape behind the channel. Leave the opening
-  // gorge, the breach and the dive approach free of buildings.
+  // Leave the opening gorge, the breach and the dive approach free of
+  // buildings.
   if (u > 280 && end > 151 && gap > 96 && u % 160 === 5) {
     const i = floor(u / 160)
     at(0, 0, 0, 0, 0, 0, () => harbourBluff(i), i % 2 ? 1 : -1, 1, 1)
@@ -404,8 +401,8 @@ function harbourBluff(i) {
     })
   }
 }
-// Starboard and port channel marks. Reflective bands stay readable
-// from the water, under each directional navigation strip.
+// Reflective bands stay readable from the water, under each directional
+// navigation strip.
 function harbourMarker(x, a) {
   boulder(x + 1.131 * a, -1.1, 0, 5.861, 3.65, 4.42, 0x665f5f)
   const code = a > 0 ? 0xff6136 : 0x39dab1
@@ -421,8 +418,6 @@ function harbourDoor(paint) {
   box(-0.414, 1.767, 0, 0.065, 0.653, 0.991, 0xffc27a, 3.92)
   box(-0.342, 2.561, 0, 0.734, 0.139, 2.314, paint, 3.04)
 }
-// A short terraced quay with the northern port's shuttered houses
-// finished in the warm earth colours of the bay.
 function harbourTerrace(a, n, near) {
   box(0, -0.393, -9.683, 21.87, 3.238, 9.591, 0x918270, 6.06)
   box(0, 1.302, -9.683, 22.02, 0.152, 9.799, limestone, 6.08)
@@ -454,7 +449,6 @@ function harbourTerrace(a, n, near) {
     box(b * 6.618, 1.74, -4.78, 7.11, 0.095, 0.126, 0x77583f, 3.04)
   }
 }
-// Dry storage. Both hulls sit on padded bunks under a shallow metal roof.
 function harbourSlip(roof) {
   for (const b of signs) {
     for (const z of [-3.42, -8.063]) {
@@ -501,7 +495,6 @@ function harbourLanding(a, s, n, near) {
   if (style === 2) harbourTerrace(a, n, near)
   else if (style === 3) harbourSlip(roof)
   else if (style === 1) {
-    // A working winch keeps the net inside the piling line.
     cyl(-0.86, 2.66, -4.693, 0.56, 3.761, roof, 0.79, 10, 3.16)
     rod([-0.86, 3.793, -4.693], [-0.86, 5.812, -1.41], 0.319, orange, 0.732, 8, 3.16)
     rod([-0.86, 2.49, -4.693], [-0.86, 5.064, -2.61], 0.156, alloy)
