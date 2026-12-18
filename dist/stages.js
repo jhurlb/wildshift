@@ -73,8 +73,7 @@ import { boreLevel } from './surf.js'
 import { whaleCrossing } from './reefPassages.js'
 import { frontierEvent } from './frontierEvents.js'
 import { coinGap, coinList, cruisingHeight, keepCoins, notifyGame, puff, sightRange } from './game.js'
-// Each stage has an optional line, a challenge and a single stamped
-// brass compass. All lanes, including bonus gates, use obstacle row data.
+// All lanes, including bonus gates, use obstacle row data.
 const linesByRide = [
   ['LOW STATION', 'RUSH HOUR'],
   ['THE LENS', null],
@@ -160,7 +159,6 @@ export function stagePlan(sec, rows, move, skill) {
     idx: 0
   }
   if (!sec.wild && id === 7 && event.length) {
-    // A feeder trips at a span of tram wire beyond the elevated return.
     // Keep one complete bay clear of the end tensioner.
     const lead = event[0].s - 0.87 * speedAt(event[0].s)
     plan.feeder = start + 5 + 60 * Math.ceil((max(to + 11, lead - 30) - start - 5) / 60)
@@ -173,9 +171,8 @@ export function stagePlan(sec, rows, move, skill) {
   planKickers(sec, plan)
   planBoost(sec, plan)
 }
-// One Boost ring every two or three rides. The cycle shifts by one ride on
-// each tour loop. Only replace the centre of an existing safe coin row,
-// leaving the steering cues and the seeded obstacle sequence intact.
+// Only replace the centre of an existing safe coin row, leaving the steering cues and the seeded
+// obstacle sequence intact.
 function planBoost(sec, f) {
   const edges = sec.track.edges,
     slot = sec.round * (edges.length - 1) + edges.indexOf(sec.start)
@@ -356,13 +353,11 @@ export function stageTick(sec, dt) {
             : 'COMPASS BONUS'
     )
   }
-  // Race a pacing ghost in the first third. Its lead responds to clean
-  // pickups and manoeuvres. Ghost geometry has no hitbox.
+  // Ghost geometry has no hitbox.
   const start = sec.start + (sec.start ? 1.8 : 3.35) * speedAt(sec.start || startD)
   const finish = f.gate.s - 1.8 * speedAt(f.gate.s)
   if (!f.trial && D >= start && D < finish) {
-    // Follow the actual coin line. Two-lane cuts cost more trailing
-    // coins than a single step, especially on the tighter later laps.
+    // Two-lane cuts cost more trailing coins than a single step, especially on the tighter later laps.
     const available = coinList().filter(
       o => !o.ring && !o.boost && !o.line && !o.collected && o.s >= start && o.s < finish && o.y < 1.75
     ).length
@@ -513,8 +508,7 @@ export function stageScene() {
   for (let i = f.idx; i < f.event.length; i++) checkpoint(f.event[i].s, f.event[i].l, y, 1, f.event[i].ring)
   if (f.fx > 0.004 && !f.slides) incidentScene(sec, f)
 }
-// The fork rises or descends along an eased grade. Keep the same rail,
-// piste or channel surface on both sides of the join.
+// Keep the same rail, piste or channel surface on both sides of the join.
 export function sideRoute(s, sec) {
   const { id, u } = sec,
     alt = sec.wild?.branch ?? id
@@ -526,7 +520,6 @@ export function sideRoute(s, sec) {
   if (!sec.wild && alt === 8) return duneTrack(s, sec)
   const k = floor(u / 10),
     near = abs(s - D) < 56
-  // Carry the mountain under the taller trees outside Cedar Bowl.
   if (alt === 2) box(0, -9, 0, 26, 15.4, 10, 0x83b7d2)
   for (const a of signs) {
     const x = 5.88 * a
@@ -567,7 +560,6 @@ export function sideRoute(s, sec) {
           const xx = a * (clear ? 10.1 + 2.22 * rnd() : 8.37 + 3.37 * rnd()),
             h = 8.48 + 6 * rnd()
           const id = s * 0.623 + a * 31.01 + i * 11.23
-          // Seat the trunk on the grade before straightening its axis.
           at(0, 0, z, 0, 0, 0, () => plumb(() => trailFir(xx, -1.11, 0, h, true, 0.864, id, clear ? 9.05 : 5.76)))
         } else {
           const xx = a * (6.92 + rnd() * 4.37)
@@ -576,8 +568,6 @@ export function sideRoute(s, sec) {
         }
       }
       if (snow) {
-        // Wind packs a drift against the uphill roots. Both shoulders
-        // intersect the bank, leaving the piste markers clear.
         const gust = sin(k * 2.86 + 4.73 * a),
           z = 2.61 * cos(k * 4.37 + a)
         draw(crag[0], a * 8.87, -0.47, z, 6.03, 3.91 + gust, 7.71, 0xc6daec, 2.69)
@@ -619,8 +609,7 @@ function incidentScene(sec, f) {
   }
   occlusion = old
 }
-// An optional line within the clear corridor. Rounded ends return to
-// grade, so declining a grind never creates a new collision.
+// Rounded ends return to grade, so declining a grind never creates a new collision.
 function rideFeature(f, dt) {
   const q = f.skill,
     u = (D - q.s) / speedAt(q.s),
@@ -653,8 +642,7 @@ function rideFeature(f, dt) {
   if (grind && line.grind > 0.1 && runner.low > 0.5 && Math.random() < dt * 39)
     puff(runner.x, 0.23, D, 0xffbf5d, 1, 0.74)
 }
-// Match the rider to the lip of the coping rather than lifting the
-// board onto a flat bar. The shoulders return to grade on both ends.
+// Match the rider to the lip of the coping rather than lifting the board onto a flat bar.
 const grindRise = u => 0.17 * step(0.29, 0.108, abs(u))
 function featureLane(f, v, range) {
   const { s, l } = f.skill,
@@ -703,8 +691,7 @@ function featureLane(f, v, range) {
       })
     }
   }
-  // A pair of low, inward-facing tabs on either side of the intended
-  // line. The two halves stay outside the riding surface of the rail.
+  // The two halves stay outside the riding surface of the rail.
   const width = slide ? 0.105 : 0.175,
     bar = slide ? 0.238 : 0.391
   const stride = 0.578 + 1.16 * step(37, 184, v)
@@ -774,14 +761,11 @@ function markedWake(f, v, range) {
         const y = water(dx, point),
           r = 0.105 + 0.03 * sin(phase)
         const edge = [dx, y + 0.061 + 0.025 * cos(phase), D - point]
-        // A broken, aerated lip caps each trough. The
-        // leading shoulder tapers away just inside the buoy.
         const spread = 0.78 + 0.292 * sin(2 * phase)
         beam(last, edge, spread * 0.4, 0x3db1c5, gem, r * 1.21, 5.71)
         rod(last, edge, r * 1.27, 0xe8fdff, 0.83, 6, 1.841)
         draw(gem, dx - side * 0.067, y + 0.061, D - point + 0.156, 0.211, r, 0.672 * spread, 0x94d8de, 5.71)
         last = edge
-        // Small flecks blow out from the shoulder of each wake.
         const age = mod(phase * 0.62, 1),
           puff = 0.083 * sin(PI * age)
         draw(
@@ -799,8 +783,7 @@ function markedWake(f, v, range) {
     }
   }
 }
-// Split streamers leave the middle clear for the coin trail. Bubbles
-// climb through the current in the reef. In air the tips trail off.
+// Split streamers leave the middle clear for the coin trail.
 function skimCurrent(f, v, range) {
   const { s, l } = f.skill,
     x = l * LANE,
