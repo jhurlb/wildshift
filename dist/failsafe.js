@@ -1,3 +1,6 @@
+const uiState = {
+  uiScale: 1
+}
 let failureShown = false
 function showFailure(text) {
   if (failureShown) return

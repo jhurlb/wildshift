@@ -10,8 +10,7 @@ const hot = new Map()
 let titleVisible = false
 let seen = new Set(),
   hover = '',
-  down = '',
-  uiScale = 1
+  down = ''
 function hit(id, label, x, y, w, h) {
   seen.add(id)
   let b = hot.get(id)
@@ -394,7 +393,7 @@ function helpPanel(w, h) {
 }
 function drawHud(W, H) {
   seen.clear()
-  let k = (uiScale = hudScale(W, H)),
+  let k = (uiState.uiScale = hudScale(W, H)),
     margin = max(9, 24 * k),
     r = 26 * k
   let x = -W * 0.5 + margin,

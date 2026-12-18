@@ -1,5 +1,7 @@
 'use strict'
-const moved={}
+const moved={
+ uiState:['uiScale']
+}
 
 const access=n=>'get '+n+'(){return __real&&'+JSON.stringify(n)+' in __real?__real.'+n+':'+n+'},'+
  'set '+n+'(v){if(__real&&'+JSON.stringify(n)+' in __real)__real.'+n+'=v;else '+n+'=v}'
