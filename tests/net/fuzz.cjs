@@ -164,17 +164,17 @@ class Director{
  toRide(f){
   const r=this.r,t=this.nextTarget();
   let k=f;
-  this.at(k,this.when('rides',g=>g.read('expedition')!==t.frontier?tap(r.pick(['Escape','KeyP'])):null));
+  this.at(k,this.when('rides',g=>g.read('runState.expedition')!==t.frontier?tap(r.pick(['Escape','KeyP'])):null));
   k+=r.int(3,15);
   // KeyD would be taken as the start of DEVMODE here, so Frontier is ArrowRight only.
-  this.at(k,this.when('dev',g=>g.read('expedition')!==t.frontier||r.chance(.2)?tap(t.frontier?'ArrowRight':r.pick(['ArrowLeft','KeyA'])):null));
+  this.at(k,this.when('dev',g=>g.read('runState.expedition')!==t.frontier||r.chance(.2)?tap(t.frontier?'ArrowRight':r.pick(['ArrowLeft','KeyA'])):null));
   k+=r.int(3,15);
   this.at(k,this.when('dev',g=>r.chance(.6)?tap(r.pick(['Enter','Space'])):this.click(/^BROWSE RIDES$/)(g)??tap('Enter')));
   k+=r.int(4,25);
   this.at(k,this.when('rides',g=>{
    const n=g.read('rideList().length'),slot=Math.min(t.slot,n-1);
    if(r.chance(.55)){
-    const label='Practice '+g.eval('(expedition?frontier:routes)[rideList()['+slot+']].name');
+    const label='Practice '+g.eval('(runState.expedition?frontier:routes)[rideList()['+slot+']].name');
     if(g.host.labelsInUI().includes(label))return {type:'click',label}
    }
    const c=g.read('uiState.rideCursor'),d=((slot-c)%n+n)%n,right=d<=n/2,out=[];
@@ -341,12 +341,12 @@ class Director{
   const r=this.r,mode=game.read('uiState.mode'),out=[];
   if(mode!==this.mode){this.mode=mode;this.since=f;this.dwell=r.int(...(mode==='play'?[0,0]:mode==='fall'?[20,90]:[8,this.style==='menus'?160:80]));this.coverage.modes.add(mode)}
   if(mode==='play'){
-   const p=game.eval("runState.practice&&[expedition?'F':'C',runState.practice.slot,runState.practice.start]"),key=p&&p.join(':');
+   const p=game.eval("runState.practice&&[runState.expedition?'F':'C',runState.practice.slot,runState.practice.start]"),key=p&&p.join(':');
    if(key!==this.slotKey){
     this.slotKey=key;
     if(p){this.coverage.practice.push(p[0]+p[1]);this.hopAt=this.style==='hop'?f+Math.round(r.range(...this.stay)*clock.hz):Infinity}
    }
-   if(f%30===0)this.coverage.rides.add(game.eval("expedition?'F'+frontierSection(runState.D).index:'C'+section(runState.D).id"))
+   if(f%30===0)this.coverage.rides.add(game.eval("runState.expedition?'F'+frontierSection(runState.D).index:'C'+section(runState.D).id"))
   }
   for(const ev of this.drive(game,f))out.push(ev);
   const idle=f>=this.busy&&!this.queue.some(([at])=>at>=f);

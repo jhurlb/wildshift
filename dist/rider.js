@@ -600,7 +600,7 @@ function pack() {
 }
 let runner = { x: 0, target: 0, roll: 0, jump: 0, low: 0, age: 0, stride: 0, shield: false, inv: 0 }
 function posture(d) {
-  if (expedition) return wildPose(d)
+  if (runState.expedition) return wildPose(d)
   const { id, track } = section(d),
     s = d
   // Normalized time on either side of each boundary keeps the physical

@@ -159,7 +159,7 @@ const arrowhead = prism(
 )
 function playButton(id, title, x, y, s) {
   const q = uiState.mode === 'play' ? 1 : hit(id, title, x, y, 230 * s, 62 * s)
-  const label = expedition ? hudInk : white,
+  const label = runState.expedition ? hudInk : white,
     play = id === 'play'
   at(
     x,
@@ -170,8 +170,8 @@ function playButton(id, title, x, y, s) {
     0,
     () => {
       draw(ticket, 0, -3, 0, 1, 62, 4, 0x101a21)
-      draw(ticket, 0, 0, 4, 1, 62, 3, expedition ? seaGlassUI : signal, 0.12)
-      box(6, 30, 6, 215, 1.4, 1, expedition ? 0xc9ffed : 0xffae77)
+      draw(ticket, 0, 0, 4, 1, 62, 3, runState.expedition ? seaGlassUI : signal, 0.12)
+      box(6, 30, 6, 215, 1.4, 1, runState.expedition ? 0xc9ffed : 0xffae77)
       fitText(title, play ? -9 : -13, 0, 8, play ? 25 : 19, play ? 148 : 158, label, 0.16)
       draw(arrowhead, play ? 69 : 83, 0, 8, 1, 1, 2, label)
       if (play) draw(arrowhead, 82, 0, 8, 1, 1, 2, label)
@@ -209,7 +209,7 @@ function homeTours(layout, slide) {
     const wild = a > 0,
       id = wild ? 'frontier' : 'coast',
       title = wild ? 'FRONTIER' : 'COAST RUN'
-    const selected = expedition === wild,
+    const selected = runState.expedition === wild,
       accent = wild ? seaGlassUI : 0xff8647
     const xx = a * (x + (stacked ? 0 : slide * (W / 2 - x + 165 * card)))
     const yy = y - drop
@@ -246,8 +246,8 @@ function menuTools(w, margin, k) {
   return min(249, (w - 2 * margin) / k - 128)
 }
 function titleTools(x, y, k, width) {
-  const accent = expedition ? seaGlassUI : 0xff9658
-  const total = topPoints(expedition),
+  const accent = runState.expedition ? seaGlassUI : 0xff9658
+  const total = topPoints(runState.expedition),
     a = (width - 9) * 0.453,
     b = width - 9 - a
   function tool(id, tag, dx, w, heading, value, color) {

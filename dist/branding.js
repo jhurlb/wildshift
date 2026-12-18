@@ -196,7 +196,7 @@ const wildshiftMark = (() => {
 })()
 function wordmark() {
   draw(wildshiftMark.wild, 0, 0, 0, 1, 1, 1, 0xfffbee, -4)
-  draw(wildshiftMark.shift, 0, 0, 0, 1, 1, 1, expedition ? 0x50efce : 0xff7027, -4)
+  draw(wildshiftMark.shift, 0, 0, 0, 1, 1, 1, runState.expedition ? 0x50efce : 0xff7027, -4)
 }
 // Fit the 500 by 122 mark between the corner buttons, or below both
 // on a narrow display. Leave the rider's face clear in either layout.
@@ -234,8 +234,8 @@ function masthead({ y, scale }, slide) {
         for (const a of signs)
           for (let i = 0; i < 3; i++) {
             const x = a * (146 + 12 * i),
-              c = expedition ? seaGlassUI : 0xff7836
-            if (expedition) for (const b of signs) girder([x - 2, 8 * b, 4], [x + 2, 0, 4], 3, 4, c, 0)
+              c = runState.expedition ? seaGlassUI : 0xff7836
+            if (runState.expedition) for (const b of signs) girder([x - 2, 8 * b, 4], [x + 2, 0, 4], 3, 4, c, 0)
             else box(x, 0, 4, 6, 16, 2, c)
           }
       })

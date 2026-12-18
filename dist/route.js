@@ -62,14 +62,14 @@ function makeCourse() {
   })
 }
 function courseAt(d) {
-  if (expedition) return frontierCourse(d)
+  if (runState.expedition) return frontierCourse(d)
   while (!courses.length || d >= courses.at(-1).finish) makeCourse()
   let i = courses.length - 1
   while (i > 0 && d < courses[i].base) i--
   return courses[i]
 }
 function section(d) {
-  if (expedition) return frontierSection(d)
+  if (runState.expedition) return frontierSection(d)
   const track = courseAt(d),
     edges = track.edges
   let i = 0
@@ -106,7 +106,7 @@ function drop(d, { cliff, summit, lake, dive, bore, inletRate, outletRate }) {
   )
 }
 function height(d) {
-  if (expedition) return wildHeight(d)
+  if (runState.expedition) return wildHeight(d)
   const c = courseAt(d)
   return c.datum + drop(d, c) + (line?.forks.size ? branchHeight(d, section(d)) : 0)
 }
@@ -123,11 +123,13 @@ function weather(d, immersion) {
   const { cliff, summit, lake, dive, bore, circuit } = track
   const submerged =
     immersion ??
-    (expedition ? 0 : step(2, 28, (d - dive + 5) * track.inletRate) * step(-2, 26, (bore - d) * track.outletRate))
-  const phase = 0.62 + (elapsed * TAU) / (expedition ? 151 : 184)
+    (runState.expedition
+      ? 0
+      : step(2, 28, (d - dive + 5) * track.inletRate) * step(-2, 26, (bore - d) * track.outletRate))
+  const phase = 0.62 + (elapsed * TAU) / (runState.expedition ? 151 : 184)
   // Let evening fall on the circuit ahead of Night Grid. The long
   // return through the rail yards gives dawn time to arrive next lap.
-  const night = expedition
+  const night = runState.expedition
     ? 0
     : id === 6
       ? step(0.122, 0.69, u / sec.len)
@@ -136,22 +138,24 @@ function weather(d, immersion) {
         : id === 0 && sec.round
           ? step(0.318, 0, u / sec.len)
           : 0
-  const elev = expedition ? frontierEvent.elevation(sec, sin(phase)) : mix(sin(phase), min(-0.54, sin(phase)), night)
+  const elev = runState.expedition
+    ? frontierEvent.elevation(sec, sin(phase))
+    : mix(sin(phase), min(-0.54, sin(phase)), night)
   const day = step(-0.27, 0.29, elev),
     gold = 1 - step(0.025, 0.46, abs(elev - 0.035))
   const s = d,
     front = weatherBand.sample(d, sec)
-  if (expedition) frontierEvent.snow(sec, front)
+  if (runState.expedition) frontierEvent.snow(sec, front)
   const { rain, snowfall, wet } = front
   let blue = fade(a.sky, b.sky, t),
     pale = fade(a.fog, b.fog, t)
   // Keep the surface atmosphere until the lens itself enters the water.
   // A high portrait camera crosses a little later than the swimmer.
-  if (!expedition && id === 3) {
+  if (!runState.expedition && id === 3) {
     blue = a.sky
     pale = a.fog
   }
-  if (!expedition && id === 5) {
+  if (!runState.expedition && id === 5) {
     const shore = routes[u < end ? 3 : 9]
     blue = fade(shore.sky, a.sky, submerged)
     pale = fade(shore.fog, a.fog, submerged)
@@ -178,7 +182,7 @@ function weather(d, immersion) {
   const flight = step(cliff - 96, cliff + 35, s) * step(summit + 24, summit - 52, s)
   const alpine = step(summit - 258, summit + 32, s) * step(lake + 120, lake - 96, s)
   const bay = step(lake - 85, lake + 64, s) * step(circuit - 2, circuit - 122, s) * (1 - submerged)
-  const band = expedition ? 0 : mod(height(s) - track.datum - drop(cliff + 130, track) + 51.7, 103.4) - 51.7
+  const band = runState.expedition ? 0 : mod(height(s) - track.datum - drop(cliff + 130, track) + 51.7, 103.4) - 51.7
   const seaMist = (0.3 + 0.52 * rain + 0.38 * gold + 0.32 * (1 - day)) * bay
   const region = [flight, alpine, bay],
     airData = [band, seaMist, gold]
@@ -199,13 +203,13 @@ function weather(d, immersion) {
     ground
   })
   skyState.blackout = skyState.grid = 0
-  if (expedition) wildWeather(d)
+  if (runState.expedition) wildWeather(d)
   weatherBand.light(skyState, front, d)
   const state = line?.forks.get(sec.start),
     fx = state?.fx || 0
   if (fx > 0) {
     const k = sec.wild?.incident ?? id
-    if (!expedition && k === 6) {
+    if (!runState.expedition && k === 6) {
       skyState.grid = fx
       skyState.lamps = [fx, 40, 8.36]
     }
@@ -218,7 +222,7 @@ function weather(d, immersion) {
       skyState.hemi = hemi.map(h => h * (1 - 0.57 * fx))
       pal.light = fade(pal.light, 0x4f657a, fx * 0.74)
     }
-    if (expedition) frontierEvent.light(sec, fx)
+    if (runState.expedition) frontierEvent.light(sec, fx)
     else if (k === 2) pal.haze = fade(pal.haze, 0xe2f0ff, 0.67 * fx)
   }
   // Position in globe radii. Keep the low twilight elevation in sync
@@ -228,7 +232,7 @@ function weather(d, immersion) {
   skyState.disc = [sun[0] * k, elevation * k, sun[2] * k]
   // The first flurries reach the glider before the mountain pass.
   // Bring the curtain and its reflection up together across that front.
-  const polar = expedition ? step(0.024, 0.137, skyState.snowfall) : step(0.153, 0.36, geomDetail)
+  const polar = runState.expedition ? step(0.024, 0.137, skyState.snowfall) : step(0.153, 0.36, geomDetail)
   skyState.aurora = polar * (1 - step(0.08, 0.65, skyState.day)) * skyState.deck[2] * (1 - 0.71 * skyState.wet)
 }
 function heavens() {
@@ -268,6 +272,7 @@ const ink = 0x202a30,
   berry = 0xad452e
 const runState = {
   D: 0,
+  expedition: false,
   practice: null,
   record: false,
   combo: 0,
@@ -609,7 +614,7 @@ function mountains(s, sec) {
   }
 }
 function world(close) {
-  if (expedition) return frontierWorld(close)
+  if (runState.expedition) return frontierWorld(close)
   // A tile owns structures beyond its 10 m of track. In particular the
   // cantilever reaches 27 m ahead, and the projecting piers cast shadows.
   const start = max(5, floor((runState.D - 55) / 10) * 10 + 5)
@@ -637,7 +642,7 @@ function world(close) {
   occlusion = 0
 }
 function distanceScenery() {
-  if (expedition) return frontierDistance()
+  if (runState.expedition) return frontierDistance()
   layer = 0
   reservoirEdge()
   underflight()
@@ -824,13 +829,13 @@ function atmosphere(pose) {
   if (skyState.submerged > 0.01) oceanLife(skyState.submerged)
   let { summit, lake } = courseAt(runState.D)
   for (let s = summit + 62; s < lake - 76; s += 96)
-    if (!expedition && s > runState.D - 25 && s < runState.D + 146) {
+    if (!runState.expedition && s > runState.D - 25 && s < runState.D + 146) {
       occlusion = step(98, 146, s - runState.D)
       gondola(s)
       occlusion = 0
     }
   weatherBand.shower()
-  if (!expedition) alpineAir(pose)
+  if (!runState.expedition) alpineAir(pose)
 }
 function beacon(x, level) {
   at(x, level, 0, 0, 0, 0, () => {

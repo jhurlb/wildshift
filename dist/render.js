@@ -2380,7 +2380,7 @@ function flush(ui = false) {
       // otherwise appear as a rectangle before its banks come into view.
       const k = step(103, 170, speed),
         sec = section(runState.D)
-      uniform('laneVisibility', expedition ? [k, k, -1] : [k, k * step(0, 96, sec.u), sec.end])
+      uniform('laneVisibility', runState.expedition ? [k, k, -1] : [k, k * step(0, 96, sec.u), sec.end])
     }
     uniform('cloudDeck', skyState.deck || [0, 0, 1])
     uniform('flow', [runState.D % 64000, time, trackY % 8192])

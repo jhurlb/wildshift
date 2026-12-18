@@ -1426,7 +1426,7 @@ const audio = (() => {
     }
     const sec = section(runState.D),
       ride = sec.id,
-      water = !expedition && ride === 5
+      water = !runState.expedition && ride === 5
     if (type === 'style' || type === 'flow') return reward(t, n, lane, name, type === 'flow', water)
     if (type === 'ring' && t - lastCompass < 0.035) return
     if (water) {
@@ -1455,7 +1455,7 @@ const audio = (() => {
         return
       }
     }
-    if (!expedition && ride === 9) {
+    if (!runState.expedition && ride === 9) {
       const side = -Math.sign(runner.target - runner.x / LANE)
       if (type === 'shift') {
         if (runner.ride.grip > 0.1) playNote(t, 'slap', 0.057 * runner.ride.grip, 1.01, side)

@@ -281,16 +281,16 @@ const weatherBand = (() => {
       f = w.front
     if (!f) return
     const snow = f.snowfall
-    if (w.submerged > 0.005 || (!expedition && section(runState.D).id === 5) || max(snow, f.rain) < 0.007) {
+    if (w.submerged > 0.005 || (!runState.expedition && section(runState.D).id === 5) || max(snow, f.rain) < 0.007) {
       w.shelter = 0
       return
     }
     const sec = section(runState.D),
       water = sec.wild ? sec.wild.water : sec.id === 3 || sec.id === 9
-    const bore = water && !expedition && sec.id === 9
+    const bore = water && !runState.expedition && sec.id === 9
     const flight = sec.id === 1,
-      impact = water || (!flight && (!expedition ? sec.id !== 2 : sec.index < 9 || sec.index === 11))
-    const roadway = !expedition && sec.id === 0
+      impact = water || (!flight && (!runState.expedition ? sec.id !== 2 : sec.index < 9 || sec.index === 11))
+    const roadway = !runState.expedition && sec.id === 0
     const old = M,
       prior = occlusion,
       level = layer
@@ -300,7 +300,7 @@ const weatherBand = (() => {
     const tint = fade(pal.haze, 0xd1e5f0, 0.23 + 0.24 * w.day)
     const frost = fade(0x8ea7c2, 0xfaffff, 0.21 + 0.74 * w.day)
     // Keep snow drifting over the same mountain across ride boundaries.
-    const drift = expedition ? 1.69 : -1.28
+    const drift = runState.expedition ? 1.69 : -1.28
     const wet = w.rain,
       centreBand = band(runState.D, f),
       gradient = f.strength * step(0.012, 0.128, wet)

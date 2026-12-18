@@ -4,7 +4,7 @@ let score = 0,
   best = 0,
   speed = 0,
   elapsed = 0
-const bestKey = () => (expedition ? 'frontier' : 'best')
+const bestKey = () => (runState.expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
 let hazards = [],
@@ -351,7 +351,7 @@ function choose(id) {
   } else if (id === 'coast' || id === 'frontier') {
     const source = uiState.mode,
       clock = time
-    expedition = id === 'frontier'
+    runState.expedition = id === 'frontier'
     best = +savedValue(bestKey()) || 0
     ready()
     uiState.mode = source === 'dev' ? 'dev' : source === 'home' ? 'home' : 'log'
@@ -840,7 +840,7 @@ function frame(dt) {
   trackY = height(runState.D)
   camera(pose)
   // Switch perspective at the chase camera, a few metres behind the dive.
-  if (!expedition && pose.swim > 0) {
+  if (!runState.expedition && pose.swim > 0) {
     const { dive, bore } = courseAt(runState.D)
     if (runState.D > dive - 8 && runState.D < bore + 8) {
       const eyeDepth = height(dive - 5) - trackY - cam.y
@@ -862,7 +862,7 @@ function frame(dt) {
       let nose = obstacleS(h),
         passed = runState.D - nose
       if (passed <= -range - 41 || passed > 10 + obstacleDepth(h)) continue
-      const animal = h.id === 5 && !expedition
+      const animal = h.id === 5 && !runState.expedition
       if (passed > -horizon - 41 && (h.race || animal || h.drive?.speed < 0)) rewardTraffic[h.l + 1].push(nose)
       if (animal && passed > -51 && passed < 2 && contact < animalContact.length) {
         animalContact[contact++] = h.l * LANE
@@ -903,7 +903,7 @@ function frame(dt) {
       }
     }
   drawDeflections()
-  if (!expedition) crossings()
+  if (!runState.expedition) crossings()
   if (pose.surf || (pose.bore > -35 && pose.shore < 14)) boreSpray(pose)
   drawKickers(horizon)
   stageScene()
@@ -931,7 +931,7 @@ function frame(dt) {
       let x = o.l * LANE,
         z = runState.D - o.s,
         y = height(o.s) - trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
-      if (!expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
+      if (!runState.expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
       if (o.line && o.line.count < transferLineCoins) transferMarker(x, y - 0.54, z)
       if (o.ring) auraRing(x, y, z, 1.04, time * 0.85)
       else if (o.boost) at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => boostPickup(0, 0, 0, 0.91, time * 1.23))
@@ -977,7 +977,7 @@ function frame(dt) {
     } else draw(gem, b.x, b.y + height(b.s) - trackY, runState.D - b.s, r, r, r * 1.6, b.c, -0.37)
   }
   layer = 1
-  if (!expedition) waterline()
+  if (!runState.expedition) waterline()
   flush()
   hud(dt)
 }

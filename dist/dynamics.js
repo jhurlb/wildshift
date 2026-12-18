@@ -151,7 +151,7 @@ function bindWash(depthOnly = false) {
   const { dive, bore, beach } = courseAt(runState.D)
   // Displace the depth pass with the same swell as the visible water.
   // A flat shadow caster would darken the moving trough underneath it.
-  if (!expedition) {
+  if (!runState.expedition) {
     uniform('boreBounds', [runState.D - bore, beach - runState.D, boreEvent()])
     if (runState.D > bore - 245 && runState.D < beach + 90) uniform('boreShape', boreShape())
   }
@@ -159,7 +159,7 @@ function bindWash(depthOnly = false) {
   uniform('reefEnds', [
     dive - runState.D,
     bore - runState.D,
-    expedition || runState.D < dive - 144 || runState.D > bore + 30 ? 0 : height(dive - 5) - trackY
+    runState.expedition || runState.D < dive - 144 || runState.D > bore + 30 ? 0 : height(dive - 5) - trackY
   ])
   if (skyState.submerged > 0 && typeof animalContact !== 'undefined') uniform('animalContact[0]', animalContact)
   const last = tracks.at(-1)

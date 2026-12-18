@@ -1,7 +1,6 @@
 'use strict'
 // Distance and the soundtrack use one uninterrupted clock. All timing
 // windows here are measured in seconds, including on much faster laps.
-let expedition = false
 // Import each old save once, leaving the original available to older builds.
 function saveValue(key, value) {
   try {
@@ -154,7 +153,7 @@ function startTrick(dir) {
     t = p.airTime
   if (t < 0.008 || t > trickWindow || l.roll || p.crouch || p.inv > 0) return
   const sec = section(runState.D)
-  if (min(sec.end, sec.u) < 1.45 * speed || (!expedition && sec.id === 6 && t > kartTrickWindow)) return
+  if (min(sec.end, sec.u) < 1.45 * speed || (!runState.expedition && sec.id === 6 && t > kartTrickWindow)) return
   // Take the impulse from the active turn. With a fixed riding stance
   // and no directional input, trade sides on successive aerials.
   const turn = p.shift < 1 ? Math.sign(p.target * LANE - p.from) : 0
@@ -370,7 +369,7 @@ function lineTick(dt, o, last) {
   }
   stageTick(s, dt)
   if (l.landing) arrival(o)
-  const target = topPoints(expedition)
+  const target = topPoints(runState.expedition)
   if (target && !runState.practice && !l.personal && pointsNow() > target && l.flash <= 0 && runState.noteTime <= 0) {
     l.personal = true
     callout('NEW TOP SCORE', 1.32)

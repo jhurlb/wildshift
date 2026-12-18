@@ -1180,7 +1180,7 @@ function createAmbience(ctx, output) {
   }
   function landmarks(sec, f) {
     const { id, index, track } = sec
-    if (!expedition) {
+    if (!runState.expedition) {
       if (id === 0 || id === 1) {
         const side = runner.x / LANE
         for (const a of signs) {

@@ -1,6 +1,6 @@
 'use strict'
 const seaGlassUI = 0x77e5d6
-const rideList = () => (expedition ? frontierOrder : order)
+const rideList = () => (runState.expedition ? frontierOrder : order)
 // The seven-key sequence is intentionally local to a single title visit.
 // A wrong key or an elapsed five seconds requires a new leading D.
 const dev = { prefix: '', first: 0 }
@@ -39,7 +39,7 @@ function developerPanel(w, h) {
           x = a * 88
         const id = wild ? 'frontier' : 'coast',
           q = hit(id, label, x * scale, 54 * scale, 165 * scale, 52 * scale)
-        hot.get(id).setAttribute('aria-pressed', String(wild === expedition))
+        hot.get(id).setAttribute('aria-pressed', String(wild === runState.expedition))
         at(
           x,
           54,
@@ -48,7 +48,7 @@ function developerPanel(w, h) {
           0,
           0,
           () => {
-            round(0, 0, 0, 165, 52, 4, 4, wild === expedition ? 0x1b655e : midInk)
+            round(0, 0, 0, 165, 52, 4, 4, wild === runState.expedition ? 0x1b655e : midInk)
             text3(label, 0, 0, 5, 14, white, 0.055)
           },
           q
@@ -134,8 +134,8 @@ function journalPage(W, H) {
       text3('FIELD LOG', -181 - dx, top, 12, 29, white, 0.09, -1)
       text3(count + ' / 22', 179 + dx, top + 6, 12, 17, 0xffbd5b, 0, 1)
       text3('COMPASSES', 179 + dx, top - 16, 12, 11, cream, 0, 1)
-      entry('coast', 'COAST RUN', rows, !expedition)
-      entry('frontier', 'FRONTIER', rows - 69, expedition)
+      entry('coast', 'COAST RUN', rows, !runState.expedition)
+      entry('frontier', 'FRONTIER', rows - 69, runState.expedition)
       text3('JUMP THROUGH TEAL GATES FOR SIDE ROUTES', -dx, rows - 132, 12, 11.3, seaGlassUI)
       text3('JUMP FOR THE COMPASS TO EARN GEAR', -dx, rows - 153, 12, 11.3, white)
       for (let i = 0; i < finishes.length; i++) {
@@ -164,7 +164,7 @@ function journalPage(W, H) {
 }
 function ridePicker(W, H) {
   const rides = rideList()
-  const columns = (uiState.rideColumns = W > 1.645 * H && H < 716 ? (expedition ? 4 : 5) : 2)
+  const columns = (uiState.rideColumns = W > 1.645 * H && H < 716 ? (runState.expedition ? 4 : 5) : 2)
   const rows = rides.length / columns,
     span = columns * 98 + 19,
     tall = rows * 29.5 + 109
@@ -179,10 +179,10 @@ function ridePicker(W, H) {
     () => {
       plate(0, 0, 0, span * 2, tall * 2)
       text3('TRY A RIDE', 24 - span, tall - 42, 10, 26, white, 0.11, -1)
-      text3(expedition ? 'FRONTIER' : 'COAST RUN', span - 24, tall - 42, 10, 12, seaGlassUI, 0.03, 1)
+      text3(runState.expedition ? 'FRONTIER' : 'COAST RUN', span - 24, tall - 42, 10, 12, seaGlassUI, 0.03, 1)
       fitText('PRACTICE RUNS DO NOT COUNT TOWARD RECORDS OR UNLOCKS', 0, tall - 76, 10, 11, span * 2 - 40, cream)
       for (let i = 0; i < rides.length; i++) {
-        const o = (expedition ? frontier : routes)[rides[i]]
+        const o = (runState.expedition ? frontier : routes)[rides[i]]
         const x = ((i % columns) - (columns - 1) * 0.5) * 196,
           y = ((rows - 1) * 0.5 - floor(i / columns)) * 59 - 6
         const q = hit('ride' + i, 'Practice ' + o.name, x * s, y * s, 186 * s, 52 * s)
@@ -245,7 +245,7 @@ function runHud(w, h) {
     () => {
       plate(0, 0, 0, 152, 55)
       const total = pointsNow(),
-        target = topPoints(expedition)
+        target = topPoints(runState.expedition)
       const tint = target && !runState.practice && total > target ? seaGlassUI : white
       fitText(total + ' PTS', -63, 9, 10, 18.6, runner.shield ? 111 : 127, tint, 0.08, -1)
       if (runner.shield) draw(bolt, 56, 9, 13, 14, 17, 2, turq)
@@ -305,7 +305,7 @@ function runHud(w, h) {
         n = span * max(0.025, t.u / t.len)
       const h = 10.5 - height * 0.5
       round(0, h, 10, span, 4, 1, 1.8, midInk)
-      round((n - span) * 0.5, h, 13, n, 4, 1, 1.8, expedition ? seaGlassUI : signal)
+      round((n - span) * 0.5, h, 13, n, 4, 1, 1.8, runState.expedition ? seaGlassUI : signal)
     },
     k
   )

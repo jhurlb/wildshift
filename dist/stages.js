@@ -152,7 +152,7 @@ function checkpoint(s, l, y, kind, ring = false) {
   // The Aura hoop turns through the gate. Keep the arrows outside
   // its rim without moving the pickup, lane or jump window.
   if (ring) y = 1.47
-  if (!expedition && section(s).id === 9) y += boreLevel(l * LANE, z)
+  if (!runState.expedition && section(s).id === 9) y += boreLevel(l * LANE, z)
   const before = occlusion,
     subject = laneSubject
   laneSubject = range > 96 ? 2 : 0

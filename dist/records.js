@@ -38,13 +38,13 @@ function finishScore() {
   if (runState.practice || runResult) return
   const row = { metres: distance(), coins: score, style: line.style, peak: line.peak }
   if (!rowPoints(row)) return
-  const previous = runsFor(expedition),
+  const previous = runsFor(runState.expedition),
     rows = rankRuns([...previous, row])
-  runResult = { previous, row, rank: rows.indexOf(row) + 1, tour: expedition }
+  runResult = { previous, row, rank: rows.indexOf(row) + 1, tour: runState.expedition }
   // Store immediately if the tab closes on the fall. A save restores the
   // whole previous board, including a displaced tenth place.
-  if (runResult.rank) storeRuns(expedition, rows)
-  postScore(expedition, row)
+  if (runResult.rank) storeRuns(runState.expedition, rows)
+  postScore(runState.expedition, row)
 }
 function postScore(tour, row) {
   const og = globalThis.OpenGame?.og
@@ -72,7 +72,7 @@ function stylePoints(name, n) {
 function scoreControl(id) {
   if (id === 'scores' && (uiState.mode === 'home' || uiState.mode === 'over') && !runState.practice) {
     boardOrigin = uiState.mode
-    viewTour = expedition
+    viewTour = runState.expedition
     uiState.mode = 'scores'
     dev.prefix = ''
     return true
