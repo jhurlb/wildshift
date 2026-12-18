@@ -25,6 +25,104 @@ function scheduleApproach(h, sec, next) {
 // the player. Negative ones are being overtaken. Neighbouring swimmers and
 // walkers each get less than half the gap, even when going opposite ways.
 const liveries = [0xa84027, 0x117777, 0x27466f, 0xcf8f18, 0x446c4a, 0x912f49, 0x597c92, 0x5f435c]
+const plainActors = { move: () => 0 }
+const rideActors = [
+  {
+    livery: true,
+    move(h, sec, next, index) {
+      if (index % 4 !== 2) scheduleApproach(h, sec, next)
+    }
+  },
+  {
+    move(h, sec, next, index, variant) {
+      const type = h.type
+      let v = 0
+      if (type) v = type === 2 ? 26 + variant : 8 + variant * 0.54
+      if (!sec.wild && type === 1) {
+        h.activity = index % 5 === 1 || index % 5 === 3 ? 'flock' : 'glider'
+        if (h.activity === 'glider') v = 12.3 + 0.53 * variant
+      }
+      return v
+    }
+  },
+  plainActors,
+  {
+    livery: true,
+    move(h, sec, next, index, variant) {
+      const type = h.type
+      let v = 0
+      if (!type && index % 4 !== 1) v = 9 + variant * 0.94
+      if (type === 2) v = 7 + variant * 0.51
+      return v
+    }
+  },
+  plainActors,
+  {
+    open: true,
+    move(h, sec, next, index, variant) {
+      const cruise = [0.48, 2.32, 5.16][h.type] * (0.86 + 0.05 * variant)
+      return index % 2 ? cruise : -cruise
+    }
+  },
+  {
+    livery: true,
+    move(h, sec, next, index) {
+      if (h.type) return 0
+      const { s, l } = h
+      h.variant = mod(index * 5 + sec.track.round, kartTeams.length)
+      h.racer = h.variant + 8 * floor(index / 8)
+      h.color = kartField[h.racer].paint
+      // Each successive pack pulls a little harder. Their catch points
+      // stay fixed on the safe-line plan at any player speed.
+      h.race = {
+        start: sec.start,
+        pace: 0.672 + l * 0.022 + 0.013 * floor(index / 8),
+        grid: sec.start + 6 + 0.124 * (s - sec.start)
+      }
+    }
+  },
+  {
+    livery: true,
+    move(h, sec, next) {
+      scheduleApproach(h, sec, next)
+    }
+  },
+  {
+    open: true,
+    move(h, sec, next, index, variant) {
+      if (h.type) return 0
+      const l = h.l
+      h.activity = ['walk', 'dog', 'run', 'rest', 'cooler', 'surf'][index % 6]
+      h.relax = h.activity === 'rest'
+      if (h.relax) return 0
+      // A shallow approach from the edge of the sand on the two outside
+      // lines. They reach their chosen lane at the same time as the rider.
+      const v = (h.activity === 'run' ? 3.62 : 1.31 + 0.049 * variant) * (mod(index, 4) < 2 ? 1 : -1)
+      if (l && (h.activity === 'run' || h.activity === 'walk'))
+        h.cross = Math.sign(v) * l * (h.activity === 'run' ? 0.245 : 0.437)
+      return v
+    }
+  },
+  {
+    open: true,
+    move(h, sec, next, index, variant) {
+      const type = h.type
+      let v = 0
+      // The wave travels downriver. Those waiting outside the break straddle
+      // their boards. Paddlers always travel with it and are overtaken.
+      h.activity =
+        type === 0
+          ? 'lineup'
+          : type === 2
+            ? 'gull'
+            : ['paddler', 'log', 'porpoise', 'paddler', 'planks', 'porpoise'][index % 6]
+      if (h.activity === 'gull') v = 8.4 + variant * 0.48
+      if (h.activity === 'paddler') v = -7.92 - variant * 0.52
+      if (h.activity === 'porpoise') v = (index % 2 ? 1 : -1) * (5.21 + variant * 0.367)
+      return v
+    }
+  }
+]
 function scheduleActor(h, sec, prev, next, index) {
   const { id, type, s, l } = h
   const variant = mod(index * 7 + floor(s * 0.619) + l, 8)
@@ -32,66 +130,13 @@ function scheduleActor(h, sec, prev, next, index) {
   // Still Fjord shares the inline handling family. Its ice spires
   // are fixed to the lake and must never acquire a car's drive or horn.
   if (sec.wild && (id === 8 || id === 6 || sec.index === 10 || (!type && (sec.index === 2 || sec.index === 4)))) return
-  if (!type && (id === 0 || id === 3 || id === 6 || id === 7)) h.color = liveries[variant]
-  if (id === 0 || id === 7) {
-    if (id === 7 || index % 4 !== 2) scheduleApproach(h, sec, next)
-    return
-  }
-  if (id === 6 && !type) {
-    h.variant = mod(index * 5 + sec.track.round, kartTeams.length)
-    h.racer = h.variant + 8 * floor(index / 8)
-    h.color = kartField[h.racer].paint
-    // Each successive pack pulls a little harder. Their catch points
-    // stay fixed on the safe-line plan at any player speed.
-    h.race = {
-      start: sec.start,
-      pace: 0.672 + l * 0.022 + 0.013 * floor(index / 8),
-      grid: sec.start + 6 + 0.124 * (s - sec.start)
-    }
-    return
-  }
-  let v = 0
-  if (id === 1 && type) v = type === 2 ? 26 + variant : 8 + variant * 0.54
-  if (!sec.wild && id === 1 && type === 1) {
-    h.activity = index % 5 === 1 || index % 5 === 3 ? 'flock' : 'glider'
-    if (h.activity === 'glider') v = 12.3 + 0.53 * variant
-  }
-  if (id === 3) {
-    if (!type && index % 4 !== 1) v = 9 + variant * 0.94
-    if (type === 2) v = 7 + variant * 0.51
-  }
-  if (id === 5) {
-    const cruise = [0.48, 2.32, 5.16][type] * (0.86 + 0.05 * variant)
-    v = index % 2 ? cruise : -cruise
-  }
-  if (id === 9) {
-    // The wave travels downriver. Those waiting outside the break straddle
-    // their boards. Paddlers always travel with it and are overtaken.
-    h.activity =
-      type === 0
-        ? 'lineup'
-        : type === 2
-          ? 'gull'
-          : ['paddler', 'log', 'porpoise', 'paddler', 'planks', 'porpoise'][index % 6]
-    if (h.activity === 'gull') v = 8.4 + variant * 0.48
-    if (h.activity === 'paddler') v = -7.92 - variant * 0.52
-    if (h.activity === 'porpoise') v = (index % 2 ? 1 : -1) * (5.21 + variant * 0.367)
-  }
-  if (id === 8 && !type) {
-    h.activity = ['walk', 'dog', 'run', 'rest', 'cooler', 'surf'][index % 6]
-    h.relax = h.activity === 'rest'
-    if (h.relax) return
-    // A shallow approach from the edge of the sand on the two outside
-    // lines. They reach their chosen lane at the same time as the rider.
-    v = (h.activity === 'run' ? 3.62 : 1.31 + 0.049 * variant) * (mod(index, 4) < 2 ? 1 : -1)
-    if (l && (h.activity === 'run' || h.activity === 'walk'))
-      h.cross = Math.sign(v) * l * (h.activity === 'run' ? 0.245 : 0.437)
-  }
+  const ride = rideActors[id] ?? plainActors
+  if (!type && ride.livery) h.color = liveries[variant]
+  const v = ride.move(h, sec, next, index, variant)
   if (!v) return
-  const room =
-    id === 5 || id === 8 || id === 9
-      ? 0.42 * (v > 0 ? next - s : s - prev)
-      : next - s - max(3.6, 0.23 * speedAt(next)) - obstacleDepth(h)
+  const room = ride.open
+    ? 0.42 * (v > 0 ? next - s : s - prev)
+    : next - s - max(3.6, 0.23 * speedAt(next)) - obstacleDepth(h)
   h.drive = { room: max(1, room), at: timeAt(s), speed: v }
 }
 function obstacleS(h, d = D) {
