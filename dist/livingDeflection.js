@@ -1,8 +1,54 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  at,
+  beam,
+  cam,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  exp,
+  fade,
+  floor,
+  gem,
+  max,
+  mix,
+  rod,
+  sin,
+  sqrt,
+  step,
+  transform
+} from './render.js'
+import { softPuff } from './models.js'
+import { gull } from './worldModels.js'
+import { cliffKite, kiteFeather, speedWing } from './updraft.js'
+import { LANE, birdColors, boat, cream, mod, orange, plane, signs } from './route.js'
+import { waveY } from './dynamics.js'
+import { mount } from './motion.js'
+import { beachGuest, beachOval, linen, parasol, resort, walkingGuest } from './strand.js'
+import { crowdReaction, liveries, obstacleS } from './traffic.js'
+import { frontierBirdHeight, wildHazard } from './frontierObstacles.js'
+import {
+  boreLevel,
+  porpoiseGlide,
+  riderFoil,
+  riverDolphin,
+  riverSuits,
+  riverSwimmer,
+  strokePhase,
+  surfAttitude
+} from './surf.js'
+import { lifeBuoy } from './inlet.js'
+import { rescueCrew } from './promenade.js'
+import { bayBoom, trailingSkimmers } from './waterside.js'
+import { impactLocal, impactModel } from './deflection.js'
 // The Aura imparts the rider's momentum, then the actors spread out
 // on separate ballistic arcs. Use distance travelled since contact, not
 // speed * t, so Boost cutoffs, slow motion and reverse replay all agree.
-function livingDeflection(q, t) {
+export function livingDeflection(q, t) {
   let play
   switch (q.kind) {
     case 'guest':
@@ -68,7 +114,7 @@ function startleArm(a, origin, hand, w, beat) {
   hand[1] = mix(hand[1], origin[1] + 0.288 + 0.276 * sin(beat), w)
   hand[2] = mix(hand[2], origin[2] + 0.312 * cos(beat), w)
 }
-function startledFace(y, z, cry) {
+export function startledFace(y, z, cry) {
   if (cry > 0.01) beachOval(0, y - 0.081, z + 0.136, 0.084 * cry, 0.094 * cry, 0.036, 0x361c1b)
 }
 function beachDeflection(q, t, s, sweep, reach) {
@@ -192,7 +238,7 @@ function beachDeflection(q, t, s, sweep, reach) {
 
 // An impact throws a torn sheet out of each face of the wake, then
 // breaks up into smaller droplets. Root the fans at the waterline.
-function landingSpray(t, land, x, y, z, r) {
+export function landingSpray(t, land, x, y, z, r) {
   const age = t - land + 0.051
   if (age <= 0 || age > 0.394) return
   const before = occlusion,
