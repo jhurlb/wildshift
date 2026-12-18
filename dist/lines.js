@@ -258,6 +258,9 @@ function lineInput(a) {
 }
 const hitWidth = h => (h.id === 0 && !h.type ? 1.39 : 1.17)
 const slipstreamPoints = 5,
+  slipstreamReach = 1.14,
+  slipstreamGap = 0.365,
+  slipstreamHold = 0.29,
   nearMissPoints = 4,
   clearPassPoints = 2,
   nearMissMargin = 0.64,
@@ -268,9 +271,9 @@ function closePass(h, nose, front, back) {
   // lane crossing, or leaving before the pack closes, earns no draft.
   if (h.race && nose > D) {
     const gap = (nose - D) / max(1, speed + closingSpeed(h, nose))
-    if (gap < 1.14 && occupiesLane(h) && !runner.airTime) {
+    if (gap < slipstreamReach && occupiesLane(h) && !runner.airTime) {
       h.tow ??= elapsed
-      if (gap < 0.365 && elapsed - h.tow >= 0.29) h.pass = 'SLIPSTREAM'
+      if (gap < slipstreamGap && elapsed - h.tow >= slipstreamHold) h.pass = 'SLIPSTREAM'
     } else h.tow = undefined
   }
   const z = D - nose,
