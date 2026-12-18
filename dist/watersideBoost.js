@@ -1,4 +1,12 @@
 'use strict'
+import { abs, at, cam, clamp, cos, draw, floor, gem, geomDetail, max, min, mix, rod, sin, step } from './render.js'
+import { fleck } from './worldModels.js'
+import { courseAt, height, signs, skyState, tilt } from './route.js'
+import { jetTrail, trackList, waveY } from './dynamics.js'
+import { mount } from './motion.js'
+import { runner } from './rider.js'
+import { boostSeconds } from './boost.js'
+import { boreLevel } from './surf.js'
 // Load the controls on the opening surge, then settle into a speed
 // stance. Weight comes off before the release, duck or aerial catch.
 function waterBoostContact(o) {
@@ -6,7 +14,7 @@ function waterBoostContact(o) {
     o.id === 3 ? o.jet : o.id === 5 ? o.swim : o.id === 9 ? o.surf : o.id === 8 ? o.atv : o.id === 4 ? o.skate : 0
   return step(0.62, 0.992, ride) * step(0.584, 0.023, o.hop) * step(0.49, 0.018, o.gather || 0)
 }
-function waterBoostPose(m, p, o) {
+export function waterBoostPose(m, p, o) {
   if (o.studio || o.neutral || p.fall) return
   const power = waterBoostContact(o) * line.thrust * step(0.467, 0.052, p.low) * step(0.429, 0.023, p.jump)
   if (power < 0.001) return
@@ -39,7 +47,7 @@ function waterBoostPose(m, p, o) {
     m.roll += 0.074 * power * m.r.bank + (surf ? 0.064 * pump * power : 0)
   }
 }
-function waterBoostArms(m, o, a, hand, elbow) {
+export function waterBoostArms(m, o, a, hand, elbow) {
   const w = m.waterLoad
   if (o.id === 4) {
     // The low front arm covers the forward knee, the rear arm tucks
@@ -67,7 +75,7 @@ function waterBoostArms(m, o, a, hand, elbow) {
 // Use the actual wet prints, rear axle samples or scooter nozzles.
 // Resample in metres. A droplet belongs to a location in the course,
 // including after a hard opposite-lane correction or a replayed turn.
-function waterBoostWake(o) {
+export function waterBoostWake(o) {
   if (o.wild || !(o.id === 3 || o.id === 4 || o.id === 5 || o.id === 8 || o.id === 9)) return false
   const id = o.id,
     reef = id === 5,
