@@ -235,7 +235,7 @@ function wingMist(h) {
   for (const a of signs) {
     const side = a < 0 ? 'left' : 'right',
       tip = vortices.at(-1)?.[side]
-    if (!tip || tip.t !== runState.time) continue
+    if (!tip || tip.t !== time) continue
     let prev = [tip.x, tip.y - runState.trackY, runState.D - tip.s],
       size = 0.081
     coastWakePath(vortices, side, 0.216, 1.34, (c, b, t, x, z, d, i, fade) => {

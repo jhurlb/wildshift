@@ -57,7 +57,7 @@ function seaScooter(rider, wash = true) {
     cyl(a * 0.628, 0.013, 0, 0.421, 0.071, navy, 1, 28, 4.11)
     cyl(a * 0.628, 0.193, 0, 0.439, 0.076, graphite, 1, 28, 4.22)
     cyl(a * 0.628, -0.033, 0, 0.387, 0.038, alloy, 1, 28, 4.22)
-    at(a * 0.628, -0.064, 0, 0, a * (runState.time * 30 + rider.stroke * 0.31), 0, () => {
+    at(a * 0.628, -0.064, 0, 0, a * (time * 30 + rider.stroke * 0.31), 0, () => {
       for (let j = 0; j < 3; j++)
         at(0, 0, 0, 0, (j * TAU) / 3, 0, () => box(0.089, 0, 0, 0.156, 0.017, 0.054, 0x2b4349, 4.23))
     })
@@ -170,7 +170,7 @@ function busCab(c, z, flash, spill) {
         0.327 + brace * 0.049,
         0.034 + alert - 0.042 * brace,
         -0.16 * brace,
-        0.138 * sin(2 * runState.time + v),
+        0.138 * sin(2 * time + v),
         0,
         () => {
           guestHead(0, 0, skin, ink, navy, near)

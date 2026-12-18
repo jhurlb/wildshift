@@ -305,7 +305,7 @@ function inletWindsock() {
   let p = [-11.04, m, 14.35]
   for (let j = 0; j < 7; j++) {
     const u = j / 7,
-      r = runState.time * 4.3 - 4 * u
+      r = time * 4.3 - 4 * u
     const q = [p[0] + 0.391, p[1] - 0.046 - 0.083 * u + 0.061 * sin(r), p[2] + 0.136 * sin(r * 0.641)]
     rod(p, q, 0.437 - 0.209 * u, j % 2 ? linen : 0xe34619, 0.92, 9, 3.61)
     p = q
@@ -376,8 +376,8 @@ const pilotCanvas = (() => {
 function pilotBoat() {
   const x = 14.19,
     z = 13.986,
-    yaw = 0.972 + 0.016 * sin(runState.time * 1.27)
-  const t = runState.time,
+    yaw = 0.972 + 0.016 * sin(time * 1.27)
+  const t = time,
     anchor = M[11],
     s = runState.D - anchor - z
   const level = 0.054 * sin(0.59 * -s + 1.44 * t + 1.58 * (x - 11.88)) + 0.013 * cos(-s * 1.9 - t)
@@ -456,7 +456,7 @@ function inletSpray(a) {
     alpha = occlusion
   layer = 2
   for (let j = 0; j < 8 + 15 * geomDetail; j++) {
-    const p = mod(j * 1.735 + 2.28 * runState.time, 1),
+    const p = mod(j * 1.735 + 2.28 * time, 1),
       lift = p * (0.74 - p) * 3.17
     const r = w * (0.037 + 0.042 * sin(j * 2.42) ** 2) * sin(PI * p)
     const y = h + 0.044 + lift * (0.54 + 0.76 * sin(7.937 * j) ** 2)
@@ -478,9 +478,9 @@ function inletSpray(a) {
 function inletFlock(t) {
   for (let j = 0; j < 4; j++) {
     const flight = t + 1.26 - 0.104 * j,
-      stroke = 8.93 * runState.time + j * 2.19
+      stroke = 8.93 * time + j * 2.19
     const x = 11.046 + 7.3 * flight + 1.34 * j,
-      z = 28.17 + 2.17 * j - 0.578 * sin(1.77 * runState.time + j)
+      z = 28.17 + 2.17 * j - 0.578 * sin(1.77 * time + j)
     const w = step(7.73, 9.44, x) * step(20, 16, x)
     if (!w) continue
     const climb = step(-0.12, 0.51, flight),

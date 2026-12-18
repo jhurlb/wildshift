@@ -217,10 +217,10 @@ const wildHazard = (() => {
       let last
       for (let j = 0; j <= 6; j++) {
         const u = j / 6,
-          phase = 14 * u - runState.time * 5 + h.s
+          phase = 14 * u - time * 5 + h.s
         const x = a * radius * (0.694 + 0.398 * sin(u * 2.03)) + 0.045 * sin(phase)
         const z = 0.725 - 1.812 * u
-        const p = [x, waveY(x + h.l * LANE, s - z, runState.time) + 0.045 + 0.027 * sin(phase), z]
+        const p = [x, waveY(x + h.l * LANE, s - z, time) + 0.045 + 0.027 * sin(phase), z]
         if (last) rod(last, p, near * (0.162 - 0.139 * u), 0xc6e4e2, 0.81, 5, 1.805)
         last = p
       }
@@ -307,30 +307,22 @@ const wildHazard = (() => {
     if (h.drive) return
     // Fenders hang from the rail. The anchor warp disappears into the
     // estuary below the bow and never extends across another lane.
-    at(
-      0,
-      0.28 + waveY(h.l * LANE, s, runState.time),
-      0,
-      0.032 * sin(3 * runState.time + h.s),
-      0,
-      0.043 * sin(2.6 * runState.time + h.s),
-      () => {
-        for (const a of signs) {
-          rod([a * 0.919, 0.957, 0.64], [a * 1.053, 0.217, 0.653], 0.029, rope)
-          rod([a * 1.018, 0.568, 0.651], [a * 1.062, 0.106, 0.653], 0.183, orange, 1, 10, 3.16)
-          if (detail) rod([a * 1.037, 0.375, 0.65], [a * 1.048, 0.279, 0.65], 0.195 * detail, cream)
-        }
-        rod([0, 1.045, 1.908], [0.117, 0.341, 2.076], 0.036, rope)
-        rod([0.117, 0.341, 2.076], [0.292, -0.691, 2.173], 0.036, rope)
+    at(0, 0.28 + waveY(h.l * LANE, s, time), 0, 0.032 * sin(3 * time + h.s), 0, 0.043 * sin(2.6 * time + h.s), () => {
+      for (const a of signs) {
+        rod([a * 0.919, 0.957, 0.64], [a * 1.053, 0.217, 0.653], 0.029, rope)
+        rod([a * 1.018, 0.568, 0.651], [a * 1.062, 0.106, 0.653], 0.183, orange, 1, 10, 3.16)
+        if (detail) rod([a * 1.037, 0.375, 0.65], [a * 1.048, 0.279, 0.65], 0.195 * detail, cream)
       }
-    )
+      rod([0, 1.045, 1.908], [0.117, 0.341, 2.076], 0.036, rope)
+      rod([0.117, 0.341, 2.076], [0.292, -0.691, 2.173], 0.036, rope)
+    })
   }
   function waterLine(i, h, s, v, detail) {
     const fling = h.fling
     const x = h.l * LANE,
-      y = waveY(x, s, runState.time)
-    const roll = 0.529 * (waveY(x + 0.93, s, runState.time) - waveY(x - 0.93, s, runState.time))
-    at(0, y, 0, 0.057 * sin(h.s + 2.49 * runState.time), 0, roll, () => {
+      y = waveY(x, s, time)
+    const roll = 0.529 * (waveY(x + 0.93, s, time) - waveY(x - 0.93, s, time))
+    at(0, y, 0, 0.057 * sin(h.s + 2.49 * time), 0, roll, () => {
       if (i === 2) {
         // A waterlogged limb. Leave the two fresh breaks above the water.
         const dir = v % 2 ? 1 : -1
@@ -416,7 +408,7 @@ const wildHazard = (() => {
   // The flight path uses the meeting point, not the moving world Z,
   // as its phase seed. Fold the primaries into a glide over the cockpit.
   function birdPass(i, h, s, detail) {
-    const t = runState.time + h.s,
+    const t = time + h.s,
       near = step(4 + 0.313 * (runState.speed + 9), 2.7, abs(s - runState.D))
     if (i === 7) {
       // A solitary raptor rides the canyon wall, then folds its wings
@@ -439,7 +431,7 @@ const wildHazard = (() => {
     }
     // The raft and kayak sit lower than the fan cage. Level the gull
     // at the helmet of each upright rider, clear of a tucked one.
-    const y = mix(2.316 + 0.093 * sin(h.s + runState.time * 2), frontierBirdHeight(i), near)
+    const y = mix(2.316 + 0.093 * sin(h.s + time * 2), frontierBirdHeight(i), near)
     const body = i === 2 ? 0xe9dec5 : 0xe4e5dd,
       pinion = 0x313b49
     const stroke = t * 6.53,
@@ -535,7 +527,7 @@ const wildHazard = (() => {
     rod([-1.28, 2.147, 0], [1.28, 2.147, 0], 0.086, graphite)
     modelPart(3)
     const post = v % 2 ? -1.275 : 1.275
-    at(post, 2.559, 0, 0, 4.319 * runState.time + v, 0, () => {
+    at(post, 2.559, 0, 0, 4.319 * time + v, 0, () => {
       for (let j = 0; j < 3; j++) {
         const p = [0.111 * sin((j * TAU) / 3), 0, 0.111 * cos((j * TAU) / 3)]
         rod([0, 0, 0], p, 0.026, graphite)
@@ -782,7 +774,7 @@ const wildHazard = (() => {
     for (let j = -4; j <= 4; j++) {
       modelPart(7 + j)
       const x = j * 0.217
-      at(x, 2.08, 0, 0.041 + 0.129 * sin(runState.time * 2 + j), 0.406 * sin(v + j), 0.077 * cos(v + j * 3), () => {
+      at(x, 2.08, 0, 0.041 + 0.129 * sin(time * 2 + j), 0.406 * sin(v + j), 0.077 * cos(v + j * 3), () => {
         rod([0, 0.024, 0], [0, -0.149, 0], 0.024, rope)
         const c = (v + j) % 2 ? 0xf4b067 : 0xe0ddca
         draw(pebble, 0, -0.244, 0, 0.174, 0.271, 0.077, c, 5.4)
@@ -845,8 +837,8 @@ const wildHazard = (() => {
           2.558,
           0,
           0,
-          0.039 * sin(runState.time + h.s),
-          0.123 * sin(runState.time + 0.766 * v),
+          0.039 * sin(time + h.s),
+          0.123 * sin(time + 0.766 * v),
           () => plane(liveries[v]),
           0.966,
           1,

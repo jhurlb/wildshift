@@ -147,7 +147,7 @@ function planingBoost(a, x, z, d, k, t, q, v, bank, surf) {
   const spread = surf ? 0.372 + 0.41 * cut : 0.32 + 0.12 * cut
   const dx = 0.047 + (0.85 + 0.34 * q) * spread * d
   const side = x + a * dx,
-    h = surf ? boreLevel(side, z) : waveY(side, runState.D - z, runState.time)
+    h = surf ? boreLevel(side, z) : waveY(side, runState.D - z, time)
   const rise = max(0, load * d * (0.337 + 0.318 * v) - 0.071 * d * d)
   const y = h + 0.062 + rise
   const tint = surf ? 0xddffef : 0xb3eaff
@@ -187,7 +187,7 @@ function planingBoost(a, x, z, d, k, t, q, v, bank, surf) {
   }
   if (!surf) {
     const x0 = x - 0.418 * a + a * d * (0.11 + 0.119 * q)
-    const fy = waveY(x0, runState.D - z - 0.46, runState.time)
+    const fy = waveY(x0, runState.D - z - 0.46, time)
     const thrust = 0.13 + d * (0.397 - 0.09 * d + 0.081 * v)
     occlusion = 1 - k * (0.58 + 0.31 * q)
     draw(fleck, x0, fy + thrust * 0.67, z + 0.459, 0.204 + 0.211 * d, 0.257 + 0.191 * d, 0.821, 0xd2f3ff, 8.32)
@@ -199,7 +199,7 @@ function planingBoost(a, x, z, d, k, t, q, v, bank, surf) {
 // fins. Older bubbles rise clear of the blade tips instead of swivelling
 // with the pilot. Never draw a trail above the waterline.
 function propellerBoost(a, x, y, z, d, k, t, q, v) {
-  const phase = a * (d * 2.688 - runState.time * 8.42 + 0.156 * sin(t)),
+  const phase = a * (d * 2.688 - time * 8.42 + 0.156 * sin(t)),
     radius = 0.095 + d * (0.046 + 0.023 * q)
   const side = x + a * 0.069 * d + radius * sin(phase)
   const lift = y + d * 0.071 + radius * cos(phase)

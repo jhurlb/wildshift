@@ -377,7 +377,7 @@ function antlers(x, y, z, h, col) {
   at(x, y, z, 0, 0.41 * sin(x + z), 0, () => drawLOD(reefMeshes.antlers, tier, 0, 0, 0, h, h, h, col, 5.13))
 }
 function ribbonPatch(x, y, z, h, c, phase, tier) {
-  const drift = runState.time * 1.76 + phase
+  const drift = time * 1.76 + phase
   at(x, y, z, 0.061 * cos(drift), phase + 0.107 * sin(drift), 0.104 * sin(drift + 0.72), () => {
     drawLOD(reefMeshes.grass, tier, 0, 0, 0, 0.72, h, 0.86, c, 3.52)
   })
@@ -400,7 +400,7 @@ function coralStand(x, y, z, h, key, theme, tier) {
   if (kind < (theme === 1 ? 0.54 : 0.182)) {
     // A gorgonian fan has a thin profile edge-on, with through-holes.
     const w = min(h * 1.136, (abs(x) - 4.32) * 1.375)
-    at(x, y, z, 0.112 * p, 0.153 * a + 0.416 * sin(key), 0.064 * a * cos(runState.time * 0.7 + key), () => {
+    at(x, y, z, 0.112 * p, 0.153 * a + 0.416 * sin(key), 0.064 * a * cos(time * 0.7 + key), () => {
       drawLOD(reefMeshes.fan, tier, 0, 0, 0, w, h, w, col, 5.13)
     })
   } else if (kind < 0.62) {
@@ -777,7 +777,7 @@ function lostHull(s, sec) {
         else ribbonPatch(x - a * 0.179 * near, y, z, near * (0.534 + 0.292 * t), 0x5a975f, seed + j, near)
       }
     if (breach)
-      at(x, 1.697, 0, 0, a * 0.77, 0.06 * cos(s + runState.time), () => {
+      at(x, 1.697, 0, 0, a * 0.77, 0.06 * cos(s + time), () => {
         drawLOD(reefMeshes.fan, near, 0, 0, 0, 1.614, 2.24, 1.016, 0xe25c25, 5.13)
       })
   }
@@ -789,7 +789,7 @@ function reefSchoolClear(s) {
   return !stageAt(s) && !gardenSpan(section(s)) && !gardenSpan(section(s - 4)) && !gardenSpan(section(s + 4))
 }
 function gardenShoal(s, track) {
-  const sway = runState.time * 0.7 + s
+  const sway = time * 0.7 + s
   const side = (s - track.dive) % 124 === 48 ? 1 : -1
   const x = side * 2 + 2.55 * sin(sway),
     y = height(s) - runState.trackY + 5.329
@@ -797,7 +797,7 @@ function gardenShoal(s, track) {
   const n = 21 + 18 * geomDetail
   for (let j = 0; j < n; j++) {
     const u = j * 2.4 + s,
-      phase = runState.time * 2.09 + u
+      phase = time * 2.09 + u
     const r = reefSeed(s + j),
       v = reefSeed(s + 2 * j + 31) - 0.5
     const dx = 1.67 * sin(u) * r,
@@ -830,7 +830,7 @@ function baitBall(f) {
     for (let i = 0; i < n; i++) {
       const u = i * 2.4 + j,
         seed = reefSeed(i + 18 * j)
-      const a = u + runState.time * (1.119 + seed * 0.214)
+      const a = u + time * (1.119 + seed * 0.214)
       const r = 1.19 + 2.341 * seed,
         h = 0.604 * sin(2 * a) + 0.496 * cos(u * 3)
       const x = cx + r * sin(a),
@@ -844,7 +844,7 @@ function baitBall(f) {
         0.331 * cos(2 * a),
         a - half,
         0.318 * sin(a),
-        () => reefFish(2 * runState.time + u, i % 5 === 0 ? 0x79b3bc : 0x9bbcc2),
+        () => reefFish(2 * time + u, i % 5 === 0 ? 0x79b3bc : 0x9bbcc2),
         0.394 + seed * 0.339
       )
     }
@@ -887,7 +887,7 @@ function bubbleVents(track) {
       z = runState.D - s
     for (let j = 0; j < 8 + 10 * geomDetail; j++) {
       const rand = reefSeed(s + j),
-        t = mod(runState.time * (0.237 + 0.151 * rand) + j * 0.617, 1)
+        t = mod(time * (0.237 + 0.151 * rand) + j * 0.617, 1)
       const p = TAU * t + j,
         r = (0.044 + 0.107 * rand) * (0.72 + 0.39 * t)
       const y = height(s) - runState.trackY + 0.116 + t * 5.419

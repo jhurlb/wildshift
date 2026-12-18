@@ -29,11 +29,11 @@ function quayBase(s, sec, kart, cross, upper) {
       const z = 2.17 * sin(s)
       at(
         21 + 3.131 * cos(s),
-        -2.52 + 0.089 * sin(runState.time + s),
+        -2.52 + 0.089 * sin(time + s),
         z,
-        0.026 * sin(runState.time + s),
+        0.026 * sin(time + s),
         0.422 * sin(s),
-        0.048 * cos(runState.time + s),
+        0.048 * cos(time + s),
         sloop,
         1.481
       )
@@ -264,7 +264,7 @@ function raceSpectator(col, i, k) {
   draw(rock, lean, 0.818, 0.005, 0.313 * k, 0.181 * k, 0.333 * k, cap)
   if (i % 3 === 0) box(lean, 0.794, 0.177, 0.224 * k, 0.036 * k, 0.159 * k, cap)
   draw(grandstandPeople.boots, 0, 0.0187, 0, k, 1, 1, carbon, 3.61)
-  const phase = runState.time * (2.68 + 0.637 * sin(i)) + i * 13
+  const phase = time * (2.68 + 0.637 * sin(i)) + i * 13
   at(0, 0.477, 0.026, lift ? 0.253 * sin(phase) : 0.041 * cos(phase), 0, lift ? 0.211 * cos(phase) : 0, () => {
     draw(lift ? grandstandPeople.raised : grandstandPeople.arms, 0, 0, 0, k, k, k, col, 3.63)
     if (lift) {
@@ -1039,7 +1039,7 @@ function streetTree(a, x) {
       y = 3.39 + 0.289 * sin(i * 2.3 + key) + (i === 0 ? 0.889 : 0)
     const tint = [0x376846, 0x50682e, 0x637737, 0x365a35, 0x405339][mod(key + i, 5)]
     rod([x, 1.851 + 0.116 * i, 0], [x + dx, y - 0.182, z], 0.134, 0x7b5034, 0.512, 6, 3.04)
-    at(x + dx, y, z, 0.191 * sin(p), p + 0.044 * sin(runState.time * 0.812 + i), 0.119 * cos(p), () => {
+    at(x + dx, y, z, 0.191 * sin(p), p + 0.044 * sin(time * 0.812 + i), 0.119 * cos(p), () => {
       drawLOD(streetCrown, k, 0, 0, 0, 1.711, 1.904, 1.919, tint, 3.51)
       if (k) draw(streetLeaves, 0, 0, 0, 1.746 * k, 2.048 * k, 2.011 * k, fade(tint, 0x85a451, 0.41), 3.51)
     })

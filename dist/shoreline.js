@@ -127,9 +127,9 @@ function railShore(s, sec) {
       cross = f?.event[1] || f?.event[0]
     if (!cross || abs(s - cross.s) > 26) {
       const x = 17.36 + 1.72 * cos(s),
-        y = -2.816 + waveY(x, s, runState.time) * 0.66
-      at(x, y, 0, 0.037 * sin(runState.time), -0.46, 0.047 * cos(runState.time + s), sloop, 1.165)
-      at(x + 4.71, y, -4.136, 0.116 * sin(runState.time), 0, 0.04 * cos(runState.time), buoy, 0.86)
+        y = -2.816 + waveY(x, s, time) * 0.66
+      at(x, y, 0, 0.037 * sin(time), -0.46, 0.047 * cos(time + s), sloop, 1.165)
+      at(x + 4.71, y, -4.136, 0.116 * sin(time), 0, 0.04 * cos(time), buoy, 0.86)
     }
   }
   if (u % 40 !== 10) return

@@ -171,7 +171,7 @@ function reefSplash(x, z, t, r, crest, sea, river = false) {
   if (t < 0 || t > 1.54) return
   const alpha = occlusion,
     group = layer,
-    level = sea + (river ? boreLevel(x, M[11] + z) : waveY(x, runState.D - M[11] - z, runState.time))
+    level = sea + (river ? boreLevel(x, M[11] + z) : waveY(x, runState.D - M[11] - z, time))
   const n = (river ? 13 : 31) + (river ? 29 : 69) * geomDetail
   const tint = fade(river ? 0x70ced8 : 0xafcbd8, 0xe2fafa, skyState.day)
   layer = 2
@@ -216,7 +216,7 @@ const breachLip = surface(108, 7, (j, a) => {
 })
 function breachWash(x, z, t, r, h, sea) {
   if (t < 0 || t > 1.43) return
-  const level = sea + waveY(x, runState.D - z, runState.time),
+  const level = sea + waveY(x, runState.D - z, time),
     alpha = occlusion,
     group = layer
   const q = clamp(t / 0.728),
@@ -340,7 +340,7 @@ function boreMouth(t) {
     for (let j = 0; j < 23 + 24 * geomDetail; j++) {
       const a = j % 2 ? 1 : -1,
         f = j * 2.398
-      const phase = runState.time * 4.374 + f,
+      const phase = time * 4.374 + f,
         z = 29.14 + 3.221 * sin(f) - t * 2.419
       const x = a * (4.686 + 0.415 * cos(f * 3) + 0.183 * sin(phase * 0.43))
       const y = -1.618 + 0.427 * sin(phase * 0.223) + 0.315 * sin(phase * 0.563)
@@ -350,7 +350,7 @@ function boreMouth(t) {
         z,
         0.177 * cos(f),
         -0.147 * sin(phase * 0.427),
-        0.309 * sin(f + runState.time),
+        0.309 * sin(f + time),
         () => {
           reefFish(phase, j % 4 ? 0x8ab9bc : 0xc4dad1)
         },
@@ -404,7 +404,7 @@ function blowhole(t, seaY) {
   M = identity
   layer = 2
   for (let j = 0; j < 17; j++) {
-    const r = mod(runState.time * 1.81 + 0.367 * j, 1),
+    const r = mod(time * 1.81 + 0.367 * j, 1),
       f = 1 - (1 - r) ** 2
     const plume = release * step(0, 0.53, level) * (1 - r)
     const x = pos[0] + f * (0.52 * sin(j) + 0.34),
@@ -423,7 +423,7 @@ function blowhole(t, seaY) {
 // after turning, jumping and trim. When a trace touches air, the two
 // fans separate from the impeller instead of sticking to the rider.
 function surfaceFan(a, s, x, y, age, level, weight) {
-  const surface = level + waveY(x, s, runState.time)
+  const surface = level + waveY(x, s, time)
   const depth = surface - y
   const w = weight * step(-0.41, 0.04, depth) * step(0.98, 0.154, depth) * step(0.61, 0.077, skyState.submerged)
   if (w < 0.004) return

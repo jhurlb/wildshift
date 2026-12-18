@@ -113,7 +113,7 @@ function arrival(o) {
     const load = clamp(-a * (snow && !o.wild ? p.edge : r.bank))
     const side = power * (1 + 0.29 * load)
     const wing = air && !o.wild ? vortices.at(-1)?.[a > 0 ? 'right' : 'left'] : null
-    const useTip = wing && abs(wing.t - runState.time) < 0.064
+    const useTip = wing && abs(wing.t - time) < 0.064
     for (let j = 0; j < n + (b.perfect ? 3 : 0); j++) {
       const shine = j >= n,
         q = shine ? (j - n) * 0.37 : (j + 0.5) / n
@@ -125,7 +125,7 @@ function arrival(o) {
       const dx = a * (width + 0.048 * (v - 0.5))
       const x = useTip ? wing.x : p.x + dx * cs + z * sn
       const s = useTip ? wing.s : runState.D + dx * sn - z * cs
-      const w = surf ? boreLevel(x, runState.D - s) : jet || plunge ? waveY(x, s, runState.time) : 0
+      const w = surf ? boreLevel(x, runState.D - s) : jet || plunge ? waveY(x, s, time) : 0
       const h0 = useTip ? wing.y : level + (plunge ? 0 : slope * (s - runState.D)) + w
       const y = air
         ? useTip

@@ -63,7 +63,7 @@ const frontierEvent = (() => {
         const t = s * 0.631 + a * 4.72
         const w = dust ? 22.8 : ash ? 14.7 : 12.3
         const h = (dust ? 11.3 : ash ? 8.4 : 4.9) + 1.24 * sin(t)
-        const x = w * 0.5 + (dust ? 4.57 : 4.31) + 1.17 * sin(t * 3 + 0.61 * runState.time)
+        const x = w * 0.5 + (dust ? 4.57 : 4.31) + 1.17 * sin(t * 3 + 0.61 * time)
         occlusion = 1 - visibility * (dust ? 0.84 : ash ? 0.63 : 0.56) * (0.87 + 0.126 * cos(t * 5.1))
         draw(cloudCell, a * x, y + grade + h * 0.49, -depth, w, h, 31, mod(s * 837043 + a * 53437, 0xffffff), cloud)
       }
@@ -98,8 +98,8 @@ const frontierEvent = (() => {
           u = mod(0.6161 * k + 0.4117 * j, 1),
           v = mod(0.3711 * k + 0.1793 * j, 1)
         const phase = k * 0.513 + j * 6.112,
-          angle = runState.time * 4.73 + phase
-        const t = mod(runState.time * (ash ? 0.341 : leaves ? 0.664 : salt ? 0.971 : 1.191) + v, 1),
+          angle = time * 4.73 + phase
+        const t = mod(time * (ash ? 0.341 : leaves ? 0.664 : salt ? 0.971 : 1.191) + v, 1),
           gust = (t - 0.5) * 4
         const x = (3.537 + 3.214 * u) * a + (leaves ? -gust : gust)
         const y = ash
@@ -135,17 +135,17 @@ const frontierEvent = (() => {
   function sluice(s, a, near, strength) {
     const prev = occlusion,
       pass = layer
-    const flow = strength * (0.783 + 0.217 * sin(3.24 * runState.time - 0.131 * s))
+    const flow = strength * (0.783 + 0.217 * sin(3.24 * time - 0.131 * s))
     if (!flow) return
     const foam = 0xdff6ff,
       x0 = 5.225 - 0.47 * flow
     layer = 2
     for (let j = 0; j < 6; j++) {
-      const t = mod(runState.time * 0.572 + s * 0.431 + j * 0.1647, 1),
+      const t = mod(time * 0.572 + s * 0.431 + j * 0.1647, 1),
         up = t * (1 - t)
       const x = x0 - 1.12 * t + 0.33 * sin(s + j),
         z = -3.96 + 3.914 * t + 1.831 * t * t
-      const y = waveY(a * x, s - z, runState.time)
+      const y = waveY(a * x, s - z, time)
       const r = flow * up
       occlusion = 1 - (1 - prev) * flow * (0.37 + up)
       draw(softPuff, x, y + 0.479 * up, z, 12.641 * r, 5.611 * r, 15.91 * r, foam, 8.35)
@@ -153,7 +153,7 @@ const frontierEvent = (() => {
     }
     if (near)
       for (let j = 0; j < 21; j++) {
-        const t = mod(runState.time * (1.414 + 0.317 * sin(j)) + 0.319 * j + 0.741 * s, 1),
+        const t = mod(time * (1.414 + 0.317 * sin(j)) + 0.319 * j + 0.741 * s, 1),
           v = mod(j * 0.381 + 0.217 * s, 1)
         const r = flow * (0.063 + 0.069 * v)
         const x = x0 - (1.039 + 0.714 * v) * t,
@@ -191,7 +191,7 @@ const frontierEvent = (() => {
           r = 1.41 + 1.332 * age + 0.141 * sin(2.21 * j + age * 5)
         const xx = dx + r * cos(angle),
           zz = r * 1.46 * sin(angle)
-        const yy = sea + waveY(xx, station - zz, runState.time)
+        const yy = sea + waveY(xx, station - zz, time)
         occlusion = 1 - 0.787 * pulse
         draw(softPuff, xx, yy + 0.073, runState.D - station + zz, 1.41, 0.374 + 0.23 * pulse, 1.83, 0xdeffff, 8.35)
         if (!(j % 2))
@@ -305,9 +305,9 @@ const frontierEvent = (() => {
     const s = liftStation(mark, t),
       z = runState.D - s
     if (z < -169 || z > 14) return
-    const y = height(s) - runState.trackY + 5.951 + 1.352 * lift + 0.126 * sin(runState.time * 5.84)
-    const bank = 0.067 * sin(runState.time * 3.12),
-      lean = 0.04 * cos(runState.time * 5.71)
+    const y = height(s) - runState.trackY + 5.951 + 1.352 * lift + 0.126 * sin(time * 5.84)
+    const bank = 0.067 * sin(time * 3.12),
+      lean = 0.04 * cos(time * 5.71)
     occlusion = step(112, 169, -z)
     layer = 1
     at(
@@ -328,12 +328,12 @@ const frontierEvent = (() => {
           rod([-1.329, 0.489, -0.594], [-1.329, 0.489, -0.19], 0.292, orange, 1, 9, 6.18)
           // Keep the cable plumb as the fuselage pitches over the winch.
           const length = 10.427 - 6.868 * lift,
-            sway = 0.214 * sin(runState.time * 2.971)
+            sway = 0.214 * sin(time * 2.971)
           at(-1.329, 0.47, -0.406, -lean, 0, 0, () =>
             at(0, 0, 0, 0, 0, -bank, () => {
               rod([0, 0, 0], [sway, -length, 0.206], 0.047, alloy, 1, 6, 6.52)
               ball(sway, -length, 0.206, 0.193, 0.266, 0.177, orange, 4.02)
-              at(sway, -length - 1.134, 0.206, 0, 0.211 * sin(runState.time * 1.75), 0, litter)
+              at(sway, -length - 1.134, 0.206, 0, 0.211 * sin(time * 1.75), 0, litter)
             })
           )
           // The flood at the winch illuminates the recovery sling. Both
@@ -464,7 +464,7 @@ const frontierEvent = (() => {
     const f = line.forks.get(sec.start),
       start = f?.event[0]?.s
     if (!start || s < start - 2.27 * speedAt(start) || s > f.event.at(-1).s + 1.31 * speedAt(s)) return
-    const pulse = sin(runState.time * 2.641 - 0.128 * s),
+    const pulse = sin(time * 2.641 - 0.128 * s),
       strength = clamp((f.fx || 0) * 1.286 - 0.219 * (0.5 + 0.5 * pulse))
     const prev = occlusion,
       pass = layer

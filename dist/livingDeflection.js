@@ -244,7 +244,7 @@ function landingSpray(t, land, x, y, z, r) {
 function waterDeflection(q, t, s, sweep, reach, land) {
   const { h, kind, side: a } = q,
     z = runState.D - s
-  const water = (dx, dz = 0) => (h.id === 9 ? boreLevel(q.x + dx, z + dz) : waveY(q.x + dx, s - dz, runState.time))
+  const water = (dx, dz = 0) => (h.id === 9 ? boreLevel(q.x + dx, z + dz) : waveY(q.x + dx, s - dz, time))
   const faded = occlusion,
     outer = !!h.l
   // The narrowest marker centres are at ±4.98. An outside hull
@@ -311,7 +311,7 @@ function waterDeflection(q, t, s, sweep, reach, land) {
     const roll = step(0.055, land - 0.021, t),
       pitch = -0.219 * jump + 0.119 * skip
     const y = water(x),
-      base = waveY(h.l * LANE, s, runState.time)
+      base = waveY(h.l * LANE, s, time)
     // A hull can spin off a wake. Its wake and mooring cannot follow
     // it through the air. The wheelhouse, motors and skipper stay put.
     at(
@@ -353,7 +353,7 @@ function waterDeflection(q, t, s, sweep, reach, land) {
   }
   if (kind === 'porpoise') {
     const u = clamp(t / land),
-      tail = runState.time * 4.48 + h.s,
+      tail = time * 4.48 + h.s,
       phase = tail + 7.84 * u
     const { drift, yaw, tilt, up, color } = porpoiseGlide(h, q.nose, z, tail)
     // Vault across the face of the bore. The curl starts at |x|=4.34.
@@ -394,7 +394,7 @@ function waterDeflection(q, t, s, sweep, reach, land) {
     paddle = h.activity === 'paddler',
     sup = !paddle && v % 4 === 2
   const phase = strokePhase(h),
-    beat = runState.time + h.s * 0.381
+    beat = time + h.s * 0.381
   const yaw = paddle ? 0.062 * sin(phase) : 0.379 * sin(beat * 0.67) + 0.23 * (v % 2 ? 1 : -1)
   const edge = paddle ? 0.081 * sin(phase) : 0.053 * cos(beat * 1.74)
   const dx = dir * (outer ? 3.899 : 2.849) * (1 - exp(-11.5 * t)),
@@ -544,7 +544,7 @@ function flightDeflection(q, t, s, sweep, reach) {
     const flock = h.chapter === undefined && h.id === 1
     const river = h.id === 9,
       hawk = flock || h.chapter === 7
-    const flap = runState.time + h.s,
+    const flap = time + h.s,
       rise = step(0.013, 0.507, t),
       bank = sin(PI * step(0.012, 0.81, t))
     const v = h.variant & 1,
@@ -587,7 +587,7 @@ function flightDeflection(q, t, s, sweep, reach) {
         at(0, -y, 0, 0, 0, 0, () => impactModel(q))
       })
     } else {
-      const w = river ? boreLevel(q.x, runState.D - s) : waveY(q.x, s, runState.time) * 0.43
+      const w = river ? boreLevel(q.x, runState.D - s) : waveY(q.x, s, time) * 0.43
       const y = w + (river ? 1.666 : 1.912) + 0.014 * sin(4.37 * flap)
       const color = fade(0xfff6df, birdColors[h.variant % 4] || cream, 0.32)
       if (river) {
@@ -641,7 +641,7 @@ function flightDeflection(q, t, s, sweep, reach) {
     const age = i * (pilot ? 0.022 : 0.029),
       u = t - age
     if (u < 0) break
-    const clock = runState.time + h.s - age,
+    const clock = time + h.s - age,
       f = step(0.046, pilot ? 0.817 : 0.788, u)
     const pulse = sin(PI * f),
       snap = 1 - exp(-11.5 * u),
@@ -673,7 +673,7 @@ function flightDeflection(q, t, s, sweep, reach) {
           if (!i) at(0, -y, 0, 0, 0, 0, () => speedWing(clock, h.variant, 1))
         } else {
           const yaw = wild ? 0.039 * sin(clock) : 0,
-            roll = wild ? 0.123 * sin(runState.time - age + 0.766 * h.variant) : 0.125 * sin(clock * 1.6)
+            roll = wild ? 0.123 * sin(time - age + 0.766 * h.variant) : 0.125 * sin(clock * 1.6)
           frame = transform(0, 0, 0, 0, yaw, roll, wild ? 0.966 : 1, 1, 1)
           if (!i) at(0, 0, 0, 0, yaw, roll, () => plane(liveries[h.variant]), wild ? 0.966 : 1, 1, 1)
         }

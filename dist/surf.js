@@ -7,7 +7,7 @@ function boreEvent() {
 }
 const boreState = { shape: [0, 1, 2.6] }
 const boreSide = u => 1 - 2 * step(0.128, 0.296, u) + 2 * step(0.476, 0.677, u) - 2 * step(0.792, 0.971, u)
-function boreShape(t = runState.time) {
+function boreShape(t = time) {
   const { bore, beach } = courseAt(runState.D),
     event = line.forks.get(bore)?.fx || 0
   const b = boreState
@@ -32,7 +32,7 @@ function boreWall(x, side) {
 // Sample the same continuous face as breakingWater() in the vertex
 // shader. Keep short chop on the normals, never on the board's trim.
 // A narrow strip inherits the surface of the reef at the reef seam.
-function boreLevel(x, z, t = runState.time) {
+function boreLevel(x, z, t = time) {
   const { bore, beach } = courseAt(runState.D),
     s = runState.D - z,
     bank = abs(x)
@@ -96,7 +96,7 @@ function boreSurface(s, sec) {
     const x = 5.316 * a,
       z = runState.D - s,
       h = boreLevel(x, z)
-    at(x, h, 0, 0.107 * sin(s + runState.time * 2.43), 0, 0.151 * cos(2.4 * runState.time + a), () => {
+    at(x, h, 0, 0.107 * sin(s + time * 2.43), 0, 0.151 * cos(2.4 * time + a), () => {
       cyl(0, 0.164, 0, 0.366, 0.467, 0xe04e16, 0.79, 12, 4.34)
       cyl(0, 0.333, 0, 0.318, 0.09, linen, 0.95, 12, 4.28)
       cyl(0, 0.526, 0, 0.046, 0.309, graphite, 1, 8, 4.46)
@@ -113,7 +113,7 @@ function boreTrace(p, dt) {
   const x = p.x + back * sn,
     s = runState.D - back * cs,
     l = tracks.at(-1)
-  if (!l || l.k !== 9 || s - l.s > 0.118) tracks.push({ x, s, t: runState.time, k: 9, slide: f })
+  if (!l || l.k !== 9 || s - l.s > 0.118) tracks.push({ x, s, t: time, k: 9, slide: f })
   // An edged board sends a denser, backward fan out from its loaded rail.
   for (const a of signs) {
     const cut = clamp(0.25 + f * 0.33 - 0.62 * a * r.bank, 0, 1.34),
@@ -213,7 +213,7 @@ function surfboardModel() {
 }
 // Roll and yaw are decoupled. The rider sets an edge, the fins bite,
 // then the nose steers back while the outside rail throws spray.
-const surfPump = p => sin(runState.time * 1.79 + 0.092 * p.x + 0.43 * sin(runState.time * 0.71))
+const surfPump = p => sin(time * 1.79 + 0.092 * p.x + 0.43 * sin(time * 0.71))
 const surfTurn = p => p.ride.bank * (0.35 + 0.65 * step(0.036, 0.49, abs(p.roll)))
 function surfTick(p, o, dt) {
   const r = p.ride
@@ -261,7 +261,7 @@ function surfRider(m, p, o) {
   m.base += k * (water.y + 0.062)
   m.pelvis += k * (turn * 0.212 + 0.038 * pump)
   m.yaw += k * (1.322 + yaw + 0.082 * pump)
-  m.roll += k * (0.044 * sin(runState.time * 1.29) - 0.28 * turn + 0.63 * water.bank)
+  m.roll += k * (0.044 * sin(time * 1.29) - 0.28 * turn + 0.63 * water.bank)
   m.lean -= k * (0.238 + 0.156 * bite + 0.033 * pump)
   m.hips += k * (0.031 - 0.105 * bite + 0.038 * pump - 0.095 * m.duck)
   m.shoulder += k * (0.112 - 0.274 * turn)
@@ -407,7 +407,7 @@ const waveStripe = (() => {
   return mesh(out)
 })()
 function strokePhase(h) {
-  return (runState.time + h.s * 0.381) * (h.variant % 2 ? 4.94 : 5.25)
+  return (time + h.s * 0.381) * (h.variant % 2 ? 4.94 : 5.25)
 }
 function riderFoil(c, k) {
   draw(riverLongboard, 0, 0, 0, 1, 1, 1, c, 4.33)
@@ -422,7 +422,7 @@ function riderFoil(c, k) {
 function riverSwimmer(h, s, k, fling) {
   const paddle = h.activity === 'paddler',
     v = h.variant,
-    t = runState.time + h.s * 0.381
+    t = time + h.s * 0.381
   const phase = strokePhase(h),
     c = riverSuits[v],
     skin = beachSkins[(v + 3) % 6]
@@ -536,7 +536,7 @@ function riverSwimmer(h, s, k, fling) {
   if (fling) return
   for (const a of signs)
     for (let j = 0; j < 8; j++) {
-      const f = mod(0.113 * j + runState.time * (paddle ? 1.6 : 0.51) + a * 0.317, 1)
+      const f = mod(0.113 * j + time * (paddle ? 1.6 : 0.51) + a * 0.317, 1)
       const l = (paddle ? -0.66 : 0.33) + f * (paddle ? 2.52 : 0.851),
         q = a * (0.284 + 0.33 * f + 0.062 * sin(17.66 * j))
       const r = 0.052 * sin(f * PI) * step(78, 32, -z)
@@ -586,7 +586,7 @@ function porpoiseGlide(h, s, z, t) {
 function boreActor(h, s) {
   const x = h.l * LANE,
     z = runState.D - s,
-    t = runState.time * 4.48 + h.s,
+    t = time * 4.48 + h.s,
     k = step(59, 20, -z)
   if (h.activity === 'gull') return skimGull(h, s, true)
   if (h.activity === 'lineup' || h.activity === 'paddler') return riverSwimmer(h, s, k)
@@ -615,7 +615,7 @@ function boreActor(h, s) {
     occlusion = old
   }
   for (let i = 0; i < 24; i++) {
-    const q = mod(runState.time * 2.1 + i * 0.293, 1),
+    const q = mod(time * 2.1 + i * 0.293, 1),
       a = (i % 2) * 2 - 1,
       m = sin(0.39 * i)
     const r = (0.023 + 0.046 * rise) * sin(PI * q) * foam
@@ -666,7 +666,7 @@ function boreSpray(o) {
     occlusion = alpha
     for (let j = 0; j < count; j++) {
       const phase = j * 1.931 + a * 1.29
-      const ft = mod(runState.time * (1.91 + 0.396 * sin(phase)) + phase, 1),
+      const ft = mod(time * (1.91 + 0.396 * sin(phase)) + phase, 1),
         age = ft * 0.43
       const bank = 6.47 + 1.43 * cos(phase * 1.09)
       const lip = shape[2] - 0.39 * shape[0] * a * bank - boreReach(a * bank, shape[0]) * (9.38 + 1.64 * shape[1])

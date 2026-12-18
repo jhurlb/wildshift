@@ -34,7 +34,7 @@ function pressureDeflection(q, t, cast) {
   if (kind === 'pier') {
     // The hollow gate shears off at the footing, takes on water and
     // dives under its freed fenders. Only the old wash stays behind.
-    cast(14, { y: waveY(q.x, q.nose, runState.time) - waveY(q.x, q.nose, runState.time - t), fade: leave })
+    cast(14, { y: waveY(q.x, q.nose, time) - waveY(q.x, q.nose, time - t), fade: leave })
     if (fade >= 1) return
     const sink = step(0.044, 0.186, t)
     cast(1, { advance: move(21.7), y: -2.36 * sink, fade: max(fade, step(0.134, 0.19, t)) })
@@ -47,7 +47,7 @@ function pressureDeflection(q, t, cast) {
       const u = min(1, t / hit),
         r = max(0, t - hit),
         skip = sin(27 * r) * exp(-10 * r)
-      const surface = waveY(q.x + px + x, q.nose + advance, runState.time)
+      const surface = waveY(q.x + px + x, q.nose + advance, time)
       // Ignore passing ripples until the fender nears the water.
       const y = (0.158 - 0.584) * u + surface * step(0.73, 1, u) + (first ? 4.07 : 5.06) * u * (1 - u) + 0.31 * skip
       cast(a < 0 ? 2 : 3, {
@@ -63,7 +63,7 @@ function pressureDeflection(q, t, cast) {
         impactLocal(q, advance, () => {
           const front = px + x + a * 0.518
           occlusion = max(fade, 0.17)
-          landingSpray(t, hit, front, waveY(q.x + front, q.nose + advance, runState.time), 0, 0.913)
+          landingSpray(t, hit, front, waveY(q.x + front, q.nose + advance, time), 0, 0.913)
           occlusion = prior
         })
       const loose = max(0, t - (first ? 0.04 : 0.133))

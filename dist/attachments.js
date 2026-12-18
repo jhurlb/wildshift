@@ -187,7 +187,7 @@ function swimFin(a, t) {
   occlusion = old
 }
 function kickPhase(a) {
-  return 6 * runState.time + a * half
+  return 6 * time + a * half
 }
 // The contact point is the middle of the grip. Curl the fingers around
 // its axis and let the wrist enter from the elbow side.

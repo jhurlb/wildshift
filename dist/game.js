@@ -224,14 +224,7 @@ function resetRunState() {
   runResult = null
   runState.practice = null
   runState.D = startD
-  runState.time =
-    runState.elapsed =
-    runState.score =
-    runState.combo =
-    runState.speed =
-    runState.through =
-    runState.noteTime =
-      0
+  time = runState.elapsed = runState.score = runState.combo = runState.speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
 }
@@ -240,7 +233,7 @@ function enterPractice(slot) {
   // and row seed as a full run. Never generate the entire tour on a seek.
   const edge = courseAt(0).edges[slot]
   if (slot) {
-    runState.time = runState.elapsed = timeAt(edge) - 1.79
+    time = runState.elapsed = timeAt(edge) - 1.79
     runState.D = positionAt(runState.elapsed)
     runState.through = section(runState.D).start
     runState.speed = speedAt(runState.D)
@@ -366,12 +359,12 @@ function choose(id) {
     }
   } else if (id === 'coast' || id === 'frontier') {
     const source = uiState.mode,
-      clock = runState.time
+      clock = time
     runState.expedition = id === 'frontier'
     best = +savedValue(bestKey()) || 0
     ready()
     uiState.mode = source === 'dev' ? 'dev' : source === 'home' ? 'home' : 'log'
-    if (uiState.mode === 'home' || uiState.mode === 'dev') runState.time = clock
+    if (uiState.mode === 'home' || uiState.mode === 'dev') time = clock
   } else if (id.startsWith('dye') && +id.slice(3) < unlocked()) {
     journal.coat = +id.slice(3)
     storeJournal()
@@ -588,7 +581,7 @@ function tick(dt) {
     return
   }
   if (uiState.mode === 'home') {
-    runState.time += dt
+    time += dt
     return
   }
   if (uiState.mode === 'fall') {
@@ -606,7 +599,7 @@ function tick(dt) {
   const real = dt
   dt = boostStep(real)
   runState.elapsed += real
-  runState.time += dt
+  time += dt
   let p = runner,
     last = section(runState.D)
   const before = runState.D
@@ -976,13 +969,13 @@ function frame(dt) {
       if (occlusion >= 1) continue
       let x = o.l * LANE,
         z = runState.D - o.s,
-        y = height(o.s) - runState.trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + runState.time * 2.3)
+        y = height(o.s) - runState.trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
       if (!runState.expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
       if (o.line && o.line.count < transferLineCoins) transferMarker(x, y - 0.54, z)
-      if (o.ring) auraRing(x, y, z, 1.04, runState.time * 0.85)
-      else if (o.boost) at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => boostPickup(0, 0, 0, 0.91, runState.time * 1.23))
+      if (o.ring) auraRing(x, y, z, 1.04, time * 0.85)
+      else if (o.boost) at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => boostPickup(0, 0, 0, 0.91, time * 1.23))
       else {
-        let a = 0.25 + runState.time * 2.61 + o.s * 0.123
+        let a = 0.25 + time * 2.61 + o.s * 0.123
         const guide = o.guide || (o.line ? 0.73 * step(74, 148, -z) : 0)
         const read = guide * step(52, 126, runState.speed)
         const u = clamp(-z - 14, 0, o.compact ? 35 : 128),

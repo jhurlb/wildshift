@@ -71,7 +71,7 @@ function grabBar(gear, y, z, width, turn) {
 }
 // Rotation about +X must decrease. The top of each wheel and crank
 // advances toward the vanishing point (-Z), including on the left side.
-function crankAngle(i, clock = runState.time) {
+function crankAngle(i, clock = time) {
   return -0.4 - clock * (i === 1 ? 9 : 7.7)
 }
 function cycleModel(i, gear, steer, air = null) {
@@ -340,7 +340,7 @@ function sailCart(gear, turn, tuck, steer, dock) {
   const reef = mix(1 - 0.656 * tuck, 0.064, dock)
   const sheet = gear.air?.sheet
   const slack = mix(
-    0.679 + 0.216 * steer + 0.147 * turn + 0.037 * sin(3.21 * runState.time) + 0.194 * (gear.boost?.load || 0),
+    0.679 + 0.216 * steer + 0.147 * turn + 0.037 * sin(3.21 * time) + 0.194 * (gear.boost?.load || 0),
     0.933,
     tuck
   )
@@ -553,7 +553,7 @@ function wildGear(p, o, m) {
       // Coast on the freewheel as the feet leave the pedals. Integrating
       // the cadence ramp keeps both pedal angles continuous at the seam.
       const pedal = max(0, age + 0.32)
-      mount.pedalTime = runState.time - side * (pedal < 0.22 ? (pedal * pedal) / 0.44 : pedal - 0.11)
+      mount.pedalTime = time - side * (pedal < 0.22 ? (pedal * pedal) / 0.44 : pedal - 0.11)
     }
     // Gear approaches along the course as the rider springs between seats.
     const v = next ? step(0, 0.19, o.cross) * step(166, 118, -entry) * step(16, 10, entry) : 1,
@@ -582,7 +582,7 @@ function wildGear(p, o, m) {
             // Start the fan as its cage locks upright. Integrate the spool-up
             // so the angle joins the running motor without a jump.
             const runUp = max(0, 0.622 - phase)
-            const spin = 35 * (runState.time + (leaving ? 0 : runUp < 0.296 ? (runUp * runUp) / 0.592 : runUp - 0.148))
+            const spin = 35 * (time + (leaving ? 0 : runUp < 0.296 ? (runUp * runUp) / 0.592 : runUp - 0.148))
             waterRig(i, r, mount, turn, tuck, dock, fold, spin)
           }
           if (i === 5) sailCart(mount, turn, tuck, steer, next ? 1 : step(0.002, 0.117, o.cross))
@@ -605,8 +605,8 @@ function wildGear(p, o, m) {
       if (next && w.water) {
         // The free hull settles in its own water, away from the rider’s wake.
         const wash = step(0, 0.063, age)
-        front += wash * waveY(p.x, d + fore, runState.time)
-        back += wash * waveY(p.x, d - aft, runState.time)
+        front += wash * waveY(p.x, d + fore, time)
+        back += wash * waveY(p.x, d - aft, time)
       }
       const grade = (front - back) / (fore + aft)
       const y = mix(-entry * Math.tan(angle), back + grade * aft - height(o.s), free)
@@ -657,7 +657,7 @@ function cycleAir(m, i) {
   if (back) {
     // On a dive, unwind the grips before bringing the near knee up.
     // Choose the shortest route back to the moving pedal phase.
-    const lost = rate * max(0, runState.time - t.start - u * (0.865 - t.from))
+    const lost = rate * max(0, time - t.start - u * (0.865 - t.from))
     const wait = mtb ? 0.408 : road ? 0.158 : 0
     const goal = rate * t.abort.duration * 0.5 * (1 + wait) * lock
     const arc = crank - lost * lock + goal

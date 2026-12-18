@@ -232,7 +232,7 @@ function glacierMouth() {
     layer = 2
     for (const a of signs)
       for (let i = 0; i < 11; i++) {
-        const v = mod(0.31 * runState.time + 0.613 * i, 1),
+        const v = mod(0.31 * time + 0.613 * i, 1),
           p = sin(v * PI)
         const x = a * (8.43 - 3.68 * v + 0.49 * sin(i * 2.79)),
           z = 2.97 + sin(i * 3.52) * 5 + 3.8 * v
@@ -393,8 +393,8 @@ function glacierLake(s, sec) {
         const xx = a * (7.72 + 1.232 * cos(j + s * 1.722)),
           z = j ? 2.72 : -2.16
         const r = 0.723 + 0.462 * cos(0.412 * s + a + j)
-        const y = waveY(xx, s - z, runState.time)
-        at(xx, y, z, 0.076 * cos(1.24 * runState.time + s), s * j, 0.119 * sin(runState.time + a + s), () => {
+        const y = waveY(xx, s - z, time)
+        at(xx, y, z, 0.076 * cos(1.24 * time + s), s * j, 0.119 * sin(time + a + s), () => {
           draw(crag[0], 0, -0.046, 0, 1.749 * r, 0.713 * r, 1.651 * r, 0x91c1d4, 2.636)
           draw(crag[0], 0, 0.241 * r, 0, 1.381 * r, 0.284 * r, 1.486 * r, 0xe3f3ff, 2.69)
         })
@@ -505,7 +505,7 @@ function glacierRunoff() {
         if (!v) return
         layer = 2
         for (let j = 0; j < 16; j++) {
-          const u = mod(0.69 * runState.time + 0.4377 * j, 1),
+          const u = mod(0.69 * time + 0.4377 * j, 1),
             p = sin(PI * u),
             angle = 0.324 + 2.486 * mod(0.681 * j, 1)
           const k = (a < 0 ? 4 : 2) + u * (a < 0 ? n - 4 : n - 2)
@@ -523,12 +523,12 @@ function glacierRunoff() {
           const count = bowl ? 13 : 28,
             k = bowl ? 0.652 : 1
           for (let j = 0; j < count; j++) {
-            const u = mod(runState.time * (0.911 + 0.207 * sin(j)) + 0.817 * j + 0.31 * bowl, 1)
+            const u = mod(time * (0.911 + 0.207 * sin(j)) + 0.817 * j + 0.31 * bowl, 1)
             const rise = 4 * u * (1 - u),
               p = k * v * rise
-            const z = sin(2.428 * j) * span + 0.219 * cos(j * 3.131 + runState.time * 0.74)
+            const z = sin(2.428 * j) * span + 0.219 * cos(j * 3.131 + time * 0.74)
             const x = x0 + k * (0.409 * sin(j * 0.884) - 1.639 * u)
-            const y = y0 + (bowl ? 0 : waveY(x * a, lake + station - z, runState.time))
+            const y = y0 + (bowl ? 0 : waveY(x * a, lake + station - z, time))
             layer = group
             occlusion = keep
             const r = p * (0.7 + 0.31 * sin(12.45 * j))
@@ -543,7 +543,7 @@ function glacierRunoff() {
         }
         layer = 2
         for (let j = 0; j < 7; j++) {
-          const u = mod(j * 0.733 + runState.time * 0.737, 1),
+          const u = mod(j * 0.733 + time * 0.737, 1),
             p = sin(PI * u)
           occlusion = 1 - (1 - keep) * v * p * 0.277
           draw(

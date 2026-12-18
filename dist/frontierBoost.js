@@ -122,7 +122,7 @@ function frontierBoostWake(o) {
     const planted = k * step(0.084, 0.009, p.jump + o.hop + abs(line.kickY || 0) + line.grind)
     const rig = g.pegs?.frame
     const point = (f, x, y, z) => pointInFrame(f, [x, y, z])
-    const water = (x, z) => (wet ? waveY(x, runState.D - z, runState.time) : 0)
+    const water = (x, z) => (wet ? waveY(x, runState.D - z, time) : 0)
     const ice = i === 10,
       board = i === 11,
       kayak = i === 3
@@ -315,7 +315,7 @@ function frontierBoostWake(o) {
           const lift = k * step(0.01, 0.18, p.jump) * step(0.39, 0.208, p.airTime)
           if (lift > 0.001)
             for (let n = 0; n < 13 * dense; n++) {
-              const f = mod(0.618 * n + runState.time * 3.62, 1)
+              const f = mod(0.618 * n + time * 3.62, 1)
               const x = a * (kayak ? 0.364 : 0.803),
                 z = 0.791 * sin(5.622 * n)
               const b = point(rig, x, 0, z),
@@ -348,7 +348,7 @@ function frontierBoostWake(o) {
         let prev = fixed
         for (let j = 1; j <= 6; j++) {
           const t = j / 6,
-            wave = 28 * runState.time - 6 * t + u * 9
+            wave = 28 * time - 6 * t + u * 9
           const next = [
             fixed[0] + t * (0.257 + 0.097 * sin(wave)),
             fixed[1] - 0.091 * t + 0.043 * t * cos(wave),
@@ -366,7 +366,7 @@ function frontierBoostWake(o) {
       const pipe = pointInFrame(rig, sledOutlet),
         axis = axisOf(rig, 2)
       for (let j = 0; j < 12 * dense; j++) {
-        const u = mod(runState.time * 4.36 + 0.618034 * j, 1),
+        const u = mod(time * 4.36 + 0.618034 * j, 1),
           s = 0.133 + 0.64 * u,
           z = 1.641 * u
         const x = pipe[0] + z * axis[0] - 0.044 * u + 0.075 * sin(j * 7.41) * u
@@ -377,7 +377,7 @@ function frontierBoostWake(o) {
     }
     if (hot) {
       const tip = pointInFrame(rig, bikeOutlet)
-      const surge = 0.64 + 0.21 * sin(59 * runState.time) + 0.14 * cos(38 * runState.time)
+      const surge = 0.64 + 0.21 * sin(59 * time) + 0.14 * cos(38 * time)
       for (let j = 0; j < 3; j++) {
         const z = (0.491 - 0.112 * j) * k * (1 + surge),
           size = 0.151 - 0.034 * j
@@ -386,7 +386,7 @@ function frontierBoostWake(o) {
         rod(tip, end, size, j === 0 ? 0xff4610 : j === 1 ? 0xffc839 : 0xfff7c8, 0.047, 7, 8.04)
       }
       for (let j = 0; j < 9; j++) {
-        const u = mod(runState.time * 6.49 + j * 0.618, 1)
+        const u = mod(time * 6.49 + j * 0.618, 1)
         const x = 0.221 + 0.068 * u * sin(4.233 * j),
           y = 0.845 + u * (0.13 + 0.218 * cos(7.496 * j)),
           z = 0.866 + u * 1.579

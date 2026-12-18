@@ -113,7 +113,7 @@ function mountainLodge(a, index, s) {
     }
     const old = occlusion
     for (let j = 0; j < 5; j++) {
-      const age = mod(0.35 * runState.time + 0.2 * j + s, 1)
+      const age = mod(0.35 * time + 0.2 * j + s, 1)
       occlusion = 1 - (1 - old) * 0.238 * step(0, 0.121, age) * (1 - age)
       draw(
         softPuff,
@@ -172,9 +172,9 @@ function gondola(s) {
       }
     }
     for (let i = 0; i < 4; i++) {
-      const d = mod(runState.time * 2.83 + i * leg * 0.5 + s * 0.461, 2 * leg)
+      const d = mod(time * 2.83 + i * leg * 0.5 + s * 0.461, 2 * leg)
       const [x, h, z, turn] = route(d)
-      at(x, h, z, 0, turn, 0.044 * sin(2 * runState.time + s + i), () => {
+      at(x, h, z, 0, turn, 0.044 * sin(2 * time + s + i), () => {
         cableCab()
         for (let b of signs) box(0, -1.19, b * 0.765, 1.22, 0.049, 0.03, 0xffb467, 3.92)
       })
@@ -204,7 +204,7 @@ function alpineAir(pose) {
     const fog = step(68, 26, s - runState.D) * step(-12, 0, s - runState.D)
     if (yetiClearing(sec, s, bank, 23)) continue
     for (let j = 0; j < 5; j++) {
-      const u = mod(runState.time * 0.63 + s * 0.198 + j * 0.21, 1),
+      const u = mod(time * 0.63 + s * 0.198 + j * 0.21, 1),
         p = sin(PI * u)
       const x = bank * (6.42 - 3.05 * u),
         z = runState.D - s + 2.14 * cos(j * 8.4) + u * 1.25
@@ -288,11 +288,11 @@ function bayShore(s, sec) {
         paint = liveries[mod(inletId * 3 + a, 8)]
       at(
         x,
-        waveY(x, s, runState.time),
+        waveY(x, s, time),
         0,
-        0.043 * sin(s + runState.time * 2),
+        0.043 * sin(s + time * 2),
         a * 0.69,
-        0.059 * sin(1.52 * runState.time + x),
+        0.059 * sin(1.52 * time + x),
         () => sloop(paint),
         0.78
       )
@@ -338,7 +338,7 @@ function bayShore(s, sec) {
     occlusion = 1 - (1 - old) * near
     const side = u % 480 === 135 ? -1 : 1
     for (let j = 0; j < 2; j++) {
-      const q = 0.57 * runState.time + j * 0.51 + s
+      const q = 0.57 * time + j * 0.51 + s
       at(
         side * (8.44 + 1.88 * cos(q)),
         6.71 + 0.46 * j + 0.59 * cos(q),
@@ -346,7 +346,7 @@ function bayShore(s, sec) {
         0,
         atan2(-side * 1.88 * sin(q), 4.31 * cos(q)),
         0.19,
-        () => gull(runState.time * 0.89 + j * 0.43, linen),
+        () => gull(time * 0.89 + j * 0.43, linen),
         0.51 + 0.08 * j
       )
     }
@@ -471,10 +471,10 @@ function harbourLanding(a, s, n, near) {
     box(-0.86, 5.714, -1.51, 0.44, 0.342, 0.516, ink)
     box(-0.86, 5.777, -1.252, 0.378, 0.105, 0.047, 0xff845a, 3.93)
     box(-0.86, 3.531, -4.261, 0.42, 0.269, 0.332, 0xffbf7b, 3.93)
-    const h = 2.593 + 0.41 * sin(runState.time * 0.86 + s)
+    const h = 2.593 + 0.41 * sin(time * 0.86 + s)
     rod([-0.86, 5.71, -1.51], [-0.86, h, -1.51], 0.039, ink)
     for (let b of signs) rod([-0.86, h, -1.51], [-0.86 + 0.55 * b, h - 0.49, -1.51], 0.039, linen)
-    at(-0.86, h - 1.187, -1.51, 0, 0.047 * cos(runState.time * 0.89 + s), 0, cargoBox, 0.58)
+    at(-0.86, h - 1.187, -1.51, 0, 0.047 * cos(time * 0.89 + s), 0, cargoBox, 0.58)
     for (let j = 0; j < 3; j++) cyl(1.27, 1.387, -2.63 - 1.17 * j, 0.79, 0.973, j % 2 ? roof : oxide, 1, 10, 3.16)
   } else {
     box(0, 2.37, -5.59, 5.42, 2.94, 4.81, 0x74554b, 3.04)
@@ -503,9 +503,9 @@ function harbourLanding(a, s, n, near) {
   at(1.433, 0.908, -1.057, 0, half + 0.213 * a, 0, () => wharfWorker(0, 0, 0, n))
   // Apply the same heave, pitch and roll to the tie points as to the
   // sloop. The other end of each line remains on its own bollard.
-  const y = waveY(a * 8.158, s, runState.time),
-    pitch = 0.035 * sin(runState.time * 1.37 + s),
-    roll = 0.031 * sin(2.41 * runState.time + s)
+  const y = waveY(a * 8.158, s, time),
+    pitch = 0.035 * sin(time * 1.37 + s),
+    roll = 0.031 * sin(2.41 * time + s)
   const scale = 0.874
   at(0, y, 1.842, pitch, 0, roll, () => sloop(liveries[(3 * n + 1) % 8], true), scale)
   for (let b of signs) {
@@ -529,10 +529,10 @@ function inlet(s) {
   box(-13.489, 8.136, 0, 5.82, 0.188, 5.414, 0x8fd4e1, 5.71)
   draw(waterfall, -10.132, -0.127, 0, -0.978, 0.662, 0.742, 0x73becb, 5.71)
   for (let j = 0; j < 9; j++) {
-    const u = mod(0.833 * runState.time + j * 0.298, 1),
+    const u = mod(0.833 * time + j * 0.298, 1),
       z = sin(2.71 * j) * 2.478
     const x = -10.124 + u * 1.461
-    const water = waveY(x, s - z, runState.time)
+    const water = waveY(x, s - z, time)
     occlusion = old
     draw(softPuff, x, water + 0.062, z, 0.884, 0.131, 0.937, 0xc4e6eb, 1.805)
     draw(gem, x + 0.31, water + 0.54 * sin(u * PI), z + 0.311, 0.061, 0.103, 0.068, 0xe4f2ff, 1.805)

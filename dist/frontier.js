@@ -339,7 +339,7 @@ function wildTrack(s, sec, reach = 166) {
       box(a * 38, -0.564, 0, 34, 1, 10, 0x266281, 2.105)
       if (u % 20 === 15) {
         const z = i === 4 ? 2.117 : 0 // Moor downstream of the face of each outlet.
-        at(4.98 * a, waveY(a * 4.98, s - z, runState.time), z, 0, 0, 0.12 * cos(s + runState.time), buoy, 0.75)
+        at(4.98 * a, waveY(a * 4.98, s - z, time), z, 0, 0, 0.12 * cos(s + time), buoy, 0.75)
       }
     }
   } else if (!flight) {

@@ -1007,7 +1007,7 @@ function createAmbience(ctx, output) {
     const level = ((0.092 * step(38, 9, d)) / sqrt(1 + 0.005 * d * d)) * (0.78 + 0.22 * step(-1, 0.12, ahead))
     const name = 'kart' + kartTeams[h.variant].number
     const turn = bend(s),
-      rev = 0.62 + 0.64 * clamp(pace / 39) - 0.12 * turn + 0.023 * sin(11 * runState.time + h.variant)
+      rev = 0.62 + 0.64 * clamp(pace / 39) - 0.12 * turn + 0.023 * sin(11 * time + h.variant)
     add(
       h,
       name,
@@ -1042,7 +1042,7 @@ function createAmbience(ctx, output) {
       const rev =
         spool *
         (0.957 +
-          0.022 * sin(7 * runState.time) +
+          0.022 * sin(7 * time) +
           0.084 * surge +
           0.052 * line.boost -
           0.14 * turn -
@@ -1097,7 +1097,7 @@ function createAmbience(ctx, output) {
     const wet = h.id === 5
     if (wet) {
       name = 'fin'
-      const stroke = cos((runState.time + h.s) * [3, 3.2, 3.1][h.type])
+      const stroke = cos((time + h.s) * [3, 3.2, 3.1][h.type])
       amp = [0.071, 0.089, 0.102][h.type] * (0.61 + 0.39 * stroke * stroke)
       rate = [1.48, 1.01, 0.67][h.type] * (1 + 0.052 * stroke)
     } else if (h.id === 9) {
@@ -1175,7 +1175,7 @@ function createAmbience(ctx, output) {
       pan,
       1 - 0.091 * rear,
       (1270 + 2540 * strength) * (1 - 0.24 * rear),
-      mod(runState.time, fieldLengths.rotor)
+      mod(time, fieldLengths.rotor)
     )
   }
   function landmarks(sec, f) {
@@ -1254,7 +1254,7 @@ function createAmbience(ctx, output) {
           height(track.dive - 5) - height(school) >= 6.55 &&
           (typeof reefSchoolClear !== 'function' || reefSchoolClear(school))
         ) {
-          const x = ((school - track.dive) % 124 === 48 ? 2 : -2) + 2.55 * sin(runState.time * 0.7 + school)
+          const x = ((school - track.dive) % 124 === 48 ? 2 : -2) + 2.55 * sin(time * 0.7 + school)
           add(
             'shoal',
             'fin',
@@ -1506,7 +1506,7 @@ function createAmbience(ctx, output) {
       }
       case 4: {
         // Each blade hits the water once per revolution.
-        const paddle = 0.709 + 0.291 * cos(runState.time * 14 * 0.737)
+        const paddle = 0.709 + 0.291 * cos(time * 14 * 0.737)
         pass('water', 23.12, 9.12, 66, 0.091 * paddle, 0.87, 3820)
         pass('hull', 25, 9.12, 64, 0.063, 1.31, 2260)
         pass('surf', -19, -6, 61, 0.059, 1.37, 2650)
@@ -1568,7 +1568,7 @@ function createAmbience(ctx, output) {
       turn = clamp(0.71 * bank + 0.8 * abs(r.trim) + r.load * 0.38)
     const power = clamp((runState.speed - 27) / 58),
       wreck = side ? step(0, 0.49, min(runState.D - side.from, side.to - runState.D) / runState.speed) : 0
-    add('deepWater', 'reef', sub * (0.053 + 0.011 * sin(1.21 * runState.time)), -0.32, 0.79 + 0.044 * turn, 1390)
+    add('deepWater', 'reef', sub * (0.053 + 0.011 * sin(1.21 * time)), -0.32, 0.79 + 0.044 * turn, 1390)
     add(
       'screw',
       'impeller',
@@ -1672,7 +1672,7 @@ function createAmbience(ctx, output) {
           0.082 * line.boost +
           0.124 * surge +
           0.039 * r.impact +
-          0.019 * sin(7.1 * runState.time))
+          0.019 * sin(7.1 * time))
       const engage = sec.start ? step(0, 0.34, min(u, sec.end) / runState.speed) : 1
       add(
         'engine',
@@ -1737,7 +1737,7 @@ function createAmbience(ctx, output) {
         -0.13 * runner.lead,
         0.796 + 0.287 * drive + 0.127 * surge,
         2390 + 830 * drive,
-        mod(runState.time, fieldLengths.grit)
+        mod(time, fieldLengths.grit)
       )
     }
     if ((!wild && id === 8) || i === 6 || i === 8) {
@@ -1814,7 +1814,7 @@ function createAmbience(ctx, output) {
     const coast = wild
       ? [0.017, 0.045, 0.028, 0.034, 0.058, 0, 0, 0, 0, 0, 0.013, 0][i]
       : [0.024, 0.013, 0.015, 0.05, 0.046, 0, 0, 0, 0.057, 0][id]
-    const shore = coast * (1 - sub) * fade * (0.87 + 0.13 * sin(0.88 * runState.time))
+    const shore = coast * (1 - sub) * fade * (0.87 + 0.13 * sin(0.88 * time))
     add('coast', 'surf', shore, 0.47, 0.88, 3700)
     add('undertow', 'surf', shore * 0.67, -0.53, 0.71, 2060, 3.73)
     const city = wild ? i === 0 || i === 11 : id === 7
@@ -1823,22 +1823,15 @@ function createAmbience(ctx, output) {
         'traffic',
         'road',
         0.017 * fade * (1 - 0.64 * (skyState.blackout || 0)),
-        0.2 * sin(runState.time * 0.47),
-        0.79 + 0.06 * sin(runState.time * 0.86),
+        0.2 * sin(time * 0.47),
+        0.79 + 0.06 * sin(time * 0.86),
         470
       )
     if (sub > 0) underwater(sub, sideRoute, surge)
     if (id === 9 && !wild) estuary(sec, fade, surge, sub)
     else if (sub < 1) surroundings(sec, fade * (1 - sub), surge)
     if (wild ? [2, 8, 9].includes(i) : id === 2 || id === 8) {
-      add(
-        'trees',
-        'leaves',
-        0.04 * fade * (0.81 + 0.18 * cos(1.18 * runState.time)),
-        0.54 * sin(runState.time * 0.86),
-        0.84,
-        3560
-      )
+      add('trees', 'leaves', 0.04 * fade * (0.81 + 0.18 * cos(1.18 * time)), 0.54 * sin(time * 0.86), 0.84, 3560)
     }
     crossingScene(sec)
     if (line.grind > 0.004) {

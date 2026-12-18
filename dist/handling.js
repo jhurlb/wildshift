@@ -202,7 +202,7 @@ function rideTick(p, o, dt, oldV) {
   if (wet > 0.001) {
     const x = sin(r.yaw),
       z = cos(r.yaw)
-    const sample = (side, ahead) => waveY(p.x + side * z - ahead * x, runState.D + side * x + ahead * z, runState.time)
+    const sample = (side, ahead) => waveY(p.x + side * z - ahead * x, runState.D + side * x + ahead * z, time)
     const bow = sample(0, 1.04),
       tail = sample(0, -0.97)
     heave = (bow + tail + 2 * sample(0, 0)) * 0.25 * grip

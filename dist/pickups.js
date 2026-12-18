@@ -61,7 +61,7 @@ function auraRing(x, y, z, r, rot = 0, ui = false) {
     y,
     z,
     0,
-    0.1 * sin(runState.time),
+    0.1 * sin(time),
     rot,
     () => {
       pickupHoop(0x03f7ca, ui ? 0.172 : 0.117)

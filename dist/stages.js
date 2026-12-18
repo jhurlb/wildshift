@@ -166,10 +166,10 @@ function checkpoint(s, l, y, kind, ring = false) {
     if (brass) {
       at(
         0,
-        0.1 * sin(runState.time * 3),
+        0.1 * sin(time * 3),
         0,
         0.17,
-        sin(runState.time * 2) * 0.81,
+        sin(time * 2) * 0.81,
         0,
         () => {
           for (let i = 0; i < 12; i++) {
@@ -676,13 +676,13 @@ function markedWake(f, v, range) {
     x = l * LANE,
     span = 0.166 * v
   const water = (u, d) =>
-    bayLevel(d) - runState.trackY + (f.id === 9 ? boreLevel(u, runState.D - d) : waveY(u, d, runState.time))
+    bayLevel(d) - runState.trackY + (f.id === 9 ? boreLevel(u, runState.D - d) : waveY(u, d, time))
   for (const side of signs) {
     const u = x + 1.176 * side
     for (const mark of [s - 2 * span, s]) {
       if (mark - runState.D > range + 41 || runState.D - mark > 7) continue
       occlusion = step(range, range + 41, mark - runState.D)
-      at(u, water(u, mark), runState.D - mark, 0.16 * sin(2.86 * runState.time + x), 0, 0.09 * side, () => {
+      at(u, water(u, mark), runState.D - mark, 0.16 * sin(2.86 * time + x), 0, 0.09 * side, () => {
         cyl(0, 0.013, 0, 0.346, 0.219, 0x153e54, 0.79, 10, 4.21)
         cyl(0, 0.149, 0, 0.268, 0.113, vermilion, 0.791, 10, 4.08)
         cyl(0, 0.228, 0, 0.213, 0.068, cream, 0.837, 10, 3.93)
@@ -696,7 +696,7 @@ function markedWake(f, v, range) {
       let last = [x, water(x, d + 0.794) + 0.041, runState.D - d - 0.794]
       for (let j = 1; j <= 7; j++) {
         const a = j / 7,
-          phase = 3.62 * runState.time + j * 2.412 + i * 6.04 + side
+          phase = 3.62 * time + j * 2.412 + i * 6.04 + side
         const dx = x + side * (0.98 * a + 0.032 * sin(phase)),
           point = d + 0.794 - 1.88 * a * a + 0.055 * cos(phase)
         const y = water(dx, point),
@@ -737,9 +737,9 @@ function skimCurrent(f, v, range) {
   if (s - runState.D > range + 41 + span || runState.D - s > span + 4) return
   const p = (side, t) => {
     const d = s + span * t
-    const y = 1.361 - 0.924 * cos(t * half) + 0.068 * sin(3.7 * runState.time + 4 * t)
+    const y = 1.361 - 0.924 * cos(t * half) + 0.068 * sin(3.7 * time + 4 * t)
     return [
-      x + side * (1.053 + 0.159 * t * t + 0.049 * sin(5 * t + runState.time * 3)),
+      x + side * (1.053 + 0.159 * t * t + 0.049 * sin(5 * t + time * 3)),
       bayLevel(d) - runState.trackY + y,
       runState.D - d
     ]
@@ -752,7 +752,7 @@ function skimCurrent(f, v, range) {
       occlusion = max(step(range, range + 41, -a[2]), step(0.24, 2.511, b[2]))
       if (occlusion < 1) {
         const w = 0.107 * step(1.026, 0.29, abs(t - 0.046))
-        const h = mod(i * 0.313 + 0.973 * runState.time + 0.11 * side, 1)
+        const h = mod(i * 0.313 + 0.973 * time + 0.11 * side, 1)
         if (under) {
           const r = 0.176 * sin(h * PI) * (0.691 + 0.309 * cos(9 * i))
           draw(gem, b[0] + 0.138 * side * sin(6 * h), b[1] + 0.89 * h, b[2], r, r * 0.93, r, 0xc2fbff, 3.93)

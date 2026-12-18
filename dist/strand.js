@@ -70,7 +70,7 @@ const parasolFabric = [0, 1].map(odd => [
 ])
 function parasol(x, z, r, h, col, angle) {
   cyl(x, h * 0.5, z, 0.068, h, 0xb47c49, 1, 8, 3.02)
-  at(x, h - 0.34 * r, z, 0.053 * sin(runState.time * 0.94 + z), angle, 0.084 * sin(angle), () => {
+  at(x, h - 0.34 * r, z, 0.053 * sin(time * 0.94 + z), angle, 0.084 * sin(angle), () => {
     const cloth = step(32, 16, abs(M[11]) - 17 * geomDetail)
     drawLOD(parasolFabric[0], cloth, 0, 0, 0, r, r, r, col, 3.62)
     drawLOD(parasolFabric[1], cloth, 0, 0, 0, r, r, r, linen, 3.63)
@@ -365,7 +365,7 @@ function beachGuest(id, c, rest = false, board = false, hit = 0, actor = false, 
   if (!actor && depth > 37) return beachGroupSilhouette(id, c, rest, board, hit, skin, hair, shorts)
   const k = step(24, 12, depth),
     cap = id % 3 === 0 ? linen : null
-  const swing = sin(runState.time * 2.1 + id) * (actor ? 1 : step(37, 26, depth)),
+  const swing = sin(time * 2.1 + id) * (actor ? 1 : step(37, 26, depth)),
     phase = 0.064 * swing
   if (rest) {
     // Head is on the raised end, with a slight lift under the knees.
@@ -649,7 +649,7 @@ function lookout(x, z, c) {
 function volley(j, col) {
   // Ballistic arcs between the two players. The court stays entirely
   // outside the playable lanes and behind its own pair of boundary posts.
-  const cycle = mod(runState.time * 0.714 + j * 0.416, 2),
+  const cycle = mod(time * 0.714 + j * 0.416, 2),
     u = 1 - abs(cycle - 1)
   for (let a of signs) {
     const hit = step(0.37, 0.04, a < 0 ? u : 1 - u)
@@ -764,12 +764,12 @@ function shoreSwimmers(s, i) {
   const fade = occlusion
   occlusion = 1 - (1 - fade) * amount
   for (let j = 0; j < 3; j++) {
-    const phase = runState.time * 1.7 + i + j * 2.43,
+    const phase = time * 1.7 + i + j * 2.43,
       x = 14.12 + j * 1.71 + 0.468 * sin(phase * 0.61),
       z = -2.77 + j * 2.683
     const skin = beachSkins[mod(i + j, 6)],
       c = resort[mod(5 * i + j, 6)]
-    const y = -0.102 + 0.058 * sin(0.59 * (z - s) + 1.44 * runState.time + 1.58 * (x - 11.88))
+    const y = -0.102 + 0.058 * sin(0.59 * (z - s) + 1.44 * time + 1.58 * (x - 11.88))
     at(x, y, z, 0, -half + 0.583 * sin(i + j), 0.067 * sin(phase), () => {
       draw(shirt, 0, -0.073, 0, 0.46, 0.645, 0.374, c, 3.63)
       guestHead(0.341, 0.026, skin, 0x35251b, j === 1 ? linen : null, 0)

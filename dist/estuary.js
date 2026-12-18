@@ -387,7 +387,7 @@ function boreSwamp(s, sec, i, a) {
 // movement and small heading changes keep the feet planted.
 function boreEgret(x, y, z, id, a) {
   const coat = id % 2 ? 0xdce2d1 : 0xddd6c1
-  const u = runState.time * 1.272 + id
+  const u = time * 1.272 + id
   at(x, y, z, 0, a * 1.165 + 0.312 * sin(0.532 * u), 0, () => {
     for (let j of signs) {
       const k = [j * 0.078, 0.229, -0.137]
@@ -411,12 +411,12 @@ function boreEgret(x, y, z, id, a) {
 function boreFlock(i) {
   if (abs(M[11]) > 147) return
   for (let j = 0; j < 7; j++) {
-    const t = 0.453 * runState.time + i,
+    const t = 0.453 * time + i,
       angle = t + j * 0.49
     const x = 4.824 * cos(angle),
       y = 10.137 + 0.765 * sin(i + j),
       z = 4.593 * sin(angle) + 2.132 * j
-    const stroke = 0.393 * sin(6.664 * runState.time + j * 2.442)
+    const stroke = 0.393 * sin(6.664 * time + j * 2.442)
     at(x, y, z, 0, -angle, 0.193 * cos(t), () => {
       draw(softPuff, 0, 0, 0, 0.187, 0.187, 0.755, 0xe1dbca, 5.37)
       rod([0, 0.032, 0.173], [0, 0.023, 0.576], 0.091, 0x8d592f, 0.16, 5)
@@ -519,7 +519,7 @@ function borePot(x, y, z, c) {
 function boreDavit(k) {
   const base = 10.283,
     z = -1.438,
-    t = 0.823 * runState.time + k
+    t = 0.823 * time + k
   cyl(base, 4.078, z, 0.324, 3.186, 0x976142, 1, 8, 3.04)
   cyl(base, 3.373, z, 0.437, 0.439, tidalSteel, 1, 10, 6.29)
   at(base, 5.442, z, 0, 0.383 * sin(t), 0, () => {
@@ -596,7 +596,7 @@ function wharfWorker(x, y, z, k) {
   const waterproof = k % 2 ? 0xe19a32 : 0xd1632d,
     pants = k % 3 ? 0x2d484a : 0x263946
   const skin = beachSkins[mod(k, 6)],
-    shift = 0.091 * sin(runState.time * 1.477 + 1.731 * k)
+    shift = 0.091 * sin(time * 1.477 + 1.731 * k)
   const wave = k % 4 === 0 ? step(32, 12, d) : 0
   at(x, y, z, 0, -half + 0.624 * sin(3.127 * k), 0, () => {
     for (let a of signs) {
@@ -694,7 +694,7 @@ const ebbNet = (() => {
 })()
 function boreDipNet(i) {
   const x = 14.876,
-    t = 0.789 * runState.time + i * 2.188,
+    t = 0.789 * time + i * 2.188,
     ang = 0.169 + 0.332 * sin(t)
   const height = 5.618,
     r = 5.438
@@ -803,7 +803,7 @@ const pumpVane = prism([
 function tidePump(i) {
   const steel = 0x55726f,
     cap = 0xd1c6aa
-  const phase = 0.922 * runState.time + 0.438 * sin(0.342 * runState.time) + i,
+  const phase = 0.922 * time + 0.438 * sin(0.342 * time) + i,
     axis = 12.764
   box(0, 2.063, 0, 5.236, 0.382, 5.283, 0xb39266, 3.03)
   for (let a of signs)

@@ -339,7 +339,7 @@ function ledge(x, a, u) {
   const before = occlusion
   for (let k = 0; k < 4; k++) {
     occlusion = 1 - (1 - before) * (0.29 - 0.038 * k)
-    const drift = sin(k * 2.39 + runState.time * 1.61)
+    const drift = sin(k * 2.39 + time * 1.61)
     draw(
       softPuff,
       x - a * (9.53 + 0.42 * k),

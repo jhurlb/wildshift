@@ -169,7 +169,7 @@ run(`{
  const widths=[280,320,360,375,390,414,430,480,518,620,768,844,912,980,1024,1218,1366,1920,2560,3440];
  const heights=[266,320,360,390,430,512,568,620,736,780,844,896,960,1080,1176,1440,1920];
  ready();play();
- best=888888888;runState.D=courseAt(runState.D).bore+125;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+ best=888888888;runState.D=courseAt(runState.D).bore+125;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
  runState.note='COMPASS BONUS';runState.noteTime=1;runner.shield=true;runState.score=999999999;
  const l=line,f=l.forks.get(section(runState.D).start);
  Object.assign(l,{label:'PERFECT CORKSCREW  +12',flash:1,chain:112,flow:8,roll:{},trialScore:8});
@@ -215,7 +215,7 @@ run(`{
 `)
 // The shared worker mesh must follow the head at every camera tier.
 run(`{
- const before=runState.time,tier=geomDetail,drawMesh=draw;
+ const before=time,tier=geomDetail,drawMesh=draw;
  let face,crown,brim;
  draw=(o,...args)=>{
   if(o===guestFace)face=M;
@@ -224,7 +224,7 @@ run(`{
  };
  for(geomDetail of [.12,1])for(const z of [-46,-21,-4]){
   for(let j=0;j<32;j++){
-   runState.time=j*.21;face=crown=brim=null;
+   time=j*.21;face=crown=brim=null;
    onlooker(-7,.214,z,j,'crew',j*.31);
    if(!face||!brim||!crown||face.some((x,i)=>x!==brim[i]||x!==crown[i]))throw Error('Detached hardhat')
   }
@@ -238,7 +238,7 @@ run(`{
   const a=crownProfile[j-1],b=crownProfile[j],sample=k=>mix(a[k],b[k],(y-a[0])/(b[0]-a[0]));
   if(Math.hypot(x/sample(1),(z-sample(3))/sample(2))>cos(PI/24)-.025)throw Error('Hardhat penetration')
  }
- draw=drawMesh;runState.time=before;geomDetail=tier
+ draw=drawMesh;time=before;geomDetail=tier
 }
 `)
 assert.equal(bakedSize,4096)
@@ -342,8 +342,8 @@ typeDev('DEVMODE',500);frame();expect('uiState.mode','home');
 if(run('muted'))key('KeyM');
 key("KeyF");expect("uiState.showFPS",true);click("How to play");frame();expect("uiState.mode","help");click("GOT IT");frame()
 expect("uiState.mode","home");click("Mute");frame();expect("muted",true);click("Unmute");frame()
-advance(1.25);let t=run('runState.time')
-click("PLAY");frame();assert(run('runState.time')>t);expect('uiState.mode','play')
+advance(1.25);let t=run('time')
+click("PLAY");frame();assert(run('time')>t);expect('uiState.mode','play')
 key("ArrowRight");advance(.26);expect('runner.x',2.85);key("KeyA");advance(.26);expect('runner.x',0)
 event.pointerdown({isPrimary:true,pointerId:1,clientX:60,clientY:50});event.pointermove({isPrimary:true,clientX:120,clientY:50});advance(.26);expect('runner.x',2.85)
 key("ArrowLeft");advance(.26);expect("runner.x",0);key("ArrowUp");advance(.3);assert(run('runner.jump')>.65);key("ArrowDown");advance(.33);assert(run('runner.low')>.8)
@@ -405,11 +405,11 @@ run(`{
   const id=run(`(()=>{
    muted=false;runState.expedition=!!${wild};ready(${i});play();hazards=[];tokens=[];
    for(let j=0;j<310;j++)tick(1/120);
-   const s=section(runState.D),origin=runState.D,clock=runState.time;
+   const s=section(runState.D),origin=runState.D,clock=time;
    finish();
    for(const dt of [.084,.32,.41,.42,.239]){
     tick(dt);frame(1/60);
-    if(uiState.mode!=='fall'||runState.D!==origin||runState.time!==clock||M!==identity||
+    if(uiState.mode!=='fall'||runState.D!==origin||time!==clock||M!==identity||
        !Object.values(tumbleContact).every(Number.isFinite))throw Error('Impact state');
    }
    if(!s.wild&&s.id===2&&tumbleContact.z> -1.85)throw Error('Snowman left its shadow');
@@ -544,7 +544,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
 {
  const distances=[];
  for(const rate of [90,240]){
-  run("play();hazards=[];tokens=[];runState.elapsed=1;runState.time=1;runState.D=positionAt(1);runState.speed=speedAt(runState.D)")
+  run("play();hazards=[];tokens=[];runState.elapsed=1;time=1;runState.D=positionAt(1);runState.speed=speedAt(runState.D)")
   key('ShiftLeft');expect('line.surge',0)
   run('for(let n=0;n<boostCost;n++)takeCoin()');frame()
   expect('line.charge',run('boostCost'))
@@ -628,7 +628,7 @@ run(`{
   must(seen===rides.size*4&&rides.size===(tour?12:10),'Skipped ride');
  }
  runState.expedition=false;ready();play();hazards=[];
- const b=tokens.find(o=>o.boost);tokens=[b];runState.D=b.s;runState.time=runState.elapsed=timeAt(runState.D);
+ const b=tokens.find(o=>o.boost);tokens=[b];runState.D=b.s;time=runState.elapsed=timeAt(runState.D);
  runner.x=(b.l?0:1)*LANE;line.charge=19;detect();
  must(!b.collected&&line.charge===19,'Remote Boost ring');
  runner.x=b.l*LANE;recordFrame(true);detect();detect();
@@ -663,7 +663,7 @@ console.log('Verified all 22 Boost ring sites across 11 laps, collection, saved 
   boostVoices.length=0
   run(`{
    runState.expedition=${id>=10};const slot=runState.expedition?frontierOrder.indexOf(${id-10}):order.indexOf(${id});
-   ready(slot);play();runState.D=courseAt(0).edges[slot]+126;runState.time=runState.elapsed=timeAt(runState.D);
+   ready(slot);play();runState.D=courseAt(0).edges[slot]+126;time=runState.elapsed=timeAt(runState.D);
    hazards=[];tokens=[];line.charge=boostCost;fireBoost();audio.update()
   }`)
   const [pulse,drive]=boostVoices
@@ -706,7 +706,7 @@ run(`{
  };
  runState.expedition=false;ready(8);play();
  const sec=section(courseAt(0).circuit);
- runState.D=sec.start+sec.len*.23;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runner.age=1;
+ runState.D=sec.start+sec.len*.23;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runner.age=1;
  extend();tokens=[];hazards=[];line.charge=boostCost;action('boost');
  const hits=new Set(),initial=M,depth=layer,fade=occlusion;
  for(let j=0;j<360;j++){
@@ -751,7 +751,7 @@ run(`{
  for(const start of [0,third])for(const id of [0,1,2,7]){
   ready();play();
   const sec=section(courseAt(start).edges[order.indexOf(id)]);
-  runState.D=sec.start+sec.len*.24;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);
+  runState.D=sec.start+sec.len*.24;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);
   runner.age=1;runState.through=sec.start;line.forks.clear();extend();tokens=[];hazards=[];
   line.forks.get(sec.start).kickers=[];line.charge=boostCost;fireBoost();
   let visible=0;
@@ -960,7 +960,7 @@ run(`{
   ready();play();
   const r=line.forks.get(0).rows[0];
   if(movePrompt(section(runState.D)).cue)throw Error('Hint before the opening line');
-  runState.D=r.s-speedAt(r.s);runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+  runState.D=r.s-speedAt(r.s);time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
   const cue=()=>movePrompt(section(runState.D)).cue;
   if(!cue().includes(r.l===1?'RIGHT':'LEFT'))throw Error('Unsafe first gesture');
   reel.left--;
@@ -1055,7 +1055,7 @@ run(`{
    if(f.move!==name)throw Error('Feature suited to wrong ride '+name);
    all.add(f.move);f.choice=1;
    hazards=[];runState.through=sec.finish;
-   runState.elapsed=runState.time=timeAt(q.s)-.31;runState.D=positionAt(runState.time);runState.speed=speedAt(runState.D);
+   runState.elapsed=time=timeAt(q.s)-.31;runState.D=positionAt(time);runState.speed=speedAt(runState.D);
    const wake=name==='LAUNCH',row=tokens.filter(o=>o.l===q.l&&o.s>runState.D&&o.s<=q.s+4*coinGap(q.s)+.001);
    tokens=wake?row.slice():[];
    runner.x=runner.lineX=runner.from=q.l*LANE;runner.target=q.l;
@@ -1120,7 +1120,7 @@ run(`{
   runState.expedition=true;ready();play();
   const lap=courseAt(courseAt(0).finish+1);
   const start=lap.edges[frontierOrder.indexOf(11)];
-  runState.D=start+613;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+  runState.D=start+613;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
   const seen=[],range=sightRange();
   if(range<runState.speed*(1+boostGain)*.57)throw Error('Short view of the longboard descent');
   const pair=[0,1].map(l=>({s:runState.D+range-1,l,type:l,chapter:11,id:7,variant:l}));
@@ -1156,7 +1156,7 @@ console.log('Checked boosted late-tour doubles, far fade and opening visibility.
 run(`{
  const submit=draw,bays=[];
  const inspect=d=>{
-  runState.D=d;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+  runState.D=d;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
   runState.through=section(runState.D).start;extend();bays.length=0;frame(0);
   if(laneSubject||occlusion)throw Error('Leaked surface mask')
  };
@@ -1180,7 +1180,7 @@ run(`{
 run(`{
  const saved=hazard;
  try{
-  runState.expedition=false;ready();play();runState.D=246;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+  runState.expedition=false;ready();play();runState.D=246;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
   runner.x=LANE;runner.target=1;cam.x=.56;
   const seen=[];
   hazard=(h,s)=>seen.push([h.l,occlusion]);
@@ -1216,11 +1216,11 @@ run(`{
  gallery=()=>{anchors.push(runState.D-M[11]);build()};
  // Two alternating 120 m bays now hold a gallery and a survey quay.
  for(let split of [60,300,540]){
-  const quay=split+120;runState.D=quay;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();anchors=[];
+  const quay=split+120;runState.D=quay;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();anchors=[];
   frame(0);
   if(anchors.includes(quay-15))throw Error('Gallery cuts into the quay');
   for(let delta of [-.000025,.000025,8,12]){
-   runState.D=split+delta;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();anchors=[];
+   runState.D=split+delta;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();anchors=[];
    frame(0);
    if(!anchors.includes(split-15))throw Error('Vanishing upper gallery at '+runState.D);
    if(occlusion||translucent.some(group=>group.length))throw Error('Fade state leaked');
@@ -1234,7 +1234,7 @@ console.log('All opening galleries stay loaded while the forward spans are in vi
 // reversal, loss of snow contact and the first fresh mark after landing.
 run(`{
  const sample=n=>{for(let i=0;i<n;i++)tick(1/120)};
- play();runState.D=courseAt(0).summit+236;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+ play();runState.D=courseAt(0).summit+236;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
  hazards=[];tokens=[];sample(18);
  action('right');sample(15);
  if(runner.bearing>=-.18||runner.edge<=.22||runner.pressure<.31)throw Error('No loaded turn');
@@ -1263,7 +1263,7 @@ run(`{
  play();
  const ski=posture(courseAt(0).lake+195);
  const p={...runner,ride:newRide(),shield:true,charged:runState.elapsed};
- runState.time=PI/(2*5.2);
+ time=PI/(2*5.2);
  for(const low of [0,1])for(const heave of [-.08,.08]){
   p.low=low;p.ride.heave=heave;
   fieldEffect(p,ski);
@@ -1303,7 +1303,7 @@ run(`{
  runState.expedition=true;
  for(const edge of frontierCourse(0).edges.slice(0,-1)){
   if(!section(edge).wild.cycle)continue;
-  ready();play();runState.D=edge+202;runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);
+  ready();play();runState.D=edge+202;runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);
   extend();runner.age=1;tokens=[];hazards=[];action('right');
   for(let j=0;j<36;j++){
    if(j===12)action('left');
@@ -1357,8 +1357,8 @@ run(`{
   runState.expedition=alt;
   for(const i of alt?[3,4,5,6,7,8,9]:[1,3,4]){
    ready();play();previous={};
-   runState.elapsed=runState.time=timeAt(courseAt(0).edges[i])-.95;
-   runState.D=positionAt(runState.time);runState.speed=speedAt(runState.D);extend();runner.age=1;tokens=[];hazards=[];
+   runState.elapsed=time=timeAt(courseAt(0).edges[i])-.95;
+   runState.D=positionAt(time);runState.speed=speedAt(runState.D);extend();runner.age=1;tokens=[];hazards=[];
    for(let j=-114;j<=98;j++){
     if(j===-88)action('down');
     if(j===-36||j===21)action('left');
@@ -1422,7 +1422,7 @@ run(`{
   const i=slot%10+(slot>=20?10:0);
   ready(i);play();
   const s=section(courseAt(0).edges[i]);
-  runState.D=s.start+.27*s.len;runState.speed=speedAt(runState.D);runState.elapsed=runState.time=timeAt(runState.D);
+  runState.D=s.start+.27*s.len;runState.speed=speedAt(runState.D);runState.elapsed=time=timeAt(runState.D);
   hazards=[];tokens=[];line.forks.get(s.start).kickers=[];
   contacts=caught=released=stroke=0;deck=null;
   action('trick');line.roll.direction=dir;
@@ -1462,8 +1462,8 @@ run(`{
  runState.expedition=true;
  for(const [id,minTurn] of [[0,.30],[1,.8],[6,.44],[8,3.08]])for(const dir of signs){
   ready();play();peak=0;
-  runState.elapsed=runState.time=timeAt(courseAt(0).edges[frontierOrder.indexOf(id)]+244);
-  runState.D=positionAt(runState.time);runState.speed=speedAt(runState.D);extend();runner.age=1;hazards=[];tokens=[];
+  runState.elapsed=time=timeAt(courseAt(0).edges[frontierOrder.indexOf(id)]+244);
+  runState.D=positionAt(time);runState.speed=speedAt(runState.D);extend();runner.age=1;hazards=[];tokens=[];
   runner.lead=dir;action('trick');
   for(let j=0;j<109;j++){
    if(j===23)action(dir>0?'left':'right');
@@ -1480,11 +1480,11 @@ console.log('Verified moving grips and pedals through eight bicycle tricks and r
 
 // A foot can remain attached even with the crank running in reverse.
 run(`{
- const oldTime=runState.time;
+ const oldTime=time;
  for(const rig of [0,1,6,8]){
   let previous;
   for(let k=0;k<=120;k++){
-   runState.time=k/90;
+   time=k/90;
    const gear={};
    cycleModel(rig,gear,0);
    const now=gear.pegs.points.map(([x,y,z])=>[y-.115-.337,z-.065-.067]);
@@ -1498,7 +1498,7 @@ run(`{
    previous=now;for(const mesh of items)mesh.i=0
   }
  }
- runState.time=oldTime
+ time=oldTime
 }`)
 console.log('Checked forward crank rotation, opposed pedals and the fixed motocross pegs.')
 
@@ -1509,7 +1509,7 @@ run(`{
  for(const wild of [false,true]){
   runState.expedition=wild;ready();play();
   for(const start of courseAt(0).edges.slice(0,-1)){
-   runState.D=start+36;runState.speed=speedAt(runState.D);runState.elapsed=runState.time=timeAt(runState.D);extend();
+   runState.D=start+36;runState.speed=speedAt(runState.D);runState.elapsed=time=timeAt(runState.D);extend();
    const plan=line.forks.get(start);
    for(const k of plan.kickers||[]){
     if(k.l===k.row.l||hazards.some(h=>h.s===k.row.s&&h.l===k.l))throw Error('Obstructed kicker');
@@ -1517,7 +1517,7 @@ run(`{
     for(const boost of [false,true])for(const bypass of [true,false]){
      for(const c of k.coins)c.collected=false;
      if(boost){line.charge=boostCost;action('boost')}
-     runState.D=k.from-1;runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);
+     runState.D=k.from-1;runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);
      const x=k.l*LANE;
      Object.assign(runner,{x,lineX:x,target:k.l,from:x,age:1,shift:1,low:0,crouch:0,inv:0,airTime:0,jump:0});
      if(bypass)action('down');
@@ -1542,13 +1542,13 @@ console.log('Eight rides have optional ramps. Checked the bypass and all three a
 // Preview on the current ride without advancing the course, changing
 // equipment or giving the player protection. Cancel leaves the save intact.
 run(`{
- shieldStyle=preferredShield();ready();choose('log');choose('shields');const t=runState.time,d=runState.D;
+ shieldStyle=preferredShield();ready();choose('log');choose('shields');const t=time,d=runState.D;
  if(shieldIndex()!==4)throw Error('Preview must open on Aura');
  choose('shieldNext');
  for(let i=0;i<5;i++){
   tick(.12);frame(.01);
   if(!hot.has('shieldApply')||!hot.has('shieldCancel')||!hot.has('shieldPrev')||!hot.has('shieldNext'))throw Error('Missing shield controls');
-  if(shieldIndex()!==i||runner.shield||runState.time!==t||runState.D!==d||occlusion||suitLight)throw Error('Preview changed the run');
+  if(shieldIndex()!==i||runner.shield||time!==t||runState.D!==d||occlusion||suitLight)throw Error('Preview changed the run');
   choose('shieldNext')
  }
  choose('shieldPrev');choose('shieldApply');
@@ -1597,7 +1597,7 @@ run(`{
    line.forks.clear();hazards=[];tokens=[];generate(sec);tokens=[];
    const rows=hazards;
    for(const h of rows){
-    runState.D=h.s;runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);runState.trackY=height(runState.D);weather(runState.D);
+    runState.D=h.s;runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);runState.trackY=height(runState.D);weather(runState.D);
     const k=contactModel(h,h.s);if(kinds.has(k))continue;
     camera(posture(runState.D));
     kinds.add(k);const before=events.length;
@@ -1659,7 +1659,7 @@ run(`{
     if(k!=='balloon'&&k!=='train'){
      const actor=q.parts?rigidDeflection:roadContact.has(k)?trafficDeflection:livingDeflection;
      const shot=t=>{
-      runState.elapsed=runState.time=q.at+t;runState.D=positionAt(runState.elapsed);runState.trackY=height(runState.D);
+      runState.elapsed=time=q.at+t;runState.D=positionAt(runState.elapsed);runState.trackY=height(runState.D);
       return visual(()=>actor(q,t))
      };
      if(k==='cart'||k==='stall'){
@@ -1701,7 +1701,7 @@ run(`{
  // At the outside rail the third drum used to cross into a train.
  // Check the entire hub, then recheck with an immediate reserve boost.
  ready(0);play();hazards=[];tokens=[];
- runState.D=34*5+.85;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
+ runState.D=34*5+.85;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
  put(runState.D,-1,1,0,0);put(runState.D,0,0,0,0);put(runState.D+20,0,1,0,0);
  runner.x=-LANE;runner.shield=true;detect();
  const reels=line.impacts[0];
@@ -1720,11 +1720,11 @@ run(`{
  for(const id of [2,1]){
   ready(id);play();hazards=[];tokens=[];
   const edge=courseAt(0).edges[id];
-  runState.D=edge+183;runState.time=runState.elapsed=timeAt(runState.D);runState.trackY=height(runState.D);weather(runState.D);
+  runState.D=edge+183;time=runState.elapsed=timeAt(runState.D);runState.trackY=height(runState.D);weather(runState.D);
   put(runState.D,0,id===2?0:1,id,0);hazards[0].variant=0;
   const at=runState.elapsed;
-  runState.time=runState.elapsed=at-.49;runState.D=positionAt(runState.elapsed);recordFrame(true);
-  runState.time=runState.elapsed=at;runState.D=positionAt(runState.elapsed);detect();tick(.232);
+  time=runState.elapsed=at-.49;runState.D=positionAt(runState.elapsed);recordFrame(true);
+  time=runState.elapsed=at;runState.D=positionAt(runState.elapsed);detect();tick(.232);
   check(uiState.mode==='fall'&&runner.collision?.kind===(id===2?'snowman':'bird'),'crash tag');
   check(visual()>0&&!line.impacts.length,'wipeout spray');
   tick(.688);check(!visual(),'stale wipeout');
@@ -1861,7 +1861,7 @@ run(`{
   muted=false;audio.open();audio.volume();
   cueBank.get=function(k){heard.push(k);return get.call(this,k)};
   ready();play();runState.D=courseAt(0).edges[1]+150;
-  runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
+  time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
   hazards=[{s:runState.D,l:0,id:1,type:1,activity:'flock'}];tokens=[];heard.length=0;
   detect();
   if(uiState.mode!=='fall'||!heard.includes('fall1')||heard.filter(k=>k.startsWith('move')).join()!=='movebuffet')
@@ -1871,7 +1871,7 @@ run(`{
   for(const person of [{id:8,type:0},{id:8,type:0,relax:true},{id:9,type:0,activity:'paddler'},{id:1,type:1}]){
    for(const own of [true,false]){
     ready();play();runState.D=courseAt(0).edges[order.indexOf(person.id)]+150;
-    runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
+    runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
     const actor={...person,s:runState.D+.27,l:0};
     hazards=[actor];tokens=[];runner.shield=true;audio.update();
     const cue=actor.type?'movescatter':'moveyelp';
@@ -1900,11 +1900,11 @@ run(`{
   ready();play();
   const s=courseAt(0).edges[runState.expedition?7:1]+146;
   const h={s,id:1,l:-1,variant:2,type:0,chapter:runState.expedition?7:undefined};
-  runState.D=s;runState.time=runState.elapsed=timeAt(s);runState.speed=speedAt(s);runState.trackY=height(runState.D);
+  runState.D=s;time=runState.elapsed=timeAt(s);runState.speed=speedAt(s);runState.trackY=height(runState.D);
   hazards=[h];tokens=[];runner.x=-LANE;runner.shield=true;detect();
   const q=line.impacts[0];
   function balloonFrame(t){
-   runState.elapsed=runState.time=q.at+t;runState.D=positionAt(runState.time);runState.trackY=height(runState.D);
+   runState.elapsed=time=q.at+t;runState.D=positionAt(time);runState.trackY=height(runState.D);
    buildingBay=new Map();
    try{
     balloonDeflection(q,t);
@@ -1928,7 +1928,7 @@ run(`{
   runState.expedition=false;ready();play();
   const f=line.forks.get(0),s=[92,f.from+43,f.to-5.5][site],covered=site>0;
   f.choice=covered?1:-1;
-  runState.D=s;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
+  runState.D=s;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
   hazards=[];tokens=[];put(s,0,0,0,vermilion);runner.shield=true;
   detect();
   const q=line.impacts[0];
@@ -1955,7 +1955,7 @@ run(`{
   const attached=hubs(()=>hazard(q.h)),loose=hubs(()=>drawDeflections());
   if(attached.some((v,i)=>abs(v-loose[i])>.001))throw Error('Wheel jumped on Aura contact');
   function inspect(t){
-   runState.elapsed=runState.time=q.at+t;runState.D=positionAt(runState.time);runState.trackY=height(runState.D);weather(runState.D);
+   runState.elapsed=time=q.at+t;runState.D=positionAt(time);runState.trackY=height(runState.D);weather(runState.D);
    const p=posture(runState.D);camera(p);
    const fov=cam.fov;
    camera(p);if(fov!==cam.fov)throw Error('Accumulating hit camera');
@@ -2003,7 +2003,7 @@ run(`{
    if(crossing<10||abs(prior-8)>.001)throw Error('Short reef passage on lap '+lap+' at '+edge)
   }
  }
- runState.D=dive+250;runState.speed=speedAt(runState.D);runState.elapsed=runState.time=timeAt(runState.D);runState.trackY=height(runState.D);extend();weather(runState.D);
+ runState.D=dive+250;runState.speed=speedAt(runState.D);runState.elapsed=time=timeAt(runState.D);runState.trackY=height(runState.D);extend();weather(runState.D);
  const original=draw;
  let marked=0,other=0;
  draw=(o,x,y,z,w,h,d,c,g=0)=>{if(animalPass===16)marked++;else other++};
@@ -2128,7 +2128,7 @@ run(`{
   for(const h of sec.id===0?[fleet[0]]:[fleet.find(h=>h.bus),fleet.find(h=>!h.bus)]){
    resetTraffic();hazards=[h];events=[];
    const approach=(gap,x)=>{
-    runState.D=h.s-gap;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);
+    runState.D=h.s-gap;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);
     runner.x=x;trafficTick()
    };
    const lane=h.l*LANE,beside=h.l===0?LANE:0;
@@ -2155,10 +2155,10 @@ run(`{
  }
  play();events=[];
  // The old automatic crossing call happened here, including from the centre.
- runState.D=courseAt(0).city+13;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);hazards=[];
+ runState.D=courseAt(0).city+13;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);hazards=[];
  for(let lane of lanes){runner.x=lane*LANE;trafficTick()}
  if(events.length)throw Error('Sidewalk shout');
- runState.D=courseAt(0).beach+122;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);
+ runState.D=courseAt(0).beach+122;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);
  const guest={id:8,l:-1,s:runState.D+13,type:0};
  hazards=[guest];runner.x=-LANE;trafficTick();
  guest.s=runState.D+9;runner.x=0;trafficTick();
@@ -2186,7 +2186,7 @@ console.log('Verified lane and proximity gates, silent sidewalks, vehicle hitbox
 // the cab pass. The voice must follow the original train after the dodge.
 run(`{
  play();const cab=hazards.find(h=>h.drive);
- runState.D=cab.s-10;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);
+ runState.D=cab.s-10;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);
  trafficTick();audio.update()
 }`)
 const trainSound=streetSources.at(-1)
@@ -2215,7 +2215,7 @@ run(`{
    let c=courseAt(0);
    for(let j=0;j<4;j++)c=courseAt(c.finish+1);
    const slot=runState.expedition?frontierOrder.indexOf(11):order.indexOf(i);
-   runState.D=mix(c.edges[slot],c.edges[slot+1],.49);runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+   runState.D=mix(c.edges[slot],c.edges[slot+1],.49);time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
    runState.through=c.edges[slot];extend();tokens=[];hazards=[];runner.age=1;
    const taps=[];
    audio.fx=(k,n)=>{if(k===(i?'seam':'stride'))taps.push([runState.elapsed,n])};
@@ -2238,8 +2238,8 @@ run(`{
  const before=streetSources.length
  run(`{
   play();const train=hazards.find(h=>h.drive);hazards=[train];tokens=[];
-  runState.D=train.s-10;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
-  trafficTick();runState.D+=1.4;runState.time=runState.elapsed=timeAt(runState.D);
+  runState.D=train.s-10;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+  trafficTick();runState.D+=1.4;time=runState.elapsed=timeAt(runState.D);
   pause();unpause();audio.update();audio.update()
  }`)
  assert.equal(streetSources.length,before+2)
@@ -2254,7 +2254,7 @@ console.log('Late board and foot cadence, race Doppler, in-lane warning resume a
 run(`{
  for(const a of signs){
   ready();play();
-  runState.D=161;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();hazards=[];tokens=[];
+  runState.D=161;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();hazards=[];tokens=[];
   const p=runner;
   action(a>0?'right':'left');
   let push=0,catchFoot=0;
@@ -2273,7 +2273,7 @@ run(`{
 run(`{
  const p=runner,timings=new Set(),stepMany=n=>{for(let i=0;i<n;i++)tick(1/120)};
  for(const d of courseAt(0).edges.slice(1,-1).filter(s=>section(s).id!==2).map(s=>s+182)){
-  play();runState.D=d;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();hazards=[];tokens=[];
+  play();runState.D=d;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();hazards=[];tokens=[];
   const id=section(runState.D).id,r=p.ride;
   action('right');timings.add(p.pace);stepMany(13);
   if(!(p.lineV>10&&r.yaw<-.125&&r.bank>.1&&r.steer>0))throw Error('Unloaded turn '+id);
@@ -2340,7 +2340,7 @@ run(`{
    const kind=signalFor(h);
    if(!kind||kind==='horn'||kind==='shout')continue;
    hazards=[h];resetTraffic();events.length=0;
-   const close=(gap,x)=>{runState.D=h.s-gap;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);runner.x=x;trafficTick()};
+   const close=(gap,x)=>{runState.D=h.s-gap;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);runner.x=x;trafficTick()};
    close(51,h.l*LANE);
    close(4,(h.l?0:1)*LANE);
    if(events.length)throw Error('Spurious warning '+kind);
@@ -2408,13 +2408,13 @@ run(`{
   const position=()=>line.forks.get(circuit);
   if(position().starters!==32||field.length!==31||new Set([27,...field.map(h=>kartField[h.racer].plate)]).size!==32||
      new Set(field.map(h=>h.color)).size!==31)throw Error('Duplicate race entry');
-  const gate=s=>{runState.D=s;runState.time=runState.elapsed=timeAt(runState.D);circuitTick(position(),section(runState.D))};
+  const gate=s=>{runState.D=s;time=runState.elapsed=timeAt(runState.D);circuitTick(position(),section(runState.D))};
   gate(circuit+.5);if(events.length)throw Error('Jump start');
   gate(circuit+1);gate(circuit+4);
   if(events.length!==1||events[0][0]!=='gridGreen')throw Error('Wrong start');
   hazards=field;tokens=[];
   for(const [i,h] of field.entries()){
-   runState.D=h.s;runState.time=runState.elapsed=timeAt(runState.D);
+   runState.D=h.s;time=runState.elapsed=timeAt(runState.D);
    runner.x=position().rows.find(q=>abs(q.s-h.s)<.13*runState.speed).l*LANE;
    if(i===0&&foul){runner.x=h.l*LANE;runner.shield=true}
    if(i===1)recordFrame(true);
@@ -2473,7 +2473,7 @@ expect('quality',3)
 // Track both knees in the course frame at 360 samples per stride.
 // The bend plane must stay forward even when the pelvis turns.
 run(`{
- play();runner.age=1;runState.D=121;runState.elapsed=runState.time=timeAt(runState.D);
+ play();runner.age=1;runState.D=121;runState.elapsed=time=timeAt(runState.D);
  const solve=solveLeg,prior=new Map();
  let lift=0,brace=0;
  solveLeg=(m,o,a,track,p)=>{
@@ -2509,7 +2509,7 @@ run(`{
 // high knee. The last lane out of a train's path uses a narrower swing.
 run(`{
  const leg=solveLeg,arm=solveArm,paint=draw,knees={};
- play();runState.D=374;runState.speed=speedAt(runState.D);runState.elapsed=runState.time=timeAt(runState.D);runner.age=1;
+ play();runState.D=374;runState.speed=speedAt(runState.D);runState.elapsed=time=timeAt(runState.D);runner.age=1;
  draw=()=>{};
  solveLeg=(m,o,a,t,p)=>{
   const z=leg(m,o,a,t,p);
@@ -2546,7 +2546,7 @@ run(`{
  let support,high=0;
  try{
   runState.expedition=true;ready(frontierOrder.indexOf(10));play();
-  runState.D=courseAt(0).edges[runState.practice.slot]+232;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);
+  runState.D=courseAt(0).edges[runState.practice.slot]+232;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);
   extend();hazards=[];tokens=[];draw=()=>{};
   iceBlade=gear=>{
    const up=axisOf(gear.track,1),y=dot3(up,axisOf(gear.track,3));
@@ -2572,7 +2572,7 @@ run(`{
  let seen=0,windows=0;
  try{
   runState.expedition=true;ready(frontierOrder.indexOf(5));play();
-  runState.D=courseAt(0).edges[runState.practice.slot]+427;runState.speed=speedAt(runState.D);runState.elapsed=runState.time=timeAt(runState.D);
+  runState.D=courseAt(0).edges[runState.practice.slot]+427;runState.speed=speedAt(runState.D);runState.elapsed=time=timeAt(runState.D);
   extend();hazards=[];tokens=[];
   draw=(mesh)=>{
    if(mesh===yachtSail[3]){
@@ -2623,7 +2623,7 @@ run(`{
   const i=runState.expedition?frontierOrder.indexOf(11):order.indexOf(4);
   ready(i);play();
   const s=section(courseAt(0).edges[i]);
-  runState.D=s.start+.212*s.len;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+  runState.D=s.start+.212*s.len;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
   hazards=[];tokens=[];line.forks.get(s.start).kickers=[];
   const moves=late?{10:'up',56:'left',92:'right'}:{9:'down',48:'up',69:'left',101:'down'};
   for(let j=0;j<62;j++)tick(1/120);
@@ -2698,7 +2698,7 @@ run(`{
  };
  for(const s of courseAt(0).edges.slice(0,-1).map(s=>s+145)){
   for(const move of ['turn','down','up']){
-   play();runState.D=s;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();hazards=[];tokens=[];
+   play();runState.D=s;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();hazards=[];tokens=[];
    for(let j=0;j<145;j++){
     if(j===8&&move!=='turn')action(move);
     if(j===15||j===65)action(j===15?'right':'left');
@@ -2727,7 +2727,7 @@ run(`{
    const x=l*LANE;
    let prior,old;
    for(let j=0;j<60*(span-4);j++){
-    runState.time=runState.elapsed=from+2+j/60;runState.D=positionAt(runState.time);runState.speed=speedAt(runState.D);
+    time=runState.elapsed=from+2+j/60;runState.D=positionAt(time);runState.speed=speedAt(runState.D);
     const now=surfAttitude(x,0,0,0),ahead=boreLevel(x,-16);
     if(!(abs(now.y-boreLevel(x,0))<.04&&abs(now.pitch)<.132&&abs(now.bank)<.076))
      throw Error('Bad contact or running trim on the bore');
@@ -2803,7 +2803,7 @@ run(`{
   ready(i);play();
   const s=section(courseAt(0).edges[i]);
   runState.D=transfer?positionAt(timeAt(s.finish)-1.13):s.start+.587*s.len;
-  runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+  runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
   hazards=[];tokens=[];runner.age=1;
   for(const f of line.forks.values())f.kickers=[];
   if(i!==7){line.charge=boostCost;action('boost')}
@@ -2861,7 +2861,7 @@ run(`{
 // Project all four wheels back onto the road, including the outside edge
 // as the axle banks. One loaded skate should support the entire stroke.
 run(`{
- play();runState.D=courseAt(0).city+173;runState.elapsed=runState.time=timeAt(runState.D);runner.age=1;
+ play();runState.D=courseAt(0).city+173;runState.elapsed=time=timeAt(runState.D);runner.age=1;
  const pose=posture(runState.D),solve=solveLeg;
  let contact,shared=0,spread=0,heel=0;
  solveLeg=(m,o,a,track,p)=>{
@@ -2894,7 +2894,7 @@ run(`{
  ready();play();quality=3;geomDetail=detail=1;
  const set=uniform;
  for(const edge of [courseAt(0).bore+54,courseAt(0).beach-43]){
-  runState.D=edge;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+  runState.D=edge;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
   const seen=new Map();
   uniform=(key,v)=>{
    if(key==='boreBounds')seen.set(used,v);
@@ -2974,7 +2974,7 @@ console.log('Checked the snow-laden boughs over both edges of Cedar Bowl.')
 run(`(buffers=>{
  const emit=draw;
  runState.expedition=false;ready();play();
- runState.D=courseAt(0).cliff;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
+ runState.D=courseAt(0).cliff;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
  let tested=0;
  draw=(shape,x,y,z,w,h,d,c,g)=>{
   if(g>=8||g===1.805)return;
@@ -3002,7 +3002,7 @@ run(`{
  for(const tier of [0,3]){
   play();quality=tier;geomDetail=detail=tier?1:.12;runner.age=1;
   for(const s of courseAt(0).edges.slice(1))for(const offset of [-53,-6,0,13,45]){
-   runState.D=s+offset;runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+   runState.D=s+offset;runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
    notifyGame(routes[section(runState.D).id].name);
    frame(1/60);
    if(M!==identity||items.some(o=>o.i))throw Error("Unflushed scene at "+runState.D)
@@ -3095,10 +3095,10 @@ console.log('Verified the single 3D density upload, reflection tiers, rain, cros
 // Reconstruct absolute cloud centres, sizes and density seeds from
 // submissions shared by two cameras on the same descent.
 const banks=run(`(()=>{
- const original=draw,saved=[runState.D,runState.trackY,runState.time,geomDetail,seed,layer,occlusion];
+ const original=draw,saved=[runState.D,runState.trackY,time,geomDetail,seed,layer,occlusion];
  const {cliff,summit}=courseAt(0);
  function clouds(start,advance,tier){
-  runState.D=start+advance;runState.time=timeAt(runState.D);runState.trackY=height(runState.D);geomDetail=tier;weather(runState.D);
+  runState.D=start+advance;time=timeAt(runState.D);runState.trackY=height(runState.D);geomDetail=tier;weather(runState.D);
   const cells=[];
   draw=(o,x,y,z,w,h,d,key,g)=>{
    if(o!==cloudCell)return;
@@ -3115,7 +3115,7 @@ const banks=run(`(()=>{
    [clouds(start,0,1),clouds(start,40,.12)])
  }finally{
   draw=original;
-  [runState.D,runState.trackY,runState.time,geomDetail,seed,layer,occlusion]=saved;weather(runState.D)
+  [runState.D,runState.trackY,time,geomDetail,seed,layer,occlusion]=saved;weather(runState.D)
  }
 })()`)
 for(const [i,[a,b]] of banks.entries()){
@@ -3127,9 +3127,9 @@ console.log('Verified fixed cloud positions, dimensions and seeds across flight,
 // Recover the physical camera anchor for both tours. Boosting changes
 // when we arrive at a bend, never its location or its tangent.
 run(`{
- const old=[runState.D,runState.speed,runState.time,runState.elapsed,runState.trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform],camera={...cam};
+ const old=[runState.D,runState.speed,time,runState.elapsed,runState.trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform],camera={...cam};
  try{
-  runState.time=runState.elapsed=119;quality=3;
+  time=runState.elapsed=119;quality=3;
   const u={};uniform=(n,v)=>{u[n]=v};
   for(const tour of [false,true]){
    runState.expedition=tour;
@@ -3177,7 +3177,7 @@ run(`{
   if(!(arc>.5))throw Error('Aurora missing over North Pass')
 
  }finally{
-  [runState.D,runState.speed,runState.time,runState.elapsed,runState.trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform]=old;
+  [runState.D,runState.speed,time,runState.elapsed,runState.trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform]=old;
   Object.assign(cam,camera);weather(runState.D)
  }
 }`)
@@ -3224,8 +3224,8 @@ run(`{
    line.surge=line.thrust=1;
    for(const h of hazards){
     if(h.s<f.from||h.s>f.to+speedAt(f.to))continue;
-    runState.elapsed=runState.time=timeAt(h.s)-.65*(1+boostGain);
-    runState.D=positionAt(runState.time);runState.speed=speedAt(runState.D);weather(runState.D);camera(posture(runState.D));
+    runState.elapsed=time=timeAt(h.s)-.65*(1+boostGain);
+    runState.D=positionAt(time);runState.speed=speedAt(runState.D);weather(runState.D);camera(posture(runState.D));
     const nose=obstacleS(h),at=runState.D-cam.z,eye=height(runState.D)+cam.y;
     const slope=(height(nose)+.35-eye)/(nose-at);
     for(let s=runState.D+2.5;s<nose;s+=2.5)
@@ -3246,7 +3246,7 @@ run(`{
   for(runState.expedition of [false,true]){
    ready();play();line.thrust=1;
    const c=courseAt(courseAt(0).finish),i=runState.expedition?frontierOrder.indexOf(10):order.indexOf(7);
-   runState.D=mix(c.edges[i],c.edges[i+1],.55);runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+   runState.D=mix(c.edges[i],c.edges[i+1],.55);time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
    runner.age=runner.jump=1;runner.airTime=.34;
    const pose=posture(runState.D);runState.trackY=height(runState.D);weather(runState.D);camera(pose);
    let clear;
@@ -3310,7 +3310,7 @@ run(`{
  must(line.chain===1&&runState.score===4,'Close pass not paid exactly once');
  play();hazards=[];tokens=[];
  const boundary=courseAt(0).cliff;
- runState.D=boundary-7;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+ runState.D=boundary-7;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
  hazards=[];tokens=[];action('up');advance(42);
  must(line.perfect===1&&line.chain===1,'Missed transfer bonus');
  ready();choose('log');choose('frontier');choose('close');
@@ -3365,7 +3365,7 @@ run(`{
   must(Math.abs(height(end-.01)-height(end+.01))<.001,'Discontinuous Frontier terrain');
   must(line.forks.get(s)?.item===9+sec.index||s>=runState.through,'Compass ID changed');
   for(let v of [s+122,sec.finish-4,sec.finish+.1,sec.finish+7]){
-   runState.D=v;runState.elapsed=runState.time=timeAt(v);runState.speed=speedAt(runState.D);extend();
+   runState.D=v;runState.elapsed=time=timeAt(v);runState.speed=speedAt(runState.D);extend();
    const o=posture(runState.D);
    frame(1/60);
    must(M===identity&&!items.some(o=>o.i),'Unbalanced Frontier transforms');
@@ -3383,7 +3383,7 @@ run(`{
   runState.expedition=far;ready(slot);play();
   const tr=courseAt(0);
   runState.D=mix(tr.edges[slot],tr.edges[slot+1],.126);
-  runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+  runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
   hazards=[];tokens=[];heard.length=0
  }
  function advanceTrickAudio(n){while(n--){tick(1/120);audio.update()}}
@@ -3536,7 +3536,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    play();runState.D=courseAt(0).summit;extend();
    const v=line.forks.get(runState.D).yeti;
    v.side=${side};v.x=v.side*abs(v.x);runner.x=-v.side*LANE;
-   runState.D=positionAt(v.at-.7);runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()
+   runState.D=positionAt(v.at-.7);runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()
   }`)
   assert.equal(playing('roar').length,0)
   run('runState.D=positionAt(timeAt(runState.D)+.69);audio.update();audio.update()')
@@ -3550,17 +3550,17 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
  }
  console.log('Verified snowman collisions, randomized off-lane yeti sightings and one spatial roar per pass.')
  run(`muted=false;runState.expedition=false;ready();play();hazards=[];tokens=[];
-  runState.D=55;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
+  runState.D=55;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
   hazards=[{s:78,id:0,type:0,l:1}];audio.update()`)
  assert(!playing('rail').length&&!playing('rain').length)
  const priorWarnings=streetSources.length
  run('hazards[0].drive={room:19,at:timeAt(78),speed:14.8};trafficTick();audio.update()')
  const rail=playing('rail')[0],far=level(rail)
  assert(rail.playbackRate.value>1)
- run('runState.D=80;runState.elapsed=runState.time=timeAt(runState.D);trafficTick();audio.update()')
+ run('runState.D=80;runState.elapsed=time=timeAt(runState.D);trafficTick();audio.update()')
  assert(playing('rail')[0]===rail&&level(rail)>far&&pan(rail)>.6)
  const beside=level(rail)
- run('runState.D=92;runState.elapsed=runState.time=timeAt(runState.D);audio.update()')
+ run('runState.D=92;runState.elapsed=time=timeAt(runState.D);audio.update()')
  assert(rail.playbackRate.value<1&&level(rail)<beside)
  assert.equal(streetSources.length,priorWarnings,'An adjacent pass triggered a warning')
  run('hazards=[];skyState.rain=.32;audio.update()')
@@ -3570,7 +3570,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
  assert(level(rain[0])>light)
  run('skyState.rain=0;skyState.wet=1;audio.update()')
  assert(rain.every(s=>s.stopped),'Wet ground alone produced rain')
- run(`runState.D=courseAt(0).lake+260;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
+ run(`runState.D=courseAt(0).lake+260;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
   hazards=[{s:runState.D+4,id:3,type:0,l:-1}];audio.update()`)
  assert.equal(playing('launch').length,0)
  run('hazards[0].drive={room:18,at:timeAt(runState.D+4),speed:11};audio.update()')
@@ -3578,7 +3578,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
  run(`{
   extend();hazards=[];
   const f=line.forks.get(courseAt(0).lake);
-  runState.D=crossingStation(f)-66;runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update();
+  runState.D=crossingStation(f)-66;runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update();
   if(abs(crossingAge(f))>.001)throw Error('The whale missed its channel');
   // Sweep both animations against the reserved channels. The flukes
   // are much wider than the back once the tail is vertical.
@@ -3608,26 +3608,26 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
  }`)
  const call=playing('whale')[0]
  assert(call&&!call.loop&&pan(call)>.51&&!playing('breakers').length)
- run('runState.D=positionAt(timeAt(runState.D)+.612);runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()')
+ run('runState.D=positionAt(timeAt(runState.D)+.612);runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()')
  assert(playing('whale')[0]===call&&playing('breakers').some(s=>pan(s)>.62&&level(s)>.104),'Breach wash out of sync')
- run(`runState.D=courseAt(0).dive-24;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);hazards=[];weather(runState.D);audio.update()`)
+ run(`runState.D=courseAt(0).dive-24;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);hazards=[];weather(runState.D);audio.update()`)
  const song=playing('whale')[0]
  assert(song&&!song.loop&&song.offset>0)
- run(`runState.D+=42;runState.time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()`)
+ run(`runState.D+=42;time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()`)
  assert(playing('whale')[0]===song&&playing('reef').length&&!playing('rain').length)
  run('pause()');assert(!playing().length)
  run('unpause();audio.update()')
  assert(playing('whale')[0].offset>song.offset,'Whale restarted on resume')
- run(`runState.D=courseAt(0).dive+48+62*5;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);audio.update();
+ run(`runState.D=courseAt(0).dive+48+62*5;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);audio.update();
   if(!skyState.submerged)throw Error('Reef location')`)
  assert.equal(playing('fin').length,1,'Missing shoal')
- run(`runState.D=courseAt(0).dive+48+62*4.5;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
+ run(`runState.D=courseAt(0).dive+48+62*4.5;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
   hazards=[0,1,2].map((type,i)=>({id:5,type,l:i-1,s:runState.D+2,drive:{room:9,at:timeAt(runState.D+2),speed:i-1}}));
   audio.update()`)
  assert.equal(playing('fin').length,3)
  assert.equal(new Set(playing('fin').map(q=>q.playbackRate.value)).size,3)
  assert(!playing('whale').length)
- run(`runState.D=courseAt(0).city+300;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
+ run(`runState.D=courseAt(0).city+300;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
   hazards=Array.from({length:16},(_,i)=>({s:runState.D+i,l:i%2?1:-1,id:7,type:0,bus:i%2===0,
    drive:{room:9,at:timeAt(runState.D+i),speed:12}}));audio.update()`)
  const engines=playing('road')
@@ -3643,7 +3643,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
  run('finish();ready()');assert(!playing().length)
  {
   const prior=streetSources.length
-  const drive=(gap,lane)=>run(`runState.D=hazards[0].s-(${gap});runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+  const drive=(gap,lane)=>run(`runState.D=hazards[0].s-(${gap});time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
    runner.x=${lane}*LANE;trafficTick();audio.update()`)
   const alerts=()=>playing().filter(s=>label(s).startsWith('streetWarn'))
   for(const [kind,bed,alarm] of [
@@ -3677,7 +3677,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
   // An emergency vehicle can be struck between trafficTick and
   // audio.update. Its single stamped warning must outlive the row.
   run(`{
-   ready();play();runState.D=courseAt(0).city+300;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
+   ready();play();runState.D=courseAt(0).city+300;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);
    tokens=[];runner.shield=true;
    const h={s:runState.D+.15,l:0,id:7,type:0,street:'engine',variant:3};
    h.drive={room:21,at:timeAt(h.s),speed:14};hazards=[h];weather(runState.D);
@@ -3701,7 +3701,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    const h=hazards.find(h=>h.street==='pursuit'&&h.drive);
    hazards=[h];tokens=[];runState.through=tr.finish;
    runner.x=runner.lineX=runner.from=h.l*LANE;runner.target=h.l;
-   const approach=gap=>{runState.D=h.s-gap;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);weather(runState.D)};
+   const approach=gap=>{runState.D=h.s-gap;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);weather(runState.D)};
    if(state==='fail'){approach(143);recordFrame(true)}
    approach(13);runner.shield=state!=='fail';
    if(state==='mute')choose('audio');
@@ -3726,7 +3726,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
   assert(!alerts().length&&run('hazards[0].beep===undefined'),'Rewound siren replayed early')
   drive(6,run('hazards[0].l'))
   assert.equal(alerts().length,1,'Restored actor did not warn on its next approach')
-  run('runState.D+=3;runState.time=runState.elapsed=timeAt(runState.D);choose("audio");audio.update()')
+  run('runState.D+=3;time=runState.elapsed=timeAt(runState.D);choose("audio");audio.update()')
   assert(!alerts().length,'Live siren survived mute')
   run('choose("audio");audio.update();trafficTick();audio.update()')
   assert(alerts().length===1&&alerts()[0].offset>0,'Live siren restarted on unmute')
@@ -3737,49 +3737,49 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
  }
  {
   run(`muted=false;runState.expedition=false;ready(8);play();hazards=[];tokens=[];skyState.submerged=0;
-    runState.D=courseAt(0).circuit+7;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
+    runState.D=courseAt(0).circuit+7;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);
     audio.fx('gridGreen');audio.update()`)
   const hero=playing('kart27')[0],idle=hero.playbackRate.value
-  run("runState.time=runState.elapsed+=.6;audio.update()")
+  run("time=runState.elapsed+=.6;audio.update()")
   assert(hero.playbackRate.value>1.34*idle&&!playing('road').length&&!playing('motor').length)
-  run("runState.D=courseAt(0).circuit+540;runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);skyState.rain=0")
+  run("runState.D=courseAt(0).circuit+540;time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);weather(runState.D);skyState.rain=0")
   const tones=new Set(),prior=streetSources.length
   for(let i=0;i<8;i++){
    const number=run('kartTeams['+i+'].number'),side=i%2?1:-1
-   run(`runState.D=courseAt(0).circuit+540;runState.time=runState.elapsed=timeAt(runState.D);
+   run(`runState.D=courseAt(0).circuit+540;time=runState.elapsed=timeAt(runState.D);
     hazards=[{id:6,type:0,l:${side},variant:${i},s:runState.D+37,race:{pace:.54,grid:runState.D-200}}];
     trafficTick();audio.update()`)
    const src=playing('kart'+number)[0],far=level(src),coming=src.playbackRate.value
    tones.add(src.buffer)
-   run("runState.D+=37;runState.time=runState.elapsed=timeAt(runState.D);trafficTick();audio.update()")
+   run("runState.D+=37;time=runState.elapsed=timeAt(runState.D);trafficTick();audio.update()")
    assert(level(src)>far*1.6&&pan(src)*side>.78&&!src.stopped)
-   run("runState.D+=32;runState.time=runState.elapsed=timeAt(runState.D);audio.update()")
+   run("runState.D+=32;time=runState.elapsed=timeAt(runState.D);audio.update()")
    assert(coming>src.playbackRate.value&&playing().length<=8,'Kart Doppler '+number)
   }
   assert.equal(tones.size,8)
   assert.equal(streetSources.length,prior,'Adjacent kart should never issue a warning')
-  run(`hazards=[];runState.D=courseAt(0).city-35;runState.time=runState.elapsed=timeAt(runState.D);audio.update();
-   audio.fx('raceFinish',9);runState.time=runState.elapsed+=.3;audio.update()`)
+  run(`hazards=[];runState.D=courseAt(0).city-35;time=runState.elapsed=timeAt(runState.D);audio.update();
+   audio.fx('raceFinish',9);time=runState.elapsed+=.3;audio.update()`)
   const stands=()=>playing('grandstand').reduce((sum,s)=>sum+level(s),0)
   const tail=stands()
-  run("audio.fx('raceFinish',1);runState.time=runState.elapsed+=.3;audio.update()")
+  run("audio.fx('raceFinish',1);time=runState.elapsed+=.3;audio.update()")
   assert(tail>.09&&stands()>tail*1.23)
   run("pause()");assert(!playing().length)
   run("unpause();audio.update()");assert(stands()>tail)
-  run("runState.D=courseAt(0).city+220;runState.time=runState.elapsed+=4;audio.update()")
+  run("runState.D=courseAt(0).city+220;time=runState.elapsed+=4;audio.update()")
   assert(!stands()&&!playing('kart27').length)
   run(`{
    const c=courseAt(courseAt(0).finish+1);
-   runState.D=c.circuit-.19*speedAt(c.circuit);runState.time=runState.elapsed=timeAt(runState.D);
+   runState.D=c.circuit-.19*speedAt(c.circuit);time=runState.elapsed=timeAt(runState.D);
    runState.speed=speedAt(runState.D);weather(runState.D);audio.update()
   }`)
   assert(playing('kart27')[0].playbackRate.value<1,'Next grid inherited top gear')
-  run("runState.D=courseAt(runState.D).circuit+.25;runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);audio.update()")
+  run("runState.D=courseAt(runState.D).circuit+.25;runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);audio.update()")
   assert(playing('kart27')[0].playbackRate.value<1,'One-frame surge before green')
-  run(`muted=true;audio.volume();runState.D+=1;runState.time=runState.elapsed=timeAt(runState.D);
+  run(`muted=true;audio.volume();runState.D+=1;time=runState.elapsed=timeAt(runState.D);
    audio.fx('gridGreen');muted=false;audio.volume();audio.update()`)
   assert(playing('kart27')[0].playbackRate.value<1,'Unmuting inherited top gear')
-  run("runState.time=runState.elapsed+=.67;audio.update()")
+  run("time=runState.elapsed+=.67;audio.update()")
   assert(playing('kart27')[0].playbackRate.value>1.09,'Missed green while muted')
   run("finish();ready()")
  }
@@ -3798,7 +3798,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    if(sec.index===4)runState.D=sec.start+80*floor((runState.D-sec.start)/80)+37;
    // The listener is directly beside the source. Both short sounds
    // must still be in progress and play from their current offset.
-   runState.time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
+   time=runState.elapsed=timeAt(runState.D);runState.speed=speedAt(runState.D);runState.trackY=height(runState.D);
    f.fx=1;weather(runState.D);audio.update()
   }`)
   const cue=playing(expected).sort((a,b)=>level(b)-level(a))[0];
@@ -3825,7 +3825,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    return sec.index===7?frontierEvent.liftStation(mark,.42):mark.s+29
   })()`)
   const listen=d=>run(`runState.D=${station+d};runState.trackY=height(runState.D);runState.speed=speedAt(runState.D);
-   runState.time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()`)
+   time=runState.elapsed=timeAt(runState.D);weather(runState.D);audio.update()`)
   listen(-31)
   if(slot===1){
    listen(0)
@@ -3865,7 +3865,7 @@ if(process.argv.includes('--profile')){
    runState.expedition=${wild};ready();play();runner.age=1;runState.usedControls=true;uiState.showFPS=false;
    quality=${tier};geomDetail=detail=quality?1:.12;
    for(let j=17;j<117;j++){
-    runState.D=${start}+j*.73;runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);
+    runState.D=${start}+j*.73;runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);
     extend();frame(1/60)
    }
   }`)
@@ -3885,7 +3885,7 @@ run(`{
     runState.D=s||startD;runState.speed=speedAt(runState.D);extend();
     const sec=section(runState.D),f=line.forks.get(sec.start);
     if(!f?.incident)continue;
-    f.fx=1;runState.D=f.event[1].s;runState.trackY=height(runState.D);runState.time=runState.elapsed=timeAt(runState.D);
+    f.fx=1;runState.D=f.event[1].s;runState.trackY=height(runState.D);time=runState.elapsed=timeAt(runState.D);
     weather(runState.D);
     const w=skyState,i=sec.index;
     if(wild&&i===10&&(w.day>.01||w.snowfall<=.1||w.deck[2]<.2))throw Error('Polar lights hidden');
@@ -3928,7 +3928,7 @@ run(`{
     for(let i=0;i<e.length-1;i++){
      let clear=false,wet=false;
      for(let j=0;j<99;j++){
-      runState.D=mix(e[i],e[i+1],(j+.42)/99);runState.elapsed=runState.time=timeAt(runState.D);weather(runState.D);
+      runState.D=mix(e[i],e[i+1],(j+.42)/99);runState.elapsed=time=timeAt(runState.D);weather(runState.D);
       const sec=section(runState.D),f=skyState.front;
       if(![f.rain,f.snowfall,f.glow,f.wet,...skyState.storm,...skyState.deck].every(Number.isFinite))
        throw Error('Invalid weather at '+runState.D);
@@ -3946,7 +3946,7 @@ run(`{
    }
   }
   runState.expedition=false;ready();play();
-  runState.D=mix(courseAt(0).lake,courseAt(0).dive,.497);runState.elapsed=runState.time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
+  runState.D=mix(courseAt(0).lake,courseAt(0).dive,.497);runState.elapsed=time=timeAt(runState.D);runState.speed=speedAt(runState.D);extend();
   hazards=[];tokens=[];
   const f=line.forks.get(section(runState.D).start);
   let count=0,showers=false;
@@ -3954,7 +3954,7 @@ run(`{
   draw=(o,x,y,z,w,h,d,c,g,...etc)=>{
    if(showers&&g===-.82){
     const [px,py,pz]=pointInFrame(M,[x,y,z]);
-    const water=height(runState.D-pz)-runState.trackY+waveY(px,runState.D-pz,runState.time);
+    const water=height(runState.D-pz)-runState.trackY+waveY(px,runState.D-pz,time);
     if(abs(py-water)>.037)throw Error('Splash detached from water');
     count++
    }
@@ -4033,7 +4033,7 @@ run(`{
 {
  const highest=low=>{
   const active=run(`{
-   ready();play();runState.D=courseAt(0).beach+208;runState.speed=speedAt(runState.D);runState.time=runState.elapsed=timeAt(runState.D);extend();
+   ready();play();runState.D=courseAt(0).beach+208;runState.speed=speedAt(runState.D);time=runState.elapsed=timeAt(runState.D);extend();
    runner.age=1;runner.low=${low};
    for(const o of items)o.i=0;
    avatar(runner,posture(runState.D));items.filter(o=>o.i)
