@@ -1,13 +1,49 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { glyphs } from './meshfont.js'
+import {
+  H,
+  PI,
+  W,
+  abs,
+  at,
+  beam,
+  box,
+  clamp,
+  cos,
+  cyl,
+  displayFPS,
+  draw,
+  flush,
+  half,
+  max,
+  mesh,
+  min,
+  prism,
+  quad,
+  rod,
+  round,
+  sin,
+  step,
+  tri
+} from './render.js'
+import { cream, flag, runState, signs, turq } from './route.js'
+import { auraRing, boostPickup, coin } from './pickups.js'
+import { masthead, titleLayout, wordmark } from './branding.js'
+import { developerPanel, journalPage, ridePicker, runHud, seaGlassUI } from './ledger.js'
+import { resultDetails, scorePage, topPoints } from './records.js'
+import { shieldButton, shieldPanel } from './shields.js'
+import { canRewind, rewindButton, rewindHud } from './rewind.js'
+import { best, choose, distance, muted } from './game.js'
 // All visible interface components use an orthographic 3D pass.
 // Empty semantic buttons supply accessible focus, pointer and touch targets.
-const ui = document.getElementById('ui'),
+export const ui = document.getElementById('ui'),
   icons = {},
   hudInk = 0x172025,
   midInk = 0x3c494c,
   white = 0xf6f4ed
-const hot = new Map()
-function hit(id, label, x, y, w, h) {
+export const hot = new Map()
+export function hit(id, label, x, y, w, h) {
   uiState.seen.add(id)
   let b = hot.get(id)
   if (!b) {
@@ -68,15 +104,15 @@ function glyph(c) {
 }
 // Size labels by their actual mesh advances. Character counts understate a
 // wide M, a 2 or the space needed by a sheared final glyph.
-function textWidth(str, tracking = 0.032) {
+export function textWidth(str, tracking = 0.032) {
   let w = 0
   for (const ch of String(str)) w += glyphs[ch][0] / 714 + tracking
   return w
 }
-function fitText(str, x, y, z, h, width, color = white, italic = 0, align = 0) {
+export function fitText(str, x, y, z, h, width, color = white, italic = 0, align = 0) {
   return text3(str, x, y, z, min(h, width / (textWidth(str) + abs(italic) + 0.08)), color, italic, align)
 }
-function text3(str, x, y, z, h, col = white, italic = 0, align = 0, tint = 0, tracking = 0.032) {
+export function text3(str, x, y, z, h, col = white, italic = 0, align = 0, tint = 0, tracking = 0.032) {
   str = String(str)
   const w = textWidth(str, tracking) * h
   x -= align === 0 ? w / 2 : align === 1 ? w : 0
@@ -93,14 +129,14 @@ function text3(str, x, y, z, h, col = white, italic = 0, align = 0, tint = 0, tr
   M = old
   return w
 }
-const signal = 0xe6602b
-function plate(x, y, z, w, h, r = 4) {
+export const signal = 0xe6602b
+export function plate(x, y, z, w, h, r = 4) {
   r = min(5, r)
   round(x, y - 1, z, w, h, 3, r, 0x101618)
   round(x, y, z + 3, w, h, 2, r, 0x657071)
   round(x, y, z + 5, w - 2, h - 2, 1, r - 1, hudInk, 0.09)
 }
-function disc(id, x, y, r) {
+export function disc(id, x, y, r) {
   let q = hit(
     id,
     id === 'audio' ? (muted ? 'Unmute' : 'Mute') : id === 'pause' ? 'Pause' : id === 'close' ? 'Back' : 'How to play',
@@ -141,7 +177,7 @@ const ticket = prism([
   [115, 0.5],
   [-102, 0.5]
 ])
-const arrowhead = prism(
+export const arrowhead = prism(
   [
     [-8, 11],
     [-1, 11],
@@ -157,7 +193,7 @@ const arrowhead = prism(
     [3, 4, 5]
   ]
 )
-function playButton(id, title, x, y, s) {
+export function playButton(id, title, x, y, s) {
   const q = uiState.mode === 'play' ? 1 : hit(id, title, x, y, 230 * s, 62 * s)
   const label = runState.expedition ? hudInk : white,
     play = id === 'play'
@@ -179,7 +215,7 @@ function playButton(id, title, x, y, s) {
     s * q
   )
 }
-function hudScale(w, h) {
+export function hudScale(w, h) {
   return clamp(min(w / 855, h / 645), w > h ? clamp(h / 489, 0.54, 0.76) : 0.76, 1.32)
 }
 function homeLayout(w, h, margin, k, title) {
@@ -242,7 +278,7 @@ function homeTours(layout, slide) {
   }
   playButton('play', 'PLAY', 0, playY - (stacked ? drop : slide * (30 + 83 * size)), size)
 }
-function menuTools(w, margin, k) {
+export function menuTools(w, margin, k) {
   return min(249, (w - 2 * margin) / k - 128)
 }
 function titleTools(x, y, k, width) {
@@ -302,7 +338,7 @@ function startTips(layout, slide) {
 // Symmetric margins keep the action centred, including in landscape when
 // the camera cutout may be at either edge. Read CSS only after a resize.
 window.addEventListener('resize', () => (uiState.measureInsets = true))
-function hud(dt) {
+export function hud(dt) {
   if (uiState.measureInsets && window.getComputedStyle) {
     const css = getComputedStyle(ui)
     uiState.insetX = max(parseFloat(css.paddingLeft) || 0, parseFloat(css.paddingRight) || 0)
@@ -312,7 +348,7 @@ function hud(dt) {
   drawHud(W - 2 * min(W * 0.16, uiState.insetX), H - 2 * min(H * 0.16, uiState.insetY))
   flush(true)
 }
-function fpsBadge(x, y, k) {
+export function fpsBadge(x, y, k) {
   at(
     x,
     y,
