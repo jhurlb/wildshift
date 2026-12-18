@@ -25,6 +25,12 @@ function dropPassedHazards() {
 function clearHazards() {
   hazards = []
 }
+function snapshotHazards() {
+  return hazards.map(h => ({ ...h }))
+}
+function restoreHazards(list) {
+  hazards = list
+}
 function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }

@@ -61,7 +61,7 @@ function recordFrame(force = false) {
     usedControls: runState.usedControls,
     stamps: journal.stamps,
     duels: journal.duels,
-    hazards: hazards.map(h => ({ ...h })),
+    hazards: snapshotHazards(),
     tokens: snapshotCoins(),
     collected,
     counts,
@@ -140,7 +140,7 @@ function restoreFrame(f) {
   cam.roll = f.roll
   Object.assign(runner, f.player)
   line = f.route
-  hazards = f.hazards
+  restoreHazards(f.hazards)
   restoreCoins(f.tokens)
   for (const c of coinList()) c.collected = false
   for (const c of f.collected) c.collected = true
