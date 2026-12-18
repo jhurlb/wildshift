@@ -13,7 +13,6 @@ const { PI, sin, cos, abs, sqrt, max, min, floor, atan2, pow, exp } = Math,
   ease = t => t * t * (3 - 2 * t),
   step = (a, b, x) => ease(clamp((x - a) / (b - a))),
   damp = (a, b, k, dt) => mix(a, b, 1 - exp(-k * dt))
-let seed = 77
 function rnd() {
   seed = (Math.imul(seed, 1664525) + 1013904223) | 0
   return (seed >>> 0) / 4294967296
