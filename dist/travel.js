@@ -136,7 +136,6 @@ function cycleModel(i, gear, steer, air = null) {
   pipe(crank, saddle, 0.061, graphite)
   pipe(head, saddle, 0.061)
   for (const a of signs) {
-    // Run the rear stays past the tire, inside the crank arms.
     const rear = [a * (moto ? 0.111 : 0.091), wheel, span]
     const seatEnd = i === 8 ? [a * 0.058, 0.721, 0.091] : [a * (moto ? 0.098 : 0.058), seat, 0.104]
     pipe(rear, seatEnd, 0.033)
@@ -144,14 +143,12 @@ function cycleModel(i, gear, steer, air = null) {
     if (moto) pipe(rear, [a * 0.124, 0.593, 0.117], 0.057, alloy)
   }
   if (i === 8) {
-    // Link the swingarm to a compact shock inside the front triangle.
     rod([-0.072, 0.721, 0.091], [0.072, 0.721, 0.091], 0.058, ink)
     pipe([0, 0.721, 0.091], [0, 0.753, -0.081], 0.049, graphite)
     pipe([0, 0.753, -0.081], [0, 0.517, -0.162], 0.036, alloy)
     pipe([0, 0.753, -0.081], [0, 0.604, -0.132], 0.081, carbon)
   }
   round(0, seat, 0.106, moto ? 0.325 : 0.227, 0.116, moto ? 0.7 : 0.321, 0.05, carbon, 4.12)
-  // The fork, axle and stem share a steering axis through the headset.
   const frontSpan = road ? 0.604 : i === 8 ? 0.61 : span
   function fork() {
     const side = moto ? 0.111 : road ? 0.066 : 0.087
@@ -195,7 +192,6 @@ function cycleModel(i, gear, steer, air = null) {
     round(0, 0.889, 0.799, 0.209, 0.059, 0.069, 0.022, 0xf55323, 3.94)
   }
   if (!moto) {
-    // Drive-side sprocket, chain and return run.
     rod([0.044, 0.337, 0.067], [0.077, 0.337, 0.067], 0.187, graphite, 1, 16, 6.29)
     for (let a of signs) rod([0.062, 0.337 + a * 0.089, 0.067], [0.062, wheel + 0.043 * a, span], 0.017, ink, 1, 5)
     rod([0.039, wheel, span], [0.074, wheel, span], 0.092, alloy, 1, 12, 6.51)
@@ -212,8 +208,6 @@ function cycleModel(i, gear, steer, air = null) {
     const x = a * (moto ? 0.265 : 0.172)
     if (moto) pipe([0, y, z], [x, y, z], 0.044, alloy)
     else {
-      // Each arm runs outside the chainring. The free spindle lets the
-      // platform stay horizontal while the arm and foot orbit together.
       const ax = a * 0.099
       pipe([ax, crank[1], crank[2]], [ax, y, z], 0.036, alloy)
       pipe([ax, y, z], [a * 0.245, y, z], 0.025, alloy)
@@ -224,8 +218,6 @@ function cycleModel(i, gear, steer, air = null) {
   }
   gear.pegs = { frame: M, points: pedals }
 }
-// A blade on each end of one shaft. At a transfer it settles onto
-// the bow clips before the boat and its paddler go separate ways.
 function oars(gear, r, turn, tuck, dock, raft) {
   const t = r.stroke,
     q = sin(t),
@@ -303,8 +295,6 @@ function waterRig(i, r, gear, turn, tuck, dock, fold, spin) {
     for (const a of signs) round(a * 0.184, 0.261, -0.732, 0.181, 0.054, 0.23, 0.018, graphite, 4.12)
     oars(gear, r, turn, tuck, dock, raft)
   } else {
-    // Lower the fan aft over the transom for boarding. The bracket,
-    // shroud, propeller and rudders all turn on the same hinge.
     rod([-0.51, 0.277, 0.811], [0.51, 0.277, 0.811], 0.082, alloy, 1, 9)
     at(0, 0.277, 0.811, 1.22 * fold, 0, 0, () =>
       at(0, -0.277, -0.811, 0, 0, 0, () => {
@@ -339,8 +329,6 @@ function waterRig(i, r, gear, turn, tuck, dock, fold, spin) {
     gear.pegs = { frame: M, points: signs.map(a => [a * 0.364, 0.347, -0.086]) }
   }
 }
-// The luff lies directly on the mast. Tension and wind bow the
-// leech outwards, with sewn battens crossing the curved panels.
 export function sailPanel(u, v) {
   const full = 0.185 * sin(PI * u)
   return [v * (1.44 * (1 - u) + full), 0.624 + u * 2.8, 0.05 * u + 0.19 * sin(v * PI) * (1 - u)]
@@ -374,9 +362,6 @@ function sailCart(gear, turn, tuck, steer, dock) {
     rod([a * 0.291, 0.39, -0.528], [a * 0.891, 0.218, 0.589], 0.059, alloy)
     rod([a * 0.317, 0.405, -0.616], [a * 0.318, 0.261, -0.802], 0.054, graphite)
   }
-  // Reef the battens down the telescoping spar at a low gate. The
-  // sheet stays attached throughout the change in trim. A free-standing
-  // mast bears against the reinforced bow socket, clear of the crew.
   let sail
   const reef = mix(1 - 0.656 * tuck, 0.064, dock)
   const sheet = gear.air?.sheet
@@ -446,7 +431,6 @@ function snowSled(gear, steer) {
   at(0, 0.833, 0.312, 0.078, 0, 0, () => round(0, 0, 0, 0.439, 0.218, 0.95, 0.094, ink, 4.12))
   round(0, 0.18, 0.504, 0.519, 0.302, 1.169, 0.124, carbon, 4.12)
   round(0, 0.675, 1.113, 0.362, 0.066, 0.09, 0.03, berry, 3.94)
-  // Cold exhaust exits under the tail cowl, alongside the track.
   rod([-0.211, 0.48, 0.673], sledOutlet, 0.149, graphite, 0.89, 12, 6.51)
   rod([-0.242, 0.466, 1.048], sledOutlet, 0.136, alloy, 1, 12, 6.52)
   rod([-0.243, 0.462, 1.119], [-0.243, 0.462, 1.142], 0.106, ink, 1, 12)
@@ -477,8 +461,6 @@ function snowSled(gear, steer) {
   grabBar(gear, 1.187, -0.492, 0.391, steer)
   gear.pegs = { frame: M, points: signs.map(a => [a * 0.424, 0.437, 0.038]) }
 }
-// Two linked spars change sweep ahead of a tight gap. The leading edge
-// stays pinned at the keel and each support cable goes to its actual tip.
 function deltaWing(gear, o, turn, tuck) {
   let sweep = 0
   // Approach and open out using the planned meeting points. Live actors
@@ -596,7 +578,6 @@ export function wildGear(p, o, m) {
       const pedal = max(0, age + 0.32)
       mount.pedalTime = time - side * (pedal < 0.22 ? (pedal * pedal) / 0.44 : pedal - 0.11)
     }
-    // Gear approaches along the course as the rider springs between seats.
     const v = next ? step(0, 0.19, o.cross) * step(166, 118, -entry) * step(16, 10, entry) : 1,
       old = occlusion
     if (!v) continue
@@ -644,7 +625,6 @@ export function wildGear(p, o, m) {
       let front = transferTrack(d + fore),
         back = transferTrack(d - aft)
       if (next && w.water) {
-        // The free hull settles in its own water, away from the rider’s wake.
         const wash = step(0, 0.063, age)
         front += wash * waveY(p.x, d + fore, time)
         back += wash * waveY(p.x, d - aft, time)
@@ -686,8 +666,6 @@ function cycleAir(m, i) {
   const bar = step(0.783, 0.126, back) * a * (bmx ? -0.312 : road ? -0.958 : moto ? -0.491 : -3.119) * target
   const hold = min(1, max(float, show) + (mtb ? 0.375 : road ? 0.433 : 0) * abs(bar) * back),
     twist = sin(abs(bar)) ** 2
-  // Ease onto the nearer level stance, then spin the cranks back up
-  // when the front hub has come back into line.
   const t = line.roll,
     rate = road ? 9 : 7.7
   const mid = -0.4 - rate * (t.start + 0.447 * (0.865 - t.from))
@@ -696,8 +674,6 @@ function cycleAir(m, i) {
   const lock = step(0, 0.206, u) * step(0.981, 0.733, u)
   let crank = (pedal - crankAngle(i)) * lock
   if (back) {
-    // On a dive, unwind the grips before bringing the near knee up.
-    // Choose the shortest route back to the moving pedal phase.
     const lost = rate * max(0, time - t.start - u * (0.865 - t.from))
     const wait = mtb ? 0.408 : road ? 0.158 : 0
     const goal = rate * t.abort.duration * 0.5 * (1 + wait) * lock
@@ -729,7 +705,6 @@ function cycleAir(m, i) {
   m.lean = mix(m.lean, bmx ? -0.896 : road ? -0.919 : moto ? -0.792 : -0.911, hold)
   m.shoulder = mix(m.shoulder, a * (bmx ? -0.054 : road ? -0.137 : moto ? -0.117 : -0.018), hold)
   m.neckLift += 0.128 * float
-  // Spot the touchdown while the rear wheel is still swinging back.
   m.look = a * (0.118 * pull - 0.41 * body * show - 0.267 * catchUp)
   m.turn = mix(m.turn, a * 0.25, show)
 }
@@ -748,12 +723,9 @@ export function cycleElbow(m, i, a, hint) {
   const across = i === 8 ? step(0.125, 1.684, abs(bar)) : 0
   const arm = m.bikeAir.a * a
   const wide = [a * 0.991, 0.019, 0.619]
-  // During the X-up one forearm crosses high, the other below it.
   const overlap = arm > 0 ? [-a * 0.38, -1.57, -1.07] : [-a * 0.288, 0.892, -0.953]
   return mixPoint(hint, mixPoint(wide, overlap, across), hold)
 }
-// Lateral speed loads the outside contact. The sprung body and steering
-// follow different parts of the same turn, including a mid-swipe reversal.
 export function frontierSteering(p, o) {
   const r = p.ride,
     i = o.index
@@ -788,14 +760,11 @@ export function frontierRidePose(m, p, o) {
     const launch = step(0.478, 0, abs(o.dt)) * (o.wild.water && o.other.water ? 0.56 : 1.08)
     m.base += launch - o.hop
   }
-  // Plant before leaving each cockpit, then draw the knees up over the rim.
   if (o.cross && !o.studio) {
     const water = o.wild.water || o.other.water
     const spring = (m.transfer = step(0.054, 0.369, o.cross))
     m.transferGrip = step(0, 0.088, o.cross)
     m.base += (water ? 0.341 : 0.143) * spring
-    // Fold the heels under the hips before the departing controls
-    // pass under them. Vault from the bucket of the three-wheeler.
     if (o.dt < 0 && (o.wild.cycle || rig === 9 || rig === 5 || rig === 2)) {
       m.clearBar = step(0.068, 0.172, o.cross) * step(0.461, 0.316, o.cross)
       if (rig === 5) m.base += 0.262 * m.clearBar
@@ -857,12 +826,10 @@ export function frontierRidePose(m, p, o) {
     m.shoulder = mix(m.shoulder, -0.045 * r.steer - (moto ? 0.088 : road ? 0.053 : 0.064) * corner, pass)
     m.turn = mix(m.turn, corner, pass)
     if (p === runner && !o.studio && line.wheelie > 0.0001 && (bmx || moto || rig === 8)) {
-      // Keep pedalling as the chest comes up and the hips settle back.
       const pull = line.wheelie
       m.wheelie = pull * (moto ? 0.362 : bmx ? 0.457 : 0.385)
       m.rearHub = tire + radius * cos(roll)
       m.rearOffset = -radius * sin(roll)
-      // Turn the raised wheel inwards and shift the rider across to balance.
       const turn = pull * (line.forks.get(section(o.s).start)?.skill?.l || 1)
       m.balance = turn * (moto ? 0.48 : 0.41)
       m.steering -= 1.18 * turn
@@ -895,7 +862,6 @@ export function frontierRidePose(m, p, o) {
       m.pelvis = mix(m.pelvis, 0.078 * lean - 0.39 * r.roll, pass)
     }
   } else if (rig === 5) {
-    // The pilot hikes out while the mast unloads. The three wheels stay flat.
     m.pelvis += 0.093 * lean
     m.roll -= 0.336 * lean
     m.hips -= 0.037 * load + 0.072 * tuck
@@ -907,11 +873,8 @@ export function frontierRidePose(m, p, o) {
     m.roll = mix(m.roll, -0.289 * lean, pass)
     m.shoulder = mix(m.shoulder, -0.116 * r.steer, pass)
   } else if (rig === 7) {
-    // The wing banks around its suspension point, the pilot shifts underneath.
     m.chassisRoll = -0.554 * corner * (1 - 0.792 * tuck)
     m.yaw += m.crab
-    // Follow the control frame through the first half of a duck,
-    // then settle beneath the keel without overreaching on a turn.
     m.hips -= 0.202 * tuck + 0.231 * (tuck - m.duck * pass)
     m.cycleYaw = (r.yaw + m.crab) * pass
     m.yaw = mix(m.yaw, m.cycleYaw, pass)
@@ -919,7 +882,6 @@ export function frontierRidePose(m, p, o) {
     m.roll = mix(m.roll, -0.592 * corner, pass)
     m.shoulder = mix(m.shoulder, -0.045 * corner, pass)
   } else if (rig === 9) {
-    // Counterweight the sled on the inside running board, skis still planted.
     m.pelvis = mix(m.pelvis, 0.092 * lean, pass)
     m.roll = mix(m.roll, -0.324 * lean, pass)
     m.hips = mix(m.hips, 1.102 - 0.029 * load - 0.012 * tuck, pass)
