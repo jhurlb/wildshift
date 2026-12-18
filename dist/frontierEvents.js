@@ -1,8 +1,43 @@
 'use strict'
+import {
+  TAU,
+  abs,
+  at,
+  atan2,
+  ball,
+  beam,
+  box,
+  clamp,
+  cloudCell,
+  cos,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  lathe,
+  max,
+  mix,
+  pal,
+  prism,
+  quality,
+  rod,
+  round,
+  sin,
+  step
+} from './render.js'
+import { crag, pebble, softPuff } from './models.js'
+import { alpineRescue, cetacean, propPlane } from './worldModels.js'
+import { boulder, cream, height, ice, ink, mod, orange, plumb, signs, skyState, speedAt, timeAt } from './route.js'
+import { stacks } from './shoreline.js'
+import { waveY } from './dynamics.js'
+import { linen } from './strand.js'
+import { alloy, graphite } from './crossings.js'
+import { louvres, riverReeds } from './frontierScenes.js'
 // Optional routes rejoin before the three gates. Line a physical incident
 // up with those gates without adding any new lane contacts. Sample the same
 // gate clock on a boost, a pause, or a rewind.
-const frontierEvent = (() => {
+export const frontierEvent = (() => {
   // The mountain ridge on the way north drops the sun below the horizon
   // well before the skating gates. Keep the solar azimuth on the tour clock.
   function elevation(sec, sun) {
