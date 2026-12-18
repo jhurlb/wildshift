@@ -214,7 +214,7 @@ const watchSource=`(()=>{
   ride:sec?(sec.wild?sec.wild.name:routes[sec.id].name)+(sec.round?' #'+(sec.round+1):''):null,
   fork:f?{choice:f.choice,stamp:f.stamp,bonus:!!f.bonus,won:f.won,gates:f.event.length,trial:f.trial}:null,
   flow:line.flow>0,save:runner.inv>0,perfect:line.perfect,wins:line.wins,surge:line.surge>0,personal:line.personal,rank:runResult?runResult.rank:null,
-  viewTour,boardOrigin,rideCursor,rideColumns,failure:uiState.failureShown,W,H}
+  viewTour,boardOrigin,rideCursor,rideColumns:uiState.rideColumns,failure:uiState.failureShown,W,H}
 })()`
 
 // Records what a scenario reached, frame by frame, so make() can check it.

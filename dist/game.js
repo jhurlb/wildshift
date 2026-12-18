@@ -1063,7 +1063,7 @@ const screenKeys = {
     if (e.code === 'Escape' || e.code === 'KeyP') choose('dev')
     else if (e.code === 'Space' || e.code === 'Enter') choose('ride' + rideCursor)
     else if (cmd === 'left' || cmd === 'right' || cmd === 'up' || cmd === 'down') {
-      const step = cmd === 'left' ? -1 : cmd === 'right' ? 1 : cmd === 'up' ? -rideColumns : rideColumns
+      const step = cmd === 'left' ? -1 : cmd === 'right' ? 1 : cmd === 'up' ? -uiState.rideColumns : uiState.rideColumns
       rideCursor = mod(rideCursor + step, count)
       if (e.target.tagName === 'BUTTON') hot.get('ride' + rideCursor)?.focus()
     }

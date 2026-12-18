@@ -5,7 +5,8 @@ const uiState = {
   uiScale: 1,
   insetX: 0,
   insetY: 0,
-  measureInsets: true
+  measureInsets: true,
+  rideColumns: 2
 }
 function showFailure(text) {
   if (uiState.failureShown) return

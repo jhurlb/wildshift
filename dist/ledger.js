@@ -1,8 +1,7 @@
 'use strict'
 const seaGlassUI = 0x77e5d6
 let practice = null,
-  rideCursor = 0,
-  rideColumns = 2
+  rideCursor = 0
 const rideList = () => (expedition ? frontierOrder : order)
 // The seven-key sequence is intentionally local to a single title visit.
 // A wrong key or an elapsed five seconds requires a new leading D.
@@ -167,7 +166,7 @@ function journalPage(W, H) {
 }
 function ridePicker(W, H) {
   const rides = rideList()
-  const columns = (rideColumns = W > 1.645 * H && H < 716 ? (expedition ? 4 : 5) : 2)
+  const columns = (uiState.rideColumns = W > 1.645 * H && H < 716 ? (expedition ? 4 : 5) : 2)
   const rows = rides.length / columns,
     span = columns * 98 + 19,
     tall = rows * 29.5 + 109
