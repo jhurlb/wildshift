@@ -20,3 +20,4 @@ let used
 let buildingBay = null,
   fractureFrames = null
 let line
+let runResult = null

@@ -27,8 +27,7 @@ function readRuns(tour) {
 const bestRuns = [readRuns(false), readRuns(true)]
 const runsFor = tour => bestRuns[Number(tour)]
 const topPoints = tour => (runsFor(tour).length ? rowPoints(runsFor(tour)[0]) : 0)
-let runResult = null,
-  viewTour = false,
+let viewTour = false,
   boardOrigin = 'home'
 function storeRuns(tour, rows) {
   bestRuns[Number(tour)] = rows
