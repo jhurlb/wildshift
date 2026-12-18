@@ -1,4 +1,43 @@
 'use strict'
+import { PI, TAU, abs, atan2, clamp, cos, damp, ease, exp, floor, max, min, mix, sin, sqrt, step } from './render.js'
+import { sampleKeys } from './models.js'
+import { audio } from './sound.js'
+import { LANE, mod, tilt } from './route.js'
+import {
+  airbornePhase,
+  bowAngle,
+  coastSpring,
+  coastWeight,
+  jetBank,
+  ridingLine,
+  roadBend,
+  steeringSpeed
+} from './handling.js'
+import {
+  axisOf,
+  cross3,
+  dot3,
+  inlineAngles,
+  jetContact,
+  jointFrame,
+  kartContact,
+  kickPhase,
+  pedalPitch,
+  pointInFrame,
+  quadContact,
+  shoeHeight,
+  soleFrame,
+  unit3
+} from './attachments.js'
+import { runner } from './rider.js'
+import { obstacleS } from './traffic.js'
+import { airArms, airBody, airLeg, trickMotion } from './air.js'
+import { coastFinPitch, jumpHeight } from './coastAir.js'
+import { surfFoot, surfRider } from './surf.js'
+import { cycleElbow, frontierRidePose, pedalPole } from './travel.js'
+import { waterBoostArms, waterBoostPose } from './watersideBoost.js'
+import { coastBoostPose, coastDriveArms } from './coastBoost.js'
+import { hazardList, obstacleDepth } from './game.js'
 // Local motion clips made for this rig. The phase starts at heel strike. Time
 // is shared between opposite limbs so changes of pace never restart the gait.
 const strideKeys = [
@@ -115,11 +154,11 @@ function strideSample(phase) {
   const warp = (rate * sin(u)) / (TAU * (1 + 3.8 * (1 - cos(u))))
   return sampleKeys(strideKeys, mod(phase + warp, 1) * strideKeys.length, true)
 }
-function mixPoint(a, b, t) {
+export function mixPoint(a, b, t) {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]
 }
 // Convert the boot or grip mount to the current joint's unscaled coordinate frame.
-function mount(frame, x, y, z) {
+export function mount(frame, x, y, z) {
   const p = i => frame[i] * x + frame[i + 1] * y + frame[i + 2] * z + frame[i + 3] - M[i + 3]
   const u = p(0),
     v = p(4),
@@ -128,7 +167,7 @@ function mount(frame, x, y, z) {
 }
 // Analytic two-bone solve. The hint controls the plane of the knee or elbow.
 // Reach is clamped just inside extension to prevent flips at the straight pose.
-function bendJoint(a, b, hint, upper, lower) {
+export function bendJoint(a, b, hint, upper, lower) {
   let x = b[0] - a[0],
     y = b[1] - a[1],
     z = b[2] - a[2]
@@ -155,7 +194,7 @@ function cadence() {
 }
 // Follow a tangent-continuous line between the lane centres. Keep the
 // incoming velocity if the rider changes their mind halfway through a turn.
-function steer(p, o, dt) {
+export function steer(p, o, dt) {
   const prior = p.x,
     prev = p.lineX
   if (p.shift < 1) p.shift = min(1, p.shift + dt / p.pace)
@@ -205,7 +244,7 @@ function closeVehicle(p, pose) {
   }
   return close * dir
 }
-function poseTick(p, pose, dt) {
+export function poseTick(p, pose, dt) {
   let runnerWeight = pose.run
   const phase = p.stride,
     r = p.ride
@@ -269,7 +308,7 @@ function boardKneeRoom(m, minHeight, weight) {
   const start = minHeight + 0.074
   if (m.hips < start) m.hips = mix(m.hips, start - 0.074 * Math.tanh((start - m.hips) / 0.074), weight)
 }
-function rigPose(p, pose) {
+export function rigPose(p, pose) {
   const { fly, snow, jet, skate, hop, air, a, end, swim, kart, inline, atv } = pose
   const board = snow + skate + (pose.surf || 0),
     run = pose.run * p.age,
@@ -617,7 +656,7 @@ function coastPose(m, p, o) {
     m.pelvis += 0.082 * o.inline * drive
   }
 }
-function solveLeg(m, o, a, track, p) {
+export function solveLeg(m, o, a, track, p) {
   const { board, duck, walking, leap, hips, tuck, turn, gear, base, jumpPhase } = m
   const stride = m.feet[a > 0 ? 1 : 0],
     takeoff = 1 - clamp(board + o.jet + o.fly + o.swim + o.kart + o.atv + o.inline)
@@ -975,7 +1014,7 @@ function solveLeg(m, o, a, track, p) {
   if (gear.boost?.feet) gear.boost[a] = shoe.sole
   return { A, B, C, angle, binding, shoe }
 }
-function solveArm(m, o, a, p) {
+export function solveArm(m, o, a, p) {
   const { board, walking, tuck, duck, turn, gear, run, skim } = m
   const stride = m.feet[a > 0 ? 1 : 0],
     P = [a * 0.244, 0.556, 0]
