@@ -860,4 +860,96 @@ const crashes={
 };
 Object.assign(scenarios,crashes);
 
+const huntSource=pred=>`(()=>{
+ const p=runner,v=Math.max(speed,1),out={mode,D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
+ if(mode!=='play')return out;
+ const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
+ for(const h of hazards){
+  const n=obstacleS(h);
+  if(n<D-8||n>D+v*2.4+24)continue;
+  const t=(n-D)/Math.max(1,v+closingSpeed(h,n)),k=contactModel(h,n);
+  out.hz.push({key:h.s+':'+h.l+':'+h.type,hit:!!h.hit,l:Math.round(actorX(h,n)/LANE),t,ok:!h.hit&&!!(${pred})(h,n,k,D+v*t)})
+ }
+ return out
+})()`
+
+function hunter(seed,ride,targets){
+ const drive=pilot({seed,tricks:.01,boost:0});
+ const held=new Set(),done=[],reached=new Set();
+ let aim=null,cooldown=0;
+ const open=()=>targets.filter(g=>!done.includes(g.name));
+ const policy=(game,frame,i,s)=>{
+  const own=drive(game,frame,i,s),ups=own.filter(e=>e.type==='keyup'&&held.delete(e.code));
+  for(const g of targets)if(g.seen&&!reached.has(g.name)&&game.read(g.seen))reached.add(g.name);
+  const pass=()=>{for(const e of own)if(e.type==='keydown')held.add(e.code);else if(e.type==='keyup')held.delete(e.code);return own};
+  if(!open().length)return pass();
+  if(aim){
+   const p=game.read(huntSource(aim.goal.pred)),h=p.hz.find(o=>o.key===aim.key);
+   if(p.mode!=='play'||!h||h.hit||h.t< -.2){
+    if(h&&h.hit&&p.mode==='play')done.push(aim.goal.name);
+    aim=null;return pass()
+   }
+   if(cooldown>0){cooldown--;return ups}
+   if(h.l!==p.target&&Math.abs(h.l)<=1){cooldown=6;return [...ups,...key(h.l<p.target?'ArrowLeft':'ArrowRight')]}
+   return ups
+  }
+  for(const goal of open()){
+   const p=game.read(huntSource(goal.pred));
+   if(p.mode!=='play')return pass();
+   if(p.ride!==(goal.ride??ride))continue;
+   // While a spent Aura still protects, a target that arrives in time is
+   // deflected as well.
+   const h=p.hz.filter(o=>o.ok&&(p.shield||p.inv>o.t+.15)&&Math.abs(o.l)<=1&&o.t>.55&&o.t<2).sort((a,b)=>a.t-b.t)[0];
+   if(!h)continue;
+   aim={goal,key:h.key};cooldown=0;
+   return ups
+  }
+  return pass()
+ };
+ policy.done=done;policy.reached=reached;
+ policy.finished=()=>done.length===targets.length&&targets.every(g=>!g.seen||reached.has(g.name));
+ return policy
+}
+
+function huntScenario(id,{tour,ride,seed,targets,seconds,tail=1.5,about}){
+ return {
+  about,
+  make(file){
+   const b=new Builder(id,{seed});
+   b.seconds(1);devmode(b).seconds(.4);
+   if(tour==='frontier')b.press('ArrowRight').seconds(.3);
+   b.press('Enter').seconds(.6).click('Practice '+ride).wait(1);
+   const hunt=hunter(seed,ride,targets),w=watch(hunt);
+   let k=0;const policy=(g,frame)=>w.policy(g,frame,k++);
+   const game=record(file,b,policy,{frames:0});
+   let left=Math.round(tail*60);
+   for(let n=0;n<seconds*60&&left>0;n++){proceed(game,b,policy,1);if(hunt.finished())left--}
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,hunt.done.length===targets.length,'every target ('+targets.map(t=>t.name).join(', ')+'), hit '+hunt.done.join(', '),seen);
+   for(const t of targets)if(t.seen)need(id,hunt.reached.has(t.name),t.name+' ('+t.seen+')',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+}
+
+// A train rolls off the rails whole only in the open, so the predicted
+// contact must stay clear of platforms, galleries, the bridge and an
+// undecided side route within a few metres either way.
+const openTrain="(h,n,k,at)=>{if(k!=='train'||h.coach)return false;const f=line.forks.get(section(at).start);"+
+ "if(f&&f.choice!==-1&&at-3<f.to&&at+16+.552*speed>f.from)return false;return [-3,0,3].every(d=>!railCovered({nose:at+d,d:at+d,h}))}";
+
+const gaps={
+ 'aura-high-street':huntScenario('aura-high-street',{tour:'coast',ride:'HIGH STREET',seed:83,seconds:80,
+  about:'Practice HIGH STREET into CLIFFSIDE #2, keeping each Aura for a target: a trench or pipe-laying work crew and a police stop on the street, then a feeder cabinet, a stack of sleepers and an express train met head-on on the open viaduct, which rolls off the rails whole.',
+  targets:[
+   {name:'work crew',pred:"(h,n,k)=>k==='work'&&(h.variant%4===0||h.variant%4===3)"},
+   {name:'police stop',pred:"(h,n,k)=>k==='stop'"},
+   {name:'feeder',ride:'CLIFFSIDE',pred:"(h,n,k)=>k==='feeder'"},
+   {name:'sleepers',ride:'CLIFFSIDE',pred:"(h,n,k)=>k==='sleepers'"},
+   {name:'train in the open',ride:'CLIFFSIDE',pred:openTrain,seen:"line.impacts.some(q=>q.kind==='train'&&!q.burst)"}
+  ]})
+};
+Object.assign(scenarios,gaps);
+
 module.exports={scenarios,driver,pilot,observeSource,pilotSource}
