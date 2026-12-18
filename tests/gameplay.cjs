@@ -2019,10 +2019,10 @@ run(`{
  for(let j=0;j<3;j++){
   frame(1/60);tick(1/60)
  }
- if(jets.some(v=>v.length!==3||!v.every(q=>Number.isFinite(q.s+q.y+q.x))))throw Error('Scooter wash not attached');
- if(jets[1][0].x-jets[0][0].x<.98)throw Error('Scooter jet alignment');
+ if(entities.jets.some(v=>v.length!==3||!v.every(q=>Number.isFinite(q.s+q.y+q.x))))throw Error('Scooter wash not attached');
+ if(entities.jets[1][0].x-entities.jets[0][0].x<.98)throw Error('Scooter jet alignment');
  ready();
- if(jets.some(v=>v.length))throw Error('Old wake on retry')
+ if(entities.jets.some(v=>v.length))throw Error('Old wake on retry')
 }`)
 console.log('Tidal Gardens waterline, lane animal contrast flags, scooter nozzles and trail reset passed.')
 

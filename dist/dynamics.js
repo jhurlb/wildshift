@@ -211,20 +211,19 @@ function bindWash(depthOnly = false) {
     z += 2
   }
 }
-const jets = [[], []]
 function snapshotJets() {
-  return jets.map(j => j.slice())
+  return entities.jets.map(j => j.slice())
 }
 function restoreJets(list) {
-  for (let j = 0; j < 2; j++) jets[j] = list[j].slice()
+  for (let j = 0; j < 2; j++) entities.jets[j] = list[j].slice()
 }
 function jetTrail(a) {
-  return jets[(a + 1) / 2]
+  return entities.jets[(a + 1) / 2]
 }
 function resetTrails() {
   entities.tracks = []
   entities.vortices = []
-  for (const trail of jets) trail.length = 0
+  for (const trail of entities.jets) trail.length = 0
 }
 // Store the exhaust positions after banking and trim, so bubbles left
 // behind during a lane change never swivel with the shoulders.
@@ -730,7 +729,7 @@ function trailTick(o, dt) {
   }
 }
 function drawTrails() {
-  if (jets[0].length) scooterWash()
+  if (entities.jets[0].length) scooterWash()
   dropFadedTrails()
   for (let i = 1; i < entities.vortices.length; i++) {
     for (let side of ['left', 'right']) {
