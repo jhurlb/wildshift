@@ -160,6 +160,8 @@ function startTrick(dir) {
   l.roll = { start: time, direction, from: t, section: sec, land: false, early: t < 0.31 }
   audio.fx('spin')
 }
+const perfectTrickPoints = 6,
+  trickPoints = 3
 function touchdown() {
   const t = line.roll
   line.roll = null
@@ -172,8 +174,8 @@ function touchdown() {
   const title = trickTitle(t)
   if (t.land) {
     line.perfect++
-    link('PERFECT ' + title, 6)
-  } else link(title, 3, true)
+    link('PERFECT ' + title, perfectTrickPoints)
+  } else link(title, trickPoints, true)
 }
 const landingWindow = 0.559,
   transferOpen = 0.59,
