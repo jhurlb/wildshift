@@ -6,11 +6,6 @@ let muted = false,
 const bestKey = () => (runState.expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
-const entities = {
-  particles: [],
-  hazards: [],
-  tokens: []
-}
 const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
 function spawnHazard(s, l, type, id, color) {
   entities.hazards.push({ s, l, type, id, color, hit: false })
