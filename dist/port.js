@@ -55,8 +55,6 @@ import { crossTraffic, crossingSignal, pedestrian, planter, spectator } from './
 import { alloy, concrete, girder, graphite, oxide } from './crossings.js'
 import { text3 } from './interface.js'
 import { branchHeight, stageAt } from './stages.js'
-// Port Circuit and High Street share the same quay, with a service road
-// above the tide and an elevated return line that rests on the quay.
 export function portPromenade(sec) {
   const u = sec.u / sec.len
   return sec.id === 6
@@ -341,8 +339,6 @@ function raceStand(s, a, k) {
   const distance = abs(M[11]),
     fine = portDetail(s, 37, 17)
   const visible = step(98, 61, distance / (0.742 + 0.258 * geomDetail))
-  // The stair in the middle leaves two banks of four seats, with a
-  // clear landing on the service walk between the wall and first row.
   for (let j = 0; j < 5; j++) {
     const x = 7.974 + 0.964 * j,
       y = walkTop + 0.515 * j
@@ -395,7 +391,6 @@ function raceStand(s, a, k) {
     }
   }
   box(a * 14.338, 3.571, 0, 0.379, 7.196, 0.632, graphite, 6.29)
-  // The wall carries the cantilever. Tie its free end back to the mast.
   for (const b of signs) {
     rod([a * 14.338, 4.168, 0], [a * 8.229, 7.244, b * 3.816], 0.182, alloy, 1, 7, 6.29)
     at(a * 11, 7.145, b * 4.691, 0, 0, -a * 0.087, () => {
@@ -414,8 +409,6 @@ function raceWall(a, fence) {
   box(x, 0.416, 0, 0.45, 0.848, 10, 0x535a60, 6.1)
   for (let j = -2; j <= 2; j++) box(x - a * 0.224, 0.468, j * 2, 0.069, 0.463, 1.969, j % 2 ? 0xd5cbbb : 0x9c3625, 6.18)
   box(x, 0.825, 0, 0.479, 0.11, 10, 0x2b3239, 6.29)
-  // The track's luminous timing strip sits below the fence. Leave a
-  // service joint between sections, clear of the red and white kerbs.
   const live = skyState.grid || 0
   if (live > 0) box(5.018 * a, 0.825, 0, 0.034, 0.071, 9.69, fade(0x10161d, 0x57dceb, live), 3.93)
   if (fence) {
@@ -547,7 +540,6 @@ function portGarage(s, a, index, elevated) {
     }
   }
   if (!elevated) {
-    // Continuous upper gallery with rail and landings along the rear.
     box(a * 10.785, 5.508, 0, 3.901, 2.657, 9.976, 0x6c7778, 6.1)
     box(a * 8.806, 5.558, 0, 0.073, 2.048, 9.626, 0x325678, 1.57)
     for (let j = -2; j <= 2; j++) box(a * 8.722, 5.512, j * 1.818, 0.152, 2.633, 0.145, graphite, 6.29)
@@ -634,8 +626,6 @@ export function pitRoad(s, sec) {
     u = (s - f.from) / (f.to - f.from)
   const covered = u < 0.265 || u > 0.729 || mod(i, 13) === 4
   for (let a of signs) {
-    // Upper aprons meet the garage floor. Set their piles back from
-    // the painted kerbs on the two long ramps.
     box(a * 8.967, -0.19, 0, 7.792, 0.736, 10, 0x77787a, 6.1)
     raceWall(a, false)
     const garage = a < 0 || covered
@@ -653,8 +643,6 @@ export function pitRoad(s, sec) {
   }
 }
 
-// Streetside elevations face the pavement. Step the upper floors back
-// in groups, retaining the vertical line of the structural piers.
 const blockColours = [0xb8a38a, 0x938074, 0x9eaaae, 0x819196, 0xc8bb9e, 0x76665f]
 const blockGlass = [0x295375, 0x356371, 0x50758b, 0x3e5361]
 function streetBulb(c) {
@@ -753,8 +741,6 @@ function boulevardBlock(s, a, sec) {
         draw(gem, 5.291, y + 3.737, 0, 0.211, 0.239, 0.219, 0xff3413, 3.93)
       }
       if (type === 0 || type === 2) {
-        // An open terrace over the shop windows. The trough projects just
-        // past its supporting slab. Each shrub is planted inside it.
         box(-0.574, 3.476, 0, 1.329, 0.196, 9.583, wall, 6.1)
         box(-1.087, 3.818, 0, 0.368, 0.599, 9.478, 0x985439, 6.18)
         box(-1.038, 4.395, 0, 0.083, 0.071, 9.543, alloy, 6.51)
@@ -803,8 +789,6 @@ function avenueLight(a) {
   box(x - 1.012 * a, 5.349, 0, 0.534, 0.044, 0.224, streetBulb(0xffe2b1), 3.93)
 }
 function districtBridge(s, sec, upper) {
-  // A recessed glass connector between two complete buildings. The
-  // upper deck has a full headroom bay over the inclined road.
   const y = upper ? 18.996 : 9.697
   box(0, y, 0, 19.328, 0.488, 3.421, limestone, 6.1)
   box(0, y + 1.529, 0, 19.161, 2.677, 3.223, 0x45647a, 1.57)
@@ -847,7 +831,6 @@ export function highStreet(s, sec, upper = false) {
     if (cross) {
       serviceArcade(a, quay)
       at(0, walkTop, 0, 0, 0, 0, () => crossingSignal(a, occupied))
-      // Distinct queues face each other across the zebra crossing.
       const wave = step(13, 4, s - D) * step(-5, 1, s - D) * step(1.5, 2.8, runner.x * a)
       const count = 2 + (mod(i + a, 3) === 0 ? 1 : 0)
       for (let j = 0; j < count; j++) {
@@ -866,7 +849,6 @@ export function highStreet(s, sec, upper = false) {
     } else if (!portal) {
       const site = reservedCurb(s, a, sec)
       if (!upper && i % 2 === 0 && site?.fire !== s) at(0, walkTop, 0, 0, 0, 0, () => avenueLight(a))
-      // Keep pedestrians and street furniture outside the work site.
       if (site) continue
       if ((!upper || branchHeight(s, sec) > 6.51) && (i + a) % 3 === 0) {
         at(0, walkTop - 0.074, 1.727, 0, 0, 0, () => planter(a))
@@ -919,8 +901,6 @@ export function skyWalk(s, sec) {
   }
 }
 
-// The coastal shuttle viaduct runs behind both districts. Adjacent bays
-// meet on the piers and carry a narrow deck above the boat masts.
 function harbourSpan(s, sec) {
   const stepNo = floor((s - sec.track.circuit) / 30)
   if (mod(s - sec.track.circuit, 30) !== 15) return
@@ -997,8 +977,6 @@ function serviceArcade(a, open) {
     for (let b of signs) box(b * 1.678, 3.922, 0, 0.127, 0.091, 13.335, streetBulb(0xffcd87), 3.93)
   })
 }
-// A single concourse continues on either side of the city portals. Its
-// steps start behind the viaduct piers and lead up to recessed doors.
 const concourseBays = sceneryBays()
 function cityConcourse(s) {
   concourseBays(s, 0, concourseBay)
