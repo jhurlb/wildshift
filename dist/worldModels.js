@@ -94,8 +94,6 @@ export function gull(t, c, glide = 0, skimmer = false, young = false) {
     beat = 1 - 0.83 * glide
   const back = young ? 0x4f443a : 0x27212a
   if (skimmer) {
-    // A dark mantle, white throat and longer lower mandible distinguish
-    // river skimmers from the gulls crossing the open bay.
     at(0, 0, 0, 0, 0, 0, () => hull(gullBody, c, 5.37), 1.27, 1.196, 1.13)
     draw(crown, 0, 0.106, -0.078, 0.369, 0.211, 0.931, back, 5.37)
     ball(0, 0.161, 0.439, 0.342, 0.324, 0.361, linen, 5.37)
@@ -249,8 +247,6 @@ export function propPlane(c) {
     ball(0, 0, 0.063, 0.237, 0.237, 0.334, alloy, 4.2)
   })
 }
-// A rescue crew holds station above the snow line. The bubble, skid
-// gear and tail all rock under the same rotor mast as the pilot banks.
 const rescueBody = hullMesh(
   [
     [-2.25, 0, 0, 0.26],
@@ -370,7 +366,7 @@ function envelopePanel(cut) {
 }
 export const gores = [envelopePanel(0), envelopePanel(1)]
 
-// Wildlife. Use continuous section sweeps through the spine and separate
+// Use continuous section sweeps through the spine and separate
 // lifting surfaces. Joint roots overlap inside the body throughout the stroke.
 const swimmer = hullMesh(
   [
@@ -464,7 +460,6 @@ export function seaTurtle(t, shell) {
   })
   for (let a of signs) {
     at(0.489 * a, 0.024, 0.396, 0.159 * cos(stroke), a * 0.17, a * (0.104 + 0.598 * sin(stroke)), () => {
-      // Pale outer edge and dark shoulder stay attached through the stroke.
       wing(flipper, a, skin, 5.34)
       at(0.005 * a, -0.022, 0.016, 0, 0, 0, () => wing(flipper, a, creamScales, 5.35), 1, 0.91, 1.132)
     })
@@ -486,8 +481,7 @@ const rayBody = hullMesh(
   ],
   20
 )
-// A travelling bend rolls through each fin from shoulder to tip. Share
-// the rest/extended shapes across both sides and morph the normals too.
+// Share the rest/extended shapes across both sides and morph the normals too.
 const rayMembrane = (() => {
   const wing = [],
     wingUp = [],
@@ -596,8 +590,6 @@ export function jellyBell(t, c) {
     draw(gem, ...last, 0.064, 0.126, 0.067, 0xff985f, 5.46)
   }
 }
-// The ventral grooves follow the same hull as the back. A swept lower
-// jaw meets the grooves below the eye, with rounded bumps on the crown.
 const whaleBack = hullMesh(
   [
     [-5.164, 0, 0, 0],
@@ -684,8 +676,8 @@ export function cetacean(t) {
   })
 }
 
-// Marine equipment and cabin fittings. The sails have a curved section
-// and a sewn outer edge so that they remain visible from the bow.
+// The sails have a curved section and a sewn outer edge so that they
+// remain visible from the bow.
 export const launchHull = hullMesh(
   [
     [-1.942, 0, 0, 0.014],
@@ -724,8 +716,6 @@ export function sloop(paint = vermilion, moored = false) {
     rod([0, 1.074, 0], [a * 1.46, 1.151, 0], 0.049, graphite)
   }
   if (moored) {
-    // Furl the headsail around the forestay. Lash the covered mainsail
-    // to the boom and leave a white all-round light on the mast.
     rod([0, 5.54, 0], [1.563, 0.642, 0], 0.075, linen, 1.31, 7, 3.62)
     rod([0, 1.094, 0], [-1.338, 1.124, 0], 0.085, alloy)
     rod([0, 1.174, 0], [-1.321, 1.19, 0], 0.271, paint, 0.626, 9, 3.62)
