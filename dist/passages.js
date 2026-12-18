@@ -1,11 +1,19 @@
 'use strict'
+import { abs, at, ball, beam, box, cos, cube, cyl, draw, half, min, rod, round, sin } from './render.js'
+import { loft, softPuff } from './models.js'
+import { LANE, boulder, height, mod, pine, signs } from './route.js'
+import { summitMesh } from './terrain.js'
+import { cement, limestone, viaduct } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, girder, graphite } from './crossings.js'
+import { liveries } from './traffic.js'
 // Sky crossings are survey points in the valley. The approach, abutment,
 // main span and opposing lanes all share the same station and deck datum.
-const flightBridges = [205, 725],
+export const flightBridges = [205, 725],
   deckHeight = 12.89,
   bridgeHalf = 29,
   portalX = 43
-const bridgeApproach = u => min(abs(u - flightBridges[0]), abs(u - flightBridges[1]))
+export const bridgeApproach = u => min(abs(u - flightBridges[0]), abs(u - flightBridges[1]))
 function crossingRoad(x, length, finish, rail = true) {
   const y = deckHeight
   box(x, y - 0.138, 0, length, 0.276, 8.22, 0x3c444b, 3.318)
@@ -146,7 +154,7 @@ function overpassVehicle(color, bus) {
     for (const t of signs) box(b * 0.617, 0.634, t * l * 0.499, 0.297, 0.161, 0.068, t > 0 ? 0xffeed1 : 0xe93621, 3.94)
   }
 }
-function mountainCrossing(s, sec) {
+export function mountainCrossing(s, sec) {
   const snow = sec.end < 398
   skyViaduct(snow)
   for (const a of signs) {
@@ -174,7 +182,7 @@ const kiteSkin = loft(
   ],
   12
 )
-function skyMarkers(s, sec) {
+export function skyMarkers(s, sec) {
   const old = M,
     saved = occlusion,
     group = layer
