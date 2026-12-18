@@ -7,7 +7,6 @@ const ui = document.getElementById('ui'),
   midInk = 0x3c494c,
   white = 0xf6f4ed
 const hot = new Map()
-let titleVisible = false
 let seen = new Set(),
   hover = '',
   down = ''
@@ -404,8 +403,8 @@ function drawHud(W, H) {
   }
   // Only dismiss the title once. Retry and early rewind go straight back to play.
   const menu = mode === 'home',
-    enter = titleVisible && mode === 'play' && elapsed < 0.56
-  titleVisible = menu || enter
+    enter = uiState.titleVisible && mode === 'play' && elapsed < 0.56
+  uiState.titleVisible = menu || enter
   let fpsY = -H * 0.5 + margin + 15 * k
   if (menu || enter) {
     const start = menu ? 0 : elapsed
