@@ -232,5 +232,5 @@ function resultDetails() {
     353,
     cream
   )
-  fitText(failureTip, 0, -66, 13, 11, 356, 0xc5dadb)
+  fitText(runState.failureTip, 0, -66, 13, 11, 356, 0xc5dadb)
 }

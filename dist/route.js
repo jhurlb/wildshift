@@ -267,7 +267,8 @@ const ink = 0x202a30,
   sea = 0x286982,
   berry = 0xad452e
 const runState = {
-  D: 0
+  D: 0,
+  failureTip: ''
 }
 let time = 0,
   trackY = 0

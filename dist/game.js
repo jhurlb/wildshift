@@ -16,8 +16,7 @@ let hazards = [],
   tokens = [],
   particles = [],
   through = 0,
-  usedControls = false,
-  failureTip = ''
+  usedControls = false
 const distance = () => max(0, floor(runState.D - (practice?.start ?? startD)))
 function put(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
@@ -555,7 +554,8 @@ function detect(pose = posture(runState.D)) {
         notifyGame('AURA SAVE')
       }
     } else {
-      failureTip = h.type === 0 ? 'CHANGE LANES TO DODGE' : h.type === 1 ? 'GO UP TO CLEAR IT' : 'GO DOWN TO DUCK'
+      runState.failureTip =
+        h.type === 0 ? 'CHANGE LANES TO DODGE' : h.type === 1 ? 'GO UP TO CLEAR IT' : 'GO DOWN TO DUCK'
       // Record the debris with the last live pose so the very first
       // frames of a rewind reassemble the snowman as the rider gets up.
       const kind = contactModel(h, nose)
