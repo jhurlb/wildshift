@@ -15,20 +15,16 @@ export function frontierTrickFrame(p, o, k) {
     yaw,
     bank
   if (r === 4) {
-    // Rebound off an inflated tube and plant the other blade to square up.
     pivot += 0.409 + p.ride.heave
     pitch = 0.287 * lift + 0.136 * shape - 0.119 * settle
     yaw = a * (0.117 * push - 0.391 * shape + 0.104 * open)
     bank = a * (0.291 * lift - 0.267 * settle)
   } else if (r === 3) {
-    // A last power stroke lifts the bow. Hinge at the hips on the way
-    // through the crest, then flatten the hull for a planing landing.
     pivot += 0.338 + p.ride.heave
     pitch = 0.354 * lift + 0.239 * shape - 0.173 * settle
     yaw = a * (0.072 * push - 0.232 * lift + 0.105 * open)
     bank = -a * (0.161 * shape + 0.142 * settle - 0.079 * open)
   } else if (r === 2) {
-    // Let the stern swing out, then catch the slide with the rudders.
     pivot += 0.542 + p.ride.heave
     pitch = 0.181 * lift - 0.072 * settle
     yaw = a * (0.836 * shape - 0.116 * push - 0.175 * open)
@@ -39,15 +35,11 @@ export function frontierTrickFrame(p, o, k) {
     yaw = -a * (0.205 * shape - 0.093 * open)
     bank = -a * (0.289 * shape - 0.065 * open)
   } else if (r === 7) {
-    // Wingover about the hang point. Climb into a bank, turn at the
-    // crest, unload into the dive and level the wing before the exit.
     pivot = 1.64 * p.jump + 1.812
     pitch = 0.286 * lift - 0.326 * settle + 0.069 * open
     yaw = -a * (0.327 * shape + 0.19 * settle)
     bank = -a * (0.941 * shape - 0.12 * open)
   } else if (r === 9) {
-    // The track kicks out behind the rider. Spot the landing with
-    // the skis first, then bring the track back into their line.
     pivot += 0.717
     pitch = 0.253 * lift - 0.131 * settle
     yaw = a * (0.819 * shape - 0.123 * push - 0.157 * open)
@@ -78,8 +70,6 @@ export function frontierAirPose(m, p, o) {
     const raft = r === 4
     const hold = step(0.002, 0.222, u) * step(0.991, 0.803, u) * force
     const brace = step(0.349, 0.694, u)
-    // Slide the shaft across the bow in one piece. The low blade is
-    // feathered on recovery, then presented flat for the landing brace.
     k.paddle = {
       hold,
       x: a * mix(0.069, 0.119, brace),
@@ -104,8 +94,7 @@ export function frontierAirPose(m, p, o) {
     m.shoulder -= a * (0.223 * w - 0.117 * open)
     m.look = -a * 0.393 * w
   } else if (r === 5) {
-    // Ease the sheet to spill wind before takeoff, then haul the clew
-    // in as the pilot hikes to windward. The mast foot never moves.
+    // The mast foot never moves.
     k.sheet = {
       load: step(0.002, 0.18, u) * step(0.964, 0.666, u) * force,
       angle: a > 0 ? 1.399 - 0.116 * spot : 0.95 - 0.643 * spot
@@ -117,8 +106,6 @@ export function frontierAirPose(m, p, o) {
     m.shoulder -= a * (0.132 * drive - 0.167 * spot)
     m.look = a * (0.207 * w - 0.159 * open)
   } else if (r === 7) {
-    // Shift under the keel before banking. The wing carries less of
-    // the ordinary lane lean during the steepest part of the turn.
     m.chassisRoll *= 1 - 0.796 * w
     m.roll = mix(m.roll, 0.114 * a, w)
     m.pelvis = mix(mix(m.pelvis, 0.078 * a, drive), 0.056 * a, spot)
