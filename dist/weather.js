@@ -1,7 +1,37 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  cam,
+  clamp,
+  cos,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  items,
+  lathe,
+  max,
+  mesh,
+  min,
+  mix,
+  pal,
+  rgb,
+  sin,
+  sqrt,
+  step,
+  tri
+} from './render.js'
+import { LANE, height, mod, runState, section, skyState, speedAt, timeAt } from './route.js'
+import { seaGlass, shieldGlass, waveY } from './dynamics.js'
+import { runner } from './rider.js'
+import { boreLevel } from './surf.js'
 // Each shower has a position on the route. Its edge advances gradually
 // across the track, so a clearing can be visible before we reach it.
-const weatherBand = (() => {
+export const weatherBand = (() => {
   // Rain at the core, centre, half width (fractions of this stretch),
   // prevailing crosswind in m/s and strength of a distant thunder roll.
   const coast = [
