@@ -1,11 +1,75 @@
 'use strict'
-const red = 0xb94126,
+import { uiState } from './failsafe.js'
+import { wildPose } from './frontier.js'
+import {
+  PI,
+  abs,
+  at,
+  atan2,
+  ball,
+  beam,
+  box,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  mix,
+  pow,
+  prism,
+  quad,
+  rod,
+  round,
+  sin,
+  sqrt,
+  step,
+  transform
+} from './render.js'
+import { crown, form, hairCurl, loft } from './models.js'
+import { wipeout } from './impacts.js'
+import {
+  courseAt,
+  cream,
+  height,
+  ice,
+  ink,
+  orange,
+  runState,
+  section,
+  signs,
+  speedAt,
+  tilt,
+  turq,
+  yellow
+} from './route.js'
+import { fieldEffect, wingTip } from './dynamics.js'
+import { bowAngle, jetBank } from './handling.js'
+import { axisOf, bindingYaw, closedGrip, cross3, footwear, frameAxes, kartContact, unit3 } from './attachments.js'
+import { mixPoint, mount, rigPose, solveArm, solveLeg } from './motion.js'
+import { diveMask, fourWheeler, roadHelmet, seaScooter } from './vehicles.js'
+import { carbon } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, graphite, oxide } from './crossings.js'
+import { glideToShelf } from './glacier.js'
+import { freeDeck, trickFrame } from './air.js'
+import { finishes, journal } from './lines.js'
+import { rampFrame } from './jumps.js'
+import { goKart } from './karts.js'
+import { surfEquipment } from './surf.js'
+import { wildGear } from './travel.js'
+import { shieldIndex } from './shields.js'
+export const red = 0xb94126,
   navy = 0x22292c,
   deep = 0x171f24,
   coat = 0xce8829,
   saffron = 0xd29127,
   skin = 0xa76145
-const bolt = prism(
+export const bolt = prism(
   [
     [-0.45, -0.057],
     [0.17, 0.58],
@@ -221,7 +285,7 @@ function boardCore() {
   return mesh(out)
 }
 const snowboard = boardCore()
-function snowDeck(m) {
+export function snowDeck(m) {
   const yaw = m.bearing,
     roll = -0.573 * m.edge
   at(0, m.edgeLift, 0, 0, yaw, 0, () =>
@@ -288,7 +352,7 @@ function streetDeck(lo, hi) {
   return mesh(out)
 }
 const skateboard = [streetDeck(0, 0.012), streetDeck(0.012, 0.027), streetDeck(0.027, 0.032)]
-function skateDeck(r, gear, travel = D, length = 1) {
+export function skateDeck(r, gear, travel = D, length = 1) {
   const old = M
   const bank = -r.bank * 0.194,
     facing = gear.air ? freeDeck(gear, bank, length) : 1
@@ -598,8 +662,8 @@ function pack() {
     }
   })
 }
-let runner = { x: 0, target: 0, roll: 0, jump: 0, low: 0, age: 0, stride: 0, shield: false, inv: 0 }
-function posture(d) {
+export let runner = { x: 0, target: 0, roll: 0, jump: 0, low: 0, age: 0, stride: 0, shield: false, inv: 0 }
+export function posture(d) {
   if (runState.expedition) return wildPose(d)
   const { id, track } = section(d),
     s = d
@@ -665,7 +729,7 @@ function posture(d) {
     end
   }
 }
-function avatar(p, pose) {
+export function avatar(p, pose) {
   if (p === runner && !pose.studio && p.fall > 0) return wipeout(p, pose)
   const saved = M
   if (!pose.studio && p === runner) {
@@ -859,7 +923,7 @@ function pickupGear(p, o, m, worldSpace) {
     })
   }
 }
-function renderRider(p, source) {
+export function renderRider(p, source) {
   const pose = transferPose(source)
   const { fly, jet: boatRide } = pose
   const m = rigPose(p, pose)
