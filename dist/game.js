@@ -996,26 +996,27 @@ canvas.addEventListener('pointermove', e => {
 })
 window.addEventListener('pointerup', () => (swipe = null))
 window.addEventListener('pointercancel', () => (swipe = null))
+const keyCommands = {
+  ShiftLeft: 'boost',
+  ShiftRight: 'boost',
+  KeyX: 'trick',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  KeyA: 'left',
+  KeyD: 'right',
+  KeyW: 'up',
+  KeyS: 'down',
+  Space: 'up'
+}
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (devSequence(e)) {
     e.preventDefault()
     return
   }
-  const cmd = {
-    ShiftLeft: 'boost',
-    ShiftRight: 'boost',
-    KeyX: 'trick',
-    ArrowUp: 'up',
-    ArrowDown: 'down',
-    ArrowLeft: 'left',
-    ArrowRight: 'right',
-    KeyA: 'left',
-    KeyD: 'right',
-    KeyW: 'up',
-    KeyS: 'down',
-    Space: 'up'
-  }[e.code]
+  const cmd = keyCommands[e.code]
   if (!cmd && !['Enter', 'Escape', 'KeyM', 'KeyP', 'KeyF', 'KeyR'].includes(e.code)) return
   if (e.target.tagName === 'BUTTON' && ['Enter', 'Space'].includes(e.code)) return
   e.preventDefault()
