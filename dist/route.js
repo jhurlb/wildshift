@@ -159,8 +159,8 @@ export function curveInt(s, l) {
   return s <= 0 ? 0 : s >= l ? s - l * 0.5 : ((s * s * s) / (l * l)) * (1 - s / (2 * l))
 }
 function drop(d, { cliff, summit, lake, dive, bore, inletRate, outletRate }) {
-  // A long descent through the reef's central channel. Both joins have
-  // zero slope, and the optical waterline stays at the harbour datum.
+  // Both joins have zero slope, and the optical waterline stays at the
+  // harbour datum.
   const u = (d - dive) / (bore - dive)
   const channel = step(0.166, 0.418, u) * step(0.89, 0.628, u)
   const diveDepth =
@@ -379,7 +379,6 @@ export function here(s, fn) {
     sqrt(1 + grade * grade)
   )
 }
-// Keep buildings, trees and masts vertical on sloping ground.
 export function plumb(fn) {
   const old = M
   M = [old[0], 0, 0, old[3], 0, 1, 0, old[7], 0, 0, 1, old[11]]
@@ -673,7 +672,6 @@ function mountains(s, sec) {
       let h = 58 + rnd() * 46
       summitMesh(s, x + a * 12, -24, 0, r * 2.41, h, r * 2.8, true)
     } else if (id === 3 || id === 8 || id === 4) {
-      // Broken headlands above the bay and the beach, with layered foothills.
       let h = 11 + rnd() * 16
       summitMesh(s, x + a * 14, -10, 0, r * 1.71, h, r * 1.53, false)
       summitMesh(s + 10, x + a * 37, -12, 8, r * 1.77, h * 1.294, r * 1.71, false)
@@ -805,7 +803,6 @@ export function bird(y, t, sz, c = cream) {
 export function plane(c = orange) {
   propPlane(c)
 }
-// Keel, strakes and raised foredeck share a tapered bow.
 export function boat(o, s, crewed = false, loose = false) {
   const power = o.drive ? clamp(closingSpeed(o, s) / 10) : 0
   const c = o.color || orange
@@ -927,8 +924,8 @@ function beacon(x, level) {
     for (let j = 0; j < 8; j++) cyl(sin((j * PI) / 4), 13.05, cos((j * PI) / 4), 0.093, 1.35, ink)
     cyl(0, 14.26, 0, 3.16, 1.27, 0xc33b1e, 0.05, 24)
     ball(0, 14.97, 0, 0.247, 0.247, 0.247, cream, 3.93)
-    // Two opposing lenses sweep the spray. The shaft stays above the
-    // channel and turns with the tower clock, independent of the rider.
+    // The shaft stays above the channel and turns with the tower clock,
+    // independent of the rider.
     const old = occlusion,
       night = 1 - skyState.day
     if (night > 0)
