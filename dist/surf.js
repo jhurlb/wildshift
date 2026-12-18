@@ -112,8 +112,8 @@ function boreTrace(p, dt) {
     sn = sin(r.yaw)
   const x = p.x + back * sn,
     s = D - back * cs,
-    l = tracks.at(-1)
-  if (!l || l.k !== 9 || s - l.s > 0.118) tracks.push({ x, s, t: time, k: 9, slide: f })
+    l = newestTrack()
+  if (!l || l.k !== 9 || s - l.s > 0.118) addTrack({ x, s, t: time, k: 9, slide: f })
   // An edged board sends a denser, backward fan out from its loaded rail.
   for (const a of signs) {
     const cut = clamp(0.25 + f * 0.33 - 0.62 * a * r.bank, 0, 1.34),

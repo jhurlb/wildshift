@@ -145,6 +145,12 @@ function waterline() {
 }
 let tracks = [],
   vortices = []
+function newestTrack() {
+  return tracks.at(-1)
+}
+function addTrack(mark) {
+  tracks.push(mark)
+}
 // Four samples of the real hull trail supply the water's foam mask.
 // Interpolate by distance instead of age so it follows a turn at any speed.
 function bindWash(depthOnly = false) {
@@ -162,7 +168,7 @@ function bindWash(depthOnly = false) {
     runState.expedition || D < dive - 144 || D > bore + 30 ? 0 : height(dive - 5) - trackY
   ])
   if (skyState.submerged > 0 && typeof animalContact !== 'undefined') uniform('animalContact[0]', animalContact)
-  const last = tracks.at(-1)
+  const last = newestTrack()
   if (!last || (last.k !== 3 && last.k !== 9) || D - last.s > 7) {
     uniform('stern', [0, 0, 9])
     return
@@ -361,7 +367,7 @@ function shieldTrail(p, o, dt) {
   }
 }
 function snowTrace(p, dt, turn = null) {
-  const last = tracks.at(-1),
+  const last = newestTrack(),
     r = p.ride,
     sled = !!turn
   const load = sled ? r.load : p.pressure,
@@ -384,7 +390,7 @@ function snowTrace(p, dt, turn = null) {
       cut.dx = 0.47 * cs
       cut.ds = 0.47 * sn * grade
     }
-    tracks.push(cut)
+    addTrack(cut)
   }
   // Crystals leave the trailing edge tangent to the turn. A heavier
   // landing throws powder off both edges at once.
@@ -454,8 +460,8 @@ function cycleTrace(i, p, dt) {
   const x = p.x + rear * sin(r.yaw),
     s = D - rear * cos(r.yaw) * cos(tilt(D))
   if (dirt && load > 0.086) {
-    const last = tracks.at(-1)
-    if (!last || s - last.s > 0.154) tracks.push({ x, s, t: time, k: 8, cycle: true, moto, slide: load })
+    const last = newestTrack()
+    if (!last || s - last.s > 0.154) addTrack({ x, s, t: time, k: 8, cycle: true, moto, slide: load })
   }
   const damp = wet > 0.23
   const force = dirt ? 0.23 + 0.77 * load : wet * (0.51 + 0.49 * load)
@@ -486,10 +492,10 @@ function cycleTrace(i, p, dt) {
 // Each edge records its own contact after ankle IK, just as the underwater
 // wash samples the two nozzles. A lifted skate leaves a gap in its track.
 function bladeTrace(a) {
-  let mark = tracks.at(-1)
+  let mark = newestTrack()
   if (!mark?.blades || mark.t !== time) {
     mark = { s: D, t: time, k: 7, blades: true }
-    tracks.push(mark)
+    addTrack(mark)
   }
   const [x, y, z] = pointInFrame(M, [0, -0.119, 0.139]),
     s = D - z
@@ -586,14 +592,14 @@ function trailTick(o, dt) {
   const dx = track * (board ? cos(yaw + r.steer * 0.204) : cs)
   const dz = track * (board ? sin(yaw + r.steer * 0.204) : sn) * grade
   const slide = clamp(r.load + 0.21 * p.low + 0.32 * impact),
-    last = tracks.at(-1)
+    last = newestTrack()
   if (!skating && (!last || s - last.s > 0.158)) {
     const mark = { x, s, t: time, k: o.id, slide, turn: r.bank, dx, ds: dz, grade: o.index === 4 }
     if (salt) {
       mark.bowX = p.x - 1.04 * sn
       mark.bowS = D + 1.04 * cs
     }
-    tracks.push(mark)
+    addTrack(mark)
   }
   for (let a of signs) {
     const outside = clamp(-a * r.bank),

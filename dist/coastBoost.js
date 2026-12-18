@@ -274,7 +274,7 @@ function wingMist(h) {
 // A hard heel-side cut throws a sheet across the outside of the turn.
 function shearSnow(g) {
   const h = g.boost,
-    last = tracks.at(-1)
+    last = newestTrack()
   if (!h.k || !g.deck || g.binding < 0.99 || !last || last.k !== 2 || last.sled || D - last.s > 0.92) return
   coastWakePath(tracks, null, 0.219, 1.29, (c, b, t, x, z, d, i, fade) => {
     if (c.k !== 2 || b.k !== 2) return
