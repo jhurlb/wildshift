@@ -7,7 +7,6 @@ const ui = document.getElementById('ui'),
   midInk = 0x3c494c,
   white = 0xf6f4ed
 const hot = new Map()
-let down = ''
 function hit(id, label, x, y, w, h) {
   uiState.seen.add(id)
   let b = hot.get(id)
@@ -17,7 +16,7 @@ function hit(id, label, x, y, w, h) {
     hot.set(id, b)
     b.onclick = e => {
       e.stopPropagation()
-      down = ''
+      uiState.down = ''
       uiState.hover = ''
       choose(id)
       b.blur?.()
@@ -26,13 +25,13 @@ function hit(id, label, x, y, w, h) {
       if (e.pointerType === 'mouse') uiState.hover = id
     }
     b.onpointerleave = () => {
-      uiState.hover = down = ''
+      uiState.hover = uiState.down = ''
     }
     b.onpointerdown = () => {
-      down = id
+      uiState.down = id
     }
     b.onpointerup = b.onpointercancel = () => {
-      down = ''
+      uiState.down = ''
     }
   }
   b.setAttribute('aria-label', label)
@@ -42,7 +41,7 @@ function hit(id, label, x, y, w, h) {
     left: W / 2 + x - w / 2 + 'px',
     top: H / 2 - y - h / 2 + 'px'
   })
-  return down === id ? 0.944 : uiState.hover === id ? 1.055 : 1
+  return uiState.down === id ? 0.944 : uiState.hover === id ? 1.055 : 1
 }
 function glyph(c) {
   if (!icons[c]) {

@@ -3,6 +3,7 @@ const uiState = {
   titleVisible: false,
   seen: new Set(),
   hover: '',
+  down: '',
   uiScale: 1,
   insetX: 0,
   insetY: 0,
