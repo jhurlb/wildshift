@@ -4,7 +4,7 @@ const {Builder,record,outcome}=require('./replay.cjs')
 const observeSource=`(()=>{
  const out={mode:uiState.mode,D,speed,target:runner.target,x:runner.x,jump:runner.jump,low:runner.low,lane:LANE,hz:[]};
  if(uiState.mode!=='play')return out;
- for(const h of hazards){
+ for(const h of entities.hazards){
   if(h.hit)continue;
   const n=obstacleS(h);
   if(n<D-6||n>D+speed*1.8+24)continue;
@@ -72,7 +72,7 @@ const pilotSource=`(()=>{
  out.end=sec.end/speedAt(sec.finish);out.u=sec.u;out.len=sec.len;out.key=transferKey(sec.id);out.locked=line.transfer===sec.finish;
  out.roll=line.roll?{land:line.roll.land,abort:!!line.roll.abort}:null;
  out.boost=line.charge===boostCost&&!line.surge;
- for(const h of hazards){
+ for(const h of entities.hazards){
   if(h.hit)continue;
   const n=obstacleS(h);
   if(n<D-8||n>D+v*2.2+24)continue;
@@ -864,7 +864,7 @@ const huntSource=pred=>`(()=>{
  const p=runner,v=Math.max(speed,1),out={mode:uiState.mode,D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
  if(uiState.mode!=='play')return out;
  const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
- for(const h of hazards){
+ for(const h of entities.hazards){
   const n=obstacleS(h);
   if(n<D-8||n>D+v*2.4+24)continue;
   const t=(n-D)/Math.max(1,v+closingSpeed(h,n)),k=contactModel(h,n);
@@ -998,7 +998,7 @@ const windowSource=`(()=>{
  const p=runner,v=Math.max(speed,1),now=timeAt(D),out={mode:uiState.mode,D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
  if(uiState.mode!=='play')return out;
  const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
- for(const h of hazards){
+ for(const h of entities.hazards){
   const n=obstacleS(h);
   if(n<D-12||n>D+v*3.4+30)continue;
   const back=obstacleDepth(h);
