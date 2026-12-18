@@ -17,8 +17,6 @@ export function beachCargo(q, t, cast) {
   // Retain the impulse at contact while the rider accelerates past.
   const coast = travel - max(0, travel - t * (speed - 0.5 * acceleration * t)) * step(0.462, 0.603, t)
   const floorFade = step(cam.z - 3.91, cam.z - 1.84, D - q.nose)
-  // First carry the impulse, then let air drag pull each part back past
-  // the shoulder. The second ball bounce gets a longer flight.
   function toss(n, v, end, pose, clear = false) {
     const age = max(0, t - end),
       drag = (coast * age * age) / ((age + 0.025) * max(0.01, t))
@@ -43,8 +41,6 @@ export function beachCargo(q, t, cast) {
     for (const b of signs)
       toss(b < 0 ? 35 : 36, 15.5, tail, { x, y, px: b * (barrow ? 0.741 : 0.787), py: hub, rz: -x / radius }, h.l)
     if (stall) {
-      // The back rack folds down like a tailgate, throwing the striped
-      // canopy over the cart. Its ridge and battens flip as one piece.
       toss(2, 15.5, tail, { x, y, py: 1.046, pz: -0.178, rx: -1.514 * step(0.035, 0.293, t) }, h.l)
       const lift = arc(t, 0.776)
       toss(1, 22.288, 0.536, {
@@ -56,7 +52,6 @@ export function beachCargo(q, t, cast) {
         ry: a * 0.336 * lift,
         rz: -a * 0.21 * lift
       })
-      // Each bottle spins around its own middle with the cap still on.
       for (let j = 0; j < 14; j++) {
         const col = (j % 7) - 3,
           row = floor(j / 7),
@@ -97,7 +92,6 @@ export function beachCargo(q, t, cast) {
           b === h.l
         )
       }
-    // Two fruit rows on the pier, nine stemmed pairs in the night market.
     for (let j = 0; j < (barrow ? 18 : 16); j++) {
       const n = 5 + j,
         i = floor(j / 2),
@@ -130,7 +124,6 @@ export function beachCargo(q, t, cast) {
     return
   }
   if (kind === 'castle') {
-    // Fold the turrets into the moat, leaving the low sand mound behind.
     const sink = step(0, 0.129, t)
     if (floorFade < 1) {
       cast(0, { fade: floorFade })
@@ -160,7 +153,6 @@ export function beachCargo(q, t, cast) {
       rx: 14.335 * t,
       rz: 9.64 * t
     })
-    // Small jets of wet sand follow each tumbling pail.
     const station = coast + catchUp + t * (17.88 - 20 * t)
     const spray = step(cam.z - 2.696, cam.z - 4.387, D - q.nose - station)
     if (spray)
@@ -222,8 +214,6 @@ export function beachCargo(q, t, cast) {
     rz: -b * 11.41 * t
   })
   if (tubes) {
-    // The top ring is the first to spring loose. Each valve turns with
-    // its ring, and the two flippers scissor out of the mat separately.
     for (let j = 0; j < 3; j++) {
       const u = max(0, t - 0.039 * (2 - j)),
         turn = step(0.013, 0.261, u)
@@ -261,7 +251,6 @@ export function beachCargo(q, t, cast) {
         h.l === d || d > 0
       )
   } else if (box) {
-    // The lid takes the handle with it. The box bounces upright.
     const kick = arc(t, 0.553)
     toss(
       1,
