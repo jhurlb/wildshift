@@ -5,7 +5,7 @@ const path=require('node:path')
 const zlib=require('node:zlib')
 const crypto=require('node:crypto')
 const {fork}=require('node:child_process')
-const {erase}=require('./erase.cjs')
+const {erase,sourceLines}=require('./erase.cjs')
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 
 const root=path.resolve(__dirname,'../..')
@@ -322,7 +322,7 @@ function position(starts,o){let lo=0,hi=starts.length-1;while(lo<hi){const m=lo+
 
 function finishMutant(f,m){
  const id=sha(m.file+':'+m.kind+':'+m.start+':'+m.end+':'+m.text,10);
- const {line,col}=position(f.lines,m.site);
+ const {line:at,col}=position(f.lines,m.site),line=f.sourceLine[at];
  const ctxOrig=f.text.slice(m.ctxStart,m.ctxEnd);
  const ctxNew=f.text.slice(m.ctxStart,Math.min(m.start,m.ctxEnd)).concat(m.text,m.end<m.ctxEnd?f.text.slice(m.end,m.ctxEnd):'');
  return {id,file:m.file,line,col,kind:m.kind,start:m.start,end:m.end,site:m.site,text:m.text,from:clip(m.kind==='stmt-swap'?f.text.slice(m.start,m.end):ctxOrig),to:clip(m.kind==='stmt-swap'?m.text:ctxNew)}
@@ -424,7 +424,7 @@ function loadSources(o){
  const dist=path.resolve(o.dist||path.join(root,'dist'));
  const names=fs.readdirSync(dist).filter(n=>n.endsWith('.js')).sort();
  const files=new Map();
- for(const name of names)files.set(name,{name,text:erase(fs.readFileSync(path.join(dist,name),'utf8'),name)});
+ for(const name of names){const raw=fs.readFileSync(path.join(dist,name),'utf8');files.set(name,{name,text:erase(raw,name),sourceLine:sourceLines(raw)})}
  return {dist,names,files}
 }
 function parseFiles(src,names){
@@ -685,7 +685,7 @@ function show(o,id){
  if(!m)throw Error('no mutant '+id+' in --files '+(o.files||'all'));
  const f=files.get(m.file),fm=finishMutant(f,m),mutated=mutatedSource(f,m);
  console.log(fm.id+' '+fm.kind+' at '+fm.file+':'+fm.line+':'+fm.col);
- const a=f.text.split('\n'),b=mutated.split('\n'),first=fm.line-1;
+ const a=f.text.split('\n'),b=mutated.split('\n'),first=position(f.lines,fm.site).line-1;
  let lastA=a.length-1,lastB=b.length-1;
  while(lastA>first&&lastB>first&&a[lastA]===b[lastB]){lastA--;lastB--}
  for(let i=Math.max(0,first-2);i<first;i++)console.log('  '+a[i]);

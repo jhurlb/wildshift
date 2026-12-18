@@ -5,6 +5,7 @@ const os=require('node:os')
 const path=require('node:path')
 const {spawnSync}=require('node:child_process')
 const {readBuild}=require('./loader.cjs')
+const {sourceLines}=require('./erase.cjs')
 const {DEFAULTS}=require('./host.cjs')
 
 const root=path.resolve(__dirname,'../..')
@@ -191,10 +192,11 @@ function report(o){
  if(temporary)fs.rmSync(dir,{recursive:true,force:true});
  if(!entries)throw Error('no coverage entries for '+DEFAULTS.url+' in '+dir);
  const rows=game.map((s,i)=>{
-  // The build wraps each file as <script>\n{code}\n</script>; offsets keep the leading newline.
+  // The build wraps each file as <script>\n{code}\n</script>, so the leading newline makes line numbers count from 1.
   const {functions,branches}=analyse(s.source,asts[i],counts[i]);
-  for(const f of functions)f.line--;
-  for(const b of branches)b.line--;
+  const line=sourceLines(fs.readFileSync(path.join(root,'dist',names[i]),'utf8'));
+  for(const f of functions){f.lines=line[f.line+f.lines-1]-line[f.line]+1;f.line=line[f.line]}
+  for(const b of branches)b.line=line[b.line];
   const fnHit=functions.filter(f=>f.calls>0).length,brHit=branches.filter(b=>b.taken).length;
   return {file:names[i],functions:functions.length,functionsHit:fnHit,branches:branches.length,branchesHit:brHit,
    fnPct:functions.length?100*fnHit/functions.length:100,brPct:branches.length?100*brHit/branches.length:100,detail:{functions,branches}}
