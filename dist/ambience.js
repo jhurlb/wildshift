@@ -1021,12 +1021,12 @@ function createAmbience(ctx, output) {
   function raceTrack(sec, surge) {
     // At the next grid the previous lap's green is still in the past.
     // Let the new engine idle until its own green, including after a save.
-    const t = (runState.D - sec.track.circuit) / runState.speed,
+    const t = (runState.D - sec.track.circuit) / speed,
       finish = elapsed - flag
     const age = t < 0 || grid !== sec.track.circuit || elapsed < green ? t : elapsed - green
     const launch = step(-0.3, 0.17, age) * step(1.89, 0.29, age)
     const cheer = step(0, 0.12, finish) * step(2.61, 0.47, finish)
-    const engage = step(-0.52, 0.09, t) * step(0, 0.38, (sec.track.city - runState.D) / runState.speed)
+    const engage = step(-0.52, 0.09, t) * step(0, 0.38, (sec.track.city - runState.D) / speed)
     if (engage) {
       // Flying start, a rapid pull through two gears and then brief
       // throttle lifts at each bend. Let the motor spin free off the deck.
@@ -1137,7 +1137,7 @@ function createAmbience(ctx, output) {
     // in-lane cue is still gated by the 18 m test in trafficTick.
     const v = closingSpeed(h, s),
       wave = wet ? 1480 : 343
-    const range = wet ? clamp((runState.speed + v) * 0.92, 31, 51) : 47
+    const range = wet ? clamp((speed + v) * 0.92, 31, 51) : 47
     if (d >= range) return
     const shift = clamp(passDoppler(wave, ahead, side, v), 0.79, 1.23)
     const approach = wet ? 1 : 0.68 + 0.32 * clamp(abs(v) / 9)
@@ -1270,7 +1270,7 @@ function createAmbience(ctx, output) {
         // Tire noise travels across the bridge deck overhead. The traffic
         // is separated from the flight path and never gives a warning.
         const bridge = sec.u < (flightBridges[0] + flightBridges[1]) * 0.5 ? flightBridges[0] : flightBridges[1]
-        const t = (sec.u - bridge) / runState.speed
+        const t = (sec.u - bridge) / speed
         add('overpass', 'road', 0.104 * step(1.64, 0.09, abs(t)), 0.68 * clamp(t, -1, 1), 0.97 - 0.091 * t, 1790)
         const u = valleyStation(3, sec.len)
         if (abs(sec.u - u) < 178 && valleyEncounter(u, sec.len) === 4) {
@@ -1279,7 +1279,7 @@ function createAmbience(ctx, output) {
         }
       }
       if (id === 4) {
-        const t = (sec.u - 175) / runState.speed
+        const t = (sec.u - 175) / speed
         add('market', 'crowd', 0.065 * step(2.24, 0.29, abs(t)), 0.56, 0.86, 1830)
         add('wheel', 'hull', 0.032 * step(1.82, 0.36, abs(t)), 0.69, 0.73, 1110, 1.26)
       }
@@ -1312,7 +1312,7 @@ function createAmbience(ctx, output) {
     if (f?.yeti || f?.slides) {
       // Keep the calls and cracks aligned with their world positions,
       // even after a pause, seek, or a change in boost speed.
-      const pace = (runState.speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
+      const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
       if (f.yeti) {
         const v = f.yeti,
           offset = yetiTime(v) + 0.516
@@ -1361,7 +1361,7 @@ function createAmbience(ctx, output) {
         offset = age * pitch
       if (offset >= 0 && offset < fieldLengths.relay) {
         const x = (f.feeder ? 4.13 : 6.53) - runner.x
-        const pace = (runState.speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
+        const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
         add(
           'trip',
           'relay',
@@ -1408,7 +1408,7 @@ function createAmbience(ctx, output) {
       add('school', 'fin', fx * (0.025 + 0.051 * step(16, 2, abs(z))), 0.63 * side, 1.22 + 0.18 * side, 1800)
     }
     if (index === 8) {
-      const pace = (runState.speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
+      const pace = (speed * (1 + boostGain * line.thrust)) / speedAt(runState.D)
       for (let i = 0; i < f.event.length; i++) {
         const s = frontierEvent.rockStation(f.event[i]),
           age = timeAt(runState.D) - timeAt(s) + 0.631
@@ -1566,8 +1566,8 @@ function createAmbience(ctx, output) {
     const r = runner.ride,
       bank = abs(r.bank),
       turn = clamp(0.71 * bank + 0.8 * abs(r.trim) + r.load * 0.38)
-    const power = clamp((runState.speed - 27) / 58),
-      wreck = side ? step(0, 0.49, min(runState.D - side.from, side.to - runState.D) / runState.speed) : 0
+    const power = clamp((speed - 27) / 58),
+      wreck = side ? step(0, 0.49, min(runState.D - side.from, side.to - runState.D) / speed) : 0
     add('deepWater', 'reef', sub * (0.053 + 0.011 * sin(1.21 * time)), -0.32, 0.79 + 0.044 * turn, 1390)
     add(
       'screw',
@@ -1606,7 +1606,7 @@ function createAmbience(ctx, output) {
     const swell = ride * (1 - sub),
       contact = swell * step(0.18, 0, p.jump)
     const foam = clamp(0.23 + 0.67 * p.low + 0.41 * pulse)
-    const power = clamp((runState.speed - 38) / 79) + surge * 0.36
+    const power = clamp((speed - 38) / 79) + surge * 0.36
     add(
       'front',
       'breakers',
@@ -1658,7 +1658,7 @@ function createAmbience(ctx, output) {
     const motor = wild ? frontierEngine[i] : coastEngine[id]
     const load = r.load,
       bank = r.bank,
-      drive = clamp((runState.speed - 18) / 69),
+      drive = clamp((speed - 18) / 69),
       contact = r.grip * fade
     if (motor) {
       const lift = i === 6 ? 0.146 * line.wheelie : 0
@@ -1673,7 +1673,7 @@ function createAmbience(ctx, output) {
           0.124 * surge +
           0.039 * r.impact +
           0.019 * sin(7.1 * time))
-      const engage = sec.start ? step(0, 0.34, min(u, sec.end) / runState.speed) : 1
+      const engage = sec.start ? step(0, 0.34, min(u, sec.end) / speed) : 1
       add(
         'engine',
         'motor',
@@ -1810,7 +1810,7 @@ function createAmbience(ctx, output) {
         )
       }
     }
-    const fade = step(0, 1.16, min(sec.u, sec.end) / runState.speed)
+    const fade = step(0, 1.16, min(sec.u, sec.end) / speed)
     const coast = wild
       ? [0.017, 0.045, 0.028, 0.034, 0.058, 0, 0, 0, 0, 0, 0.013, 0][i]
       : [0.024, 0.013, 0.015, 0.05, 0.046, 0, 0, 0, 0.057, 0][id]
@@ -1865,7 +1865,7 @@ function createAmbience(ctx, output) {
         'cycle',
         fade * r.grip * (0.023 + 0.018 * abs(r.bank) + 0.024 * line.wheelie),
         0.16,
-        0.78 + min(0.55, runState.speed * 0.007) + 0.236 * line.wheelie,
+        0.78 + min(0.55, speed * 0.007) + 0.236 * line.wheelie,
         4180
       )
     }
@@ -1890,7 +1890,7 @@ function createAmbience(ctx, output) {
     landmarks(sec, line.forks.get(sec.start))
     if (
       !wild &&
-      (id === 6 || (sec.next === 6 && sec.end < max(56, 0.52 * runState.speed)) || (id === 7 && elapsed - flag < 2.61))
+      (id === 6 || (sec.next === 6 && sec.end < max(56, 0.52 * speed)) || (id === 7 && elapsed - flag < 2.61))
     )
       raceTrack(sec, surge)
     mixFrame(now)

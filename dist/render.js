@@ -2346,7 +2346,7 @@ function flush(ui = false) {
     if (view) bindProjection(view.basis)
     uniform('immersed', skyState.submerged)
     if (pass === 0) {
-      uniform('approachLight', step(52, 126, runState.speed))
+      uniform('approachLight', step(52, 126, speed))
       const glow = railHeat.power > 0 ? railHeat : exhaustLight
       uniform('pipePower', glow.power)
       if (glow.power) {
@@ -2378,7 +2378,7 @@ function flush(ui = false) {
     if (pass === 0) {
       // Traffic keeps its full sightline. On the Coast the far deck can
       // otherwise appear as a rectangle before its banks come into view.
-      const k = step(103, 170, runState.speed),
+      const k = step(103, 170, speed),
         sec = section(runState.D)
       uniform('laneVisibility', runState.expedition ? [k, k, -1] : [k, k * step(0, 96, sec.u), sec.end])
     }

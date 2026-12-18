@@ -24,7 +24,7 @@ function clothStep(p, o, dt) {
   const rig = p.cloth,
     flight = o.fly,
     board = o.snow + o.skate
-  const air = clamp(runState.speed / 29 + 0.26 * (line?.boost || 0)),
+  const air = clamp(speed / 29 + 0.26 * (line?.boost || 0)),
     load = air * air * (1 - 0.28 * p.low),
     now = time
   const soak = max((skyState.rain || 0) * 0.9, o.swim, o.jet * 0.73, o.snow * 0.17, (o.surf || 0) * 0.86)
@@ -219,7 +219,7 @@ function scooterWash() {
       const p = trail[k],
         u = trail[k - 1] || p
       const w = u === p ? 1 : clamp((s - u.s) / max(0.01, p.s - u.s))
-      const age = max(time - mix(u.t, p.t, w), d / runState.speed),
+      const age = max(time - mix(u.t, p.t, w), d / speed),
         f = step(0.01, 0.98, d / 4.6)
       const weight = step(4.5, 1.2, d) * step(0.31, 0.07, age)
       if (weight <= 0) continue
@@ -362,7 +362,7 @@ function shieldTrail(p, o, dt) {
       s: runState.D - 0.138,
       vx: a * (0.4 + 1.65 * r),
       vy: 1.5 * cos(t) + 0.829,
-      vz: -runState.speed * 0.55,
+      vz: -speed * 0.55,
       sz: 0.019 + 0.044 * r,
       c: r > 0.71 ? 0x7dfff9 : 0x25caff,
       life: 0.136 + 0.154 * r,
@@ -414,7 +414,7 @@ function snowTrace(p, dt, turn = null) {
         y: 0.071,
         vx: a * (1.48 + 7.61 * k) * strength + (sled ? p.lineV : p.snowV) * 0.391,
         vy: 0.51 + (3.3 + 5.38 * r) * strength,
-        vz: -runState.speed * (0.42 + 0.245 * r),
+        vz: -speed * (0.42 + 0.245 * r),
         life,
         age: 0,
         sz: dust ? (0.217 + 0.298 * k) * (0.74 + 0.37 * strength) : 0.018 + 0.054 * k,
@@ -481,7 +481,7 @@ function cycleTrace(i, p, dt) {
       s,
       vx: 0.291 * p.lineV + wind * 3.661,
       vy: 0.33 + 1.241 * q + 1.039 * load,
-      vz: -runState.speed * (0.29 + 0.216 * q),
+      vz: -speed * (0.29 + 0.216 * q),
       life: 0.136 + 0.064 * q,
       sz: dust ? 0.109 + 0.194 * q : 0.019 + 0.036 * q,
       c: color,
@@ -637,7 +637,7 @@ function trailTick(o, dt) {
           wash: true,
           vx: p.lineV * 0.46 + a * (2.3 + 5.7 * power * f),
           vy: 1.51 + 6.15 * power * f,
-          vz: -runState.speed * (0.7 + 0.133 * v),
+          vz: -speed * (0.7 + 0.133 * v),
           life: 0.15 + 0.12 * f,
           sz: mist ? 0.147 + 0.207 * f : 0.01 + 0.039 * f,
           c: mist ? 0xb6dee5 : f > 0.63 ? 0xe0faff : 0x99cedc
@@ -660,7 +660,7 @@ function trailTick(o, dt) {
           y: 0.058,
           vx: a * (0.68 + 2.11 * v + cut * 3.1) + 0.54 * p.lineV,
           vy: 1.14 + 1.86 * v + cut * 2.56 + 1.24 * impact,
-          vz: -runState.speed * (0.49 + 0.24 * v),
+          vz: -speed * (0.49 + 0.24 * v),
           life: 0.14 + 0.11 * f,
           sz: dust ? 0.133 + 0.176 * f : 0.019 + 0.05 * f,
           c: v < 0.54 ? 0xb79469 : v < 0.8 ? 0xe9bf84 : 0xf1d2a3,
@@ -679,7 +679,7 @@ function trailTick(o, dt) {
           s: ds,
           vx: 0.183 * p.lineV + a * (0.45 + 1.24 * q),
           vy: 0.46 + 0.88 * q + 1.11 * cut,
-          vz: -runState.speed * 0.417,
+          vz: -speed * 0.417,
           life: 0.117 + 0.073 * q,
           sz: 0.026 + 0.028 * q,
           c: q < 0.5 ? 0xe2ddc6 : 0xfaf7ed,
@@ -697,7 +697,7 @@ function trailTick(o, dt) {
           s: ds,
           vx: a * (0.62 + v * 2) * cut + 0.38 * p.lineV,
           vy: 0.52 + v * 1.21,
-          vz: -runState.speed * 0.41,
+          vz: -speed * 0.41,
           life: 0.128 + 0.072 * v,
           sz: 0.016 + 0.032 * v,
           c: wet ? 0xb3e6f6 : kart ? 0x242528 : 0xc59660,
@@ -724,7 +724,7 @@ function drawTrails() {
   for (let i = 1; i < tracks.length; i++) {
     let u = tracks[i - 1],
       v = tracks[i]
-    if (v.k !== u.k || v.s - u.s > max(0.7, runState.speed * (v.blades ? 0.057 : 0.02))) continue
+    if (v.k !== u.k || v.s - u.s > max(0.7, speed * (v.blades ? 0.057 : 0.02))) continue
     let jet = v.k === 3,
       snow = v.k === 2,
       w = step(9, 3, runState.D - v.s)

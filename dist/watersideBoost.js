@@ -99,11 +99,7 @@ function waterBoostWake(o) {
       while (index > 0 && rail[index - 1].s > s) index--
       const b = rail[index],
         c = rail[index - 1] || b
-      if (
-        (c === b && s < b.s - 0.03) ||
-        (c.k !== undefined && c.k !== id) ||
-        b.s - c.s > max(1.05, runState.speed * 0.044)
-      )
+      if ((c === b && s < b.s - 0.03) || (c.k !== undefined && c.k !== id) || b.s - c.s > max(1.05, speed * 0.044))
         break
       const f = clamp((s - c.s) / max(0.0001, b.s - c.s)),
         u = d / reach

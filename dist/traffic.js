@@ -169,7 +169,7 @@ function actorX(h, s = obstacleS(h)) {
   return h.l * LANE + (h.cross ? 1.31 * Math.tanh(((s - h.s) * h.cross) / 1.31) : 0)
 }
 function closingSpeed(h, s) {
-  if (h.race) return -runState.speed * h.race.pace * min(1, (s - h.race.grid) / 8)
+  if (h.race) return -speed * h.race.pace * min(1, (s - h.race.grid) / 8)
   if (!h.drive) return 0
   const fraction = runState.D < h.s ? (s - h.s) / h.drive.room : 0
   return h.drive.speed * (1 - fraction * fraction)
@@ -178,8 +178,8 @@ function closingSpeed(h, s) {
 // sound speed. Scale both velocities together so a retreat stays a fall
 // in pitch. Include the same boost that advances the track and riders.
 function passDoppler(wave, ahead, side, vehicle) {
-  const pace = min(1 + boostGain * line.thrust, (0.9 * wave) / max(runState.speed, abs(vehicle), 1))
-  const listener = runState.speed * ahead + runner.lineV * side
+  const pace = min(1 + boostGain * line.thrust, (0.9 * wave) / max(speed, abs(vehicle), 1))
+  const listener = speed * ahead + runner.lineV * side
   return (wave + pace * listener) / (wave - pace * vehicle * ahead)
 }
 function signalFor(h) {
@@ -194,10 +194,10 @@ function signalFor(h) {
 // Side streets and departing vehicles keep their ordinary lights.
 function lampMist(x, y, z, tint = 0xfff6e3, radius = 1, beacon = false) {
   // Roof beacons are visible from the rear of a stopped patrol car too.
-  if (runState.speed < 53 || (beacon ? abs(M[10]) : M[10]) < 0.72) return
+  if (speed < 53 || (beacon ? abs(M[10]) : M[10]) < 0.72) return
   const d = -(M[8] * x + M[9] * y + M[10] * z + M[11])
   if (d < 24 || abs(M[0] * x + M[1] * y + M[2] * z + M[3]) > 4.25) return
-  const strength = step(24, 61, d) * step(53, 126, runState.speed) * (0.974 - 0.487 * skyState.day)
+  const strength = step(24, 61, d) * step(53, 126, speed) * (0.974 - 0.487 * skyState.day)
   const alpha = occlusion,
     pass = layer,
     w = radius * min(1.032, 0.228 + 0.0097 * d)

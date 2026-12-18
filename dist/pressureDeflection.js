@@ -16,7 +16,7 @@ function pressureDeflection(q, t, cast) {
   const { kind, side } = q,
     travel = runState.D - q.d,
     passed = runState.D - q.nose
-  const fade = max(step(0.447, 0.617, t), step(0.505, 0.601, travel / max(34, runState.speed)))
+  const fade = max(step(0.447, 0.617, t), step(0.505, 0.601, travel / max(34, speed)))
   const leave = step(cam.z - 2.11, cam.z - 0.217, passed)
   const move = v => travel + t * (v - 20 * t),
     age = t / 0.705,

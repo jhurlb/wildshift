@@ -2,12 +2,12 @@
 const {Builder,record,outcome}=require('./replay.cjs')
 
 const observeSource=`(()=>{
- const out={mode:uiState.mode,D:runState.D,speed:runState.speed,target:runner.target,x:runner.x,jump:runner.jump,low:runner.low,lane:LANE,hz:[]};
+ const out={mode:uiState.mode,D:runState.D,speed,target:runner.target,x:runner.x,jump:runner.jump,low:runner.low,lane:LANE,hz:[]};
  if(uiState.mode!=='play')return out;
  for(const h of hazards){
   if(h.hit)continue;
   const n=obstacleS(h);
-  if(n<runState.D-6||n>runState.D+runState.speed*1.8+24)continue;
+  if(n<runState.D-6||n>runState.D+speed*1.8+24)continue;
   out.hz.push({n,x:actorX(h,n),type:h.type,depth:obstacleDepth(h)})
  }
  return out
@@ -65,9 +65,9 @@ function driver({seed=7,jumpEvery=[1.4,3.2],swipeShare=.25,dodge=()=>true,lazy=0
 }
 
 const pilotSource=`(()=>{
- const p=runner,out={mode:uiState.mode,D:runState.D,speed:runState.speed,target:p.target,x:p.x,jump:p.jump,low:p.low,air:p.airTime,crouch:p.crouch,shield:p.shield,inv:p.inv,rewinds:reel.left,lane:LANE,hz:[],rows:[],goals:[]};
+ const p=runner,out={mode:uiState.mode,D:runState.D,speed,target:p.target,x:p.x,jump:p.jump,low:p.low,air:p.airTime,crouch:p.crouch,shield:p.shield,inv:p.inv,rewinds:reel.left,lane:LANE,hz:[],rows:[],goals:[]};
  if(uiState.mode!=='play')return out;
- const sec=section(runState.D),f=line.forks.get(sec.start),v=Math.max(runState.speed,1);
+ const sec=section(runState.D),f=line.forks.get(sec.start),v=Math.max(speed,1);
  out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  out.end=sec.end/speedAt(sec.finish);out.u=sec.u;out.len=sec.len;out.key=transferKey(sec.id);out.locked=line.transfer===sec.finish;
  out.roll=line.roll?{land:line.roll.land,abort:!!line.roll.abort}:null;
@@ -861,7 +861,7 @@ const crashes={
 Object.assign(scenarios,crashes);
 
 const huntSource=pred=>`(()=>{
- const p=runner,v=Math.max(runState.speed,1),out={mode:uiState.mode,D:runState.D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
+ const p=runner,v=Math.max(speed,1),out={mode:uiState.mode,D:runState.D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
  if(uiState.mode!=='play')return out;
  const sec=section(runState.D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  for(const h of hazards){
@@ -937,7 +937,7 @@ function huntScenario(id,{tour,ride,seed,targets,seconds,tail=1.5,about}){
 // contact must stay clear of platforms, galleries, the bridge and an
 // undecided side route within a few metres either way.
 const openTrain="(h,n,k,at)=>{if(k!=='train'||h.coach)return false;const f=line.forks.get(section(at).start);"+
- "if(f&&f.choice!==-1&&at-3<f.to&&at+16+.552*runState.speed>f.from)return false;return [-3,0,3].every(d=>!railCovered({nose:at+d,d:at+d,h}))}";
+ "if(f&&f.choice!==-1&&at-3<f.to&&at+16+.552*speed>f.from)return false;return [-3,0,3].every(d=>!railCovered({nose:at+d,d:at+d,h}))}";
 
 const gaps={
  'aura-high-street':huntScenario('aura-high-street',{tour:'coast',ride:'HIGH STREET',seed:83,seconds:80,
@@ -995,7 +995,7 @@ const gaps={
  }
 };
 const windowSource=`(()=>{
- const p=runner,v=Math.max(runState.speed,1),now=timeAt(runState.D),out={mode:uiState.mode,D:runState.D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
+ const p=runner,v=Math.max(speed,1),now=timeAt(runState.D),out={mode:uiState.mode,D:runState.D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
  if(uiState.mode!=='play')return out;
  const sec=section(runState.D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  for(const h of hazards){

@@ -111,7 +111,7 @@ const vaultKeys = [
 function strideSample(phase) {
   // Periodic time warp has a continuous value and derivative at toe-off.
   const u = TAU * (phase - 0.092),
-    rate = 0.27 + 0.15 * step(19, 51, runState.speed)
+    rate = 0.27 + 0.15 * step(19, 51, speed)
   const warp = (rate * sin(u)) / (TAU * (1 + 3.8 * (1 - cos(u))))
   return sampleKeys(strideKeys, mod(phase + warp, 1) * strideKeys.length, true)
 }
@@ -151,7 +151,7 @@ function bendJoint(a, b, hint, upper, lower) {
   return [a[0] + x * reach + q * h, a[1] + y * reach + r * h, a[2] + z * reach + s * h]
 }
 function cadence() {
-  return 1.84 + min(runState.speed, 38) * 0.028
+  return 1.84 + min(speed, 38) * 0.028
 }
 // Follow a tangent-continuous line between the lane centres. Keep the
 // incoming velocity if the rider changes their mind halfway through a turn.
@@ -194,14 +194,14 @@ function steer(p, o, dt) {
 // An escape at the last moment needs a tighter stride than an open lane.
 function closeVehicle(p, pose) {
   const dir = Math.sign(p.lineV),
-    reach = 0.26 * runState.speed
+    reach = 0.26 * speed
   let close = 0
   for (const h of hazards) {
     if (h.hit || h.type || h.id !== pose.id || h.s > runState.D + reach) continue
     const side = (p.x - h.l * LANE) * dir
     if (side < 0 || side >= LANE) continue
     const z = obstacleS(h) - runState.D
-    if (z + obstacleDepth(h) > 0) close = max(close, step(reach, 0.1 * runState.speed, z) * step(LANE, 1.48, side))
+    if (z + obstacleDepth(h) > 0) close = max(close, step(reach, 0.1 * speed, z) * step(LANE, 1.48, side))
   }
   return close * dir
 }

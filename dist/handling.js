@@ -123,8 +123,8 @@ function laneTransfer(p, o, dt, heading, arc, force, grip, wet) {
 // speeds. Only the pose uses this response. The lane path and travel
 // still run at the full speed, even on later laps.
 function steeringSpeed() {
-  const extra = max(0, runState.speed - 48)
-  return min(runState.speed, 48) + extra / (1 + extra * 0.051)
+  const extra = max(0, speed - 48)
+  return min(speed, 48) + extra / (1 + extra * 0.051)
 }
 function rideTick(p, o, dt, oldV) {
   const r = p.ride,
@@ -190,10 +190,7 @@ function rideTick(p, o, dt, oldV) {
     dt
   )
   r.camber = damp(r.camber, arc, 7, dt)
-  r.stroke = mod(
-    r.stroke + dt * (4.79 + min(2.27, runState.speed * 0.026)) * (1 - 0.59 * p.low) * (1 - 0.74 * p.jump),
-    TAU
-  )
+  r.stroke = mod(r.stroke + dt * (4.79 + min(2.27, speed * 0.026)) * (1 - 0.59 * p.low) * (1 - 0.74 * p.jump), TAU)
   // Sample bow, stern and both sides in the hull's own heading. Suppress
   // high frequency chop as planing speed rises. Let the hull lift clear.
   let heave = 0,

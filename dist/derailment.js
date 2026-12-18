@@ -7,7 +7,7 @@ function railCovered(q) {
     f = line.forks.get(sec.start)
   const bridge = f?.event[1]?.s ?? f?.event[0]?.s ?? Infinity
   const from = q.nose - 1,
-    to = q.nose + 13 + 0.552 * runState.speed
+    to = q.nose + 13 + 0.552 * speed
   if (q.h.coach || q.d - q.nose > 1.36) return true
   if (f?.choice === 1 && from < f.to && to > f.from) return true
   if (from < bridge + 4 && bridge - 4 < to) return true

@@ -130,7 +130,7 @@ function boreTrace(p, dt) {
         s: back,
         vx: a * (1.4 + cut * 8.4 * h) + p.lineV * 0.47,
         vy: 1.15 + cut * (3.3 + 4.27 * q) + 0.64 * r.impact,
-        vz: -runState.speed * (0.68 + 0.21 * h),
+        vz: -speed * (0.68 + 0.21 * h),
         life: 0.179 + 0.12 * h,
         sz: 0.017 + q * 0.042,
         c: 0xcbfbff

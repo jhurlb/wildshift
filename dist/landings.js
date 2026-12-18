@@ -141,7 +141,7 @@ function arrival(o) {
       const lift = air ? 0.29 : bubble ? 1.13 : water ? 3.46 : snow ? 2.46 : loose ? 2.01 : frost ? 1.88 : 1.163
       const sideV = air ? 0.872 : bubble ? 1.16 : water ? 5.727 : snow ? 5.14 : loose ? 4.166 : 2.379
       const vx = a * side * (shine ? 3.551 + 2.76 * q : sideV * (0.379 + 0.714 * q)) + p.lineV * 0.42
-      const forward = runState.speed - min(0.64 * runState.speed, shine ? 3.62 + 2.16 * q : 7.77 + 4.28 * h)
+      const forward = speed - min(0.64 * speed, shine ? 3.62 + 2.16 * q : 7.77 + 4.28 * h)
       const vy =
         side * (shine ? 2.297 + 1.72 * (1 - q) : lift * (0.47 + 0.93 * v) * (mist ? 0.721 : 1)) +
         (plunge ? 0 : slope * forward)
@@ -225,7 +225,7 @@ function flowLift() {
         y: y + 0.397 * q,
         vx: a * (2.95 + 0.82 * h) + 0.41 * p.lineV,
         vy: 1.41 + 2.07 * q,
-        vz: -runState.speed + min(12, 0.36 * runState.speed) + 3.067 * h,
+        vz: -speed + min(12, 0.36 * speed) + 3.067 * h,
         gravity: 11,
         age: 0,
         life: 0.229 + 0.098 * h,

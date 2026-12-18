@@ -14,7 +14,7 @@ function gateDeflection(q, t, cast) {
   const turn = step(0, 0.633, t),
     split = step(0.025, 0.293, t)
   // Clear the nearest following row, including a boost fired on contact.
-  const fade = max(step(0.444, 0.635, t), step(0.546, 0.655, travel / max(34, runState.speed)))
+  const fade = max(step(0.444, 0.635, t), step(0.546, 0.655, travel / max(34, speed)))
   const stage = kind === 'scaffold'
   const leave = step(cam.z - (stage ? 4.16 : 1.42), cam.z - 0.114, passed)
   function part(n, pose) {

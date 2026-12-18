@@ -46,7 +46,7 @@ function recordFrame(force = false) {
   const scene = {
     D: runState.D,
     time,
-    speed: runState.speed,
+    speed,
     elapsed,
     score: runState.score,
     combo: runState.combo,
@@ -128,7 +128,7 @@ function restoreFrame(f) {
   runState.D = f.D
   time = f.time
   elapsed = f.elapsed
-  runState.speed = f.speed
+  speed = f.speed
   runState.score = f.score
   runState.combo = f.combo
   runState.lastCoin = f.lastCoin
@@ -173,7 +173,7 @@ function rewindTick(dt) {
     time = mix(f.time, g.time, u)
     elapsed = clock
     runState.D = mix(f.D, g.D, u)
-    runState.speed = mix(f.speed, g.speed, u)
+    speed = mix(f.speed, g.speed, u)
     // Tilt once from the recorded bank. Render-only frames during a
     // paused rewind must leave the horizon at its last sampled angle.
     cam.roll = mix(f.roll, g.roll, u) + 0.048 * rewindPower() * sin((TAU * reel.age) / rewindDuration)
@@ -226,7 +226,7 @@ function rewindWake() {
   let next = reel.index + 1
   layer = 1
   for (let j = 1; j <= (geomDetail > 0.48 ? 3 : 2); j++) {
-    const distance = j * (1.66 + 0.056 * runState.speed) * power
+    const distance = j * (1.66 + 0.056 * speed) * power
     while (next < v.length && v[next].D < runState.D + distance) next++
     if (next >= v.length) break
     const f = v[next++],
