@@ -64,8 +64,6 @@ export function projectiles(q, t, cast, offset = q.kind === 'pallet' ? 1.479 : 0
 export function snowmanDeflection(q, t, cast) {
   const a = q.side,
     travel = D - q.d
-  // The middle ball takes the blow. Its twig arms cartwheel uphill
-  // while the head looks back and the loose hat catches the wind.
   const f = 1 - exp(-6.49 * t),
     fling = t * (13.46 - 15.4 * t)
   const clear = advance => step(5.828, 2.669, (q.clearance ?? Infinity) - advance)
