@@ -204,7 +204,7 @@ function resultDetails() {
   fitText(pointsNow() + ' PTS', 0, 86, 15, 42, 342, 0xffca57, 0.097)
   fitText(caption, 0, 50, 12, 13.5, 344, seaGlassUI, 0.035)
   for (const [x, value, label, tint] of [
-    [-119, distance() + ' M', record ? 'NEW BEST' : 'DISTANCE', record ? seaGlassUI : white],
+    [-119, distance() + ' M', runState.record ? 'NEW BEST' : 'DISTANCE', runState.record ? seaGlassUI : white],
     [0, score + ` X ${coinPoints}`, 'COINS', 0xffca75],
     [119, line.style, 'SKILL PTS', seaGlassUI]
   ]) {

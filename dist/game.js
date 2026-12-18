@@ -1,6 +1,5 @@
 'use strict'
 let score = 0,
-  record = false,
   muted = false,
   best = 0,
   speed = 0,
@@ -223,7 +222,7 @@ function resetRunState() {
   runState.D = startD
   time = elapsed = score = combo = speed = through = noteTime = 0
   lastCoin = -10
-  record = false
+  runState.record = false
 }
 function enterPractice(slot) {
   // Enter on the clear run-up to the actual transfer, using the same clock
@@ -492,8 +491,8 @@ function finish() {
   if (!practice) saveRecord()
   uiState.mode = 'fall'
   runner.fall = 0
-  record = !practice && distance() > best
-  if (record) {
+  runState.record = !practice && distance() > best
+  if (runState.record) {
     best = distance()
     saveValue(bestKey(), best)
   }

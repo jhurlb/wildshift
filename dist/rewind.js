@@ -196,7 +196,7 @@ function rewindTick(dt) {
   v.length = reel.left ? reel.stop : 0
   reel.stop = -1
   runner.fall = 0
-  record = false
+  runState.record = false
   reel.settle = 0.42
   uiState.mode = 'play'
   weather(runState.D)

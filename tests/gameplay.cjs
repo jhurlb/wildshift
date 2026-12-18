@@ -526,7 +526,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
     stageTick(section(runState.D),1/120);
     if(!f.stamp||!line.wins)throw Error('Practice disabled the challenge');
     finish();tick(2);play();
-    if(!practice||runState.D!==start||record||best!==origin||distance()||line.stamp)throw Error('Wrong practice retry');
+    if(!practice||runState.D!==start||runState.record||best!==origin||distance()||line.stamp)throw Error('Wrong practice retry');
     pause();choose('rides');
     if(uiState.mode!=='rides'||uiState.rideCursor!==slot)throw Error('Picker navigation');
    }
