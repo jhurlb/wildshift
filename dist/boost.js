@@ -1,18 +1,31 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { abs, at, cam, cos, damp, draw, fade, gem, max, min, mix, round, sin, step } from './render.js'
+import { scorePart } from './fallbackMusic.js'
+import { audio } from './sound.js'
+import { height, mod, runState, section, speedAt, tilt } from './route.js'
+import { boostMark } from './pickups.js'
+import { runner } from './rider.js'
+import { fitText, hit, hudInk, midInk, white } from './interface.js'
+import { flowMultiplier } from './lines.js'
+import { frontierBoostTrace, frontierBoostWake } from './frontierBoost.js'
+import { waterBoostWake } from './watersideBoost.js'
+import { coastBoostWake, exhaustLight } from './coastBoost.js'
+import { notifyGame } from './game.js'
 // Build one boost through moves and coins. A pickup grants an extra full
 // boost and keeps the progress already earned, even during a sprint.
-const boostCost = 50,
+export const boostCost = 50,
   boostSeconds = 3,
   boostGain = 0.25,
   spareBoostCoins = 15,
   surgeCoinBonus = 1
-function chargeBoost(n) {
+export function chargeBoost(n) {
   if (uiState.mode !== 'play' || line.surge > 0 || line.charge >= boostCost) return
   line.charge = min(boostCost, line.charge + n)
   if (line.charge === boostCost) audio.fx('charged')
 }
 const boostNotice = { ready: 'BOOST READY', pair: '2 BOOSTS READY', queued: 'BOOST BANKED' }
-function bankBoost() {
+export function bankBoost() {
   if (line.reserve === boostCost) {
     runState.score += spareBoostCoins
     notifyGame(`+${spareBoostCoins} COINS`)
@@ -23,12 +36,12 @@ function bankBoost() {
   }
   audio.fx('boostCell')
 }
-function takeCoin() {
+export function takeCoin() {
   runState.score += (line.flow ? flowMultiplier : 1) + (line.surge > 0 ? surgeCoinBonus : 0)
   line.trialScore++
   chargeBoost(1)
 }
-function fireBoost() {
+export function fireBoost() {
   if (uiState.mode !== 'play' || line.charge !== boostCost || line.surge > 0) return
   line.charge = line.reserve
   line.reserve = 0
@@ -39,7 +52,7 @@ function fireBoost() {
   if (runState.noteTime > 0 && Object.values(boostNotice).includes(runState.note)) runState.noteTime = 0
   audio.fx('surge')
 }
-function cutBoost() {
+export function cutBoost() {
   if (!line.surge) return
   line.surge = 0
   line.stream.length = 0
@@ -56,7 +69,7 @@ function boostIntegral(t) {
   }
   return ramp(t, 0.29) - ramp(t - (boostSeconds - 0.48), 0.48)
 }
-function boostStep(dt) {
+export function boostStep(dt) {
   if (!line.surge) {
     line.thrust = damp(line.thrust, 0, 14, dt)
     if (line.thrust < 0.001) line.thrust = 0
@@ -99,7 +112,7 @@ const boostViews = [
   [0.079, 0.197, -0.27], // ice skates
   [0.093, 0.256, -0.08] // longboard
 ]
-function boostCamera(sec, slope, portrait) {
+export function boostCamera(sec, slope, portrait) {
   const t = line.thrust
   if (!t) return
   let [width, back, response] = boostViews[scorePart(sec)]
@@ -121,7 +134,7 @@ function boostCamera(sec, slope, portrait) {
   cam.y += pull * (0.4 - slope)
   cam.fov += width * gain * (t + ease * (drive + 0.1))
 }
-function boostMeter({ edge, strip, k }) {
+export function boostMeter({ edge, strip, k }) {
   const active = line.surge > 0,
     full = line.charge === boostCost,
     ready = full && !active
@@ -164,7 +177,7 @@ function boostMeter({ edge, strip, k }) {
 }
 // Only the skateboard needs a separate path on Coast. Other rides
 // already record footfalls, carving edges, propellers or wheel ruts.
-function traceBoost(o) {
+export function traceBoost(o) {
   if (!line.surge) return
   if (o.wild) return frontierBoostTrace()
   if (o.id !== 4) return
@@ -184,7 +197,7 @@ function traceBoost(o) {
   })
   while (v.length > 19 || D - v[0].s > 6.2) v.shift()
 }
-function boostWake(o) {
+export function boostWake(o) {
   exhaustLight.power = 0
   const intensity = line.thrust
   if (intensity < 0.002 || uiState.mode === 'shields' || uiState.mode === 'over' || uiState.mode === 'fall') return
