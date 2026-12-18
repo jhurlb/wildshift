@@ -26,7 +26,6 @@ import { pointInFrame } from './attachments.js'
 import { reefSeed } from './reeflife.js'
 import { boreBrush, boreMesa, tidalShale } from './estuary.js'
 import { boreLevel, riverDolphin } from './surf.js'
-// Remnants of a broken caldera stand above the entrance to the reef.
 // Folded strata, abraded feet and a much narrower cliff crown share
 // vertices between the distant silhouette and its nearest refinement.
 const calderaWall = (() => {
@@ -74,7 +73,6 @@ const calderaWall = (() => {
   delete fine.grid
   return [parent, fine]
 })()
-// Each pair has a different height and a break in a different direction.
 // The first two eastern stacks fall back from the whale's landing pool.
 const calderaSpurs = [
   [15, 10, 9, 26, 17, 6],
@@ -143,8 +141,6 @@ export function reefPassage(s, sec) {
         })
       }
     } else {
-      // The weathered cap stays dry. The same ferruginous cliff descends
-      // through the waterline and takes on the estuary's colour above it.
       for (const a of signs) {
         const k = mod(i * 7 + 2 * a, 4),
           f = step(89, 4, local)
@@ -166,7 +162,6 @@ export function reefPassage(s, sec) {
   })
 }
 
-// The submerged cone continues offshore as two low arcs of basalt.
 // Keep a deep central channel open for the travelling whale. The far
 // end of the crescent follows the shelf length on faster laps.
 export function outerCaldera(s, sec) {
@@ -192,8 +187,7 @@ export function outerCaldera(s, sec) {
   occlusion = old
 }
 
-// Ballistic spray. The low cloud touches the water at each launch site
-// and only the droplets rise to full height. Never chase the camera.
+// Never chase the camera.
 function reefSplash(x, z, t, r, crest, sea, river = false) {
   if (t < 0 || t > 1.54) return
   const alpha = occlusion,
@@ -224,8 +218,6 @@ function reefSplash(x, z, t, r, crest, sea, river = false) {
   occlusion = alpha
   layer = group
 }
-// A broken crown of water with a rolled lip. Expand the base as the
-// sheet collapses, leaving a wash below the last falling droplets.
 const breachLip = surface(108, 7, (j, a) => {
   const [r, h] = [
     [0.68, -0.31],
@@ -275,8 +267,7 @@ function breachWash(x, z, t, r, h, sea) {
   occlusion = alpha
   layer = group
 }
-// A lateral breach on the far side of the channel. Stage the roll
-// before the rider is alongside so the pale throat clears the boats.
+// Stage the roll before the rider is alongside so the pale throat clears the boats.
 // All distances, including the cut in the bank, share one world station.
 export function crossingStation(f) {
   return (f.event[1] || f.event[0]).s + 43
@@ -297,8 +288,6 @@ export function whaleCrossing(f) {
     z = -ahead + 3.19 * age
   occlusion = 1 - (1 - alpha) * step(153, 111, ahead)
   if (abs(age) < 1.68) {
-    // Hold the chin high up to the crest, then lead the flukes back
-    // to the surface with the far pectoral fin.
     const pitch = atan2(9.81 * (age - 0.143), 5.18)
     const roll = -0.26 - 1.769 * step(-0.83, 0.622, age)
     at(x, sea + y, z, 0, 0.594, 0, () => {
@@ -328,9 +317,8 @@ export function whaleCrossing(f) {
 export function diveScene(t) {
   const { dive } = courseAt(D)
   const sea = height(dive - 5) - height(dive)
-  // A second member of the pod sounds at the flooded pass. The back
-  // arches first. The flukes turn towards the rider and disappear just
-  // as the rider dives. Keep the full sweep inside the deeper east cut.
+  // The flukes turn towards the rider and disappear just as the rider dives.
+  // Keep the full sweep inside the deeper east cut.
   if (t > -2.741 && t < 0.42) {
     const sink = step(-1.19, 0.234, t),
       bend = step(-1.395, -0.397, t)
@@ -360,8 +348,7 @@ export function diveScene(t) {
 export function boreMouth(t) {
   const { bore } = courseAt(D),
     start = M[11]
-  // A small school climbs the rock wall into the light. Cool silver,
-  // entirely outside the brighter collision silhouettes.
+  // Cool silver, entirely outside the brighter collision silhouettes.
   const glow = step(-83, -56, start) * step(-18, -31, start)
   if (glow)
     for (let j = 0; j < 23 + 24 * geomDetail; j++) {
@@ -384,8 +371,7 @@ export function boreMouth(t) {
         glow * (0.439 + 0.092 * cos(f * 2))
       )
     }
-  // A travelling pod rides the first standing wave under the sandstone
-  // sill. Keep both fins outboard of the survey floats and collectible line.
+  // Keep both fins outboard of the survey floats and collectible line.
   for (let i = 0; i < 3; i++) {
     const sign = i === 1 ? -1 : 1
     const lead = [10.1, 18.36, 31.72][i],
@@ -417,8 +403,6 @@ export function boreMouth(t) {
   }
 }
 
-// A whale exhales while the crown breaks the surface. The outlet moves
-// with the animal. The drifting spray rises in the vertical direction.
 function blowhole(t, seaY) {
   const release = step(-1.59, -1.27, t) * step(-0.64, -1.121, t)
   if (!release) return
