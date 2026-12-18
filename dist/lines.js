@@ -105,6 +105,7 @@ function loseLine() {
   line.pass = 0
   line.launch = undefined
 }
+const chainWindow = 4.8
 const flowChain = 3,
   flowSeconds = 7,
   flowMaxSeconds = 9,
@@ -128,7 +129,7 @@ function link(name, points = 2, plain = false) {
     l.basic = 0
   l.chain++
   l.peak = max(l.chain, l.peak)
-  l.until = elapsed + 4.8
+  l.until = elapsed + chainWindow
   l.last = elapsed
   if (l.chain >= flowChain) l.flow = active ? min(flowMaxSeconds, l.flow + flowExtension) : flowSeconds
   const award = points * (active ? 2 : 1)
@@ -287,7 +288,7 @@ function lineTick(dt, o, last) {
   l.accent = max(0, l.accent - dt * 2.9)
   l.flow = max(0, l.flow - dt)
   if (!l.flow && elapsed >= l.until) l.chain = 0
-  if (l.basic && (elapsed - l.lastBasic >= 4.8 || s.start !== last.start)) l.basic = 0
+  if (l.basic && (elapsed - l.lastBasic >= chainWindow || s.start !== last.start)) l.basic = 0
   l.boost = damp(l.boost, l.flow ? 1 : 0, 4.6, dt)
   l.catchAir = l.launch === undefined ? 0 : step(0, 0.31, elapsed - l.launch) * step(1.04, 0.49, elapsed - l.launch)
   if (s.start !== last.start) l.landing = { entry: true, perfect: !!l.pass && l.transfer === s.start }
