@@ -43,7 +43,7 @@ export function coastBoostPose(m, p, o) {
   o.boostGear = m.gear
   m.gear.boost = { k, contact, load }
   if (!load) return
-  // Brace over the wheel. The pedals, wheel and seat keep the same mounts.
+  // The pedals, wheel and seat keep the same mounts.
   m.lean -= 0.184 * load
   m.shoulder -= 0.038 * m.r.steer * load
   m.neckLift = 0.066 * load
@@ -96,8 +96,6 @@ function kartFlames(g) {
     const pulse = 0.077 * sin(t * 41 + a * 2.5) + 0.106 * sin(t * 23 - a)
     const len = (0.957 + 0.458 * pop + pulse) * (0.52 + 0.48 * power)
     const dia = (0.261 + 0.079 * pop + 0.043 * pulse) * (0.46 + 0.54 * power)
-    // A blue root, hot core and separate shearing tongues. The hot gas
-    // leaves parallel to the silencer, then curls into the moving air.
     at(...tip, -0.139, 0.018 * a, 0, () => {
       occlusion = 1 - 0.41 * power
       draw(softPuff, 0, 0.008, 0.156, 0.476, 0.467, 0.669, 0xff7829, 8.32)
@@ -180,7 +178,7 @@ function coastDrivePose(m, p, o) {
     m.shoulder -= 0.109 * load * m.swing
     m.neckLift = 0.072 * load
   } else if (wing) {
-    // Flatten from the sternum. Arms and cloth share the same wrists.
+    // Arms and cloth share the same wrists.
     m.lean -= 0.149 * load
     m.roll -= 0.086 * load * m.turn
     m.neckLift = 0.047 * load
@@ -223,7 +221,6 @@ export function coastDriveArms(m, o, a, hand, elbow) {
     hand[2] = mix(hand[2], a > 0 ? -0.334 : 0.092, tuck)
     elbow[0] += 0.232 * w * a
   } else {
-    // The skating arm recovers behind the hip while its opposite drives.
     const front = step(0.147, -0.426, hand[2])
     // Leave room for the knee until the arm has cleared the hip.
     const width = clamp(w)
@@ -258,8 +255,7 @@ function coastWakePath(path, key, spacing, margin, emit) {
     emit(c, b, t, mix(c.x, b.x, t), D - s, d, i, fade)
   }
 }
-// The ram-air suit already records the seam at each wrist. Lift rolls
-// opposite ways off these two tips, with droplets separating in the curl.
+// The ram-air suit already records the seam at each wrist.
 function wingMist(h) {
   for (const a of signs) {
     const side = a < 0 ? 'left' : 'right',
@@ -277,7 +273,6 @@ function wingMist(h) {
       if (d > 0.012) {
         occlusion = 1 - 0.869 * k
         rod(prev, curl, size, 0xc8e5f4, w / size, 7, 8.32)
-        // A narrow sunlit rim appears only on the outside of each roll.
         occlusion = 1 - k * (0.41 + 0.28 * cos(phase))
         rod(prev, curl, 0.033, 0xefffff, 1.13, 6, 8.042)
         size = w
@@ -300,7 +295,6 @@ function wingMist(h) {
   }
 }
 // Use the same centre, width and edge pressure as the physical groove.
-// A hard heel-side cut throws a sheet across the outside of the turn.
 function shearSnow(g) {
   const h = g.boost,
     last = newestTrack()
@@ -362,8 +356,6 @@ function shearSnow(g) {
     }
   })
 }
-// Find the bottom of a banked wheel or the rounded tread in the track
-// frame. Contact transfers from heel to toe before the ankle lifts.
 function drivePrint(g, a, skate) {
   const sole = g.boost[a],
     up = axisOf(g.track, 1)
@@ -374,7 +366,6 @@ function drivePrint(g, a, skate) {
     z,
     push
   if (skate) {
-    // Project the wheel radius into the plane of the canted axle.
     const lateral = dot3(up, axisOf(sole, 0))
     const radius = 0.047 / max(0.001, Math.hypot(vertical, pitch))
     x = -0.028 * clamp(lateral * 57, -1, 1)
@@ -423,7 +414,6 @@ function pushWake(g, skate) {
   for (const a of signs) {
     const pressure = path.at(-1)?.[a]?.pressure
     if (skate && pressure > 0.05) {
-      // The four bearing caps sit just outside the real wheel hubs.
       const m = M
       M = h[a]
       occlusion = 1 - 0.856 * pressure
@@ -442,7 +432,6 @@ function pushWake(g, skate) {
       const q = 0.5 + 0.5 * sin(i * 13.7 + a * 1.4),
         v = 0.5 + 0.5 * cos(i * 18.13 - a)
       if (skate) {
-        // The sideways push strips water or loose road grit off the edge.
         const dx = d * (0.06 + (0.089 + 0.187 * push) * q)
         const rise = max(0.018, d * (0.113 + 0.231 * v + 0.137 * push - 0.091 * d))
         const strength = k * (0.58 + 0.317 * push)
@@ -467,7 +456,6 @@ function pushWake(g, skate) {
           draw(gem, x + a * dx * 0.534, y + 0.029, z, 0.047, 0.021, 0.296, tone, 8.042)
         }
       } else {
-        // Ballast and rain kick out in short fans on alternating footfalls.
         const force = 0.706 + 0.356 * push + 0.136 * h.strike
         const dx = 0.047 + d * (0.121 + 0.184 * q) * force,
           rise = max(0.031, d * (force * (0.276 + 0.394 * v) - 0.137 * d))
