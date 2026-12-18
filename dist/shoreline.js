@@ -5,9 +5,6 @@ import { buoy, sloop } from './worldModels.js'
 import { mod } from './route.js'
 import { headlands, summitMesh } from './terrain.js'
 import { waveY } from './dynamics.js'
-// Closed blocks cut from the same tilted beds. The broad planar faces
-// come from the angular profile. Successive ledges retreat at different
-// heights but carry the same vertical joints all the way to the tide.
 function seaStack(kind) {
   const phase = kind * 2.39996,
     lean = 0.136 * sin(phase + 1.82)
@@ -79,8 +76,7 @@ function seaStack(kind) {
 }
 export const stacks = Array.from({ length: 5 }, (_, i) => seaStack(i))
 const chalk = [0x989187, 0x918e88, 0x777d81, 0x8f8a80, 0xa19e95]
-// Recessed fracture planes, stepped buttresses and skerries on the
-// exposed edge. Use only station-derived variation, independent of LOD.
+// Use only station-derived variation, independent of LOD.
 function outcrop(id, w, h, d, water = true) {
   function block(j, x, z, width, height, depth, angle) {
     const k = mod(id * 7 + j * 3, stacks.length)
@@ -114,8 +110,6 @@ function outcrop(id, w, h, d, water = true) {
   block(8, 0.448 * side, 0.623, 0.171, 0.148, 0.185, -0.29)
   block(9, -0.526 * side, 0.589, 0.129, 0.096, 0.194, 0.27)
 }
-// Back the harbour with long ridges running parallel to the coast.
-// Breaks between the nearer shelves frame the towers across open water.
 export function railShore(s, sec) {
   const u = sec.u
   if (u % 80 === 50 && sec.end > 58) {
