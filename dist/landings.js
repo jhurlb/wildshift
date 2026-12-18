@@ -62,7 +62,6 @@ export function arrival(o) {
               : clay
                 ? 0xae906a
                 : 0x908784
-  // Launch each sheet from the rail, tube, trailing edge or tire.
   const width = air
     ? o.wild
       ? 2.42
