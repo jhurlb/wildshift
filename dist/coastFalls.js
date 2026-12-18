@@ -148,8 +148,6 @@ export const coastFall = (() => {
     opacity(k, () => draw(softPuff, x, y, z, w, h, d, c, 8.31))
   }
 
-  // Cliffside. A porter trolley catches a forward dive. The wheels
-  // run between the rails and a loose suitcase takes a second bounce.
   function casework(c) {
     round(0, 0.148, 0, 0.899, 0.289, 0.582, 0.082, c, 3.05)
     round(0, 0.296, 0, 0.888, 0.041, 0.581, 0.031, 0x593926, 3.04)
@@ -230,8 +228,6 @@ export const coastFall = (() => {
     )
   }
 
-  // Cloud Sea. The startled gull matches the roll, flares and folds
-  // its wings over its tail. Its webbed feet settle on the backpack.
   function passenger(u) {
     const fold = step(0.541, 0.798, u),
       touch = step(0.392, 0.672, u)
@@ -295,8 +291,6 @@ export const coastFall = (() => {
     )
   }
 
-  // Frostline. Loose powder rolls up with the board, then packs into
-  // the foot of a snowman as the last loose flakes settle.
   function powder(q, o, u, a) {
     const roll = step(0.021, 0.617, u),
       pile = step(0.091, 0.461, u),
@@ -361,8 +355,6 @@ export const coastFall = (() => {
     })
   }
 
-  // Glass Bay. A pressure jet lifts the stern into a half-turn. A
-  // smaller pulse rocks the hull once more as it regains the water.
   const spout = surface(16, 14, (j, t) => {
     const u = j / 14,
       r = 0.283 + 0.153 * sin(5 * u + 3 * t) + 0.031 * cos(t * 5 - 11 * u) + 0.294 * u * u
@@ -411,8 +403,6 @@ export const coastFall = (() => {
       ripple((u - 0.468) * 1.902, x, 0, z, 2.721)
     })
   }
-  // Sunset Pier. The deck kicks back up between the rider's heels,
-  // lands a parting tap, then rebounds off one truck and rolls away.
   function slap(q, o, u, a) {
     const stepOff = step(0.001, 0.237, u),
       tap = step(0.169, 0.419, u),
@@ -484,8 +474,6 @@ export const coastFall = (() => {
     )
   }
 
-  // Tidal Gardens. A porcupinefish takes a sharp breath and swells to
-  // twice its size. Each bubble follows its own curved ascent.
   function puffer(u, a) {
     const swell = step(0.467, 0.664, u),
       wobble = spring(u, 0.639, 0.232),
@@ -736,8 +724,6 @@ export const coastFall = (() => {
     })
   }
 
-  // Copper Strand. The rear suspension unloads around the front axle.
-  // The quad settles on four tires while a fiddler crab spots the landing.
   function fiddler(u, a) {
     const shell = 0xbe381c,
       tip = 0xff8b34
