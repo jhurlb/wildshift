@@ -269,6 +269,7 @@ const ink = 0x202a30,
 const runState = {
   D: 0,
   record: false,
+  lastCoin: -10,
   note: '',
   noteTime: 0,
   usedControls: false,

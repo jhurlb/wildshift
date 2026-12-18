@@ -4,8 +4,7 @@ let score = 0,
   best = 0,
   speed = 0,
   elapsed = 0,
-  combo = 0,
-  lastCoin = -10
+  combo = 0
 const bestKey = () => (expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
@@ -219,7 +218,7 @@ function resetRunState() {
   practice = null
   runState.D = startD
   time = elapsed = score = combo = speed = through = runState.noteTime = 0
-  lastCoin = -10
+  runState.lastCoin = -10
   runState.record = false
 }
 function enterPractice(slot) {
@@ -521,8 +520,8 @@ function detect(pose = posture(runState.D)) {
       pickupBurst(o, false)
     } else {
       takeCoin()
-      combo = elapsed - lastCoin < comboWindow ? combo + 1 : 0
-      lastCoin = elapsed
+      combo = elapsed - runState.lastCoin < comboWindow ? combo + 1 : 0
+      runState.lastCoin = elapsed
       if (o.line && ++o.line.count === transferLineCoins) {
         score += transferLineBonus
         notifyGame(`+${transferLineBonus} COINS`)
