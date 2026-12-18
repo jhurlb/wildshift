@@ -52,18 +52,22 @@ function transitionLine(edge, lane, side) {
 }
 const flyerDepth = h => (h.activity === 'flock' ? 2.86 : h.activity === 'glider' ? 1.06 : 0)
 const sharedDepth = (h, blocker) => flyerDepth(h) || (h.street ? streetLength[h.street] : h.type ? 0.51 : blocker)
-const plainObstacles = { depth: h => sharedDepth(h, 0.6) }
+const nearFront = () => 0.43
+const plainObstacles = { depth: h => sharedDepth(h, 0.6), front: nearFront }
 const rideObstacles = [
-  { depth: h => sharedDepth(h, h.coach ? 17.53 : 8.99) },
-  { depth: h => flyerDepth(h) || (h.type === 2 ? 1.72 : h.type ? 0.6 : 1.17) },
+  { depth: h => sharedDepth(h, h.coach ? 17.53 : 8.99), front: nearFront },
+  { depth: h => flyerDepth(h) || (h.type === 2 ? 1.72 : h.type ? 0.6 : 1.17), front: h => airFront(h) },
   plainObstacles,
-  { depth: h => (h.type ? sharedDepth(h, 1.21) : flyerDepth(h) || 2.04) },
+  { depth: h => (h.type ? sharedDepth(h, 1.21) : flyerDepth(h) || 2.04), front: h => (!h.type ? 2.05 : 0.43) },
   plainObstacles,
-  { depth: h => flyerDepth(h) || (h.type === 2 ? 1.64 : 1) },
-  { depth: h => sharedDepth(h, 1.21) },
-  { depth: h => sharedDepth(h, h.bus ? 7.85 : 4.08) },
-  { depth: h => (h.type ? 0.77 : 1.08) },
-  { depth: h => (h.activity === 'log' ? 0.57 : h.activity === 'planks' ? 0.66 : h.type === 2 ? 0.75 : 1.25) }
+  { depth: h => flyerDepth(h) || (h.type === 2 ? 1.64 : 1), front: () => 1 },
+  { depth: h => sharedDepth(h, 1.21), front: h => (!h.type ? 1.38 : 0.43) },
+  { depth: h => sharedDepth(h, h.bus ? 7.85 : 4.08), front: nearFront },
+  { depth: h => (h.type ? 0.77 : 1.08), front: h => (h.type ? 1.19 : 1.73) },
+  {
+    depth: h => (h.activity === 'log' ? 0.57 : h.activity === 'planks' ? 0.66 : h.type === 2 ? 0.75 : 1.25),
+    front: (h, back) => (h.activity === 'paddler' || !h.type ? 1.25 : min(0.9, back))
+  }
 ]
 function obstacleDepth(h) {
   // Rain Steps has full-size parked cars. Only Azure Coast uses the
@@ -513,24 +517,7 @@ function detect(pose = posture(D)) {
   }
   for (let h of hazards) {
     let back = obstacleDepth(h)
-    let front =
-      h.id === 9
-        ? h.activity === 'paddler' || !h.type
-          ? 1.25
-          : min(0.9, back)
-        : h.id === 8
-          ? h.type
-            ? 1.19
-            : 1.73
-          : h.id === 3 && !h.type
-            ? 2.05
-            : h.id === 6 && !h.type
-              ? 1.38
-              : h.id === 1
-                ? airFront(h)
-                : h.id === 5
-                  ? 1
-                  : 0.43
+    let front = (rideObstacles[h.id] ?? plainObstacles).front(h, back)
     const nose = obstacleS(h)
     closePass(h, nose, front, back)
     if (h.race && !h.settled && D - nose > back) scoreOvertake(h)
