@@ -184,6 +184,7 @@ function touchdown() {
 const waveLaunchPoints = 5,
   perfectTransferPoints = 10,
   driftPoints = 3,
+  driftDistance = 1.51,
   driftCooldown = 0.42
 const landingWindow = 0.559,
   transferOpen = 0.59,
@@ -326,7 +327,7 @@ function lineTick(dt, o, last) {
   // One continuous slide pays once, even if it crosses multiple lanes.
   if (slide) l.drift += abs(p.lineV) * dt
   else if (p.shift === 1 || p.low < 0.14) {
-    if (!l.slidePaid && l.drift > 1.51 && elapsed - l.cut > driftCooldown) {
+    if (!l.slidePaid && l.drift > driftDistance && elapsed - l.cut > driftCooldown) {
       l.slidePaid = true
       link(o.surf ? 'RAIL CUT' : o.kart ? 'POWER SLIDE' : o.snow ? 'DEEP CARVE' : 'DRIFT', driftPoints)
       l.cut = elapsed
