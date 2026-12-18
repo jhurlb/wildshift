@@ -967,7 +967,32 @@ const gaps={
   targets:[
    {name:'steam main',pred:"(h,n,k)=>k==='steam'"},
    {name:'basalt',pred:"(h,n,k)=>k==='basalt'"}
-  ]})
+  ]}),
+ 'mouse-synth':{
+  about:'A desktop mouse on a device that cannot decode the recorded stems: hover and press on title, tour and pause buttons by mouse (a touch hover is ignored), the synthesized score through the title and a short Coast Run with a pause.',
+  make(file){
+   const id='mouse-synth';
+   const b=new Builder(id,{seed:107,decodeFail:true});
+   const pointer=(type,label,pointerType='mouse')=>({type,x:0,y:0,pointerType,target:{label}});
+   const press=label=>[pointer('pointerdown',label),pointer('pointerup',label),tap(label)];
+   const hovered=new Set();
+   const w=watch(steps([
+    [1.5,null,pointer('pointerenter','PLAY')],[.4,null,pointer('pointerleave','PLAY')],
+    [.3,null,pointer('pointerenter','FRONTIER','touch')],[.3,null,pointer('pointerleave','FRONTIER')],
+    [.3,null,pointer('pointerenter','FRONTIER')],[.3,null,pointer('pointerdown','FRONTIER')],[.3,null,[pointer('pointerup','FRONTIER'),pointer('pointerleave','FRONTIER')]],
+    [.3,null,pointer('pointerenter','COAST RUN')],[.3,null,press('COAST RUN')],[.4,null,pointer('pointerenter','PLAY')],[.3,null,press('PLAY')],
+    [4,'play',key('KeyP')],[.5,'pause',pointer('pointerenter','RESUME')],[.4,null,press('RESUME')],[3,'play',null]
+   ],pilot({seed:107})));
+   const policy=(g,frame,i)=>{const out=w.policy(g,frame,i),h=g.read('hover');if(h)hovered.add(h);return out};
+   const game=record(file,b,policy,{frames:60*14});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'home','play','pause','play'),'the title, a run and a pause by mouse',seen);
+   need(id,hovered.size>=3,'mouse hover on at least three buttons ('+[...hovered].join(', ')+')',seen);
+   need(id,!game.read('recordings.enabled'),'the synthesized score after the stems failed to decode',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
 };
 Object.assign(scenarios,gaps);
 
