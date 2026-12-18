@@ -6,7 +6,6 @@ let score = 0,
   elapsed = 0,
   combo = 0,
   lastCoin = -10,
-  note = '',
   noteTime = 0
 const bestKey = () => (expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
@@ -405,7 +404,7 @@ function action(a) {
   }
 }
 function notifyGame(message) {
-  note = message
+  runState.note = message
   noteTime = 1.7
 }
 function puff(x, y, s, c, count = 8, k = 1) {

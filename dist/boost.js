@@ -36,7 +36,7 @@ function fireBoost() {
   line.stream.length = 0
   // A quick activation can beat the pickup banner by almost two seconds.
   // Keep simultaneous coin awards and route notices on screen.
-  if (noteTime > 0 && Object.values(boostNotice).includes(note)) noteTime = 0
+  if (noteTime > 0 && Object.values(boostNotice).includes(runState.note)) noteTime = 0
   audio.fx('surge')
 }
 function cutBoost() {

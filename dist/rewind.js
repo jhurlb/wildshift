@@ -51,7 +51,7 @@ function recordFrame(force = false) {
     score,
     combo,
     lastCoin,
-    note,
+    note: runState.note,
     noteTime,
     through,
     x: cam.x,
@@ -133,7 +133,7 @@ function restoreFrame(f) {
   combo = f.combo
   lastCoin = f.lastCoin
   through = f.through
-  note = f.note
+  runState.note = f.note
   noteTime = f.noteTime
   runState.usedControls = f.usedControls
   cam.x = f.x

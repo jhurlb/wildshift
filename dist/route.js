@@ -269,6 +269,7 @@ const ink = 0x202a30,
 const runState = {
   D: 0,
   record: false,
+  note: '',
   usedControls: false,
   failureTip: ''
 }
