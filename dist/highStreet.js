@@ -1,7 +1,42 @@
 'use strict'
+import {
+  abs,
+  at,
+  ball,
+  beam,
+  box,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  half,
+  max,
+  mix,
+  roadFrame,
+  rod,
+  round,
+  sin,
+  step
+} from './render.js'
+import { softPuff } from './models.js'
+import { LANE, cream, ink, mod, signs, timeAt } from './route.js'
+import { navy, red } from './rider.js'
+import { traffic } from './vehicles.js'
+import { carbon } from './coast.js'
+import { beachSkins, guestHead, linen } from './strand.js'
+import { portDetail, portPromenade, walkTop } from './port.js'
+import { pedestrian } from './districts.js'
+import { alloy, graphite } from './crossings.js'
+import { text3 } from './interface.js'
+import { headlamps, lampMist, obstacleS } from './traffic.js'
+import { stageAt } from './stages.js'
+import { cityResponse, fireAddress } from './response.js'
+import { modelPart } from './deflection.js'
+import { hazardList } from './game.js'
 // The cross streets are always open. Each address reserves space for
 // the entire scene, including a second car behind the leading one.
-const streetLength = {
+export const streetLength = {
   car: 4.106,
   bus: 7.877,
   tram: 10.49,
@@ -15,7 +50,7 @@ const streetLength = {
 // On a bend the first coins in the safe lane can cover both headlights
 // one lane over. Check once when laying the row, from the previous lane
 // nine coin intervals out (about .71 s), so steering never resizes them.
-function coversCar(h, previous, safe, gap) {
+export function coversCar(h, previous, safe, gap) {
   if (h.street !== 'car') return false
   const from = h.s - 9 * gap,
     nose = obstacleS(h, from)
@@ -24,7 +59,7 @@ function coversCar(h, previous, safe, gap) {
   const guide = roadFrame(h.s - 3 * gap).x + safe * LANE
   return abs(guide - mix(eye, car, (6 * gap + 5) / (nose - from + 5))) < 0.72
 }
-function planStreet(sec, row, group) {
+export function planStreet(sec, row, group) {
   const h = group[0],
     bay = mod(row + 7 * sec.round, 32)
   const u = h.s - sec.start,
@@ -71,7 +106,7 @@ function planStreet(sec, row, group) {
 }
 // A low-flange track set flush with the street. The conductor and its
 // suspension use the same height as the collector on the cars below.
-function tramWay(s, sec, cross) {
+export function tramWay(s, sec, cross) {
   const span = sec.u === 5 || sec.end === 5
   // The last pair ends against the station sill.
   if (sec.end !== 5)
@@ -132,7 +167,7 @@ function tramFeeder(s) {
   occlusion = old
   layer = pass
 }
-function fleetMark(str, x, y, z, size, colour, material = 4.34) {
+export function fleetMark(str, x, y, z, size, colour, material = 4.34) {
   // Thin extruded letters anchored to the body panel.
   at(x, y, z, 0, 0, 0, () => text3(str, 0, 0, 0, size, colour, 0, 0, material), 1, 1, 0.082)
 }
@@ -244,7 +279,7 @@ function tram(o, detail) {
     box(0, 5.655 - lift, 0, 1.328, 0.017, 0.128, 0xbc8043, 6.52)
   })
 }
-function streetEncounter(o, s) {
+export function streetEncounter(o, s) {
   const detail = o.rebound ? 1 : portDetail(s, 62, 33),
     travel = o.s - s
   if (o.street === 'tram') return tram(o, detail)
@@ -255,7 +290,7 @@ function streetEncounter(o, s) {
 }
 const worksOrange = 0xee561d,
   worksWhite = 0xffedc2
-function trafficPylon(x, z, scale = 1) {
+export function trafficPylon(x, z, scale = 1) {
   at(
     x,
     0.013,
@@ -455,7 +490,7 @@ function amberLight(o, a) {
 
 // Occupy only the sidewalk on the closed side of the roadworks. Keep
 // these reservations after the collision row drops out of view.
-function reserveCurbs(sec) {
+export function reserveCurbs(sec) {
   const plan = line.forks.get(sec.start)
   if (!plan) return
   plan.closed = hazardList()
@@ -469,7 +504,7 @@ function reserveCurbs(sec) {
     )
     .map(h => ({ a: h.l, s: h.s, until: h.s + 9, fire: h.window }))
 }
-function reservedCurb(s, a, sec) {
+export function reservedCurb(s, a, sec) {
   const list = line.forks.get(sec.start)?.closed
   if (list) for (const zone of list) if (a === zone.a && s > zone.s - 5 && s < zone.until + 5) return zone
   return false
