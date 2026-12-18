@@ -1,4 +1,48 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  ball,
+  box,
+  clamp,
+  cos,
+  cyl,
+  detail,
+  draw,
+  ease,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  min,
+  pick,
+  rnd,
+  rod,
+  round,
+  sin,
+  sqrt,
+  step
+} from './render.js'
+import { loft } from './models.js'
+import { eagleRay, jellyBell, seaTurtle } from './worldModels.js'
+import { barrier, courseAt, cream, height, ink, mod, signs, skyState, timeAt } from './route.js'
+import { roadBend } from './handling.js'
+import { traffic } from './vehicles.js'
+import { carbon } from './coast.js'
+import { beachSkins, guestArm, guestFoot, guestHead, shirt, shortsWaist, workTape } from './strand.js'
+import { bubbleVents, gardenShoal, reef, reefFloor, reefSchoolClear, reefWhales } from './reeflife.js'
+import { streetEncounter } from './highStreet.js'
+import { circuitDistrict, highStreet, portRoad, raceSpectator, streetTree } from './port.js'
+import { alloy, graphite, oxide } from './crossings.js'
+import { headlamps } from './traffic.js'
+import { goKart } from './karts.js'
+import { reefPassage } from './reefPassages.js'
+import { modelPart } from './deflection.js'
+import { hazardList, obstacleDepth } from './game.js'
 function turtle(r, t = time, shell = 0x926636) {
   at(0, 0, 0, 0, 0, 0, () => seaTurtle(t, shell), r)
 }
@@ -8,7 +52,7 @@ function rayFish(t = time, c = 0x2763a0, sail = 0) {
 function jelly(t, c) {
   jellyBell(t, c)
 }
-function oceanLife(k) {
+export function oceanLife(k) {
   const track = courseAt(D),
     { dive, bore } = track
   const sea = height(dive - 5) - trackY,
@@ -34,7 +78,7 @@ function oceanLife(k) {
   bubbleVents(track)
 }
 // Narrow and stepped silhouettes break up the two sides of the boulevard.
-function tower(x, z, w, h, d, c, detailLevel) {
+export function tower(x, z, w, h, d, c, detailLevel) {
   const glass = pick([0x305572, 0x436d7b, 0x56728a, 0x29536b])
   box(x, h * 0.5, z, w, h, d, c, 3.27)
   box(x, h + 0.23, z, w + 0.48, 0.55, d + 0.48, 0xc5beb2)
@@ -73,7 +117,7 @@ function tower(x, z, w, h, d, c, detailLevel) {
 }
 // Moving cross traffic clears the avenue ahead of the player. Leave an
 // intersection open if any part of a lane obstacle extends into its path.
-function crossingVehicle(s, sec) {
+export function crossingVehicle(s, sec) {
   const line = s + 2
   let next = Infinity
   for (const h of hazardList()) {
@@ -91,7 +135,7 @@ function crossingVehicle(s, sec) {
   const x = a * 22 * ((bus ? 1.013 : 0.84) + extra - ahead)
   if (abs(x) < 31) return { x, a, bus }
 }
-function crossTraffic(s, sec) {
+export function crossTraffic(s, sec) {
   const vehicle = crossingVehicle(s, sec)
   if (!vehicle) return false
   const { x, a, bus } = vehicle
@@ -102,7 +146,7 @@ function crossTraffic(s, sec) {
   occlusion = old
   return a * x > -5 && a * x < (bus ? 13 : 9)
 }
-function streetLamp(a) {
+export function streetLamp(a) {
   const x = a * 5.35
   cyl(x, 2.85, 0, 0.149, 5.77, ink, 0.72)
   cyl(x, 0.497, 0, 0.271, 0.775, graphite, 0.72)
@@ -110,7 +154,7 @@ function streetLamp(a) {
   round(a * 4.972, 5.711, 0, 1.063, 0.183, 0.396, 0.084, ink)
   box(a * 4.879, 5.611, 0, 0.789, 0.052, 0.287, fade(0xffdc9c, 0x171d22, skyState.blackout), 3.93)
 }
-function planter(a) {
+export function planter(a) {
   const x = a * 6.79
   box(x, 0.39, 0, 1.496, 0.641, 1.52, 0x414f56, 6.1)
   box(x, 0.697, 0, 1.581, 0.121, 1.631, alloy)
@@ -118,7 +162,7 @@ function planter(a) {
   cyl(x, 1.738, 0, 0.216, 2.106, 0x765638, 0.63, 8, 3.04)
   streetTree(a, x)
 }
-function crossingSignal(a, occupied) {
+export function crossingSignal(a, occupied) {
   const x = a * 5.34,
     post = 0x364658
   cyl(x, 2.712, 3.99, 0.154, 5.424, post)
@@ -147,7 +191,7 @@ function crossingSignal(a, occupied) {
 function boulevard(s, sec) {
   highStreet(s, sec)
 }
-function pedestrian(j, react, stride = null, crew = false, torso = 0) {
+export function pedestrian(j, react, stride = null, crew = false, torso = 0) {
   const c = [0xbf823d, 0xbf5b42, 0x4684a4, 0x764153, 0xccc8a7, 0x354144][mod(j, 6)]
   const skin = beachSkins[mod(j + 4, 6)],
     trousers = j % 3 ? 0x293039 : 0x5e6061
@@ -206,7 +250,7 @@ function pedestrian(j, react, stride = null, crew = false, torso = 0) {
 }
 // A seated crowd. Reuse a coarse outline at long range and reveal the
 // legs, folded arms and caps as the stands come into view.
-const fanTorso = loft(
+export const fanTorso = loft(
   [
     [-0.013, 0.174, 0.151],
     [0.44, 0.23, 0.135],
@@ -216,17 +260,17 @@ const fanTorso = loft(
   ],
   8
 )
-function spectator(col, i, k) {
+export function spectator(col, i, k) {
   raceSpectator(col, i, k)
 }
 function paddock(s, sec) {
   circuitDistrict(s, sec)
 }
-function newSurface(s, sec) {
+export function newSurface(s, sec) {
   if (sec.id === 5) return reefFloor(s, sec)
   portRoad(s, sec)
 }
-function newScenery(s, sec, near) {
+export function newScenery(s, sec, near) {
   if (sec.id === 5) {
     if (sec.u < 134 || sec.end < 123) reefPassage(s, sec)
     if (sec.end < 10) return
@@ -237,7 +281,7 @@ function newScenery(s, sec, near) {
   if (sec.id === 6) paddock(s, sec, near)
   if (sec.id === 7) boulevard(s, sec, near)
 }
-function newHazard(o, s) {
+export function newHazard(o, s) {
   if (o.street) return streetEncounter(o, s)
   if (o.id === 5) {
     const t = time + o.s,
