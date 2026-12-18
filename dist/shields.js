@@ -11,8 +11,7 @@ function preferredShield() {
 }
 let shieldStyle = preferredShield()
 let shieldOrigin = 'log',
-  shieldDraft = 0,
-  shieldTime = 0
+  shieldDraft = 0
 const shieldIndex = () => (uiState.mode === 'shields' ? shieldDraft : shieldStyle)
 function shieldControl(id) {
   if (id === 'shields') {

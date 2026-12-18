@@ -21,3 +21,4 @@ let buildingBay = null,
   fractureFrames = null
 let line
 let runResult = null
+let shieldTime = 0
