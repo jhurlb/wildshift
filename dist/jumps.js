@@ -90,7 +90,7 @@ function airCoins(k, p, l, before) {
     if (abs(y - (1.04 + 1.97 * p.jump + l.kickY)) > 1.13) continue
     c.collected = true
     takeCoin()
-    combo = elapsed - lastCoin < 0.58 ? combo + 1 : 0
+    combo = elapsed - lastCoin < comboWindow ? combo + 1 : 0
     lastCoin = elapsed
     audio.fx('coin', combo, k.l)
     puff(p.x, y, c.s, yellow, 4, 0.67)
