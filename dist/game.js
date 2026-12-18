@@ -837,13 +837,13 @@ const animalContact = new Float32Array(6 * 3)
 function frame(dt) {
   let pose = posture(runState.D),
     immersion
-  trackY = height(runState.D)
+  runState.trackY = height(runState.D)
   camera(pose)
   // Switch perspective at the chase camera, a few metres behind the dive.
   if (!runState.expedition && pose.swim > 0) {
     const { dive, bore } = courseAt(runState.D)
     if (runState.D > dive - 8 && runState.D < bore + 8) {
-      const eyeDepth = height(dive - 5) - trackY - cam.y
+      const eyeDepth = height(dive - 5) - runState.trackY - cam.y
       immersion = step(-1.16, 1.09, eyeDepth)
     }
   }
@@ -930,7 +930,7 @@ function frame(dt) {
       if (occlusion >= 1) continue
       let x = o.l * LANE,
         z = runState.D - o.s,
-        y = height(o.s) - trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
+        y = height(o.s) - runState.trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
       if (!runState.expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
       if (o.line && o.line.count < transferLineCoins) transferMarker(x, y - 0.54, z)
       if (o.ring) auraRing(x, y, z, 1.04, time * 0.85)
@@ -959,7 +959,7 @@ function frame(dt) {
     let r = b.sz * clamp(b.life * 5, 0.02, 1.6)
     if (b.powder) {
       if (b.y < 0 && !b.wash) continue
-      const y = b.y + height(b.s) - trackY
+      const y = b.y + height(b.s) - runState.trackY
       if (b.dust) {
         const size = b.sz * (0.47 + b.age * 6.54)
         occlusion = 0.31 + 0.69 * step(0.082, 0.246, b.age)
@@ -967,14 +967,14 @@ function frame(dt) {
         occlusion = 0
       } else draw(gem, b.x, y, runState.D - b.s, r * 0.6, r * 0.52, r * 1.11, b.c, -0.32)
     } else if (b.spark) {
-      draw(gem, b.x, b.y + height(b.s) - trackY, runState.D - b.s, r * 0.73, r, r * 4.15, b.c, -0.46)
+      draw(gem, b.x, b.y + height(b.s) - runState.trackY, runState.D - b.s, r * 0.73, r, r * 4.15, b.c, -0.46)
     } else if (b.droplet || b.chip) {
-      let y = b.y + height(b.s) - trackY
+      let y = b.y + height(b.s) - runState.trackY
       if (b.y < 0 && !b.wash) continue
       at(b.x, y, runState.D - b.s, 0, 0, -atan2(b.vx, b.vy), () =>
         draw(gem, 0, 0, 0, r, r * (b.droplet ? 2.21 : 0.51), r * 1.42, b.c, b.droplet ? 1.805 : 3.03)
       )
-    } else draw(gem, b.x, b.y + height(b.s) - trackY, runState.D - b.s, r, r, r * 1.6, b.c, -0.37)
+    } else draw(gem, b.x, b.y + height(b.s) - runState.trackY, runState.D - b.s, r, r, r * 1.6, b.c, -0.37)
   }
   layer = 1
   if (!runState.expedition) waterline()

@@ -957,7 +957,7 @@ const coastUrbanPanorama = (() => {
       const sec = section(s),
         v = mod(floor(s / 100), 23),
         k = mod(v, 4)
-      const y = height(s) - branchHeight(s, sec) - trackY,
+      const y = height(s) - branchHeight(s, sec) - runState.trackY,
         z = runState.D - s
       occlusion = step(203, 309, s - runState.D)
       const docks = step(circuit - 249, circuit + 83, s)
@@ -990,11 +990,13 @@ const coastUrbanPanorama = (() => {
     const site = here.finish,
       dist = site - runState.D
     if (dist > 156 && dist < 231 && (here.id === 8 || here.id === 4))
-      at(0, height(site) - trackY, -dist, 0, 0, 0, () => coastUrbanTransfer(here.id, -dist / speedAt(site), site, true))
+      at(0, height(site) - runState.trackY, -dist, 0, 0, 0, () =>
+        coastUrbanTransfer(here.id, -dist / speedAt(site), site, true)
+      )
     const d = circuit + 15 - runState.D
     if (d < 297 && d > -36) {
       occlusion = step(192, 297, d)
-      at(0, height(circuit) - trackY, -d, 0, 0, 0, () => {
+      at(0, height(circuit) - runState.trackY, -d, 0, 0, 0, () => {
         portAuthority(-1, 26.364, d)
         portAuthority(1, 37.402, d)
       })

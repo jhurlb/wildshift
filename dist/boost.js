@@ -210,7 +210,7 @@ function boostWake(o) {
       phase = mod(runState.D / 23 + i * 0.61803399, 1)
     const across = 2.62 + 1.97 * sin(0.83 * i) * sin(0.83 * i),
       z = -19 + 23 * phase
-    const p = height(runState.D - z) - trackY
+    const p = height(runState.D - z) - runState.trackY
     const y = p + 2.78 + 3.14 * sin(17.213 * i) + 0.55 * o.air
     const k = step(0, 0.24, phase) * step(0.99, 0.71, phase) * intensity
     if (!k) continue

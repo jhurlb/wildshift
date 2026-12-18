@@ -974,7 +974,7 @@ function duneTrack(s, sec) {
   const bridge = start % 190 === 135 && length > 88
   const save = M
   M = identity
-  at(0, height(s) - branchHeight(s, sec) - trackY, runState.D - s, 0, 0, 0, () => {
+  at(0, height(s) - branchHeight(s, sec) - runState.trackY, runState.D - s, 0, 0, 0, () => {
     strandWater(s, sec)
     wetShore()
     box(-13.275, -1.178, 0, 7.72, 2.321, 10, 0xe2bd87, 7.11)

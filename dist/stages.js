@@ -160,7 +160,7 @@ function checkpoint(s, l, y, kind, ring = false) {
   // Keep the chevrons continuous as their stroke approaches one pixel.
   const reach = step(49, 171, -z),
     stroke = 1 + 1.81 * reach
-  at(l * LANE, height(s) - trackY + y, z, tilt(s), 0, 0, () => {
+  at(l * LANE, height(s) - runState.trackY + y, z, tilt(s), 0, 0, () => {
     const brass = kind === 2,
       c = kind === 1 ? 0xff7541 : 0x49dfcf
     if (brass) {
@@ -412,7 +412,7 @@ function pacedRider(f) {
   layer = 1
   laneSubject = 10
   const pose = posture(s)
-  at(0, height(s) - trackY, runState.D - s, tilt(s) - tilt(runState.D), 0, 0, () => {
+  at(0, height(s) - runState.trackY, runState.D - s, tilt(s) - tilt(runState.D), 0, 0, () => {
     avatar(q, pose)
     // Keep the marker close to the head. Like mist and sparks it must
     // not write a solid silhouette over lights farther up the road.
@@ -607,7 +607,7 @@ function featureLane(f, v, range) {
       occlusion = step(range, range + 41, near)
       const y = level(a),
         top = level(b)
-      at(x, (y + top) * 0.5 - trackY, -near - width * 0.5, 0, 0, 0, () => {
+      at(x, (y + top) * 0.5 - runState.trackY, -near - width * 0.5, 0, 0, 0, () => {
         M[6] = (y - top) / width
         if (rail) {
           box(0, -0.098, 0, 0.516, 0.191, width, 0x145364, 4.21)
@@ -640,7 +640,7 @@ function featureLane(f, v, range) {
       z = runState.D - d
     if (z > 7 || -z > range + 41) continue
     occlusion = step(range, range + 41, -z)
-    at(x, bayLevel(d) - trackY + (slide ? 0.149 : 0.012), z, tilt(d), 0, 0, () => {
+    at(x, bayLevel(d) - runState.trackY + (slide ? 0.149 : 0.012), z, tilt(d), 0, 0, () => {
       for (const side of signs) {
         const tip = side * (arm - bar),
           c = j ? cap : cream
@@ -675,7 +675,8 @@ function markedWake(f, v, range) {
   const { s, l } = f.skill,
     x = l * LANE,
     span = 0.166 * v
-  const water = (u, d) => bayLevel(d) - trackY + (f.id === 9 ? boreLevel(u, runState.D - d) : waveY(u, d, time))
+  const water = (u, d) =>
+    bayLevel(d) - runState.trackY + (f.id === 9 ? boreLevel(u, runState.D - d) : waveY(u, d, time))
   for (const side of signs) {
     const u = x + 1.176 * side
     for (const mark of [s - 2 * span, s]) {
@@ -739,7 +740,7 @@ function skimCurrent(f, v, range) {
     const y = 1.361 - 0.924 * cos(t * half) + 0.068 * sin(3.7 * time + 4 * t)
     return [
       x + side * (1.053 + 0.159 * t * t + 0.049 * sin(5 * t + time * 3)),
-      bayLevel(d) - trackY + y,
+      bayLevel(d) - runState.trackY + y,
       runState.D - d
     ]
   }

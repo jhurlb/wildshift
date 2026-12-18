@@ -186,7 +186,7 @@ function drawLanding(b) {
     z = runState.D - b.s
   const w = step(0, 0.043, t) * step(0.002, 0.13, b.life) * step(5.21, 3.19, z)
   if (w < 0.003) return
-  const y = b.y - trackY,
+  const y = b.y - runState.trackY,
     r = b.sz * w,
     old = occlusion
   if (b.landing === 'mist') {

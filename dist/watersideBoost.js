@@ -110,7 +110,7 @@ function waterBoostWake(o) {
         v = 0.5 + 0.5 * cos(i * 13.23 - 1.67 * a)
       const k = power * step(0.997, 0.618, u) * step(0, 0.133, d)
       if (reef) {
-        const y = mix(c.y, b.y, f) - trackY
+        const y = mix(c.y, b.y, f) - runState.trackY
         propellerBoost(a, x, y, z, d, k, phase, q, v)
         continue
       }
@@ -121,7 +121,7 @@ function waterBoostWake(o) {
         back = z - a * ds
       if (pier) {
         const tail = back + mix(c.rear, b.rear, f)
-        prev = wheelBoost(a, side, height(runState.D - tail) - trackY, tail, d, k, q, v, prev)
+        prev = wheelBoost(a, side, height(runState.D - tail) - runState.trackY, tail, d, k, q, v, prev)
         continue
       }
       const turn = surf
@@ -200,7 +200,7 @@ function propellerBoost(a, x, y, z, d, k, t, q, v) {
   const side = x + a * 0.069 * d + radius * sin(phase)
   const lift = y + d * 0.071 + radius * cos(phase)
   const r = 0.084 + 0.071 * v + 0.013 * d
-  const strength = k * step(0.14, 0.69, height(courseAt(runState.D).dive - 5) - trackY - lift)
+  const strength = k * step(0.14, 0.69, height(courseAt(runState.D).dive - 5) - runState.trackY - lift)
   occlusion = 1 - 0.978 * strength
   draw(fleck, side, lift, z, r, r * 1.064, r * 1.263, 0x8eedff, 8.38)
   occlusion = 1 - 0.486 * strength

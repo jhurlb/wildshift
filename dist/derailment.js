@@ -69,7 +69,7 @@ function railWheels(q, t) {
       const near = runState.D - s
       occlusion = max(step(0.422, 0.617, t), step(cam.z - 3.59, cam.z - 0.76, near))
       if (occlusion >= 1) continue
-      at(q.x, bayLevel(s) - trackY, near, 0, 0, 0, () => {
+      at(q.x, bayLevel(s) - runState.trackY, near, 0, 0, 0, () => {
         at(
           spread - q.x,
           seat + h,

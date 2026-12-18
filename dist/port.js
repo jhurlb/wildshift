@@ -98,7 +98,7 @@ function rampPavement(s, kart) {
       y1 = height(cut + 2.5)
     at(
       0,
-      (y0 + y1) * 0.5 - trackY,
+      (y0 + y1) * 0.5 - runState.trackY,
       runState.D - cut - 1.25,
       atan2(y1 - y0, 2.5),
       0,
@@ -134,7 +134,9 @@ function portRoad(s, sec) {
     // keep their datum throughout the climb, even on the two eased ends.
     const parent = M
     M = identity
-    at(0, height(s) - branchHeight(s, sec) - trackY, runState.D - s, 0, 0, 0, () => quayBase(s, sec, kart, false, true))
+    at(0, height(s) - branchHeight(s, sec) - runState.trackY, runState.D - s, 0, 0, 0, () =>
+      quayBase(s, sec, kart, false, true)
+    )
     M = parent
     box(0, -0.682, 0, kart ? 18.922 : 11.343, 1.021, 10, cement, 6.1)
     for (let a of signs) box(a * (kart ? 9.37 : 5.641), -0.468, 0, 0.38, 1.034, 10, graphite, 6.29)
@@ -830,7 +832,7 @@ function skyWalk(s, sec) {
   // The street stays vertical and the viaduct rises between its buildings.
   const parent = M
   M = identity
-  at(0, height(s) - rise - trackY, runState.D - s, 0, 0, 0, () => highStreet(s, sec, true))
+  at(0, height(s) - rise - runState.trackY, runState.D - s, 0, 0, 0, () => highStreet(s, sec, true))
   M = parent
   for (let a of signs) {
     box(a * 5.173, 0.343, 0, 0.591, 0.712, 10, 0x6e7374, 6.1)

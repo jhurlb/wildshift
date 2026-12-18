@@ -135,7 +135,7 @@ function mountainLodge(a, index, s) {
 // central pylons. Reserve the taller Cedar Bowl trees on the side route.
 function gondola(s) {
   if (stageAt(s) || stageAt(s - 16) || stageAt(s + 16) || slideClearing(section(s), s, 0, 19)) return
-  const y = height(s) - trackY,
+  const y = height(s) - runState.trackY,
     span = 13.26,
     radius = 1.93,
     arc = PI * radius,
@@ -212,7 +212,7 @@ function alpineAir(pose) {
       draw(
         softPuff,
         x,
-        height(s) - trackY + 0.123 + 0.493 * p,
+        height(s) - runState.trackY + 0.123 + 0.493 * p,
         z,
         2.22 + u * 1.34,
         0.29 + p * 0.686,

@@ -272,6 +272,7 @@ const ink = 0x202a30,
   berry = 0xad452e
 const runState = {
   D: 0,
+  trackY: 0,
   expedition: false,
   practice: null,
   record: false,
@@ -283,8 +284,7 @@ const runState = {
   usedControls: false,
   failureTip: ''
 }
-let time = 0,
-  trackY = 0
+let time = 0
 // Match the straight chords between the ends of the ten-metre bays.
 // A tangent at one end can leave the other end well above the track.
 function bayLevel(s) {
@@ -295,7 +295,7 @@ function here(s, fn) {
   let grade = (height(s + 5) - height(s - 5)) * 0.1
   at(
     0,
-    (height(s + 5) + height(s - 5)) * 0.5 - trackY,
+    (height(s + 5) + height(s - 5)) * 0.5 - runState.trackY,
     runState.D - s,
     Math.atan(grade),
     0,
@@ -629,7 +629,7 @@ function world(close) {
       // The rider starts descending five metres before the dive. Hold
       // the last bay tile level with the water above the reef.
       if (sec.id === 3 && sec.end < 10)
-        at(0, height(sec.finish - 5) - trackY, runState.D - s, 0, 0, 0, () => surf(s, sec))
+        at(0, height(sec.finish - 5) - runState.trackY, runState.D - s, 0, 0, 0, () => surf(s, sec))
       else here(s, () => surf(s, sec))
     }
     if (occlusion === 1) continue
@@ -637,7 +637,7 @@ function world(close) {
     if (ahead < -(overhang ? 55 : sec.id === 0 ? 35 : 45)) continue
     seed = (s + 202) * 45871
     if (stageAt(s)) here(s, () => sideRoute(s, sec))
-    else at(0, height(s) - trackY, -ahead, 0, 0, 0, () => backdrop(s, sec, step(104, 62, ahead)))
+    else at(0, height(s) - runState.trackY, -ahead, 0, 0, 0, () => backdrop(s, sec, step(104, 62, ahead)))
   }
   occlusion = 0
 }
@@ -653,7 +653,7 @@ function distanceScenery() {
     let sec = section(s),
       { id, u, end } = sec
     occlusion = step(158, 234, s - runState.D)
-    at(0, height(s) - branchHeight(s, sec) - trackY, runState.D - s, 0, 0, 0, () => {
+    at(0, height(s) - branchHeight(s, sec) - runState.trackY, runState.D - s, 0, 0, 0, () => {
       if (id === 9) return estuaryVista(s, sec)
       if (id === 5) return outerCaldera(s, sec)
       mountains(s, sec)
@@ -789,7 +789,7 @@ function hazard(o, s = obstacleS(o)) {
   if (type && o.chapter === undefined && (id === 0 || id === 2)) return courseObstacle(o, x, s)
   const phase = time + o.s
   const rails = id === 0 && o.chapter === undefined ? trainFrame(s) : null
-  at(x, (rails?.y ?? height(s)) - trackY, offset, rails?.pitch ?? tilt(s), 0, 0, () => {
+  at(x, (rails?.y ?? height(s)) - runState.trackY, offset, rails?.pitch ?? tilt(s), 0, 0, () => {
     if (o.chapter !== undefined) return wildHazard(o, s)
     if (id === 9) {
       animalPass = 16

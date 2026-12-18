@@ -713,7 +713,7 @@ run(`{
   if(j===23)action('right');
   if(j===43)action('trick');
   if(j===81)action('left');
-  tick(1/120);trackY=height(runState.D);
+  tick(1/120);runState.trackY=height(runState.D);
   const o=posture(runState.D);avatar(runner,o);boostWake(o);
   if(exhaustLight.power>0){
    if(!o.boostGear?.kart)throw Error('Unseated kart thrust');
@@ -760,7 +760,7 @@ run(`{
    if(j===24)action('up');
    const n=Math.ceil(max(120,speed/.61)*(1+boostGain)/30);
    for(let k=0;k<n;k++)tick(1/(30*n));
-   const o=posture(runState.D);trackY=height(runState.D);camera(o);avatar(runner,o);
+   const o=posture(runState.D);runState.trackY=height(runState.D);camera(o);avatar(runner,o);
    marks=0;emitting=true;boostWake(o);emitting=false;drawTrails();
    if(j>=8&&j<24&&marks>0)visible++;
    if(id!==1&&runner.jump>.2&&marks)throw Error('Airborne surface wake');
@@ -1091,7 +1091,7 @@ run(`{
     if(n===29){
      if(wake&&take&&pickupY(row.at(-1))<2.7)throw Error('Flat launch trail');
      const prior=M;
-     trackY=height(runState.D);buildingBay=new Map();
+     runState.trackY=height(runState.D);buildingBay=new Map();
      try{
       featureModel(f);
       if(!buildingBay.size||prior!==M||laneSubject||occlusion)throw Error('Missing or leaking '+name);
@@ -1428,7 +1428,7 @@ run(`{
   action('trick');line.roll.direction=dir;
   for(let j=0;j<113;j++){
    if(j===73)action('down');
-   tick(1/120);trackY=height(runState.D);
+   tick(1/120);runState.trackY=height(runState.D);
    if(j%2===0)avatar(runner,posture(runState.D))
   }
   if(stroke<.99||!line.perfect||line.roll)throw Error('Missed landing '+slot);
@@ -1597,7 +1597,7 @@ run(`{
    line.forks.clear();hazards=[];tokens=[];generate(sec);tokens=[];
    const rows=hazards;
    for(const h of rows){
-    runState.D=h.s;speed=speedAt(runState.D);time=elapsed=timeAt(runState.D);trackY=height(runState.D);weather(runState.D);
+    runState.D=h.s;speed=speedAt(runState.D);time=elapsed=timeAt(runState.D);runState.trackY=height(runState.D);weather(runState.D);
     const k=contactModel(h,h.s);if(kinds.has(k))continue;
     camera(posture(runState.D));
     kinds.add(k);const before=events.length;
@@ -1651,7 +1651,7 @@ run(`{
     const bits=spray(.223);
     check((bits>0)===light&&bits===spray(.223)&&!spray(.751),k+' material spray');
     if(k==='snowman')check(spray(.574)>0,'snow left glass early');
-    hazards=[];elapsed+=.031;runState.D+=speed*.031;trackY=height(runState.D);
+    hazards=[];elapsed+=.031;runState.D+=speed*.031;runState.trackY=height(runState.D);
     const count=visual();
     check(count>0&&visual()===count,k+' contact');
     // Check the actors themselves after the opening flash, even when
@@ -1659,7 +1659,7 @@ run(`{
     if(k!=='balloon'&&k!=='train'){
      const actor=q.parts?rigidDeflection:roadContact.has(k)?trafficDeflection:livingDeflection;
      const shot=t=>{
-      elapsed=time=q.at+t;runState.D=positionAt(elapsed);trackY=height(runState.D);
+      elapsed=time=q.at+t;runState.D=positionAt(elapsed);runState.trackY=height(runState.D);
       return visual(()=>actor(q,t))
      };
      if(k==='cart'||k==='stall'){
@@ -1701,7 +1701,7 @@ run(`{
  // At the outside rail the third drum used to cross into a train.
  // Check the entire hub, then recheck with an immediate reserve boost.
  ready(0);play();hazards=[];tokens=[];
- runState.D=34*5+.85;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);
+ runState.D=34*5+.85;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);runState.trackY=height(runState.D);
  put(runState.D,-1,1,0,0);put(runState.D,0,0,0,0);put(runState.D+20,0,1,0,0);
  runner.x=-LANE;runner.shield=true;detect();
  const reels=line.impacts[0];
@@ -1720,7 +1720,7 @@ run(`{
  for(const id of [2,1]){
   ready(id);play();hazards=[];tokens=[];
   const edge=courseAt(0).edges[id];
-  runState.D=edge+183;time=elapsed=timeAt(runState.D);trackY=height(runState.D);weather(runState.D);
+  runState.D=edge+183;time=elapsed=timeAt(runState.D);runState.trackY=height(runState.D);weather(runState.D);
   put(runState.D,0,id===2?0:1,id,0);hazards[0].variant=0;
   const at=elapsed;
   time=elapsed=at-.49;runState.D=positionAt(elapsed);recordFrame(true);
@@ -1861,7 +1861,7 @@ run(`{
   muted=false;audio.open();audio.volume();
   cueBank.get=function(k){heard.push(k);return get.call(this,k)};
   ready();play();runState.D=courseAt(0).edges[1]+150;
-  time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);
+  time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);runState.trackY=height(runState.D);
   hazards=[{s:runState.D,l:0,id:1,type:1,activity:'flock'}];tokens=[];heard.length=0;
   detect();
   if(uiState.mode!=='fall'||!heard.includes('fall1')||heard.filter(k=>k.startsWith('move')).join()!=='movebuffet')
@@ -1871,7 +1871,7 @@ run(`{
   for(const person of [{id:8,type:0},{id:8,type:0,relax:true},{id:9,type:0,activity:'paddler'},{id:1,type:1}]){
    for(const own of [true,false]){
     ready();play();runState.D=courseAt(0).edges[order.indexOf(person.id)]+150;
-    elapsed=time=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);
+    elapsed=time=timeAt(runState.D);speed=speedAt(runState.D);runState.trackY=height(runState.D);
     const actor={...person,s:runState.D+.27,l:0};
     hazards=[actor];tokens=[];runner.shield=true;audio.update();
     const cue=actor.type?'movescatter':'moveyelp';
@@ -1900,11 +1900,11 @@ run(`{
   ready();play();
   const s=courseAt(0).edges[runState.expedition?7:1]+146;
   const h={s,id:1,l:-1,variant:2,type:0,chapter:runState.expedition?7:undefined};
-  runState.D=s;time=elapsed=timeAt(s);speed=speedAt(s);trackY=height(runState.D);
+  runState.D=s;time=elapsed=timeAt(s);speed=speedAt(s);runState.trackY=height(runState.D);
   hazards=[h];tokens=[];runner.x=-LANE;runner.shield=true;detect();
   const q=line.impacts[0];
   function balloonFrame(t){
-   elapsed=time=q.at+t;runState.D=positionAt(time);trackY=height(runState.D);
+   elapsed=time=q.at+t;runState.D=positionAt(time);runState.trackY=height(runState.D);
    buildingBay=new Map();
    try{
     balloonDeflection(q,t);
@@ -1928,7 +1928,7 @@ run(`{
   runState.expedition=false;ready();play();
   const f=line.forks.get(0),s=[92,f.from+43,f.to-5.5][site],covered=site>0;
   f.choice=covered?1:-1;
-  runState.D=s;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);
+  runState.D=s;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);runState.trackY=height(runState.D);
   hazards=[];tokens=[];put(s,0,0,0,vermilion);runner.shield=true;
   detect();
   const q=line.impacts[0];
@@ -1944,7 +1944,7 @@ run(`{
     const wheel=tubeGeom(16),{u,i}=buildingBay.get(wheel),out=[];
     for(let j=0;j<i;j+=wheel.stride)if(abs(abs(u[j+1])-.206)<.001){
      const at=runState.D-u[j+11],a=10*floor(at/10),grade=(height(a+10)-height(a))*.1;
-     const gap=(u[j+7]+trackY-height(a)-grade*(at-a))/Math.hypot(1,grade);
+     const gap=(u[j+7]+runState.trackY-height(a)-grade*(at-a))/Math.hypot(1,grade);
      if(abs(gap-.613)>.004)throw Error('Wheel lifted off the steel at '+at);
      out.push([u[j+3],u[j+7],at])
     }
@@ -1955,7 +1955,7 @@ run(`{
   const attached=hubs(()=>hazard(q.h)),loose=hubs(()=>drawDeflections());
   if(attached.some((v,i)=>abs(v-loose[i])>.001))throw Error('Wheel jumped on Aura contact');
   function inspect(t){
-   elapsed=time=q.at+t;runState.D=positionAt(time);trackY=height(runState.D);weather(runState.D);
+   elapsed=time=q.at+t;runState.D=positionAt(time);runState.trackY=height(runState.D);weather(runState.D);
    const p=posture(runState.D);camera(p);
    const fov=cam.fov;
    camera(p);if(fov!==cam.fov)throw Error('Accumulating hit camera');
@@ -2003,7 +2003,7 @@ run(`{
    if(crossing<10||abs(prior-8)>.001)throw Error('Short reef passage on lap '+lap+' at '+edge)
   }
  }
- runState.D=dive+250;speed=speedAt(runState.D);elapsed=time=timeAt(runState.D);trackY=height(runState.D);extend();weather(runState.D);
+ runState.D=dive+250;speed=speedAt(runState.D);elapsed=time=timeAt(runState.D);runState.trackY=height(runState.D);extend();weather(runState.D);
  const original=draw;
  let marked=0,other=0;
  draw=(o,x,y,z,w,h,d,c,g=0)=>{if(animalPass===16)marked++;else other++};
@@ -2558,7 +2558,7 @@ run(`{
   for(let i=0;i<204;i++){
    if(i===24||i===123)action(i===24?'right':'left');
    if(i===101)action('down');
-   tick(1/120);trackY=height(runState.D);support=Infinity;avatar(runner,posture(runState.D));
+   tick(1/120);runState.trackY=height(runState.D);support=Infinity;avatar(runner,posture(runState.D));
    if(!(abs(support)<.001))throw Error('Lost skate edge '+support)
   }
   if(high<.085)throw Error('No heel recovery')
@@ -2588,7 +2588,7 @@ run(`{
   };
   for(let i=0;i<101;i++){
    if(i===28||i===61)action(i===28?'left':'right');
-   tick(1/120);trackY=height(runState.D);avatar(runner,posture(runState.D))
+   tick(1/120);runState.trackY=height(runState.D);avatar(runner,posture(runState.D))
   }
   const mark=tracks.at(-1);
   action('up');for(let i=0;i<44;i++)tick(1/120);
@@ -2630,7 +2630,7 @@ run(`{
   flipping=false;banked=0;
   for(let j=0;j<166;j++){
    if(moves[j])action(moves[j]);
-   tick(1/120);trackY=height(runState.D);avatar(runner,posture(runState.D))
+   tick(1/120);runState.trackY=height(runState.D);avatar(runner,posture(runState.D))
   }
   if(!flipping||late&&!banked)throw Error('Skipped active catch '+i)
  }
@@ -2811,7 +2811,7 @@ run(`{
   const moves=transfer?{20:'right',41:'left',61:'left'}:{9:'down',40:'right',55:'trick',82:'left',142:'down'};
   for(let n=0;n<169;n++){
    if(moves[n])action(moves[n]);
-   tick(1/120);trackY=height(runState.D);avatar(runner,posture(runState.D))
+   tick(1/120);runState.trackY=height(runState.D);avatar(runner,posture(runState.D))
   }
  }
  if(!catching||samples<800)throw Error('Missing active cockpit or release');
@@ -2931,7 +2931,7 @@ run(`(buffers=>{
   coach(x,first,last,near);cars++;draw=emit
  };
  for(let delta of [-85,-57,-22,-8,0,14,36]){
-  prior=undefined;runState.D=courseAt(0).finish+delta;speed=speedAt(runState.D);trackY=height(runState.D);
+  prior=undefined;runState.D=courseAt(0).finish+delta;speed=speedAt(runState.D);runState.trackY=height(runState.D);
   crossings();
   for(const shape of items)shape.i=0
  }
@@ -2961,7 +2961,7 @@ run(`(buffers=>{
    count++
   };
   for(let s=first+5;s<f.to;s+=10)if(stageAt(s)){
-   runState.D=s;trackY=height(s);seed=(s+202)*45871;
+   runState.D=s;runState.trackY=height(s);seed=(s+202)*45871;
    here(s,()=>sideRoute(s,section(s)))
   }
   if(count<100)throw Error('Missing Cedar Bowl forest')
@@ -2974,7 +2974,7 @@ console.log('Checked the snow-laden boughs over both edges of Cedar Bowl.')
 run(`(buffers=>{
  const emit=draw;
  runState.expedition=false;ready();play();
- runState.D=courseAt(0).cliff;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);
+ runState.D=courseAt(0).cliff;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);runState.trackY=height(runState.D);
  let tested=0;
  draw=(shape,x,y,z,w,h,d,c,g)=>{
   if(g>=8||g===1.805)return;
@@ -2983,7 +2983,7 @@ run(`(buffers=>{
    const [u,t,b]=pointInFrame(M,[x+w*vertices[i],y+h*vertices[i+1],z+d*vertices[i+2]]);
    if(!Number.isFinite(t+u+b))throw Error('Non-finite cliff');
    if(abs(u)<5.2&&b>=-.1&&b<20&&t>-.08)throw Error('Rock through the terminal walk');
-   if(abs(u)<4.59&&b<0&&b>-105&&t>height(runState.D-b)-trackY-.39)throw Error('Cliff in the flight lane');
+   if(abs(u)<4.59&&b<0&&b>-105&&t>height(runState.D-b)-runState.trackY-.39)throw Error('Cliff in the flight lane');
    tested++
   }
  };
@@ -3095,17 +3095,17 @@ console.log('Verified the single 3D density upload, reflection tiers, rain, cros
 // Reconstruct absolute cloud centres, sizes and density seeds from
 // submissions shared by two cameras on the same descent.
 const banks=run(`(()=>{
- const original=draw,saved=[runState.D,trackY,time,geomDetail,seed,layer,occlusion];
+ const original=draw,saved=[runState.D,runState.trackY,time,geomDetail,seed,layer,occlusion];
  const {cliff,summit}=courseAt(0);
  function clouds(start,advance,tier){
-  runState.D=start+advance;time=timeAt(runState.D);trackY=height(runState.D);geomDetail=tier;weather(runState.D);
+  runState.D=start+advance;time=timeAt(runState.D);runState.trackY=height(runState.D);geomDetail=tier;weather(runState.D);
   const cells=[];
   draw=(o,x,y,z,w,h,d,key,g)=>{
    if(o!==cloudCell)return;
    if(g!==1.33)throw Error("Camera-relative bank in flight at "+runState.D);
    const [u,v,t]=pointInFrame(M,[x,y,z]),station=runState.D-t;
    if(station>=start&&station<=start+135)
-    cells.push([u,v+trackY,station,w,h,d,key].map(value=>Math.round(value*1e5)))
+    cells.push([u,v+runState.trackY,station,w,h,d,key].map(value=>Math.round(value*1e5)))
   };
   distanceScenery();
   return cells
@@ -3115,7 +3115,7 @@ const banks=run(`(()=>{
    [clouds(start,0,1),clouds(start,40,.12)])
  }finally{
   draw=original;
-  [runState.D,trackY,time,geomDetail,seed,layer,occlusion]=saved;weather(runState.D)
+  [runState.D,runState.trackY,time,geomDetail,seed,layer,occlusion]=saved;weather(runState.D)
  }
 })()`)
 for(const [i,[a,b]] of banks.entries()){
@@ -3127,7 +3127,7 @@ console.log('Verified fixed cloud positions, dimensions and seeds across flight,
 // Recover the physical camera anchor for both tours. Boosting changes
 // when we arrive at a bend, never its location or its tangent.
 run(`{
- const old=[runState.D,speed,time,elapsed,trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform],camera={...cam};
+ const old=[runState.D,speed,time,elapsed,runState.trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform],camera={...cam};
  try{
   time=elapsed=119;quality=3;
   const u={};uniform=(n,v)=>{u[n]=v};
@@ -3136,7 +3136,7 @@ run(`{
    const edges=courseAt(0).edges;
    for(let j=0;j<edges.length-1;j++)for(let k=0;k<9;k++){
     runState.D=mix(edges[j],edges[j+1],(k+.37)/9);
-    speed=speedAt(runState.D)*1.3;trackY=height(runState.D);weather(runState.D);
+    speed=speedAt(runState.D)*1.3;runState.trackY=height(runState.D);weather(runState.D);
     Object.assign(cam,{x:sin(k)*2.8,z:5+cos(k)});
     const r=roadFrame(runState.D),dx=(roadFrame(runState.D+.001).x-roadFrame(runState.D-.001).x)/.002;
     const basis=viewBounds().basis;
@@ -3149,7 +3149,7 @@ run(`{
   }
   runState.expedition=false;
   function shell(s,x,y,z){
-   runState.D=s;speed=speedAt(runState.D);trackY=height(runState.D);Object.assign(cam,{x,y,z});weather(runState.D);
+   runState.D=s;speed=speedAt(runState.D);runState.trackY=height(runState.D);Object.assign(cam,{x,y,z});weather(runState.D);
    const cells=[];
    draw=(o,x,y,z,w,h,d,key,g)=>{
     if(g< -1.38||g===1.37)cells.push([...pointInFrame(M,[x,y,z]),w,h,d,key,g])
@@ -3170,14 +3170,14 @@ run(`{
   draw=o=>{if(o===polarLights)arc=u.aurora};
   for(let d=north-320;d<=north;d+=2){
    const prev=arc;
-   arc=0;runState.D=d;speed=speedAt(d);trackY=height(d);weather(d);
+   arc=0;runState.D=d;speed=speedAt(d);runState.trackY=height(d);weather(d);
    bindAtmosphere(viewBounds().basis);heavens();
    if(!(abs(arc-prev)<.04))throw Error('Aurora popped on the North Pass approach at '+d)
   }
   if(!(arc>.5))throw Error('Aurora missing over North Pass')
 
  }finally{
-  [runState.D,speed,time,elapsed,trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform]=old;
+  [runState.D,speed,time,elapsed,runState.trackY,runState.expedition,quality,draw,layer,occlusion,seed,uniform]=old;
   Object.assign(cam,camera);weather(runState.D)
  }
 }`)
@@ -3248,7 +3248,7 @@ run(`{
    const c=courseAt(courseAt(0).finish),i=runState.expedition?frontierOrder.indexOf(10):order.indexOf(7);
    runState.D=mix(c.edges[i],c.edges[i+1],.55);time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);
    runner.age=runner.jump=1;runner.airTime=.34;
-   const pose=posture(runState.D);trackY=height(runState.D);weather(runState.D);camera(pose);
+   const pose=posture(runState.D);runState.trackY=height(runState.D);weather(runState.D);camera(pose);
    let clear;
    head=()=>{
     const span=cam.z+.65*speed*(1+boostGain);
@@ -3582,29 +3582,29 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
   if(abs(crossingAge(f))>.001)throw Error('The whale missed its channel');
   // Sweep both animations against the reserved channels. The flukes
   // are much wider than the back once the tail is vertical.
-  const saveDraw=draw,eye=trackY,mark=runState.D;
+  const saveDraw=draw,eye=runState.trackY,mark=runState.D;
   let n=0;
   try{
-   trackY=height(runState.D);
+   runState.trackY=height(runState.D);
    for(const dive of [false,true]){
     const outer=dive?16.1:24.5,sea=dive?height(courseAt(runState.D).dive-5):height(runState.D);
     draw=(o,x,y,z,w,h,d)=>{
      if(o!==whaleBack&&o!==whaleFluke&&o!==whaleArm)return;
      for(const point of o.grid){
       const p=pointInFrame(M,point);
-      if(p[1]+trackY<sea-.31)continue;
+      if(p[1]+runState.trackY<sea-.31)continue;
       if(p[0]<5.5||p[0]>outer)throw Error('Whale outside clear water '+p);
       n++
      }
     };
     for(let i=-45;i<23;i++){
-     if(dive)at(0,height(courseAt(runState.D).dive)-trackY,0,0,0,0,()=>diveScene(i/20));
+     if(dive)at(0,height(courseAt(runState.D).dive)-runState.trackY,0,0,0,0,()=>diveScene(i/20));
      else{runState.D=positionAt(timeAt(mark)+i/20);whaleCrossing(f)}
     }
     if(n<1000)throw Error('No whale surfaced');
     n=0
    }
-  }finally{runState.D=mark;draw=saveDraw;trackY=eye}
+  }finally{runState.D=mark;draw=saveDraw;runState.trackY=eye}
  }`)
  const call=playing('whale')[0]
  assert(call&&!call.loop&&pan(call)>.51&&!playing('breakers').length)
@@ -3701,7 +3701,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    const h=hazards.find(h=>h.street==='pursuit'&&h.drive);
    hazards=[h];tokens=[];runState.through=tr.finish;
    runner.x=runner.lineX=runner.from=h.l*LANE;runner.target=h.l;
-   const approach=gap=>{runState.D=h.s-gap;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);weather(runState.D)};
+   const approach=gap=>{runState.D=h.s-gap;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);runState.trackY=height(runState.D);weather(runState.D)};
    if(state==='fail'){approach(143);recordFrame(true)}
    approach(13);runner.shield=state!=='fail';
    if(state==='mute')choose('audio');
@@ -3798,7 +3798,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    if(sec.index===4)runState.D=sec.start+80*floor((runState.D-sec.start)/80)+37;
    // The listener is directly beside the source. Both short sounds
    // must still be in progress and play from their current offset.
-   time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);trackY=height(runState.D);
+   time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);runState.trackY=height(runState.D);
    f.fx=1;weather(runState.D);audio.update()
   }`)
   const cue=playing(expected).sort((a,b)=>level(b)-level(a))[0];
@@ -3824,7 +3824,7 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    const mark=f.event[1];
    return sec.index===7?frontierEvent.liftStation(mark,.42):mark.s+29
   })()`)
-  const listen=d=>run(`runState.D=${station+d};trackY=height(runState.D);speed=speedAt(runState.D);
+  const listen=d=>run(`runState.D=${station+d};runState.trackY=height(runState.D);speed=speedAt(runState.D);
    time=elapsed=timeAt(runState.D);weather(runState.D);audio.update()`)
   listen(-31)
   if(slot===1){
@@ -3885,7 +3885,7 @@ run(`{
     runState.D=s||startD;speed=speedAt(runState.D);extend();
     const sec=section(runState.D),f=line.forks.get(sec.start);
     if(!f?.incident)continue;
-    f.fx=1;runState.D=f.event[1].s;trackY=height(runState.D);time=elapsed=timeAt(runState.D);
+    f.fx=1;runState.D=f.event[1].s;runState.trackY=height(runState.D);time=elapsed=timeAt(runState.D);
     weather(runState.D);
     const w=skyState,i=sec.index;
     if(wild&&i===10&&(w.day>.01||w.snowfall<=.1||w.deck[2]<.2))throw Error('Polar lights hidden');
@@ -3954,7 +3954,7 @@ run(`{
   draw=(o,x,y,z,w,h,d,c,g,...etc)=>{
    if(showers&&g===-.82){
     const [px,py,pz]=pointInFrame(M,[x,y,z]);
-    const water=height(runState.D-pz)-trackY+waveY(px,runState.D-pz,time);
+    const water=height(runState.D-pz)-runState.trackY+waveY(px,runState.D-pz,time);
     if(abs(py-water)>.037)throw Error('Splash detached from water');
     count++
    }

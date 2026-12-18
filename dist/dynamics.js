@@ -138,7 +138,7 @@ const seaGlass = waterTile(15, true)
 function waterline() {
   const { dive, bore } = courseAt(runState.D)
   if (runState.D < dive - 144 || runState.D > bore + 30) return
-  const y = height(dive - 5) - trackY
+  const y = height(dive - 5) - runState.trackY
   for (let s = max(dive + 5, floor((runState.D - 11) / 10) * 10 + 5); s < min(bore, runState.D + 138); s += 10) {
     draw(seaGlass, 0, y - 0.62, runState.D - s, 126, 1.24, 10, 0x137689, 2.23)
   }
@@ -159,7 +159,7 @@ function bindWash(depthOnly = false) {
   uniform('reefEnds', [
     dive - runState.D,
     bore - runState.D,
-    runState.expedition || runState.D < dive - 144 || runState.D > bore + 30 ? 0 : height(dive - 5) - trackY
+    runState.expedition || runState.D < dive - 144 || runState.D > bore + 30 ? 0 : height(dive - 5) - runState.trackY
   ])
   if (skyState.submerged > 0 && typeof animalContact !== 'undefined') uniform('animalContact[0]', animalContact)
   const last = tracks.at(-1)
@@ -191,7 +191,7 @@ function nozzleTrace() {
     const trail = jets[(a + 1) / 2]
     if (trail.at(-1)?.t === time) continue
     const pos = i => M[i + 3] + M[i] * a * 0.628 - M[i + 1] * 0.117
-    trail.push({ x: pos(0), y: pos(4) + trackY, s: runState.D - pos(8), t: time })
+    trail.push({ x: pos(0), y: pos(4) + runState.trackY, s: runState.D - pos(8), t: time })
   }
 }
 function scooterWash() {
@@ -236,12 +236,22 @@ function scooterWash() {
         const r = (0.027 + 0.05 * variation) * (0.96 + 0.24 * f) * wet
         let z = runState.D - s + 0.12 * cos(i * 1.63 + h)
         occlusion = 1 - 0.86 * wet * weight
-        draw(gem, x + radius * sin(phase), y - trackY + radius * cos(phase), z, r * 1.05, r, r * 1.22, 0xb9efff, 8.38)
+        draw(
+          gem,
+          x + radius * sin(phase),
+          y - runState.trackY + radius * cos(phase),
+          z,
+          r * 1.05,
+          r,
+          r * 1.22,
+          0xb9efff,
+          8.38
+        )
       }
       if (j % 4 === 0) {
         const r = (0.19 + 0.267 * f) * wet
         occlusion = 1 - 0.248 * wet * weight
-        draw(softPuff, x, y - trackY, runState.D - s, r, r * 0.81, 1.61 * r, 0xa7eaff, 8.32)
+        draw(softPuff, x, y - runState.trackY, runState.D - s, r, r * 0.81, 1.61 * r, 0xa7eaff, 8.32)
       }
     }
   }
@@ -257,7 +267,7 @@ function scooterWash() {
       const x = runner.x + a * (0.81 + 2.2 * mod(i * 0.8873, 1)) + 0.23 * sin(i + time * 3)
       const r = (0.044 + 0.035 * sin(i * 16.17)) * strength
       occlusion = 1 - 0.88 * strength * step(5, 2, z)
-      draw(gem, x, y - trackY, z, r * 1.14, r, r * 1.18, 0xeaffff, 8.38)
+      draw(gem, x, y - runState.trackY, z, r * 1.14, r, r * 1.18, 0xeaffff, 8.38)
     }
   }
   layer = oldLayer
@@ -266,7 +276,7 @@ function scooterWash() {
 function wingTip(a, Q) {
   const pos = i => M[i] * Q[0] + M[i + 1] * Q[1] + M[i + 2] * Q[2] + M[i + 3]
   const s = runState.D - pos(8)
-  let v = { x: pos(0), y: pos(4) + trackY, s, t: time }
+  let v = { x: pos(0), y: pos(4) + runState.trackY, s, t: time }
   if (a === -1) {
     if (vortices.length && vortices.at(-1).t === time) return
     vortices.push({ t: time, left: v })
@@ -418,14 +428,14 @@ function snowTrace(p, dt, turn = null) {
 function groove(u, v, w) {
   const edge = p => (p.sled ? 0 : 0.135 * p.edge),
     x = p => p.x + edge(p)
-  const point = (p, a, y) => [x(p) + a, height(p.s) - trackY + y, runState.D - p.s]
+  const point = (p, a, y) => [x(p) + a, height(p.s) - runState.trackY + y, runState.D - p.s]
   if (v.sled) {
     // A wide compacted belt between two narrow ski cuts.
     beam(point(u, 0, 0.011), point(v, 0, 0.011), 0.534 * w, 0x9cbcd9, cube, 0.017, 2.63)
     for (const a of signs) {
       const ski = p => {
         const s = p.tipS + a * p.ds
-        return [p.tipX + a * p.dx, height(s) - trackY + 0.013, runState.D - s]
+        return [p.tipX + a * p.dx, height(s) - runState.trackY + 0.013, runState.D - s]
       }
       beam(ski(u), ski(v), 0.116 * w, 0xb2cfe6, cube, 0.016, 2.63)
     }
@@ -493,7 +503,7 @@ function bladeTrace(a) {
   }
   const [x, y, z] = pointInFrame(M, [0, -0.119, 0.139]),
     s = runState.D - z
-  const pressure = step(0.056, 0.008, y + trackY - height(s))
+  const pressure = step(0.056, 0.008, y + runState.trackY - height(s))
   if (pressure) mark[a] = { x, s, pressure }
 }
 function iceCuts(u, v, w) {
@@ -503,7 +513,7 @@ function iceCuts(u, v, w) {
       q = v[a]
     if (!p || !q) continue
     const load = w * min(p.pressure, q.pressure)
-    const point = b => [b.x, height(b.s) - trackY + 0.007, runState.D - b.s]
+    const point = b => [b.x, height(b.s) - runState.trackY + 0.007, runState.D - b.s]
     occlusion = 1 - 0.796 * load
     beam(point(p), point(q), 0.031, 0xceeff7, cube, 0.009, 1.805)
     const size = 0.063 * load
@@ -706,7 +716,7 @@ function drawTrails() {
       let u = vortices[i - 1][side],
         v = vortices[i][side]
       if (!u || !v) continue
-      let point = h => [h.x + 0.049 * sin(21 * h.t), h.y - trackY + 0.47 * (time - h.t), runState.D - h.s]
+      let point = h => [h.x + 0.049 * sin(21 * h.t), h.y - runState.trackY + 0.47 * (time - h.t), runState.D - h.s]
       let w = step(0.29, 0.04, time - v.t)
       if (w > 0.02) rod(point(u), point(v), 0.021 * w, 0xd6f8ff, 1.045, 5, -1.3)
     }
@@ -728,7 +738,7 @@ function drawTrails() {
       continue
     }
     if (v.cycle) {
-      const point = p => [p.x, height(p.s) - trackY + 0.009, runState.D - p.s]
+      const point = p => [p.x, height(p.s) - runState.trackY + 0.009, runState.D - p.s]
       const old = occlusion
       occlusion = 1 - 0.683 * w * min(v.slide, u.slide)
       beam(point(u), point(v), v.moto ? 0.137 : 0.089, v.moto ? 0x422e24 : 0x583922, cube, 0.011, 3.27)
@@ -742,7 +752,7 @@ function drawTrails() {
       for (let a = -1; a <= 1; a++) {
         const point = p => {
           const s = a ? p.s + a * p.ds : p.bowS
-          return [a ? p.x + a * p.dx : p.bowX, height(s) - trackY + 0.008, runState.D - s]
+          return [a ? p.x + a * p.dx : p.bowX, height(s) - runState.trackY + 0.008, runState.D - s]
         }
         beam(point(u), point(v), a ? 0.132 : 0.089, 0xb8b6aa, cube, 0.011, 3.27)
       }
@@ -759,7 +769,8 @@ function drawTrails() {
         const z = runState.D - v.s - a * v.ds
         const spray = 0.096 + 0.146 * cut + 0.014 * sin(v.s * 2.51)
         // The whitewater reach drops almost a metre across a wake.
-        const y = waveY(x, runState.D - z, time) + spray * 0.63 + (v.grade ? height(runState.D - z) - trackY : 0)
+        const y =
+          waveY(x, runState.D - z, time) + spray * 0.63 + (v.grade ? height(runState.D - z) - runState.trackY : 0)
         if (sin(v.s * 16.2 + a) > 0.12) {
           const old = occlusion,
             prev = layer
@@ -773,13 +784,17 @@ function drawTrails() {
         for (let j of [0, 1]) {
           const point = p => [
             p.x + a * (p.dx + 0.094 * j),
-            height(p.s + a * p.ds) - trackY + 0.011 + j * 0.013,
+            height(p.s + a * p.ds) - runState.trackY + 0.011 + j * 0.013,
             runState.D - p.s - a * p.ds
           ]
           beam(point(u), point(v), (0.172 - 0.118 * j) * w, j ? 0xf1d399 : 0xa37949, cube, 0.022, 3.27)
         }
       } else if (v.k === 6 && v.slide > 0.26) {
-        const point = p => [p.x + a * p.dx, height(p.s + a * p.ds) - trackY + 0.01, runState.D - p.s - a * p.ds]
+        const point = p => [
+          p.x + a * p.dx,
+          height(p.s + a * p.ds) - runState.trackY + 0.01,
+          runState.D - p.s - a * p.ds
+        ]
         const rubber = w * (0.06 + 0.124 * clamp(0.39 - a * v.turn)) * step(0.26, 0.72, v.slide)
         beam(point(u), point(v), rubber, 0x16181a, cube, 0.012, 3.27)
       }
