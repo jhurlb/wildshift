@@ -458,7 +458,7 @@ function amberLight(o, a) {
 function reserveCurbs(sec) {
   const plan = line.forks.get(sec.start)
   if (!plan) return
-  plan.closed = hazards
+  plan.closed = hazardList()
     .filter(
       h =>
         h.street &&
