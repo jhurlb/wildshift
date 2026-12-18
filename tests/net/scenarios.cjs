@@ -955,6 +955,12 @@ const gaps={
    {name:'sandcastle',pred:"(h,n,k)=>k==='castle'"},
    {name:'rescue crew',pred:"(h,n,k)=>k==='rescue'"},
    {name:'cooler',pred:"(h,n,k)=>k==='cooler'"}
+  ]}),
+ 'aura-cloud-sea':huntScenario('aura-cloud-sea',{tour:'coast',ride:'CLOUD SEA',seed:101,seconds:45,
+  about:'Practice CLOUD SEA keeping each Aura for a target: a prop plane and a speed-wing pilot.',
+  targets:[
+   {name:'prop plane',pred:"(h,n,k)=>k==='plane'"},
+   {name:'speed wing',pred:"(h,n,k)=>k==='pilot'"}
   ]})
 };
 Object.assign(scenarios,gaps);
