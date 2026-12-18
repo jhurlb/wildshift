@@ -46,7 +46,6 @@ export function coin(x, y, z, r, angle, ui = false) {
     r
   )
 }
-// Both rings have sixteen luminous segments and four gold anchors.
 // Run each segment very slightly through its joint to close the mitre.
 function pickupHoop(color, width) {
   // At long range a single segment is narrower than a pixel. Thicken
