@@ -26,6 +26,8 @@ function put(s, l, type, id, color) {
 function money(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
+const transferLineCoins = 17,
+  transferLineBonus = 10
 const coinGap = s => max(2.7, speedAt(s) * 0.079)
 const cruisingHeight = id => (id === 1 || id === 5 ? 1.5 : 1.04)
 function transitionLine(edge, lane, side) {
@@ -494,9 +496,9 @@ function detect(pose = posture(D)) {
       takeCoin()
       combo = elapsed - lastCoin < 0.58 ? combo + 1 : 0
       lastCoin = elapsed
-      if (o.line && ++o.line.count === 17) {
-        score += 10
-        notifyGame('+10 COINS')
+      if (o.line && ++o.line.count === transferLineCoins) {
+        score += transferLineBonus
+        notifyGame(`+${transferLineBonus} COINS`)
         audio.fx('finishLine', combo, o.l)
       } else audio.fx('coin', combo, o.l)
       pickupBurst(o, false)
@@ -919,7 +921,7 @@ function frame(dt) {
         z = D - o.s,
         y = height(o.s) - trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
       if (!expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
-      if (o.line && o.line.count < 17) transferMarker(x, y - 0.54, z)
+      if (o.line && o.line.count < transferLineCoins) transferMarker(x, y - 0.54, z)
       if (o.ring) auraRing(x, y, z, 1.04, time * 0.85)
       else if (o.boost) at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => boostPickup(0, 0, 0, 0.91, time * 1.23))
       else {
