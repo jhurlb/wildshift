@@ -1,54 +1,71 @@
-'use strict';
+'use strict'
 // One byte per voxel, the same sample count as one 4096² channel.
 // Blend periodic noise lattices once at startup, never on the frame path.
 // Fill one y/z scanline at a time so all octaves share the same allocation.
-function makeVapour(){
- const n=256,voxels=new Uint8Array(n*n*n);
- let state=80713;
- for(let dim=4,gain=107;dim<=128;dim*=2,gain*=.64){
-  const mask=dim-1,width=n/dim,smooth=new Float32Array(width);
-  const grid=new Float32Array(dim*dim*dim);
-  for(let i=0;i<grid.length;i++){
-   state=Math.imul(state,1664525)+1013904223|0;
-   grid[i]=((state>>>0)/4294967296-.5)*gain
-  }
-  for(let i=0;i<width;i++){
-   const u=i/width;smooth[i]=u*u*(3-2*u)
-  }
-  let j=0;
-  for(let z=0;z<n;z++){
-   const iz=floor(z/width),w=smooth[z%width];
-   const z0=iz*dim*dim,z1=((iz+1)&mask)*dim*dim;
-   for(let y=0;y<n;y++){
-    const iy=floor(y/width),v=smooth[y%width];
-    const y0=iy*dim,y1=((iy+1)&mask)*dim;
-    const a=z0+y0,b=z0+y1,c=z1+y0,d=z1+y1;
-    const e=(1-w)*(1-v),f=(1-w)*v,g=w*(1-v),h=w*v;
-    let start=grid[a]*e+grid[b]*f+grid[c]*g+grid[d]*h;
-    for(let i=1;i<=dim;i++){
-     const k=i&mask,end=grid[a+k]*e+grid[b+k]*f+grid[c+k]*g+grid[d+k]*h;
-     const bias=dim===4?128:0;
-     for(let l=0;l<width;l++){
-      const val=voxels[j]+bias+start+(end-start)*smooth[l]+.5;
-      voxels[j++]=val<0?0:val>255?255:val
-     }
-     start=end
+function makeVapour() {
+  const n = 256,
+    voxels = new Uint8Array(n * n * n)
+  let state = 80713
+  for (let dim = 4, gain = 107; dim <= 128; dim *= 2, gain *= 0.64) {
+    const mask = dim - 1,
+      width = n / dim,
+      smooth = new Float32Array(width)
+    const grid = new Float32Array(dim * dim * dim)
+    for (let i = 0; i < grid.length; i++) {
+      state = (Math.imul(state, 1664525) + 1013904223) | 0
+      grid[i] = ((state >>> 0) / 4294967296 - 0.5) * gain
     }
-   }
+    for (let i = 0; i < width; i++) {
+      const u = i / width
+      smooth[i] = u * u * (3 - 2 * u)
+    }
+    let j = 0
+    for (let z = 0; z < n; z++) {
+      const iz = floor(z / width),
+        w = smooth[z % width]
+      const z0 = iz * dim * dim,
+        z1 = ((iz + 1) & mask) * dim * dim
+      for (let y = 0; y < n; y++) {
+        const iy = floor(y / width),
+          v = smooth[y % width]
+        const y0 = iy * dim,
+          y1 = ((iy + 1) & mask) * dim
+        const a = z0 + y0,
+          b = z0 + y1,
+          c = z1 + y0,
+          d = z1 + y1
+        const e = (1 - w) * (1 - v),
+          f = (1 - w) * v,
+          g = w * (1 - v),
+          h = w * v
+        let start = grid[a] * e + grid[b] * f + grid[c] * g + grid[d] * h
+        for (let i = 1; i <= dim; i++) {
+          const k = i & mask,
+            end = grid[a + k] * e + grid[b + k] * f + grid[c + k] * g + grid[d + k] * h
+          const bias = dim === 4 ? 128 : 0
+          for (let l = 0; l < width; l++) {
+            const val = voxels[j] + bias + start + (end - start) * smooth[l] + 0.5
+            voxels[j++] = val < 0 ? 0 : val > 255 ? 255 : val
+          }
+          start = end
+        }
+      }
+    }
   }
- }
- const density=gl.createTexture(),target=gl.TEXTURE_3D;
- gl.activeTexture(gl.TEXTURE2);
- gl.bindTexture(target,density);
- gl.texImage3D(target,0,gl.R8,n,n,n,0,gl.RED,gl.UNSIGNED_BYTE,voxels);
- gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
- gl.generateMipmap(target);gl.activeTexture(gl.TEXTURE0);
- return density
+  const density = gl.createTexture(),
+    target = gl.TEXTURE_3D
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(target, density)
+  gl.texImage3D(target, 0, gl.R8, n, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, voxels)
+  gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  gl.generateMipmap(target)
+  gl.activeTexture(gl.TEXTURE0)
+  return density
 }
 // A volume has a single entry face along a sight line. Integrate extinction
 // in its own model coordinates so density follows the bank through the world.
-const volumeShader=`
+const volumeShader = `
 // A short-lived plume has its own age, asymmetric eddies and a hot
 // interior. Integrate only inside its moving 3D envelope. The cold
 // variant carries spray or steam from a severed pipe.
@@ -176,11 +193,11 @@ vec4 cloudVolume(vec3 ray,float dist,float opacity,vec3 key){
  }
  return vec4(aerial(light,ray,dist),alpha*opacity*(1.-immersed));
 }
-`;
+`
 
 // Reuse the instance colour channels for the lifetime and two seed
 // coordinates. Layer and opacity are supplied by the emitter.
-function releaseGas(x,y,z,w,h,d,age,u,v,hot=false){
- const params=(floor(age*255)<<16)|(floor(u*255)<<8)|floor(v*255);
- box(x,y,z,w,h,d,params,hot?8.463:8.434)
+function releaseGas(x, y, z, w, h, d, age, u, v, hot = false) {
+  const params = (floor(age * 255) << 16) | (floor(u * 255) << 8) | floor(v * 255)
+  box(x, y, z, w, h, d, params, hot ? 8.463 : 8.434)
 }
