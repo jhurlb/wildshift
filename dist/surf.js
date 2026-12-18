@@ -140,7 +140,7 @@ function boreTrace(p, dt) {
         v.sz = 0.123 + 0.205 * h
         v.age = 0
       } else v.droplet = true
-      particles.push(v)
+      spawnParticle(v)
     }
   }
 }
