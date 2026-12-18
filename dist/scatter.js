@@ -61,8 +61,6 @@ function sprayFrame() {
   }
 }
 
-// Cup the two vanes around a curved shaft. A tear opens near the tip
-// of the broad vane. The quill and the barbs turn with the same mesh.
 const flightVane = surface(12, 24, (i, t) => {
   const f = i / 24,
     h = cos(t),
@@ -124,8 +122,6 @@ function powderBurst(q, t) {
   }
 }
 
-// Clumps travel all the way to the glass. A few compress on contact,
-// break into granules and slip down the edge before blowing away.
 function snowOnLens(q, t, eye) {
   for (let j = 0; j < 18; j++) {
     const u = mod(q.nose * 0.1297 + j * 0.657, 1),
@@ -201,7 +197,6 @@ function wingScatter(q, t, eye) {
     const [x, y, z] = eye.point(a * (near ? 0.562 + 0.423 * u : 1.446 + 0.971 * v), v * 1.46 - 0.792, d)
     const arc = f * (1 - f),
       w = (near ? 1.06 : 0.761) * min(1.26, eye.unit * 2.23) * (0.68 + 0.432 * u)
-    // A lofted vane first cups the air, then stalls and rolls flat.
     const beat = j * 1.7 + f * (8.27 + 2.1 * v)
     // The rider's wake entrains the spray after the initial burst.
     // Carry its centre with a dodge so the vanes split around the
