@@ -14,6 +14,9 @@ function put(s, l, type, id, color) {
 function money(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
+function spawnParticle(b) {
+  particles.push(b)
+}
 const transferLineCoins = 17,
   transferLineBonus = 10,
   spareAuraCoins = 15,
@@ -411,7 +414,7 @@ function puff(x, y, s, c, count = 8, k = 1) {
   for (let i = 0; i < count; i++) {
     let a = TAU * Math.random(),
       r = (0.8 + Math.random() * 2.1) * k
-    particles.push({
+    spawnParticle({
       x,
       y,
       s,
@@ -438,7 +441,7 @@ function pickupBurst(o, ring) {
       dy = sin(a),
       v = 0.68 + 0.32 * sin(j * 13.117 + s)
     const r = ring ? 0.908 : o.boost ? 0.558 : 0.193
-    particles.push({
+    spawnParticle({
       x: x + r * dx,
       y: h + r * dy,
       s: s - 0.142 * v,
@@ -469,7 +472,7 @@ function movingEffects(dt, pose) {
   if (pose.id === 0 && p.low > 0.66 && Math.random() < dt * 39) {
     // Fine gravel at the planted glove and heel.
     const a = p.lead
-    particles.push({
+    spawnParticle({
       x: p.x - a * 0.358,
       y: 0.158,
       s: runState.D - 0.68,
