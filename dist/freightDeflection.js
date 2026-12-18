@@ -1,7 +1,12 @@
 'use strict'
+import { PI, at, box, cos, draw, max, rod, sin, step } from './render.js'
+import { softPuff } from './models.js'
+import { lanes, signs } from './route.js'
+import { projectiles } from './propDeflection.js'
+import { impactLocal } from './deflection.js'
 // The two axle frames keep rolling on the rails. Behind the start
 // gate the same impulse reaches a parked pallet or a rack of pipes.
-function freightDeflection(q, t, cast) {
+export function freightDeflection(q, t, cast) {
   const { kind: k, side: a } = q
   if (t >= 0.693) return
   const { snap, flight, fade, hop, blocked, span, toss } = projectiles(q, t, cast)
