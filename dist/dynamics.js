@@ -356,7 +356,7 @@ function shieldTrail(p, o, dt) {
     const a = signs[floor(Math.random() * 2)],
       t = Math.random() * TAU
     const r = 0.39 + 0.57 * Math.random()
-    particles.push({
+    spawnParticle({
       x: p.x + a * w * (0.691 + 0.265 * r),
       y: y + h * 0.43 * sin(t),
       s: runState.D - 0.138,
@@ -408,7 +408,7 @@ function snowTrace(p, dt, turn = null) {
         dust = r < 0.47
       const strength = 0.156 + 1.13 * cut + 0.91 * land
       const life = 0.155 + 0.21 * k
-      particles.push({
+      spawnParticle({
         x: x + a * ((sled ? 0.249 * cs : 0.117) + 0.053 * k),
         s: s + 0.19 - r * 0.39 + (sled ? a * 0.249 * sn * grade : 0),
         y: 0.071,
@@ -475,7 +475,7 @@ function cycleTrace(i, p, dt) {
       wind = Math.random() - 0.5
     const dust = dirt && !damp && q < 0.31
     const color = dirt ? (moto ? 0x9e7361 : 0x9e8460) : 0xb6d8ef
-    particles.push({
+    spawnParticle({
       x,
       y: 0.027,
       s,
@@ -646,7 +646,7 @@ function trailTick(o, dt) {
           b.powder = b.dust = true
           b.age = 0
         } else b.droplet = true
-        particles.push(b)
+        spawnParticle(b)
       }
     } else if (atv) {
       let n = floor(dt * (48 + 46 * detail + cut * 147 + 84 * impact) + Math.random())
@@ -654,7 +654,7 @@ function trailTick(o, dt) {
         const v = Math.random(),
           f = Math.random(),
           dust = v < 0.34
-        particles.push({
+        spawnParticle({
           x: sx + a * (f - 0.5) * 0.29,
           s: ds,
           y: 0.058,
@@ -673,7 +673,7 @@ function trailTick(o, dt) {
     } else if (salt) {
       if (Math.random() < dt * (14 + 67 * cut)) {
         const q = Math.random()
-        particles.push({
+        spawnParticle({
           x: sx,
           y: 0.031,
           s: ds,
@@ -691,7 +691,7 @@ function trailTick(o, dt) {
       if (!wet && cut < 0.27) continue
       if (Math.random() < dt * (wet ? 38 + 36 * cut : cut * 39)) {
         const v = Math.random()
-        particles.push({
+        spawnParticle({
           x: sx,
           y: 0.043,
           s: ds,
