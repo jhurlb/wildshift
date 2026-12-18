@@ -120,8 +120,7 @@ export const weatherBand = (() => {
     )
     front.gust = (0.66 + 0.234 * sin(time * 0.837 + phase) + 0.103 * cos(time * 2.24 + phase)) * (0.62 + 0.38 * core)
     front.wind = drift * (0.63 + 0.88 * front.gust)
-    // A broad glow on the underside of heavy clouds, followed by the
-    // delayed low rumble. No screen flash or abrupt change of exposure.
+    // No screen flash or abrupt change of exposure.
     const eta = (s - centre + 0.312 * width) / speedAt(centre)
     front.glow = storm * front.rain * step(-1.08, 0, eta) * step(1.89, 0.09, eta)
     front.echo = eta - (1.873 + 0.417 * cos(phase))
@@ -291,7 +290,6 @@ export const weatherBand = (() => {
     const lane = clamp(Math.round(x / LANE), -1, 1)
     const offset = abs(x - lane * LANE),
       steel = abs(offset - 0.799)
-    // Project the world-space intersection onto the tilted support.
     const scale = sqrt(1 + slope * slope),
       pitch = slope / scale
     if (steel < 0.087) return scale * (steel < 0.0365 ? 0.2885 : steel < 0.066 ? 0.2745 : 0.1675)
