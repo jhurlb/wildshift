@@ -1,7 +1,17 @@
 'use strict'
+import { abs, at, atan2, clamp, cos, draw, gem, geomDetail, min, sin, step } from './render.js'
+import { softPuff } from './models.js'
+import { scorePart } from './fallbackMusic.js'
+import { audio } from './sound.js'
+import { courseAt, height, signs, skyState, tilt } from './route.js'
+import { newestVortex, waveY } from './dynamics.js'
+import { posture, runner } from './rider.js'
+import { jumpHeight } from './coastAir.js'
+import { boreLevel } from './surf.js'
+import { spawnParticle } from './game.js'
 // Fire after the mount settles. Transfer bonuses and music still use
 // the exact chapter boundary. The pending event travels in the rewind reel.
-function arrival(o) {
+export function arrival(o) {
   const p = runner,
     b = line.landing
   if (p.jump > 0.017) {
@@ -181,7 +191,7 @@ function arrival(o) {
   }
 }
 // Distinct 3D fragments, never a single bright clump at the body centre.
-function drawLanding(b) {
+export function drawLanding(b) {
   const t = b.age,
     z = D - b.s
   const w = step(0, 0.043, t) * step(0.002, 0.13, b.life) * step(5.21, 3.19, z)
@@ -210,7 +220,7 @@ function drawLanding(b) {
 }
 // Kick Flow off to either side of the rider. A centre burst can obscure
 // the deck and first contact when the third move is a transfer.
-function flowLift() {
+export function flowLift() {
   const p = runner,
     o = posture(D),
     r = p.ride
