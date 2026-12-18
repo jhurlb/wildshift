@@ -1,667 +1,1105 @@
-'use strict';
-let mode='home',score=0,record=false,muted=false,best=0,speed=0,elapsed=0,combo=0,lastCoin=-10,note='',noteTime=0;
-const bestKey=()=>expedition?'frontier':'best';
-best=+savedValue(bestKey())||0;muted=savedValue('mute')==='1';
-let hazards=[],tokens=[],particles=[],through=0,usedControls=false,failureTip='';
-const distance=()=>max(0,floor(D-(practice?.start??startD)));
-function put(s,l,type,id,color){hazards.push({s,l,type,id,color,hit:false})}
-function money(s,l,y=1.04,ring=false,line=null){tokens.push({s,l,y,ring,line,collected:false})}
-const coinGap=s=>max(2.7,speedAt(s)*.079);
-const cruisingHeight=id=>id===1||id===5?1.5:1.04;
-function transitionLine(edge,lane,side){
- // Rejoin the last safe lane, weave twice, then follow the actual launch arc.
- const line={count:0},at=timeAt(edge);
- let mid=lane===0?side:0,exit=lane===0?0:-lane;
- for(let [l,first,n] of [[lane,-2.18,5],[mid,-1.38,5],[exit,-.57,12]]){
-  for(let j=0;j<n;j++){
-   let s=positionAt(at+first+j*.103),p=posture(s);
-   money(s,l,1.04+.49*p.air+.13*p.jet+p.hop,false,line)
-  }
- }
+'use strict'
+let mode = 'home',
+  score = 0,
+  record = false,
+  muted = false,
+  best = 0,
+  speed = 0,
+  elapsed = 0,
+  combo = 0,
+  lastCoin = -10,
+  note = '',
+  noteTime = 0
+const bestKey = () => (expedition ? 'frontier' : 'best')
+best = +savedValue(bestKey()) || 0
+muted = savedValue('mute') === '1'
+let hazards = [],
+  tokens = [],
+  particles = [],
+  through = 0,
+  usedControls = false,
+  failureTip = ''
+const distance = () => max(0, floor(D - (practice?.start ?? startD)))
+function put(s, l, type, id, color) {
+  hazards.push({ s, l, type, id, color, hit: false })
 }
-function obstacleDepth(h){
- // Rain Steps has full-size parked cars. Only Azure Coast uses the
- // road family's moving vehicles. Still Fjord has much shorter ice.
- if(h.chapter===11&&!h.type)return 4.08;
- if(h.chapter!==undefined&&h.chapter!==1&&h.id!==3&&h.id!==1)return h.type?.65:1.12;
- if(h.id===9)return h.activity==='log'?.57:h.activity==='planks'?.66:h.type===2?.75:1.25;
- if(h.id===8)return h.type? .77 : 1.08;
- if(h.activity==='flock')return 2.86;
- if(h.activity==='glider')return 1.06;
- if(h.id===1)return h.type===2?1.72:h.type?.6:1.17;
- if(h.id===5)return h.type===2?1.64:1;
- if(h.id===3&&!h.type)return 2.04;
- if(h.street)return streetLength[h.street];
- if(h.type)return .51;
- if(h.id===0)return h.coach?17.53:8.99;
- if(h.id===7)return h.bus?7.85:4.08;
- return h.id===3||h.id===6?1.21:.6
+function money(s, l, y = 1.04, ring = false, line = null) {
+  tokens.push({ s, l, y, ring, line, collected: false })
 }
-function generate(sec){
- const {start:base,id,len,finish}=sec;
- const path=[];
- let rng=(base+8)*3511>>>0;
- const dice=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
- let trail=0,u=max(48,1.39*speedAt(base))+5*dice(),row=0;
- if(!base&&sec.wild)u=87;
- if(!base&&!sec.wild){
-  put(38.4,-1,0,0,0xb45522);hazards.at(-1).coach=true;
-  for(let j=0;j<5;j++)money(36.37+j*2.067,1,.719);
-  for(let s=49;s<84;s+=2.8)money(s,0);
-  u=92
- }
- // Plan the actual obstacle positions, including random spacing, before placing rewards.
- // Keep a lane-change window after the tail of each 9 m train.
- const rows=[];
- const margin=speedAt(finish)*2.72;
- const circuit=!sec.wild&&id===6;
- if(circuit){
-  // Twenty-four gaps in a field of 31. Work in seconds so a boosted
-  // run or a second lap never pushes the lead kart into the finish.
-  const first=timeAt(base)+1.48,last=timeAt(finish)-2.81;
-  for(let j=0;j<24;j++){
-   const t=mix(first,last,j/23)+(j&&j<23?(dice()-.5)*.206:0);
-   rows.push(positionAt(t)-base)
+const coinGap = s => max(2.7, speedAt(s) * 0.079)
+const cruisingHeight = id => (id === 1 || id === 5 ? 1.5 : 1.04)
+function transitionLine(edge, lane, side) {
+  // Rejoin the last safe lane, weave twice, then follow the actual launch arc.
+  const line = { count: 0 },
+    at = timeAt(edge)
+  let mid = lane === 0 ? side : 0,
+    exit = lane === 0 ? 0 : -lane
+  for (let [l, first, n] of [
+    [lane, -2.18, 5],
+    [mid, -1.38, 5],
+    [exit, -0.57, 12]
+  ]) {
+    for (let j = 0; j < n; j++) {
+      let s = positionAt(at + first + j * 0.103),
+        p = posture(s)
+      money(s, l, 1.04 + 0.49 * p.air + 0.13 * p.jet + p.hop, false, line)
+    }
   }
- }else while(u<len-margin){
-  if(id===7){
-   // Reserve the zebra crossing and side street for moving traffic. Even
-   // the longest bus has room to move between two intersections.
-   const fromCrossing=mod(u-25+28,60)-28;
-   if(fromCrossing<5.5)u+=5.5-fromCrossing;
-   if(u>=len-margin)break
-  }
-  rows.push(u);
-  const clearance=id===0||id===7?9:1.6;
-  u+=max(id===0?30:27,35-(base+u)/720,.725*speedAt(base+u)+clearance)+dice()*3;
- }
- const rings=max(2,Math.round(rows.length/10));
- const ringRows=new Set(Array.from({length:rings},(_,j)=>floor(rows.length*(j+.5)/rings)));
- const move=featureMove(sec),feature=floor(rows.length*.434);
- const counts=[0,0,0];
- for(;row<rows.length;row++){
-  u=rows[row];
-  let next=lanes.filter(a=>a!==trail);
-  let safe=next[floor(dice()*2)];
-  // Leave one swipe for the takeoff and one for the landing. Keep the
-  // random draw so the rest of the obstacle sequence stays in sync.
-  if(move==='LAUNCH'&&trail&&(row===feature||row===feature+1))safe=0;
-  if(!base&&row===0)safe=1;
-  let options=lanes.filter(a=>a!==safe);
-  const pairGrid=circuit&&[1,4,8,12,15,19,22].includes(row);
-  let pair=circuit?pairGrid:dice()<min(.87,.42+(base+u)/10500);
-  let block=options.includes(trail)?trail:options[0];
-  let alt=options.find(a=>a!==block);
-  let type=floor(dice()*3);
-  if(!base&&row<3){type=[0,1,2][row];pair=row===2}
-  if((id===1||id===5)&&row<3)type=[1,0,2][row];
-  if(id===3&&row===0)type=0;
-  if(id===8&&row%4<(sec.wild?2:3))type=0;
-  if(circuit)type=0;
-  let color=dice()>.39?0xf33a25:0x0eb6d0;
-  put(base+u,block,type,id,color);
-  if(pair){
-   const second=circuit?0:(type+1+floor(dice()*2))%3;
-   const stagger=circuit?.093*speedAt(base+u):0;
-   put(base+u+stagger,alt,!sec.wild&&id===8&&row%3===1?0:second,id,color)
-  }
-  const blockRow=hazards.slice(pair?-2:-1);
-  if(!sec.wild&&id===7){
-   planStreet(section(base+u),row,blockRow);
-   type=blockRow[0].type
-  }
-  for(const h of blockRow){
-   if(sec.wild)h.chapter=sec.index;
-   scheduleActor(h,section(h.s),base+(rows[row-1]??8),base+(rows[row+1]??len-1.6*speedAt(finish)),counts[h.type]++)
-  }
-  const gap=coinGap(base+u);
-  const compact=id===7&&!sec.wild&&blockRow.some(h=>coversCar(h,trail,safe,gap));
-  let special=ringRows.has(row);
-  for(let j=-3;j<=4;j++){
-   let y=cruisingHeight(id);
-   if(special&&abs(j)<2)continue;
-   money(base+u+j*gap,safe,y+.076*cos(j*.8));
-   // Emphasize the first pickups in the safe lane. Leave the trailing
-   // coins at normal scale so the previous turn recedes.
-   if(j<=0)tokens.at(-1).guide=j<0?1:.42;
-   if(compact&&j< -1)tokens.at(-1).compact=true
-  }
-  if(special)money(base+u,safe,1.47,true);
-  if(type===1&&row%2)for(let j=-2;j<=2;j++)money(base+u+j*gap*.92,block,(id===1||id===5?3.04:2.66)-.201*j*j);
-  path.push({s:base+u,l:safe,ring:special});trail=safe
- }
- stagePlan(sec,path,move,path[feature]);
- if(!sec.wild&&id===7)reserveCurbs(sec);
- if(circuit)Object.assign(line.forks.get(base),{place:counts[0]+1,starters:counts[0]+1,passedAt:-10});
- transitionLine(finish,trail,dice()>.5?1:-1);
 }
-function extend(){
- // Build through the complete 1.79 s practice approach, including fast late entries.
- while(through<D+max(170,speed*2.05)){let r=section(through);generate(r);through=r.finish}
- hazards=hazards.filter(h=>h.s>D||obstacleS(h)>D-10-obstacleDepth(h));tokens=tokens.filter(c=>c.s>D-10)
+function obstacleDepth(h) {
+  // Rain Steps has full-size parked cars. Only Azure Coast uses the
+  // road family's moving vehicles. Still Fjord has much shorter ice.
+  if (h.chapter === 11 && !h.type) return 4.08
+  if (h.chapter !== undefined && h.chapter !== 1 && h.id !== 3 && h.id !== 1) return h.type ? 0.65 : 1.12
+  if (h.id === 9) return h.activity === 'log' ? 0.57 : h.activity === 'planks' ? 0.66 : h.type === 2 ? 0.75 : 1.25
+  if (h.id === 8) return h.type ? 0.77 : 1.08
+  if (h.activity === 'flock') return 2.86
+  if (h.activity === 'glider') return 1.06
+  if (h.id === 1) return h.type === 2 ? 1.72 : h.type ? 0.6 : 1.17
+  if (h.id === 5) return h.type === 2 ? 1.64 : 1
+  if (h.id === 3 && !h.type) return 2.04
+  if (h.street) return streetLength[h.street]
+  if (h.type) return 0.51
+  if (h.id === 0) return h.coach ? 17.53 : 8.99
+  if (h.id === 7) return h.bus ? 7.85 : 4.08
+  return h.id === 3 || h.id === 6 ? 1.21 : 0.6
 }
-function ready(slot=null){
- dev.prefix='';
- resetLine();resetReel();runResult=null;practice=null;
- D=startD;time=elapsed=score=combo=speed=through=noteTime=0;lastCoin=-10;record=false;
- // Enter on the clear run-up to the actual transfer, using the same clock
- // and row seed as a full run. Never generate the entire tour on a seek.
- if(slot!==null){
-  const edge=courseAt(0).edges[slot];
-  if(slot){
-   time=elapsed=timeAt(edge)-1.79;D=positionAt(elapsed);
-   through=section(D).start;speed=speedAt(D)
+function generate(sec) {
+  const { start: base, id, len, finish } = sec
+  const path = []
+  let rng = ((base + 8) * 3511) >>> 0
+  const dice = () => {
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
+    return rng / 4294967296
   }
-  practice={slot,start:D}
- }
- particles=[];hazards=[];tokens=[];usedControls=false;resetTrails();resetTraffic();extend();
- Object.assign(runner,{ride:newRide(),cloth:newCloth(),x:0,from:0,lineX:0,lineV:0,startV:0,snowV:0,edge:0,pressure:0,bearing:0,target:0,shift:1,roll:0,jump:0,vy:0,low:0,duckPhase:0,crouch:0,age:0,stride:0,lead:1,impulse:0,cut:0,bank:0,bankVelocity:0,land:0,landVelocity:0,lastHop:0,chest:0,inv:0,charged:-10,shield:false,fall:0,collision:null,airTime:0,buffer:null,pace:0});
- cam.x=0;cam.roll=0;mode='home';
- if(practice){runner.age=step(0,.42,elapsed);weather(D)}
-}
-function play(){
- if(mode!=='home')ready(practice?.slot);
- mode='play';speed=speedAt(D);audio.setLive(true,true);audio.fx('begin')
-}
-function pause(){
- if(mode==='play'){mode='pause';audio.setLive(false)}
- if(mode==='rewind'){reel.hold=true;audio.setLive(false)}
-}
-function unpause(){
- if(mode==='pause'){mode='play';audio.setLive(true)}
- if(mode==='rewind'&&reel.hold){reel.hold=false;audio.fx('reverse',reel.age)}
-}
-function choose(id){
- audio.open();
- if(id==='rewind'){rewindRun();return}
- if(scoreControl(id)||shieldControl(id))return;
- if(id==='audio'){
-  muted=!muted;audio.volume();saveValue('mute',muted?'1':'0');
-  if(!muted)audio.fx('coin')
- }
- else if(id==='boost')action('boost');
- else if(id==='log')mode='log';
- else if(id==='dev'&&mode==='rides')mode='dev';
- else if(id==='frames'&&mode==='dev')showFPS=!showFPS;
- else if(id==='rides'&&(mode==='dev'||practice)){
-  rideCursor=practice?.slot??0;
-  ready();mode='rides'
- }
- else if(mode==='rides'&&/^ride[0-9]+$/.test(id)){
-  const slot=Number(id.slice(4));
-  if(slot<rideList().length){ready(slot);play()}
- }
- else if(id==='coast'||id==='frontier'){
-  const source=mode,clock=time;
-  expedition=id==='frontier';best=+savedValue(bestKey())||0;
-  ready();mode=source==='dev'?'dev':source==='home'?'home':'log';
-  if(mode==='home'||mode==='dev')time=clock
- }
- else if(id.startsWith('dye')&&+id.slice(3)<unlocked()){journal.coat=+id.slice(3);storeJournal()}
- else if(id==='play'||id==='retry')play();
- else if(id==='pause')pause();
- else if(id==='help')mode='help';
- else if(id==='home'||id==='close'){audio.setLive(false);ready()}
- else if(id==='resume')unpause()
-}
-function action(a){
- let p=runner;
- if(mode!=='play')return;
- usedControls=true;
- if(a==='boost'){fireBoost();return}
- if(lineInput(a))return;
- if(a==='left'||a==='right'){
-  let l=clamp(p.target+(a==='left'?-1:1),-1,1);
-  if(l!==p.target){
-   redirect(p,posture(D),l);audio.fx('shift')
+  let trail = 0,
+    u = max(48, 1.39 * speedAt(base)) + 5 * dice(),
+    row = 0
+  if (!base && sec.wild) u = 87
+  if (!base && !sec.wild) {
+    put(38.4, -1, 0, 0, 0xb45522)
+    hazards.at(-1).coach = true
+    for (let j = 0; j < 5; j++) money(36.37 + j * 2.067, 1, 0.719)
+    for (let s = 49; s < 84; s += 2.8) money(s, 0)
+    u = 92
   }
- }
- if(a==='up'){
-  if(!p.jump){
-   // Keep the planted foot while the knees unfold from a slide.
-   if(!p.duckPhase)p.lead=cos(p.stride)>=0?1:-1;
-   p.airTime=.0001;p.crouch=0;audio.fx('jump')
+  // Plan the actual obstacle positions, including random spacing, before placing rewards.
+  // Keep a lane-change window after the tail of each 9 m train.
+  const rows = []
+  const margin = speedAt(finish) * 2.72
+  const circuit = !sec.wild && id === 6
+  if (circuit) {
+    // Twenty-four gaps in a field of 31. Work in seconds so a boosted
+    // run or a second lap never pushes the lead kart into the finish.
+    const first = timeAt(base) + 1.48,
+      last = timeAt(finish) - 2.81
+    for (let j = 0; j < 24; j++) {
+      const t = mix(first, last, j / 23) + (j && j < 23 ? (dice() - 0.5) * 0.206 : 0)
+      rows.push(positionAt(t) - base)
+    }
+  } else
+    while (u < len - margin) {
+      if (id === 7) {
+        // Reserve the zebra crossing and side street for moving traffic. Even
+        // the longest bus has room to move between two intersections.
+        const fromCrossing = mod(u - 25 + 28, 60) - 28
+        if (fromCrossing < 5.5) u += 5.5 - fromCrossing
+        if (u >= len - margin) break
+      }
+      rows.push(u)
+      const clearance = id === 0 || id === 7 ? 9 : 1.6
+      u += max(id === 0 ? 30 : 27, 35 - (base + u) / 720, 0.725 * speedAt(base + u) + clearance) + dice() * 3
+    }
+  const rings = max(2, Math.round(rows.length / 10))
+  const ringRows = new Set(Array.from({ length: rings }, (_, j) => floor((rows.length * (j + 0.5)) / rings)))
+  const move = featureMove(sec),
+    feature = floor(rows.length * 0.434)
+  const counts = [0, 0, 0]
+  for (; row < rows.length; row++) {
+    u = rows[row]
+    let next = lanes.filter(a => a !== trail)
+    let safe = next[floor(dice() * 2)]
+    // Leave one swipe for the takeoff and one for the landing. Keep the
+    // random draw so the rest of the obstacle sequence stays in sync.
+    if (move === 'LAUNCH' && trail && (row === feature || row === feature + 1)) safe = 0
+    if (!base && row === 0) safe = 1
+    let options = lanes.filter(a => a !== safe)
+    const pairGrid = circuit && [1, 4, 8, 12, 15, 19, 22].includes(row)
+    let pair = circuit ? pairGrid : dice() < min(0.87, 0.42 + (base + u) / 10500)
+    let block = options.includes(trail) ? trail : options[0]
+    let alt = options.find(a => a !== block)
+    let type = floor(dice() * 3)
+    if (!base && row < 3) {
+      type = [0, 1, 2][row]
+      pair = row === 2
+    }
+    if ((id === 1 || id === 5) && row < 3) type = [1, 0, 2][row]
+    if (id === 3 && row === 0) type = 0
+    if (id === 8 && row % 4 < (sec.wild ? 2 : 3)) type = 0
+    if (circuit) type = 0
+    let color = dice() > 0.39 ? 0xf33a25 : 0x0eb6d0
+    put(base + u, block, type, id, color)
+    if (pair) {
+      const second = circuit ? 0 : (type + 1 + floor(dice() * 2)) % 3
+      const stagger = circuit ? 0.093 * speedAt(base + u) : 0
+      put(base + u + stagger, alt, !sec.wild && id === 8 && row % 3 === 1 ? 0 : second, id, color)
+    }
+    const blockRow = hazards.slice(pair ? -2 : -1)
+    if (!sec.wild && id === 7) {
+      planStreet(section(base + u), row, blockRow)
+      type = blockRow[0].type
+    }
+    for (const h of blockRow) {
+      if (sec.wild) h.chapter = sec.index
+      scheduleActor(
+        h,
+        section(h.s),
+        base + (rows[row - 1] ?? 8),
+        base + (rows[row + 1] ?? len - 1.6 * speedAt(finish)),
+        counts[h.type]++
+      )
+    }
+    const gap = coinGap(base + u)
+    const compact = id === 7 && !sec.wild && blockRow.some(h => coversCar(h, trail, safe, gap))
+    let special = ringRows.has(row)
+    for (let j = -3; j <= 4; j++) {
+      let y = cruisingHeight(id)
+      if (special && abs(j) < 2) continue
+      money(base + u + j * gap, safe, y + 0.076 * cos(j * 0.8))
+      // Emphasize the first pickups in the safe lane. Leave the trailing
+      // coins at normal scale so the previous turn recedes.
+      if (j <= 0) tokens.at(-1).guide = j < 0 ? 1 : 0.42
+      if (compact && j < -1) tokens.at(-1).compact = true
+    }
+    if (special) money(base + u, safe, 1.47, true)
+    if (type === 1 && row % 2)
+      for (let j = -2; j <= 2; j++)
+        money(base + u + j * gap * 0.92, block, (id === 1 || id === 5 ? 3.04 : 2.66) - 0.201 * j * j)
+    path.push({ s: base + u, l: safe, ring: special })
+    trail = safe
   }
- }
- if(a==='down'){
-  if(!p.jump&&!p.crouch&&!p.duckPhase)p.lead=cos(p.stride)>=0?1:-1;
-  p.crouch=.67;p.buffer=null;audio.fx('dive')
- }
+  stagePlan(sec, path, move, path[feature])
+  if (!sec.wild && id === 7) reserveCurbs(sec)
+  if (circuit) Object.assign(line.forks.get(base), { place: counts[0] + 1, starters: counts[0] + 1, passedAt: -10 })
+  transitionLine(finish, trail, dice() > 0.5 ? 1 : -1)
 }
-function notifyGame(message){note=message;noteTime=1.7}
-function puff(x,y,s,c,count=8,k=1){
- for(let i=0;i<count;i++){
-  let a=TAU*Math.random(),r=(.8+Math.random()*2.1)*k;
-  particles.push({x,y,s,vx:sin(a)*r,vy:(Math.random()*4.8-1)*k,vz:cos(a)*r-3,life:.24+Math.random()*.27,sz:(.06+Math.random()*.095)*k,c})
- }
+function extend() {
+  // Build through the complete 1.79 s practice approach, including fast late entries.
+  while (through < D + max(170, speed * 2.05)) {
+    let r = section(through)
+    generate(r)
+    through = r.finish
+  }
+  hazards = hazards.filter(h => h.s > D || obstacleS(h) > D - 10 - obstacleDepth(h))
+  tokens = tokens.filter(c => c.s > D - 10)
+}
+function ready(slot = null) {
+  dev.prefix = ''
+  resetLine()
+  resetReel()
+  runResult = null
+  practice = null
+  D = startD
+  time = elapsed = score = combo = speed = through = noteTime = 0
+  lastCoin = -10
+  record = false
+  // Enter on the clear run-up to the actual transfer, using the same clock
+  // and row seed as a full run. Never generate the entire tour on a seek.
+  if (slot !== null) {
+    const edge = courseAt(0).edges[slot]
+    if (slot) {
+      time = elapsed = timeAt(edge) - 1.79
+      D = positionAt(elapsed)
+      through = section(D).start
+      speed = speedAt(D)
+    }
+    practice = { slot, start: D }
+  }
+  particles = []
+  hazards = []
+  tokens = []
+  usedControls = false
+  resetTrails()
+  resetTraffic()
+  extend()
+  Object.assign(runner, {
+    ride: newRide(),
+    cloth: newCloth(),
+    x: 0,
+    from: 0,
+    lineX: 0,
+    lineV: 0,
+    startV: 0,
+    snowV: 0,
+    edge: 0,
+    pressure: 0,
+    bearing: 0,
+    target: 0,
+    shift: 1,
+    roll: 0,
+    jump: 0,
+    vy: 0,
+    low: 0,
+    duckPhase: 0,
+    crouch: 0,
+    age: 0,
+    stride: 0,
+    lead: 1,
+    impulse: 0,
+    cut: 0,
+    bank: 0,
+    bankVelocity: 0,
+    land: 0,
+    landVelocity: 0,
+    lastHop: 0,
+    chest: 0,
+    inv: 0,
+    charged: -10,
+    shield: false,
+    fall: 0,
+    collision: null,
+    airTime: 0,
+    buffer: null,
+    pace: 0
+  })
+  cam.x = 0
+  cam.roll = 0
+  mode = 'home'
+  if (practice) {
+    runner.age = step(0, 0.42, elapsed)
+    weather(D)
+  }
+}
+function play() {
+  if (mode !== 'home') ready(practice?.slot)
+  mode = 'play'
+  speed = speedAt(D)
+  audio.setLive(true, true)
+  audio.fx('begin')
+}
+function pause() {
+  if (mode === 'play') {
+    mode = 'pause'
+    audio.setLive(false)
+  }
+  if (mode === 'rewind') {
+    reel.hold = true
+    audio.setLive(false)
+  }
+}
+function unpause() {
+  if (mode === 'pause') {
+    mode = 'play'
+    audio.setLive(true)
+  }
+  if (mode === 'rewind' && reel.hold) {
+    reel.hold = false
+    audio.fx('reverse', reel.age)
+  }
+}
+function choose(id) {
+  audio.open()
+  if (id === 'rewind') {
+    rewindRun()
+    return
+  }
+  if (scoreControl(id) || shieldControl(id)) return
+  if (id === 'audio') {
+    muted = !muted
+    audio.volume()
+    saveValue('mute', muted ? '1' : '0')
+    if (!muted) audio.fx('coin')
+  } else if (id === 'boost') action('boost')
+  else if (id === 'log') mode = 'log'
+  else if (id === 'dev' && mode === 'rides') mode = 'dev'
+  else if (id === 'frames' && mode === 'dev') showFPS = !showFPS
+  else if (id === 'rides' && (mode === 'dev' || practice)) {
+    rideCursor = practice?.slot ?? 0
+    ready()
+    mode = 'rides'
+  } else if (mode === 'rides' && /^ride[0-9]+$/.test(id)) {
+    const slot = Number(id.slice(4))
+    if (slot < rideList().length) {
+      ready(slot)
+      play()
+    }
+  } else if (id === 'coast' || id === 'frontier') {
+    const source = mode,
+      clock = time
+    expedition = id === 'frontier'
+    best = +savedValue(bestKey()) || 0
+    ready()
+    mode = source === 'dev' ? 'dev' : source === 'home' ? 'home' : 'log'
+    if (mode === 'home' || mode === 'dev') time = clock
+  } else if (id.startsWith('dye') && +id.slice(3) < unlocked()) {
+    journal.coat = +id.slice(3)
+    storeJournal()
+  } else if (id === 'play' || id === 'retry') play()
+  else if (id === 'pause') pause()
+  else if (id === 'help') mode = 'help'
+  else if (id === 'home' || id === 'close') {
+    audio.setLive(false)
+    ready()
+  } else if (id === 'resume') unpause()
+}
+function action(a) {
+  let p = runner
+  if (mode !== 'play') return
+  usedControls = true
+  if (a === 'boost') {
+    fireBoost()
+    return
+  }
+  if (lineInput(a)) return
+  if (a === 'left' || a === 'right') {
+    let l = clamp(p.target + (a === 'left' ? -1 : 1), -1, 1)
+    if (l !== p.target) {
+      redirect(p, posture(D), l)
+      audio.fx('shift')
+    }
+  }
+  if (a === 'up') {
+    if (!p.jump) {
+      // Keep the planted foot while the knees unfold from a slide.
+      if (!p.duckPhase) p.lead = cos(p.stride) >= 0 ? 1 : -1
+      p.airTime = 0.0001
+      p.crouch = 0
+      audio.fx('jump')
+    }
+  }
+  if (a === 'down') {
+    if (!p.jump && !p.crouch && !p.duckPhase) p.lead = cos(p.stride) >= 0 ? 1 : -1
+    p.crouch = 0.67
+    p.buffer = null
+    audio.fx('dive')
+  }
+}
+function notifyGame(message) {
+  note = message
+  noteTime = 1.7
+}
+function puff(x, y, s, c, count = 8, k = 1) {
+  for (let i = 0; i < count; i++) {
+    let a = TAU * Math.random(),
+      r = (0.8 + Math.random() * 2.1) * k
+    particles.push({
+      x,
+      y,
+      s,
+      vx: sin(a) * r,
+      vy: (Math.random() * 4.8 - 1) * k,
+      vz: cos(a) * r - 3,
+      life: 0.24 + Math.random() * 0.27,
+      sz: (0.06 + Math.random() * 0.095) * k,
+      c
+    })
+  }
 }
 // Pickups shatter around the rider along the rim. Starting every spark
 // at the centre formed an opaque mass between the camera and the board.
-function pickupBurst(o,ring){
- const x=o.l*LANE,s=o.s,h=pickupY(o)+(section(s).id===9?boreLevel(x,D-s):0);
- const n=ring?22:o.boost?16:5,offset=2.41*combo+s;
- for(let j=0;j<n;j++){
-  const a=offset+j*TAU/n,dx=cos(a),dy=sin(a),v=.68+.32*sin(j*13.117+s);
-  const r=ring?.908:o.boost?.558:.193;
-  particles.push({x:x+r*dx,y:h+r*dy,s:s-.142*v,
-   vx:dx*(ring?5.28:o.boost?3.65:1.59)*v,vy:dy*(ring?4.19:o.boost?3.1:1.56)+.79,
-   vz:-speed*(.35+.25*v),life:(ring?.282:o.boost?.239:.174)+.078*v,
-   sz:(ring||o.boost?.053:.042)*(.61+.49*v),spark:true,
-   c:ring?(j%3?0x52ecd9:0xd3fffc):o.boost?(j%3?0xff5e0c:0xfff4d7):j%3?0xffbc27:0xffea74})
- }
-}
-function movingEffects(dt,pose){
- let p=runner;
- particles=particles.filter(b=>{
-  if(b.powder||b.landing)b.age+=dt;
-  b.life-=dt;b.x+=b.vx*dt;b.y+=dt*b.vy;b.vy-=(b.gravity??(b.droplet||b.powder?15:8))*dt;b.s-=b.vz*dt;return b.life>0&&D-b.s<9
- });
- if(p.shield&&mode==='play')shieldTrail(p,pose,dt);
- if(p.jump>.06||pose.hop>.12||mode!=='play')return;
- trailTick(pose,dt);
- if(pose.id===0&&p.low>.66&&Math.random()<dt*39){
-  // Fine gravel at the planted glove and heel.
-  const a=p.lead;particles.push({x:p.x-a*.358,y:.158,s:D-.68,vx:-a*(.42+Math.random()),vy:.41+.91*Math.random(),vz:2.4,
-   life:.217,sz:.061,c:Math.random()<.5?0xab8d68:0xe2cea2,chip:true})
- }
-}
-function finish(){
- markImpact();cutBoost();finishScore();if(!practice)saveRecord();
- mode='fall';runner.fall=0;record=!practice&&distance()>best;
- if(record){best=distance();saveValue(bestKey(),best)}
- audio.setLive(false);audio.fx('crash')
-}
-function detect(pose=posture(D)){
- let p=runner;
- for(let o of tokens){
-  if(o.collected||abs(o.s-D)>1.06||abs(p.x-o.l*LANE)>1.08)continue;
-  let y=o.line?o.y:cruisingHeight(section(o.s).id);
-  if(!o.ring&&abs(pickupY(o)-(y+jumpHeight(pose,1.8)*p.jump-.41*p.low))>1.13)continue;
-  o.collected=true;
-  if(o.ring){
-   if(p.shield){score+=15;notifyGame('+15 COINS')}else{p.shield=true;p.charged=elapsed;notifyGame('AURA ON')}
-   pickupBurst(o,true);audio.fx("ring")
-  }else if(o.boost){
-   bankBoost();pickupBurst(o,false)
-  }else{
-   takeCoin();combo=elapsed-lastCoin<.58?combo+1:0;lastCoin=elapsed;
-   if(o.line&&++o.line.count===17){
-    score+=10;notifyGame('+10 COINS');audio.fx('finishLine',combo,o.l)
-   }else audio.fx('coin',combo,o.l);
-   pickupBurst(o,false)
+function pickupBurst(o, ring) {
+  const x = o.l * LANE,
+    s = o.s,
+    h = pickupY(o) + (section(s).id === 9 ? boreLevel(x, D - s) : 0)
+  const n = ring ? 22 : o.boost ? 16 : 5,
+    offset = 2.41 * combo + s
+  for (let j = 0; j < n; j++) {
+    const a = offset + (j * TAU) / n,
+      dx = cos(a),
+      dy = sin(a),
+      v = 0.68 + 0.32 * sin(j * 13.117 + s)
+    const r = ring ? 0.908 : o.boost ? 0.558 : 0.193
+    particles.push({
+      x: x + r * dx,
+      y: h + r * dy,
+      s: s - 0.142 * v,
+      vx: dx * (ring ? 5.28 : o.boost ? 3.65 : 1.59) * v,
+      vy: dy * (ring ? 4.19 : o.boost ? 3.1 : 1.56) + 0.79,
+      vz: -speed * (0.35 + 0.25 * v),
+      life: (ring ? 0.282 : o.boost ? 0.239 : 0.174) + 0.078 * v,
+      sz: (ring || o.boost ? 0.053 : 0.042) * (0.61 + 0.49 * v),
+      spark: true,
+      c: ring ? (j % 3 ? 0x52ecd9 : 0xd3fffc) : o.boost ? (j % 3 ? 0xff5e0c : 0xfff4d7) : j % 3 ? 0xffbc27 : 0xffea74
+    })
   }
- }
- for(let h of hazards){
-  let back=obstacleDepth(h);
-  let front=h.id===9?(h.activity==='paddler'||!h.type?1.25:min(.9,back)):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1?airFront(h):h.id===5?1:.43;
-  const nose=obstacleS(h);
-  closePass(h,nose,front,back);
-  if(h.race&&!h.settled&&D-nose>back)scoreOvertake(h);
-  if(h.hit||D-nose>back||nose-D>front||!occupiesLane(h))continue;
-  if(h.type===1&&p.jump>.44||h.type===2&&p.low>.48)continue;
-  if(p.shield||p.inv>0){
-   h.hit=true;loseLine();cutBoost();
-   deflect(h,nose,p.inv<=0);
-   if(p.inv<=0){p.shield=false;p.inv=1.65;notifyGame('AURA SAVE')}
-  }else{
-   failureTip=h.type===0?'CHANGE LANES TO DODGE':h.type===1?'GO UP TO CLEAR IT':'GO DOWN TO DUCK';
-   // Record the debris with the last live pose so the very first
-   // frames of a rewind reassemble the snowman as the rider gets up.
-   const kind=contactModel(h,nose);
-   p.collision={kind,h,side:h.l||1,x:actorX(h,nose),d:D,nose};
-   if(kind==='snowman')p.collision.parts=looseParts(p.collision);
-   finish();
-   return
-  }
- }
 }
-function tick(dt){
- if(mode==='rewind'){rewindTick(dt);return}
- if(mode==='shields'){shieldTime+=dt;return}
- if(mode==='home'){time+=dt;return}
- if(mode==='fall'){
-  runner.fall=clamp(runner.fall+dt/fallDuration);
-  movingEffects(dt,posture(D));
-  if(runner.fall===1)mode='over';
-  return
- }
- if(mode!=='play')return;
- recordFrame();
- if(reel.settle>0){
-  reel.settle=max(0,reel.settle-dt);
-  dt*=mix(.39,1,step(.42,0,reel.settle))
- }
- const real=dt;dt=boostStep(real);
- elapsed+=real;time+=dt;
- let p=runner,last=section(D);
- const before=D;
- speed=startSpeed+acceleration*elapsed;
- D+=dt*(speed-acceleration*real*.5);
- extend();let pose=posture(D);
- if(before<last.finish-speedAt(last.finish)*1.24&&D>=last.finish-speedAt(last.finish)*1.24)audio.fx('approach',last.id);
- // At high speed the continuous wheel sound carries the fine texture.
- // Accent real deck joints at most once per frame, even on a late boost.
- if(pose.skate>.97&&pose.hop<.03&&p.jump<.02&&line.grind<.004&&elapsed>=(line.nextSeam||0)&&floor(D/5)!==floor(before/5)){
-  line.nextSeam=max(elapsed-.02,line.nextSeam||0)+.1;
-  audio.fx('seam')
- }
- p.age=step(0,.42,elapsed);
- 
- const oldV=p.lineV;
- steer(p,pose,dt);
- p.crouch=max(0,p.crouch-dt);p.inv=max(0,p.inv-real);
- if(p.airTime){
-  if(line.roll?.abort)diveTrick(line.roll,p,dt);
-  else{
-   p.airTime+=dt*(p.crouch?2.48:1);
-   if(p.crouch&&p.airTime<.45)p.airTime=.88-p.airTime
+function movingEffects(dt, pose) {
+  let p = runner
+  particles = particles.filter(b => {
+    if (b.powder || b.landing) b.age += dt
+    b.life -= dt
+    b.x += b.vx * dt
+    b.y += dt * b.vy
+    b.vy -= (b.gravity ?? (b.droplet || b.powder ? 15 : 8)) * dt
+    b.s -= b.vz * dt
+    return b.life > 0 && D - b.s < 9
+  })
+  if (p.shield && mode === 'play') shieldTrail(p, pose, dt)
+  if (p.jump > 0.06 || pose.hop > 0.12 || mode !== 'play') return
+  trailTick(pose, dt)
+  if (pose.id === 0 && p.low > 0.66 && Math.random() < dt * 39) {
+    // Fine gravel at the planted glove and heel.
+    const a = p.lead
+    particles.push({
+      x: p.x - a * 0.358,
+      y: 0.158,
+      s: D - 0.68,
+      vx: -a * (0.42 + Math.random()),
+      vy: 0.41 + 0.91 * Math.random(),
+      vz: 2.4,
+      life: 0.217,
+      sz: 0.061,
+      c: Math.random() < 0.5 ? 0xab8d68 : 0xe2cea2,
+      chip: true
+    })
   }
-  let t=clamp(p.airTime/.865);p.jump=4*t*(1-t);
-  if(t>=1){
-   const trick=line.roll;
-   touchdown();p.jump=p.airTime=0;if(pose.id!==1&&pose.id!==5)p.landVelocity=7.33;
-   if(!line.landing)line.landing={entry:false,perfect:!!trick?.land&&!trick.abort};
-   if(trick||pose.id!==1&&pose.id!==5)audio.fx('touchdown',pose.id,trick)
-   if(p.buffer){
-    const move=p.buffer;p.buffer=null;
-    action(move)
-   }
-  }
- }
- tickKickers(p,pose,before,dt);
- // Spend time loading the knees and pushing off the tucked foot.
- p.duckPhase=clamp(p.duckPhase+dt*(p.crouch>0?7.85:-5.1));
- p.low=ease(p.duckPhase);
- poseTick(p,pose,dt);rideTick(p,pose,dt,oldV);clothStep(p,pose,dt);
- noteTime-=real;
- if(pose.id!==last.id||pose.index!==last.index){
-  audio.fx('land');notifyGame((pose.wild||routes[pose.id]).name)
- }
- lineTick(real,pose,last);trafficTick();detect(pose);movingEffects(dt,pose);traceBoost(pose);
- const r=p.ride;
- // Lead the damped camera into a lane change on narrow screens. Follow
- // the glider's bank as the tip passes the pilot, with no extra roll.
- const lead=p.lineV*(1-.21*line.thrust);
- const wing=pose.wild?pose.fly*clamp((1.77-W/H)*1.39):0;
- const follow=p.x*(.763+.034*pose.jet+.046*pose.kart+.091*pose.fly)+.054*step(.63,.44,W/H)*lead;
- const aim=mix(follow,.976*p.x+.13*lead+.35*r.bank,wing);
- cam.x=damp(cam.x,aim,8.3+2*pose.kart-1.25*pose.snow,dt);
- const roll=pose.snow*(.051*p.edge-.065*p.bearing)+p.roll*.013;
- const bank=r.bank*(.099*pose.fly+.051*pose.swim+.063*pose.jet+.027*pose.atv+.018*pose.kart+.044*pose.skate+.029*pose.inline);
- cam.roll=damp(cam.roll,.058*r.camber+roll+bank,7.8,dt)
 }
-function camera(pose){
- let wide=W/H,portrait=step(1.25,.46,wide),intro=step(0,1.35,elapsed),fly=pose.fly;
- // Use the average grade over a short stretch of travel to keep the
- // horizon stable at crests. Only the camera uses this longer chord.
- const span=1+.36*max(0,speedAt(D)-27);
- const slope=(height(D+span)-height(D-span))/(2*span);
- const t=Math.atan(slope),hop=pose.hop;
- let boundary=section(D),v=max(20,speed);
- // Keep the downhill line centered on narrow screens while giving
- // the snowbank a little more room as the rider approaches.
- const visitor=portrait&&line.forks.get(boundary.start)?.yeti;
- const sight=visitor?portrait*step(-2.26,-.73,yetiTime(visitor))*step(.76,-.26,yetiTime(visitor)):0;
- let reveal=max(step(1.47,.12,boundary.end/v),step(1.03,0,boundary.u/v)*step(2,3,elapsed));
- let bonus=.7*reveal+.3*step(-30,0,pose.a)*step(47,7,pose.a);
- let back=mix(3.384,5.49,intro)+portrait*mix(2.3,3.05,intro)+.8*reveal+.48*pose.atv-.42*pose.snow;
- // Bring the action closer between handoffs. Keep more headroom on
- // portrait displays and widen smoothly for each transfer.
- const follow=(1-.86*reveal)*(1-.69*portrait)*intro;
- // Keep the next lanes visible above a fully extended skater as the
- // pace rises. Hold the same framing through jumps and boosts, easing
- // back to the shared view at transfers. Portrait already has room.
- const skateView=pose.inline*(1-reveal)*step(.68,1.25,wide)*step(128,218,speed);
- back+=.4*skateView;
- // Keep both tour selectors clear of the jacket on compact displays.
- back+=(1-intro)*step(1.45,.86,wide)*step(.39,.82,wide)*2.62;
- back-=follow*(1.41*fly+.48*pose.swim+.61*pose.jet+.89*pose.atv+.98*pose.kart+.63*pose.skate+.56*pose.inline);
- back+=sight*.83+line.boost*.47+line.catchAir*.74;cam.z=back;
- const followJump=runner.jump*jumpHeight(pose,1.97)/1.97;
- cam.y=mix(1.757,3.42,intro)+portrait*(.64+intro*.58)-slope*back+fly*.34+.23*pose.atv+.37*reveal-.232*runner.low*pose.run+followJump*.45+hop*.282-runner.land*.158-pose.snow*(.43+.156*runner.pressure);
- cam.pitch=mix(.054,.196,intro)-t-.181*fly-.092*pose.swim+.027*bonus-.022*followJump-.048*pose.snow;
- cam.y-=follow*(.179*fly+.335*pose.swim+.657*pose.jet+.73*pose.atv+.94*pose.kart+.49*pose.skate+.5*pose.inline);
- cam.y+=.47*skateView;
- cam.pitch-=follow*(-.005*fly-.002*pose.swim+.009*pose.jet+.022*pose.atv+.039*pose.kart+.021*pose.skate+.019*pose.inline);
- cam.fov=mix(.939,.995,intro)+.107*sight+.083*portrait+fly*.068+.06*bonus+.068*line.boost+.018*line.accent+.039*line.catchAir+clamp((speed-16)/164,0,.067);
- if(!pose.wild&&pose.a<56&&pose.a> -25){
-  const rim=step(-25,4,pose.a)*step(56,14,pose.a);
-  cam.y+=.85*rim;cam.pitch+=.127*rim;cam.z+=.221*rim;
-  cam.fov+=.047*rim
- }
- if(pose.surf){
-  const load=pose.surf*(.58+.42*follow);
-  cam.z-=load*.52;
-  // Follow the central shoulder, leaving rail and stance motion to the board.
-  cam.y+=load*(.201+.204*boreLevel(0,0)-.119*runner.low);
-  cam.pitch-=.033*load;cam.fov+=.053*load
- }
- rampCamera();
- // Keep mastheads, paddles and the outside wingtip below the HUD.
- // Extend the boom parallel to the grade, including the recovery climb.
- const glider=pose.wild?pose.fly:0;
- const weight=ride=>pose.wild===ride?1-pose.cross:pose.other===ride?pose.cross:0;
- const sail=weight(frontier[5]),kayak=weight(frontier[3]),raft=weight(frontier[4]);
- // Leave room for the stern at the trough of a stroke. On narrow screens
- // the outside blade needs extra width during a double lane change.
- const narrow=step(.61,.387,wide);
- const stern=kayak*(.32+.6*narrow)+raft*(.09+.39*narrow);
- const arc=step(0,.95,followJump);
- const cabin=pose.kart+pose.jet,room=clamp(cabin+.33*pose.atv);
- const pull=glider*(1.34+.24*arc+.29*portrait+.46*step(.55,.422,wide))+sail*.41+stern+arc*(.18+.434*room+.29*sail);
- cam.y+=arc*(.079+.183*room+.27*sail)+sail*.141-slope*pull;
- cam.z+=pull;cam.fov+=narrow*(.124*kayak+.084*raft);
- cam.fov+=.051*glider+.021*sail+arc*(.014+.018*room+.022*sail);
- cam.pitch-=arc*(.006+.013*room+.026*sail);
- if(runner.fall){
-  const release=step(0,.45,runner.fall);
-  cam.z+=.7*release;cam.y-=slope*.7*release;cam.pitch-=.035*release
- }
- boostCamera(boundary,slope,portrait);
- impactCamera(slope);
- if(mode==='rewind'){
-  const w=rewindPower();
-  cam.z+=1.81*w;cam.y+=w*(.847-1.81*slope);
-  cam.fov+=.136*w;cam.pitch+=.031*w;
- }
+function finish() {
+  markImpact()
+  cutBoost()
+  finishScore()
+  if (!practice) saveRecord()
+  mode = 'fall'
+  runner.fall = 0
+  record = !practice && distance() > best
+  if (record) {
+    best = distance()
+    saveValue(bestKey(), best)
+  }
+  audio.setLive(false)
+  audio.fx('crash')
+}
+function detect(pose = posture(D)) {
+  let p = runner
+  for (let o of tokens) {
+    if (o.collected || abs(o.s - D) > 1.06 || abs(p.x - o.l * LANE) > 1.08) continue
+    let y = o.line ? o.y : cruisingHeight(section(o.s).id)
+    if (!o.ring && abs(pickupY(o) - (y + jumpHeight(pose, 1.8) * p.jump - 0.41 * p.low)) > 1.13) continue
+    o.collected = true
+    if (o.ring) {
+      if (p.shield) {
+        score += 15
+        notifyGame('+15 COINS')
+      } else {
+        p.shield = true
+        p.charged = elapsed
+        notifyGame('AURA ON')
+      }
+      pickupBurst(o, true)
+      audio.fx('ring')
+    } else if (o.boost) {
+      bankBoost()
+      pickupBurst(o, false)
+    } else {
+      takeCoin()
+      combo = elapsed - lastCoin < 0.58 ? combo + 1 : 0
+      lastCoin = elapsed
+      if (o.line && ++o.line.count === 17) {
+        score += 10
+        notifyGame('+10 COINS')
+        audio.fx('finishLine', combo, o.l)
+      } else audio.fx('coin', combo, o.l)
+      pickupBurst(o, false)
+    }
+  }
+  for (let h of hazards) {
+    let back = obstacleDepth(h)
+    let front =
+      h.id === 9
+        ? h.activity === 'paddler' || !h.type
+          ? 1.25
+          : min(0.9, back)
+        : h.id === 8
+          ? h.type
+            ? 1.19
+            : 1.73
+          : h.id === 3 && !h.type
+            ? 2.05
+            : h.id === 6 && !h.type
+              ? 1.38
+              : h.id === 1
+                ? airFront(h)
+                : h.id === 5
+                  ? 1
+                  : 0.43
+    const nose = obstacleS(h)
+    closePass(h, nose, front, back)
+    if (h.race && !h.settled && D - nose > back) scoreOvertake(h)
+    if (h.hit || D - nose > back || nose - D > front || !occupiesLane(h)) continue
+    if ((h.type === 1 && p.jump > 0.44) || (h.type === 2 && p.low > 0.48)) continue
+    if (p.shield || p.inv > 0) {
+      h.hit = true
+      loseLine()
+      cutBoost()
+      deflect(h, nose, p.inv <= 0)
+      if (p.inv <= 0) {
+        p.shield = false
+        p.inv = 1.65
+        notifyGame('AURA SAVE')
+      }
+    } else {
+      failureTip = h.type === 0 ? 'CHANGE LANES TO DODGE' : h.type === 1 ? 'GO UP TO CLEAR IT' : 'GO DOWN TO DUCK'
+      // Record the debris with the last live pose so the very first
+      // frames of a rewind reassemble the snowman as the rider gets up.
+      const kind = contactModel(h, nose)
+      p.collision = { kind, h, side: h.l || 1, x: actorX(h, nose), d: D, nose }
+      if (kind === 'snowman') p.collision.parts = looseParts(p.collision)
+      finish()
+      return
+    }
+  }
+}
+function tick(dt) {
+  if (mode === 'rewind') {
+    rewindTick(dt)
+    return
+  }
+  if (mode === 'shields') {
+    shieldTime += dt
+    return
+  }
+  if (mode === 'home') {
+    time += dt
+    return
+  }
+  if (mode === 'fall') {
+    runner.fall = clamp(runner.fall + dt / fallDuration)
+    movingEffects(dt, posture(D))
+    if (runner.fall === 1) mode = 'over'
+    return
+  }
+  if (mode !== 'play') return
+  recordFrame()
+  if (reel.settle > 0) {
+    reel.settle = max(0, reel.settle - dt)
+    dt *= mix(0.39, 1, step(0.42, 0, reel.settle))
+  }
+  const real = dt
+  dt = boostStep(real)
+  elapsed += real
+  time += dt
+  let p = runner,
+    last = section(D)
+  const before = D
+  speed = startSpeed + acceleration * elapsed
+  D += dt * (speed - acceleration * real * 0.5)
+  extend()
+  let pose = posture(D)
+  if (before < last.finish - speedAt(last.finish) * 1.24 && D >= last.finish - speedAt(last.finish) * 1.24)
+    audio.fx('approach', last.id)
+  // At high speed the continuous wheel sound carries the fine texture.
+  // Accent real deck joints at most once per frame, even on a late boost.
+  if (
+    pose.skate > 0.97 &&
+    pose.hop < 0.03 &&
+    p.jump < 0.02 &&
+    line.grind < 0.004 &&
+    elapsed >= (line.nextSeam || 0) &&
+    floor(D / 5) !== floor(before / 5)
+  ) {
+    line.nextSeam = max(elapsed - 0.02, line.nextSeam || 0) + 0.1
+    audio.fx('seam')
+  }
+  p.age = step(0, 0.42, elapsed)
+
+  const oldV = p.lineV
+  steer(p, pose, dt)
+  p.crouch = max(0, p.crouch - dt)
+  p.inv = max(0, p.inv - real)
+  if (p.airTime) {
+    if (line.roll?.abort) diveTrick(line.roll, p, dt)
+    else {
+      p.airTime += dt * (p.crouch ? 2.48 : 1)
+      if (p.crouch && p.airTime < 0.45) p.airTime = 0.88 - p.airTime
+    }
+    let t = clamp(p.airTime / 0.865)
+    p.jump = 4 * t * (1 - t)
+    if (t >= 1) {
+      const trick = line.roll
+      touchdown()
+      p.jump = p.airTime = 0
+      if (pose.id !== 1 && pose.id !== 5) p.landVelocity = 7.33
+      if (!line.landing) line.landing = { entry: false, perfect: !!trick?.land && !trick.abort }
+      if (trick || (pose.id !== 1 && pose.id !== 5)) audio.fx('touchdown', pose.id, trick)
+      if (p.buffer) {
+        const move = p.buffer
+        p.buffer = null
+        action(move)
+      }
+    }
+  }
+  tickKickers(p, pose, before, dt)
+  // Spend time loading the knees and pushing off the tucked foot.
+  p.duckPhase = clamp(p.duckPhase + dt * (p.crouch > 0 ? 7.85 : -5.1))
+  p.low = ease(p.duckPhase)
+  poseTick(p, pose, dt)
+  rideTick(p, pose, dt, oldV)
+  clothStep(p, pose, dt)
+  noteTime -= real
+  if (pose.id !== last.id || pose.index !== last.index) {
+    audio.fx('land')
+    notifyGame((pose.wild || routes[pose.id]).name)
+  }
+  lineTick(real, pose, last)
+  trafficTick()
+  detect(pose)
+  movingEffects(dt, pose)
+  traceBoost(pose)
+  const r = p.ride
+  // Lead the damped camera into a lane change on narrow screens. Follow
+  // the glider's bank as the tip passes the pilot, with no extra roll.
+  const lead = p.lineV * (1 - 0.21 * line.thrust)
+  const wing = pose.wild ? pose.fly * clamp((1.77 - W / H) * 1.39) : 0
+  const follow =
+    p.x * (0.763 + 0.034 * pose.jet + 0.046 * pose.kart + 0.091 * pose.fly) + 0.054 * step(0.63, 0.44, W / H) * lead
+  const aim = mix(follow, 0.976 * p.x + 0.13 * lead + 0.35 * r.bank, wing)
+  cam.x = damp(cam.x, aim, 8.3 + 2 * pose.kart - 1.25 * pose.snow, dt)
+  const roll = pose.snow * (0.051 * p.edge - 0.065 * p.bearing) + p.roll * 0.013
+  const bank =
+    r.bank *
+    (0.099 * pose.fly +
+      0.051 * pose.swim +
+      0.063 * pose.jet +
+      0.027 * pose.atv +
+      0.018 * pose.kart +
+      0.044 * pose.skate +
+      0.029 * pose.inline)
+  cam.roll = damp(cam.roll, 0.058 * r.camber + roll + bank, 7.8, dt)
+}
+function camera(pose) {
+  let wide = W / H,
+    portrait = step(1.25, 0.46, wide),
+    intro = step(0, 1.35, elapsed),
+    fly = pose.fly
+  // Use the average grade over a short stretch of travel to keep the
+  // horizon stable at crests. Only the camera uses this longer chord.
+  const span = 1 + 0.36 * max(0, speedAt(D) - 27)
+  const slope = (height(D + span) - height(D - span)) / (2 * span)
+  const t = Math.atan(slope),
+    hop = pose.hop
+  let boundary = section(D),
+    v = max(20, speed)
+  // Keep the downhill line centered on narrow screens while giving
+  // the snowbank a little more room as the rider approaches.
+  const visitor = portrait && line.forks.get(boundary.start)?.yeti
+  const sight = visitor ? portrait * step(-2.26, -0.73, yetiTime(visitor)) * step(0.76, -0.26, yetiTime(visitor)) : 0
+  let reveal = max(step(1.47, 0.12, boundary.end / v), step(1.03, 0, boundary.u / v) * step(2, 3, elapsed))
+  let bonus = 0.7 * reveal + 0.3 * step(-30, 0, pose.a) * step(47, 7, pose.a)
+  let back =
+    mix(3.384, 5.49, intro) + portrait * mix(2.3, 3.05, intro) + 0.8 * reveal + 0.48 * pose.atv - 0.42 * pose.snow
+  // Bring the action closer between handoffs. Keep more headroom on
+  // portrait displays and widen smoothly for each transfer.
+  const follow = (1 - 0.86 * reveal) * (1 - 0.69 * portrait) * intro
+  // Keep the next lanes visible above a fully extended skater as the
+  // pace rises. Hold the same framing through jumps and boosts, easing
+  // back to the shared view at transfers. Portrait already has room.
+  const skateView = pose.inline * (1 - reveal) * step(0.68, 1.25, wide) * step(128, 218, speed)
+  back += 0.4 * skateView
+  // Keep both tour selectors clear of the jacket on compact displays.
+  back += (1 - intro) * step(1.45, 0.86, wide) * step(0.39, 0.82, wide) * 2.62
+  back -=
+    follow *
+    (1.41 * fly +
+      0.48 * pose.swim +
+      0.61 * pose.jet +
+      0.89 * pose.atv +
+      0.98 * pose.kart +
+      0.63 * pose.skate +
+      0.56 * pose.inline)
+  back += sight * 0.83 + line.boost * 0.47 + line.catchAir * 0.74
+  cam.z = back
+  const followJump = (runner.jump * jumpHeight(pose, 1.97)) / 1.97
+  cam.y =
+    mix(1.757, 3.42, intro) +
+    portrait * (0.64 + intro * 0.58) -
+    slope * back +
+    fly * 0.34 +
+    0.23 * pose.atv +
+    0.37 * reveal -
+    0.232 * runner.low * pose.run +
+    followJump * 0.45 +
+    hop * 0.282 -
+    runner.land * 0.158 -
+    pose.snow * (0.43 + 0.156 * runner.pressure)
+  cam.pitch =
+    mix(0.054, 0.196, intro) -
+    t -
+    0.181 * fly -
+    0.092 * pose.swim +
+    0.027 * bonus -
+    0.022 * followJump -
+    0.048 * pose.snow
+  cam.y -=
+    follow *
+    (0.179 * fly +
+      0.335 * pose.swim +
+      0.657 * pose.jet +
+      0.73 * pose.atv +
+      0.94 * pose.kart +
+      0.49 * pose.skate +
+      0.5 * pose.inline)
+  cam.y += 0.47 * skateView
+  cam.pitch -=
+    follow *
+    (-0.005 * fly -
+      0.002 * pose.swim +
+      0.009 * pose.jet +
+      0.022 * pose.atv +
+      0.039 * pose.kart +
+      0.021 * pose.skate +
+      0.019 * pose.inline)
+  cam.fov =
+    mix(0.939, 0.995, intro) +
+    0.107 * sight +
+    0.083 * portrait +
+    fly * 0.068 +
+    0.06 * bonus +
+    0.068 * line.boost +
+    0.018 * line.accent +
+    0.039 * line.catchAir +
+    clamp((speed - 16) / 164, 0, 0.067)
+  if (!pose.wild && pose.a < 56 && pose.a > -25) {
+    const rim = step(-25, 4, pose.a) * step(56, 14, pose.a)
+    cam.y += 0.85 * rim
+    cam.pitch += 0.127 * rim
+    cam.z += 0.221 * rim
+    cam.fov += 0.047 * rim
+  }
+  if (pose.surf) {
+    const load = pose.surf * (0.58 + 0.42 * follow)
+    cam.z -= load * 0.52
+    // Follow the central shoulder, leaving rail and stance motion to the board.
+    cam.y += load * (0.201 + 0.204 * boreLevel(0, 0) - 0.119 * runner.low)
+    cam.pitch -= 0.033 * load
+    cam.fov += 0.053 * load
+  }
+  rampCamera()
+  // Keep mastheads, paddles and the outside wingtip below the HUD.
+  // Extend the boom parallel to the grade, including the recovery climb.
+  const glider = pose.wild ? pose.fly : 0
+  const weight = ride => (pose.wild === ride ? 1 - pose.cross : pose.other === ride ? pose.cross : 0)
+  const sail = weight(frontier[5]),
+    kayak = weight(frontier[3]),
+    raft = weight(frontier[4])
+  // Leave room for the stern at the trough of a stroke. On narrow screens
+  // the outside blade needs extra width during a double lane change.
+  const narrow = step(0.61, 0.387, wide)
+  const stern = kayak * (0.32 + 0.6 * narrow) + raft * (0.09 + 0.39 * narrow)
+  const arc = step(0, 0.95, followJump)
+  const cabin = pose.kart + pose.jet,
+    room = clamp(cabin + 0.33 * pose.atv)
+  const pull =
+    glider * (1.34 + 0.24 * arc + 0.29 * portrait + 0.46 * step(0.55, 0.422, wide)) +
+    sail * 0.41 +
+    stern +
+    arc * (0.18 + 0.434 * room + 0.29 * sail)
+  cam.y += arc * (0.079 + 0.183 * room + 0.27 * sail) + sail * 0.141 - slope * pull
+  cam.z += pull
+  cam.fov += narrow * (0.124 * kayak + 0.084 * raft)
+  cam.fov += 0.051 * glider + 0.021 * sail + arc * (0.014 + 0.018 * room + 0.022 * sail)
+  cam.pitch -= arc * (0.006 + 0.013 * room + 0.026 * sail)
+  if (runner.fall) {
+    const release = step(0, 0.45, runner.fall)
+    cam.z += 0.7 * release
+    cam.y -= slope * 0.7 * release
+    cam.pitch -= 0.035 * release
+  }
+  boostCamera(boundary, slope, portrait)
+  impactCamera(slope)
+  if (mode === 'rewind') {
+    const w = rewindPower()
+    cam.z += 1.81 * w
+    cam.y += w * (0.847 - 1.81 * slope)
+    cam.fov += 0.136 * w
+    cam.pitch += 0.031 * w
+  }
 }
 // The second lap can move 260 m in one second. Open the view early
 // enough to redirect across two lanes. Use the steadily rising base
 // speed so the start and release of a boost cannot move the horizon.
-function sightRange(){
- const x=max(0,speed-103);
- return 96+min(186,.78*x*x/(x+12))
+function sightRange() {
+  const x = max(0, speed - 103)
+  return 96 + min(186, (0.78 * x * x) / (x + 12))
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
-const rewardTraffic=[[],[],[]];
-const animalContact=new Float32Array(6*3);
-function frame(dt){
- let pose=posture(D),immersion;trackY=height(D);camera(pose);
- // Switch perspective at the chase camera, a few metres behind the dive.
- if(!expedition&&pose.swim>0){
-  const {dive,bore}=courseAt(D);
-  if(D>dive-8&&D<bore+8){
-   const eyeDepth=height(dive-5)-trackY-cam.y;
-   immersion=step(-1.16,1.09,eyeDepth)
+const rewardTraffic = [[], [], []]
+const animalContact = new Float32Array(6 * 3)
+function frame(dt) {
+  let pose = posture(D),
+    immersion
+  trackY = height(D)
+  camera(pose)
+  // Switch perspective at the chase camera, a few metres behind the dive.
+  if (!expedition && pose.swim > 0) {
+    const { dive, bore } = courseAt(D)
+    if (D > dive - 8 && D < bore + 8) {
+      const eyeDepth = height(dive - 5) - trackY - cam.y
+      immersion = step(-1.16, 1.09, eyeDepth)
+    }
   }
- }
- weather(D,immersion);
- aimLights();
- world(true);
- for(const lane of rewardTraffic)lane.length=0;
- let contact=0;
- if(skyState.submerged>0)animalContact.fill(-200);
- const horizon=sightRange();
- // Overtaken karts close at a fraction of the rider's speed and are
- // already visible well in advance. Keep their existing fade.
- for(let h of hazards)if(!h.hit&&(h.race||h.s<D+horizon+63)){
-  const range=h.race?96:horizon;
-  let nose=obstacleS(h),passed=D-nose;
-  if(passed<=-range-41||passed>10+obstacleDepth(h))continue;
-  const animal=h.id===5&&!expedition;
-  if(passed>-horizon-41&&(h.race||animal||h.drive?.speed<0))rewardTraffic[h.l+1].push(nose);
-  if(animal&&passed>-51&&passed<2&&contact<animalContact.length){
-   animalContact[contact++]=h.l*LANE;
-   animalContact[contact++]=passed;
-   animalContact[contact++]=h.type
+  weather(D, immersion)
+  aimLights()
+  world(true)
+  for (const lane of rewardTraffic) lane.length = 0
+  let contact = 0
+  if (skyState.submerged > 0) animalContact.fill(-200)
+  const horizon = sightRange()
+  // Overtaken karts close at a fraction of the rider's speed and are
+  // already visible well in advance. Keep their existing fade.
+  for (let h of hazards)
+    if (!h.hit && (h.race || h.s < D + horizon + 63)) {
+      const range = h.race ? 96 : horizon
+      let nose = obstacleS(h),
+        passed = D - nose
+      if (passed <= -range - 41 || passed > 10 + obstacleDepth(h)) continue
+      const animal = h.id === 5 && !expedition
+      if (passed > -horizon - 41 && (h.race || animal || h.drive?.speed < 0)) rewardTraffic[h.l + 1].push(nose)
+      if (animal && passed > -51 && passed < 2 && contact < animalContact.length) {
+        animalContact[contact++] = h.l * LANE
+        animalContact[contact++] = passed
+        animalContact[contact++] = h.type
+      }
+      // Keep moving through the arch without letting it block the chase camera.
+      if (passed > 0.02 && h.type === 2 && h.clearedUnder === undefined)
+        h.clearedUnder = abs(h.l * LANE - runner.x) < 1.54
+      let hide = h.clearedUnder ? step(0.03, 1.73, passed) : h.id === 1 && !h.type ? step(0.2, 3.4, passed) : 0
+      // In a late dodge the rider clears the nose while the chase
+      // camera is still in the old lane. Keep the approach opaque, then
+      // clear tall objects before the lens crosses the front face.
+      if (passed > 0) {
+        const gap = abs(actorX(h, nose) - cam.x)
+        if (!h.race && h.type !== 1)
+          hide = max(hide, step(0.38, min(3.37, cam.z - 1.32), passed) * step(2.05, 1.51, gap))
+        // Also cover a cut back into the lane directly behind the tail.
+        if (h.drive || h.race || ((h.id === 0 || h.street || h.chapter === 11) && !h.type))
+          hide = max(hide, step(-0.25, 2.1, passed - obstacleDepth(h)) * step(2.42, 1.3, gap))
+        // The camera can leave the side of a coach before its tail goes
+        // by. Never bring the side back into view during the same pass.
+        if (h.lens) hide = max(hide, h.lens)
+        if (hide && mode === 'play') h.lens = hide
+      }
+      // Clear the stationary contact from the tumble, then bring it
+      // back with the first frames of a rewind.
+      if (runner.fall) {
+        const hit = runner.collision
+        if (hit?.parts && hit.h.l === h.l && hit.h.s === h.s) continue
+        hide = max(hide, step(0.002, 0.081, runner.fall) * step(5.2, 2.5, abs(passed)))
+      }
+      if (hide < 1) {
+        occlusion = max(hide, step(range, range + 41, -passed))
+        laneSubject = range > 96 ? 2 : 0
+        hazard(h, nose)
+        laneSubject = occlusion = 0
+      }
+    }
+  drawDeflections()
+  if (!expedition) crossings()
+  if (pose.surf || (pose.bore > -35 && pose.shore < 14)) boreSpray(pose)
+  drawKickers(horizon)
+  stageScene()
+  avatar(runner, pose)
+  if (mode === 'rewind') rewindWake()
+  boostWake(pose)
+  sealShadows()
+  drawTrails()
+  world(false)
+  distanceScenery()
+  atmosphere(pose)
+  const oTrack = courseAt(D)
+  // Let the pickup line enter the same atmospheric path as the
+  // obstacles it guides us around. A boost never moves this boundary.
+  laneSubject = horizon > 96 ? 2 : 0
+  for (let o of tokens)
+    if (!o.collected && o.s > D - 3 && o.s < D + horizon + 41) {
+      occlusion = max(step(horizon, horizon + 41, o.s - D), step(0, 0.123, runner.fall) * step(9, 4, o.s - D))
+      // A rival may cross a future reward line before we catch it.
+      for (const s of rewardTraffic[o.l + 1]) occlusion = max(occlusion, step(2.36, 1.38, abs(s - o.s)))
+      if (occlusion >= 1) continue
+      let x = o.l * LANE,
+        z = D - o.s,
+        y = height(o.s) - trackY + pickupY(o) + 0.068 * sin(o.s * 0.29 + time * 2.3)
+      if (!expedition && o.s > oTrack.bore && o.s < oTrack.beach) y += boreLevel(x, z)
+      if (o.line && o.line.count < 17) transferMarker(x, y - 0.54, z)
+      if (o.ring) auraRing(x, y, z, 1.04, time * 0.85)
+      else if (o.boost) at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => boostPickup(0, 0, 0, 0.91, time * 1.23))
+      else {
+        let a = 0.25 + time * 2.61 + o.s * 0.123
+        const guide = o.guide || (o.line ? 0.73 * step(74, 148, -z) : 0)
+        const read = guide * step(52, 126, speed)
+        const u = clamp(-z - 14, 0, o.compact ? 35 : 128),
+          r = 0.291 * (1 + (0.0187 * read * u * u) / (u + 10))
+        const yaw = (1.166 * sin(a) + 0.204) * (1 - 0.593 * read * step(14, 48, -z))
+        at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => coin(0, 0, 0, r, yaw))
+        if (cos(a) > 0.51) {
+          let r = 0.22 * step(0.51, 1, cos(a))
+          draw(twinkle, x + 0.22, y + 0.286, z + 0.106, r, r * 1.52, 0.064, cream, -0.27)
+        }
+      }
+    }
+  laneSubject = occlusion = 0
+  layer = 2
+  for (let b of particles) {
+    if (b.landing) {
+      drawLanding(b)
+      continue
+    }
+    let r = b.sz * clamp(b.life * 5, 0.02, 1.6)
+    if (b.powder) {
+      if (b.y < 0 && !b.wash) continue
+      const y = b.y + height(b.s) - trackY
+      if (b.dust) {
+        const size = b.sz * (0.47 + b.age * 6.54)
+        occlusion = 0.31 + 0.69 * step(0.082, 0.246, b.age)
+        draw(softPuff, b.x, y, D - b.s, size * 1.49, size, size * 1.96, b.c, 8.31)
+        occlusion = 0
+      } else draw(gem, b.x, y, D - b.s, r * 0.6, r * 0.52, r * 1.11, b.c, -0.32)
+    } else if (b.spark) {
+      draw(gem, b.x, b.y + height(b.s) - trackY, D - b.s, r * 0.73, r, r * 4.15, b.c, -0.46)
+    } else if (b.droplet || b.chip) {
+      let y = b.y + height(b.s) - trackY
+      if (b.y < 0 && !b.wash) continue
+      at(b.x, y, D - b.s, 0, 0, -atan2(b.vx, b.vy), () =>
+        draw(gem, 0, 0, 0, r, r * (b.droplet ? 2.21 : 0.51), r * 1.42, b.c, b.droplet ? 1.805 : 3.03)
+      )
+    } else draw(gem, b.x, b.y + height(b.s) - trackY, D - b.s, r, r, r * 1.6, b.c, -0.37)
   }
-  // Keep moving through the arch without letting it block the chase camera.
-  if(passed>.02&&h.type===2&&h.clearedUnder===undefined)h.clearedUnder=abs(h.l*LANE-runner.x)<1.54;
-  let hide=h.clearedUnder?step(.03,1.73,passed):h.id===1&&!h.type?step(.2,3.4,passed):0;
-  // In a late dodge the rider clears the nose while the chase
-  // camera is still in the old lane. Keep the approach opaque, then
-  // clear tall objects before the lens crosses the front face.
-  if(passed>0){
-   const gap=abs(actorX(h,nose)-cam.x);
-   if(!h.race&&h.type!==1)hide=max(hide,step(.38,min(3.37,cam.z-1.32),passed)*step(2.05,1.51,gap));
-   // Also cover a cut back into the lane directly behind the tail.
-   if(h.drive||h.race||(h.id===0||h.street||h.chapter===11)&&!h.type)
-    hide=max(hide,step(-.25,2.1,passed-obstacleDepth(h))*step(2.42,1.3,gap))
-   // The camera can leave the side of a coach before its tail goes
-   // by. Never bring the side back into view during the same pass.
-   if(h.lens)hide=max(hide,h.lens);
-   if(hide&&mode==='play')h.lens=hide
-  }
-  // Clear the stationary contact from the tumble, then bring it
-  // back with the first frames of a rewind.
-  if(runner.fall){
-   const hit=runner.collision;
-   if(hit?.parts&&hit.h.l===h.l&&hit.h.s===h.s)continue;
-   hide=max(hide,step(.002,.081,runner.fall)*step(5.2,2.5,abs(passed)))
-  }
-  if(hide<1){
-   occlusion=max(hide,step(range,range+41,-passed));
-   laneSubject=range>96?2:0;
-   hazard(h,nose);
-   laneSubject=occlusion=0
-  }
- }
- drawDeflections();
- if(!expedition)crossings();
- if(pose.surf||pose.bore> -35&&pose.shore<14)boreSpray(pose);
- drawKickers(horizon);stageScene();avatar(runner,pose);if(mode==='rewind')rewindWake();boostWake(pose);sealShadows();drawTrails();world(false);distanceScenery();atmosphere(pose);
- const oTrack=courseAt(D);
- // Let the pickup line enter the same atmospheric path as the
- // obstacles it guides us around. A boost never moves this boundary.
- laneSubject=horizon>96?2:0;
- for(let o of tokens)if(!o.collected&&o.s>D-3&&o.s<D+horizon+41){
-  occlusion=max(step(horizon,horizon+41,o.s-D),step(0,.123,runner.fall)*step(9,4,o.s-D));
-  // A rival may cross a future reward line before we catch it.
-  for(const s of rewardTraffic[o.l+1])occlusion=max(occlusion,step(2.36,1.38,abs(s-o.s)));
-  if(occlusion>=1)continue;
-  let x=o.l*LANE,z=D-o.s,y=height(o.s)-trackY+pickupY(o)+.068*sin(o.s*.29+time*2.3);
-  if(!expedition&&o.s>oTrack.bore&&o.s<oTrack.beach)y+=boreLevel(x,z);
-  if(o.line&&o.line.count<17)transferMarker(x,y-.54,z);
-  if(o.ring)auraRing(x,y,z,1.04,time*.85);
-  else if(o.boost)at(x,y,z,tilt(o.s)*.92,0,0,()=>boostPickup(0,0,0,.91,time*1.23));
-  else{
-   let a=.25+time*2.61+o.s*.123;
-   const guide=o.guide||(o.line?.73*step(74,148,-z):0);
-   const read=guide*step(52,126,speed);
-   const u=clamp(-z-14,0,o.compact?35:128),r=.291*(1+.0187*read*u*u/(u+10));
-   const yaw=(1.166*sin(a)+.204)*(1-.593*read*step(14,48,-z));
-   at(x,y,z,tilt(o.s)*.92,0,0,()=>coin(0,0,0,r,yaw));
-   if(cos(a)>.51){let r=.22*step(.51,1,cos(a));draw(twinkle,x+.22,y+.286,z+.106,r,r*1.52,.064,cream,-.27)}
-  }
- }
- laneSubject=occlusion=0;
- layer=2;
- for(let b of particles){
-  if(b.landing){drawLanding(b);continue}
-  let r=b.sz*clamp(b.life*5,.02,1.6);
-  if(b.powder){
-   if(b.y<0&&!b.wash)continue;
-   const y=b.y+height(b.s)-trackY;
-   if(b.dust){
-    const size=b.sz*(.47+b.age*6.54);
-    occlusion=.31+.69*step(.082,.246,b.age);
-    draw(softPuff,b.x,y,D-b.s,size*1.49,size,size*1.96,b.c,8.31);
-    occlusion=0
-   }else draw(gem,b.x,y,D-b.s,r*.6,r*.52,r*1.11,b.c,-.32)
-  }else if(b.spark){
-   draw(gem,b.x,b.y+height(b.s)-trackY,D-b.s,r*.73,r,r*4.15,b.c,-.46)
-  }else if(b.droplet||b.chip){
-   let y=b.y+height(b.s)-trackY;
-   if(b.y<0&&!b.wash)continue;
-   at(b.x,y,D-b.s,0,0,-atan2(b.vx,b.vy),()=>draw(gem,0,0,0,r,r*(b.droplet?2.21:.51),r*1.42,b.c,b.droplet?1.805:3.03))
-  }else draw(gem,b.x,b.y+height(b.s)-trackY,D-b.s,r,r,r*1.6,b.c,-.37)
- }
- layer=1;if(!expedition)waterline();flush();hud(dt)
+  layer = 1
+  if (!expedition) waterline()
+  flush()
+  hud(dt)
 }
-let swipe=null;
-canvas.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;audio.open();swipe=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{
- if(!swipe||!e.isPrimary||mode!=='play'&&mode!=='rewind')return;
- let dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];
- if(max(abs(dx),abs(dy))>clamp(W*.047,19,45)){
-  const cmd=abs(dx)>abs(dy)?dx>0?'right':'left':dy<0?'up':'down';
-  if(mode==='rewind')queueRecovery(cmd);else action(cmd);
-  swipe=null
- }
-});
-window.addEventListener('pointerup',()=>swipe=null);window.addEventListener('pointercancel',()=>swipe=null);
-window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return;
- if(devSequence(e)){e.preventDefault();return}
- const cmd={ShiftLeft:'boost',ShiftRight:'boost',KeyX:'trick',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'up'}[e.code];
- if(!cmd&&!['Enter','Escape','KeyM','KeyP','KeyF','KeyR'].includes(e.code))return;
- if(e.target.tagName==='BUTTON'&&['Enter','Space'].includes(e.code))return;
- e.preventDefault();if(e.repeat)return;
- audio.open();
- if(e.code==='KeyF')showFPS=!showFPS;
- else if(e.code==='KeyM')choose('audio');
- else if(e.code==='KeyR')rewindRun();
- else if(mode==='fall'&&(e.code==='Enter'||e.code==='Space')&&runner.fall>.21){
-  runner.fall=1;mode='over';audio.setLive(false)
- }
- else if(mode==='rewind'){
-  if(e.code==='Escape'||e.code==='KeyP')reel.hold?unpause():pause();
-  else if(reel.hold&&(e.code==='Space'||e.code==='Enter'))unpause();
-  else queueRecovery(cmd)
- }
- else if(mode==='home'&&(e.code==='ArrowLeft'||e.code==='ArrowRight'))choose(e.code==='ArrowRight'?'frontier':'coast');
- else if(mode==='scores'){
-  if(['Escape','KeyP','Enter','Space'].includes(e.code))choose('scoreBack');
-  else if(cmd==='left'||cmd==='right')choose(cmd==='right'?'frontierScores':'coastScores')
- }
- else if(mode==='dev'){
-  if(e.code==='Escape'||e.code==='KeyP')ready();
-  else if(e.code==='Enter'||e.code==='Space')choose('rides');
-  else if(cmd==='left'||cmd==='right')choose(cmd==='right'?'frontier':'coast')
- }
- else if(mode==='rides'){
-  const count=rideList().length;
-  if(e.code==='Escape'||e.code==='KeyP')choose('dev');
-  else if(e.code==='Space'||e.code==='Enter')choose('ride'+rideCursor);
-  else if(cmd==='left'||cmd==='right'||cmd==='up'||cmd==='down'){
-   const step=cmd==='left'?-1:cmd==='right'?1:cmd==='up'?-rideColumns:rideColumns;
-   rideCursor=mod(rideCursor+step,count);
-   if(e.target.tagName==='BUTTON')hot.get('ride'+rideCursor)?.focus()
+let swipe = null
+canvas.addEventListener('pointerdown', e => {
+  if (!e.isPrimary) return
+  audio.open()
+  swipe = [e.clientX, e.clientY]
+  canvas.setPointerCapture(e.pointerId)
+})
+canvas.addEventListener('pointermove', e => {
+  if (!swipe || !e.isPrimary || (mode !== 'play' && mode !== 'rewind')) return
+  let dx = e.clientX - swipe[0],
+    dy = e.clientY - swipe[1]
+  if (max(abs(dx), abs(dy)) > clamp(W * 0.047, 19, 45)) {
+    const cmd = abs(dx) > abs(dy) ? (dx > 0 ? 'right' : 'left') : dy < 0 ? 'up' : 'down'
+    if (mode === 'rewind') queueRecovery(cmd)
+    else action(cmd)
+    swipe = null
   }
- }
- else if(mode==='shields'){
-  if(e.code==='Escape'||e.code==='KeyP')choose('shieldCancel');
-  else if(e.code==='Space'||e.code==='Enter')choose('shieldApply');
-  else if(cmd==='left'||cmd==='right')choose(cmd==='left'?'shieldPrev':'shieldNext')
- }
- else if(e.code==='Escape'||e.code==='KeyP'){if(mode==='pause')unpause();else if(mode==='help'||mode==='log')ready();else pause()}
- else if(mode==='play'&&cmd)action(cmd);
- else if(e.code==='Space'||e.code==='Enter'){if(mode==='over'||mode==='home')play();else if(mode==='help'||mode==='log')ready();else unpause()}
-});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('blur',pause);
+})
+window.addEventListener('pointerup', () => (swipe = null))
+window.addEventListener('pointercancel', () => (swipe = null))
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (devSequence(e)) {
+    e.preventDefault()
+    return
+  }
+  const cmd = {
+    ShiftLeft: 'boost',
+    ShiftRight: 'boost',
+    KeyX: 'trick',
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+    KeyA: 'left',
+    KeyD: 'right',
+    KeyW: 'up',
+    KeyS: 'down',
+    Space: 'up'
+  }[e.code]
+  if (!cmd && !['Enter', 'Escape', 'KeyM', 'KeyP', 'KeyF', 'KeyR'].includes(e.code)) return
+  if (e.target.tagName === 'BUTTON' && ['Enter', 'Space'].includes(e.code)) return
+  e.preventDefault()
+  if (e.repeat) return
+  audio.open()
+  if (e.code === 'KeyF') showFPS = !showFPS
+  else if (e.code === 'KeyM') choose('audio')
+  else if (e.code === 'KeyR') rewindRun()
+  else if (mode === 'fall' && (e.code === 'Enter' || e.code === 'Space') && runner.fall > 0.21) {
+    runner.fall = 1
+    mode = 'over'
+    audio.setLive(false)
+  } else if (mode === 'rewind') {
+    if (e.code === 'Escape' || e.code === 'KeyP') reel.hold ? unpause() : pause()
+    else if (reel.hold && (e.code === 'Space' || e.code === 'Enter')) unpause()
+    else queueRecovery(cmd)
+  } else if (mode === 'home' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight'))
+    choose(e.code === 'ArrowRight' ? 'frontier' : 'coast')
+  else if (mode === 'scores') {
+    if (['Escape', 'KeyP', 'Enter', 'Space'].includes(e.code)) choose('scoreBack')
+    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontierScores' : 'coastScores')
+  } else if (mode === 'dev') {
+    if (e.code === 'Escape' || e.code === 'KeyP') ready()
+    else if (e.code === 'Enter' || e.code === 'Space') choose('rides')
+    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontier' : 'coast')
+  } else if (mode === 'rides') {
+    const count = rideList().length
+    if (e.code === 'Escape' || e.code === 'KeyP') choose('dev')
+    else if (e.code === 'Space' || e.code === 'Enter') choose('ride' + rideCursor)
+    else if (cmd === 'left' || cmd === 'right' || cmd === 'up' || cmd === 'down') {
+      const step = cmd === 'left' ? -1 : cmd === 'right' ? 1 : cmd === 'up' ? -rideColumns : rideColumns
+      rideCursor = mod(rideCursor + step, count)
+      if (e.target.tagName === 'BUTTON') hot.get('ride' + rideCursor)?.focus()
+    }
+  } else if (mode === 'shields') {
+    if (e.code === 'Escape' || e.code === 'KeyP') choose('shieldCancel')
+    else if (e.code === 'Space' || e.code === 'Enter') choose('shieldApply')
+    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'left' ? 'shieldPrev' : 'shieldNext')
+  } else if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (mode === 'pause') unpause()
+    else if (mode === 'help' || mode === 'log') ready()
+    else pause()
+  } else if (mode === 'play' && cmd) action(cmd)
+  else if (e.code === 'Space' || e.code === 'Enter') {
+    if (mode === 'over' || mode === 'home') play()
+    else if (mode === 'help' || mode === 'log') ready()
+    else unpause()
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause()
+})
+window.addEventListener('blur', pause)
 // Reload once after a lost context; a second loss in the session asks the player instead of looping.
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
-canvas.addEventListener('webglcontextrestored',()=>{
- let lost=0;try{lost=+sessionStorage.getItem('wildshift.lost')||0;sessionStorage.setItem('wildshift.lost',lost+1)}catch{}
- if(lost)showFailure('The graphics device was reset again. Close other tabs or apps, then reload.');
- else location.reload()
-});
-let prevTime=0;
-function animate(now){
- qualityControl(now-prevTime);let dt=min(.079,(now-prevTime)/1000);prevTime=now;
- if(dt>0){let n=Math.ceil(dt*max(120,speed/.61)*(line.surge?1+boostGain:1));for(let j=0;j<n;j++)tick(dt/n)}
- frame(dt);audio.update();requestAnimationFrame(animate)
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault()
+  pause()
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  let lost = 0
+  try {
+    lost = +sessionStorage.getItem('wildshift.lost') || 0
+    sessionStorage.setItem('wildshift.lost', lost + 1)
+  } catch {}
+  if (lost) showFailure('The graphics device was reset again. Close other tabs or apps, then reload.')
+  else location.reload()
+})
+let prevTime = 0
+function animate(now) {
+  qualityControl(now - prevTime)
+  let dt = min(0.079, (now - prevTime) / 1000)
+  prevTime = now
+  if (dt > 0) {
+    let n = Math.ceil(dt * max(120, speed / 0.61) * (line.surge ? 1 + boostGain : 1))
+    for (let j = 0; j < n; j++) tick(dt / n)
+  }
+  frame(dt)
+  audio.update()
+  requestAnimationFrame(animate)
 }
-try{globalThis.OpenGame?.og?.init().catch?.(()=>{})}catch{}
-prepareAmbience();audio.prime();ready();document.getElementById('msg').style.display='none';requestAnimationFrame(animate);
-requestAnimationFrame(()=>requestAnimationFrame(()=>{try{globalThis.OpenGame?.og?.ready()}catch{}}));
+try {
+  globalThis.OpenGame?.og?.init().catch?.(() => {})
+} catch {}
+prepareAmbience()
+audio.prime()
+ready()
+document.getElementById('msg').style.display = 'none'
+requestAnimationFrame(animate)
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    try {
+      globalThis.OpenGame?.og?.ready()
+    } catch {}
+  })
+)
