@@ -26,8 +26,8 @@ import { inlineWheels } from './vehicles.js'
 import { graphite } from './crossings.js'
 import { surfFootYaw } from './surf.js'
 import { iceBlade } from './travel.js'
-// Build rigid attachment frames in course space. A board or vehicle can
-// scale during a transfer, but the boot and its ankle joint keep their size.
+// A board or vehicle can scale during a transfer, but the boot and its
+// ankle joint keep their size.
 export function jointFrame(parent, x, y, z, rx = 0, ry = 0, rz = 0) {
   const old = M
   M = parent
@@ -84,7 +84,6 @@ export function soleFrame(m, o, a, B, C, angle, binding, seated, quad) {
     const side = unit3(axisOf(frame, 0))
     let weight = t
     if (binding > 0 && binding < 1 && !o.wild) {
-      // Swing each toe at uniform angular speed through the quarter turn.
       const arc = Math.acos(clamp(dot3(X, side), -0.9999, 0.9999))
       const a = sin(t * arc),
         b = sin((1 - t) * arc)
@@ -122,7 +121,7 @@ export function bindingYaw(a, snow) {
   return half + (snow ? 0.045 + a * 0.14 : 0.146 + a * 0.214)
 }
 // Local +Y follows the knee. Only the lower, load-bearing shoe follows
-// the contact plane. Instep and padded tongue overlap at the pivot.
+// the contact plane.
 export function footwear(m, a, shoe) {
   const old = M
   const wet = step(0.08, 0.91, m.swim),
@@ -156,8 +155,8 @@ export function footwear(m, a, shoe) {
   })
   if (m.ice > 0.002) at(0, -0.099, 0, 0, 0, 0, () => iceBlade(m.gear, a), m.inline)
   else if (m.inline > 0.027) {
-    // A fixed wheelbase slides down out of the boot. Wheel radius and
-    // axle spacing stay constant even on the first frame of contact.
+    // Wheel radius and axle spacing stay constant even on the first frame
+    // of contact.
     const deploy = m.inline * step(0.027, 0.64, m.inline)
     const old = occlusion
     occlusion = 1 - (1 - old) * step(0, 0.317, deploy)
@@ -179,11 +178,8 @@ export function footwear(m, a, shoe) {
     rod([-0.057, 0.072 + j * 0.03, -0.101], [0.057, 0.072 + j * 0.03, -0.101], 0.012, stripe, 1, 6)
   M = old
 }
-// A full foot pocket, flexible blade and two edge rails. Each section
-// starts at the previous tip. Distal sections lag the ankle on reversal.
 function swimFin(a, t) {
   const phase = kickPhase(a)
-  // The pocket seats against the toe while nested blade sections slide out.
   const length = 0.101 * (0.24 + 0.76 * t)
   const old = occlusion
   occlusion = 1 - (1 - old) * step(0, 0.436, t)
@@ -216,8 +212,7 @@ function swimFin(a, t) {
 export function kickPhase(a) {
   return 6 * time + a * half
 }
-// The contact point is the middle of the grip. Curl the fingers around
-// its axis and let the wrist enter from the elbow side.
+// The contact point is the middle of the grip.
 export function closedGrip(Q, E, a, m) {
   const g = m.gear,
     grip = g.control
