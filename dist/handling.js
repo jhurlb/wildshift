@@ -1,4 +1,9 @@
 'use strict'
+import { PI, TAU, abs, atan2, clamp, cos, damp, exp, max, min, mix, roadFrame, sin, step } from './render.js'
+import { LANE, mod, tilt } from './route.js'
+import { waveY } from './dynamics.js'
+import { runner } from './rider.js'
+import { surfTick } from './surf.js'
 // The steering and rival wheels follow the surveyed centreline.
 // Use half a metre of road to measure the change in its tangent.
 const bendSample = {}
@@ -6,10 +11,10 @@ function roadSlope(s) {
   const r = roadFrame(s, bendSample)
   return -r.s / r.c
 }
-function roadBend(s) {
+export function roadBend(s) {
   return 2 * (roadSlope(s + 0.25) - roadSlope(s - 0.25))
 }
-function newRide() {
+export function newRide() {
   return {
     yaw: 0,
     steer: 0,
@@ -47,7 +52,7 @@ function newRide() {
     yawRate: 0
   }
 }
-function redirect(p, o, l) {
+export function redirect(p, o, l) {
   const span = abs(l - p.lineX / LANE),
     delta = l * LANE - p.lineX
   p.impulse = Math.sign(l - p.target)
@@ -76,7 +81,7 @@ function redirect(p, o, l) {
 // These cues carry the push, travel and catch through a rapid reversal.
 // Use a damped second-order response so a new command never snaps the
 // current attitude or restarts the stride at a different animation frame.
-function coastSpring(r, key, rate, target, k, dt) {
+export function coastSpring(r, key, rate, target, k, dt) {
   const v = r[rate],
     x = r[key] - target,
     decay = exp(-k * dt),
@@ -84,7 +89,7 @@ function coastSpring(r, key, rate, target, k, dt) {
   r[rate] = (v - k * b * dt) * decay
   return target + (x + b * dt) * decay
 }
-function coastWeight(o) {
+export function coastWeight(o) {
   if (o.wild || o.studio || o.neutral) return 0
   return step(0.53, 0.034, o.hop) * step(0.16, 0, o.snow + (o.surf || 0))
 }
@@ -122,11 +127,11 @@ function laneTransfer(p, o, dt, heading, arc, force, grip, wet) {
 // Keep enough counter-steer and edge angle to read the push at high
 // speeds. Only the pose uses this response. The lane path and travel
 // still run at the full speed, even on later laps.
-function steeringSpeed() {
+export function steeringSpeed() {
   const extra = max(0, speed - 48)
   return min(speed, 48) + extra / (1 + extra * 0.051)
 }
-function rideTick(p, o, dt, oldV) {
+export function rideTick(p, o, dt, oldV) {
   const r = p.ride,
     wet = o.wild?.water ? 1 : o.jet,
     quad = o.atv,
@@ -220,15 +225,15 @@ function rideTick(p, o, dt, oldV) {
   }
   r.shock = damp(r.shock, compression, 37, dt)
 }
-function ridingLine(r, o) {
+export function ridingLine(r, o) {
   return r.yaw * clamp(o.jet + o.atv + o.kart + o.skate + o.inline + o.fly + o.swim)
 }
-function jetBank(r) {
+export function jetBank(r) {
   return r.roll - 0.396 * r.bank
 }
 // Down can change the collision clock instantly. Keep the rider and
 // the vehicle on one visual clock that eases from the release pose.
-function airbornePhase(p) {
+export function airbornePhase(p) {
   const cut = p === runner && line?.roll?.abort
   if (cut) return mix(cut.clock / 0.865, 1, line.roll.returning)
   const r = p.ride
@@ -238,6 +243,6 @@ function airbornePhase(p) {
   }
   return clamp(p.airTime / 0.865)
 }
-function bowAngle(p) {
+export function bowAngle(p) {
   return p.ride.pitch + 0.247 * p.jump * (1 - 2.39 * airbornePhase(p))
 }
