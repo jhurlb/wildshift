@@ -1,7 +1,8 @@
 'use strict'
 // Coins, distance and skill have separate values. Skill
 // awards add points to the run without feeding back into Boost or Kite.
-const pointValue = (metres, coins, style) => metres + 5 * coins + style
+const coinPoints = 5
+const pointValue = (metres, coins, style) => metres + coinPoints * coins + style
 const pointsNow = () => pointValue(distance(), score, line.style)
 const rowPoints = r => pointValue(r.metres, r.coins, r.style)
 const runKey = tour => (tour ? 'runs.frontier' : 'runs.coast')
@@ -163,7 +164,15 @@ function scorePage(w, h) {
               fitText(row.peak, 181, y, 4, 11.5, 38, seaGlassUI, 0, 1)
             }
           })
-      fitText('1 PT PER METRE  /  5 PER COIN  /  LINK MOVES FOR BONUSES', 0, -tall + 99, 11, 12, half * 2 - 40, cream)
+      fitText(
+        `1 PT PER METRE  /  ${coinPoints} PER COIN  /  LINK MOVES FOR BONUSES`,
+        0,
+        -tall + 99,
+        11,
+        12,
+        half * 2 - 40,
+        cream
+      )
       fitText(
         '25 PTS X CHAIN UP TO 5  /  PERFECT +100  /  CHALLENGE +150',
         0,
@@ -192,7 +201,7 @@ function resultDetails() {
   fitText(caption, 0, 50, 12, 13.5, 344, seaGlassUI, 0.035)
   for (const [x, value, label, tint] of [
     [-119, distance() + ' M', record ? 'NEW BEST' : 'DISTANCE', record ? seaGlassUI : white],
-    [0, score + ' X 5', 'COINS', 0xffca75],
+    [0, score + ` X ${coinPoints}`, 'COINS', 0xffca75],
     [119, line.style, 'SKILL PTS', seaGlassUI]
   ]) {
     fitText(value, x, 12, 15, 15, 111, tint, 0.034)
@@ -203,7 +212,7 @@ function resultDetails() {
   let start = -169
   for (const [part, c] of [
     [distance(), white],
-    [score * 5, 0xffca75],
+    [score * coinPoints, 0xffca75],
     [line.style, seaGlassUI]
   ]) {
     const len = unit * part
