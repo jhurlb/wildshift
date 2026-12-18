@@ -270,6 +270,7 @@ const runState = {
   D: 0,
   record: false,
   note: '',
+  noteTime: 0,
   usedControls: false,
   failureTip: ''
 }

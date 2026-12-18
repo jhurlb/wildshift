@@ -170,7 +170,7 @@ run(`{
  const heights=[266,320,360,390,430,512,568,620,736,780,844,896,960,1080,1176,1440,1920];
  ready();play();
  best=888888888;runState.D=courseAt(runState.D).bore+125;elapsed=time=timeAt(runState.D);speed=speedAt(runState.D);extend();
- runState.note='COMPASS BONUS';noteTime=1;runner.shield=true;score=999999999;
+ runState.note='COMPASS BONUS';runState.noteTime=1;runner.shield=true;score=999999999;
  const l=line,f=l.forks.get(section(runState.D).start);
  Object.assign(l,{label:'PERFECT CORKSCREW  +12',flash:1,chain:112,flow:8,roll:{},trialScore:8});
  Object.assign(f,{trial:1,goal:27});
@@ -633,24 +633,24 @@ run(`{
  must(!b.collected&&line.charge===19,'Remote Boost ring');
  runner.x=b.l*LANE;recordFrame(true);detect();detect();
  must(b.collected&&line.charge===boostCost&&line.reserve===19&&!line.surge&&!score,'Boost ring bank');
- must(noteTime>0&&runState.note===boostNotice.ready,'Missing pickup notice');
+ must(runState.noteTime>0&&runState.note===boostNotice.ready,'Missing pickup notice');
  action('boost');
- must(!noteTime,'Ready notice survived activation');
+ must(!runState.noteTime,'Ready notice survived activation');
  must(line.charge===19&&line.surge===boostSeconds&&!line.reserve,'Lost partial charge');
  restoreFrame(reel.frames.at(-1));
  must(!b.collected&&line.charge===19&&!line.reserve&&!line.surge,'Rewound Boost ring state');
  line.charge=boostCost;detect();detect();
  must(line.reserve===boostCost&&!score,'Full bank');
- must(noteTime>0&&runState.note===boostNotice.pair,'Missing second Boost notice');
+ must(runState.noteTime>0&&runState.note===boostNotice.pair,'Missing second Boost notice');
  bankBoost();must(score===15,'Full bank overflow');
  fireBoost();boostStep(1);fireBoost();
- must(noteTime>0&&runState.note==='+15 COINS','Activation hid an unrelated award');
+ must(runState.noteTime>0&&runState.note==='+15 COINS','Activation hid an unrelated award');
  must(line.surge===boostSeconds-1&&line.charge===boostCost&&!line.reserve,'Boost stacked mid-surge');
  boostStep(2);fireBoost();boostStep(.5);bankBoost();fireBoost();
  must(line.surge===boostSeconds-.5&&line.charge===boostCost,'Boost ring during sprint');
- must(noteTime>0&&runState.note===boostNotice.queued,'Missing banked Boost notice');
+ must(runState.noteTime>0&&runState.note===boostNotice.queued,'Missing banked Boost notice');
  boostStep(2.5);action('boost');
- must(!noteTime,'Banked notice survived activation');
+ must(!runState.noteTime,'Banked notice survived activation');
  must(line.surge===boostSeconds&&!line.charge&&!line.reserve,'Queued Boost ring');
  ready()
 }`)

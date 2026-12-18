@@ -313,8 +313,8 @@ function runHud(w, h) {
   if (elapsed < 0.56 || uiState.mode !== 'play') return
   flowMeter(layout)
   boostMeter(layout)
-  if (noteTime > 0) {
-    const scale = step(0, 0.16, noteTime) * step(1.7, 1.51, noteTime)
+  if (runState.noteTime > 0) {
+    const scale = step(0, 0.16, runState.noteTime) * step(1.7, 1.51, runState.noteTime)
     const width = min(2 * (edge - 162), max(122, 25 + textWidth(runState.note) * 13))
     if (scale > 0.001) badge(runState.note, 0, strip, width, 34, white, 13, k, scale)
   }

@@ -5,8 +5,7 @@ let score = 0,
   speed = 0,
   elapsed = 0,
   combo = 0,
-  lastCoin = -10,
-  noteTime = 0
+  lastCoin = -10
 const bestKey = () => (expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
@@ -219,7 +218,7 @@ function resetRunState() {
   runResult = null
   practice = null
   runState.D = startD
-  time = elapsed = score = combo = speed = through = noteTime = 0
+  time = elapsed = score = combo = speed = through = runState.noteTime = 0
   lastCoin = -10
   runState.record = false
 }
@@ -405,7 +404,7 @@ function action(a) {
 }
 function notifyGame(message) {
   runState.note = message
-  noteTime = 1.7
+  runState.noteTime = 1.7
 }
 function puff(x, y, s, c, count = 8, k = 1) {
   for (let i = 0; i < count; i++) {
@@ -649,7 +648,7 @@ function tick(dt) {
   poseTick(p, pose, dt)
   rideTick(p, pose, dt, oldV)
   clothStep(p, pose, dt)
-  noteTime -= real
+  runState.noteTime -= real
   if (pose.id !== last.id || pose.index !== last.index) {
     audio.fx('land')
     notifyGame((pose.wild || routes[pose.id]).name)

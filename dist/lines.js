@@ -371,7 +371,7 @@ function lineTick(dt, o, last) {
   stageTick(s, dt)
   if (l.landing) arrival(o)
   const target = topPoints(expedition)
-  if (target && !practice && !l.personal && pointsNow() > target && l.flash <= 0 && noteTime <= 0) {
+  if (target && !practice && !l.personal && pointsNow() > target && l.flash <= 0 && runState.noteTime <= 0) {
     l.personal = true
     callout('NEW TOP SCORE', 1.32)
     audio.fx('style', l.chain, 0, 'PERSONAL BEST')
