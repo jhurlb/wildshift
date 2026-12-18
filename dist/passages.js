@@ -7,8 +7,8 @@ import { cement, limestone, viaduct } from './coast.js'
 import { linen } from './strand.js'
 import { alloy, girder, graphite } from './crossings.js'
 import { liveries } from './traffic.js'
-// Sky crossings are survey points in the valley. The approach, abutment,
-// main span and opposing lanes all share the same station and deck datum.
+// The approach, abutment, main span and opposing lanes all share the
+// same station and deck datum.
 export const flightBridges = [205, 725],
   deckHeight = 12.89,
   bridgeHalf = 29,
@@ -42,8 +42,8 @@ function skyViaduct(snow = false) {
   for (const a of signs) {
     const x = a * 14.39,
       y = deckHeight
-    // Forked pylons straddle the carriageway. Each stay lands on a
-    // cantilever outside the curb instead of running through traffic.
+    // Each stay lands on a cantilever outside the curb instead of running
+    // through traffic.
     box(x, 10.922, 0, 2.414, 1.958, 10.039, cement, 6.08)
     box(x, 3.82, 0, 2.04, 12.64, 5.583, 0xaca799, 6.06)
     box(x, -2.4, 0, 3.786, 1.081, 6.801, 0x726e66, 6.06)
@@ -82,8 +82,7 @@ function skyViaduct(snow = false) {
 function gorgePortal(a, s, snow) {
   const y = deckHeight,
     rock = snow ? 0x839298 : 0x666661
-  // The road enters a six-metre-deep cut under a stone lintel. Within
-  // the aperture the liner runs all the way to the dark return wall.
+  // Within the aperture the liner runs all the way to the dark return wall.
   at(a * portalX, y, 0, 0, -a * half, 0, () => {
     const radius = 4.36
     draw(viaduct, 0, 2.7, -3.28, radius, 2.96, 7.7, 0x636763, 6.08)
@@ -119,7 +118,7 @@ function gorgePortal(a, s, snow) {
     boulder(a * 39.874, -1.441, 8.318 * b, 15.322, 23.39, 15.535, rock)
   }
   // Pier rock spurs continue down into the valley floor, including from
-  // a view above the cloud bank. Break up the exposed shoulders.
+  // a view above the cloud bank.
   for (const b of signs) {
     boulder(14.39 * a, -33.415, 1.22 * b, 10.94, 69.28, 12.26, rock)
     boulder(16.19 * a, -70.38, 2.95 * b, 17.57, 71.244, 22.93, rock)
@@ -167,8 +166,8 @@ export function mountainCrossing(s, sec) {
     }
   }
 }
-// Moored wind markers show the outside edges of the flight line. Only
-// the canopy responds to the gust, with the anchor fixed down in the gorge.
+// Only the canopy responds to the gust, with the anchor fixed down in
+// the gorge.
 const kiteSkin = loft(
   [
     [-0.79, 0],
@@ -186,8 +185,8 @@ export function skyMarkers(s, sec) {
   const old = M,
     saved = occlusion,
     group = layer
-  // Two pale threads of condensation define the three channels. Keep the
-  // outer edges open so the passing slopes and jet trails remain visible.
+  // Keep the outer edges open so the passing slopes and jet trails
+  // remain visible.
   layer = 2
   for (const a of signs)
     for (let i = -1; i <= 1; i++) {
