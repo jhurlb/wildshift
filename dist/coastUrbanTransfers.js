@@ -1,8 +1,65 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  mix,
+  prism,
+  quad,
+  rod,
+  round,
+  sin,
+  sphere,
+  sqrt,
+  step
+} from './render.js'
+import { pebble, surface } from './models.js'
+import { pierRail, sightseer, sunSail } from './sunset.js'
+import {
+  LANE,
+  boat,
+  cream,
+  height,
+  ice,
+  ink,
+  lanes,
+  mod,
+  orange,
+  section,
+  signs,
+  skyState,
+  speedAt,
+  yellow
+} from './route.js'
+import { ranges } from './terrain.js'
+import { stacks } from './shoreline.js'
+import { navy, runner } from './rider.js'
+import { bayArch, carbon, cement, limestone, vermilion, viaduct } from './coast.js'
+import { guestArm, guestFoot, guestHead, guestRound, linen, shirt, workTape } from './strand.js'
+import { harbourRail, portPromenade, spareKart, towerFloors, walkTop } from './port.js'
+import { pedestrian } from './districts.js'
+import { alloy, girder, graphite, oxide } from './crossings.js'
+import { branchHeight } from './stages.js'
+import { fittings, onlooker } from './frontierScenes.js'
+import { expressBrace, expressCar, expressSleepers, stationTiles } from './cliff.js'
 // The urban transfers share the course's fixed waterline, timber piles,
 // kerbs and concourse steps. The crossing callback has already set up
 // the station, height and visibility of each site.
-const coastUrbanTransfer = (() => {
+export const coastUrbanTransfer = (() => {
   const row = (n, part) => fittings(Array.from({ length: n }, (_, i) => part(i)))
   const mirrored = fn => {
     for (const a of signs) at(0, 0, 0, 0, 0, 0, () => fn(a), a, 1, 1)
@@ -865,7 +922,7 @@ const coastUrbanTransfer = (() => {
 // The hotel headland, pier islands and the docks all sit in one bay.
 // This pass is in geographic space. Sample actual stations across lap
 // boundaries, never translate a skyline along with the camera.
-const coastUrbanPanorama = (() => {
+export const coastUrbanPanorama = (() => {
   const district = fittings(
     [8.717, 13.448, 10.369].flatMap((h, j) => {
       const w = 8.36 + 1.023 * j,
