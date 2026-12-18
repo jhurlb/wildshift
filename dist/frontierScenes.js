@@ -1,9 +1,79 @@
 'use strict'
+import { frontier, frontierCourse, frontierGrade, frontierOrder, wildHeight } from './frontier.js'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  ball,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  lathe,
+  max,
+  mesh,
+  min,
+  mix,
+  pick,
+  pow,
+  prism,
+  quad,
+  rnd,
+  rock,
+  rod,
+  round,
+  sin,
+  sqrt,
+  step,
+  tri
+} from './render.js'
+import { drawLOD, firs, geomLevel, leafMass, pebble, softPuff, surface, trailFir } from './models.js'
+import { hull } from './worldModels.js'
+import {
+  LANE,
+  cream,
+  heavens,
+  height,
+  ice,
+  ink,
+  mod,
+  orange,
+  palm,
+  plumb,
+  sailboat,
+  sea,
+  section,
+  signs,
+  skyState,
+  speedAt,
+  turq,
+  yellow
+} from './route.js'
+import { basin, cloud, headlands, ranges, runnel, summitMesh } from './terrain.js'
+import { stacks } from './shoreline.js'
+import { waterTile, waveY } from './dynamics.js'
+import { runner } from './rider.js'
+import { cement, limestone, vermilion } from './coast.js'
+import { linen } from './strand.js'
+import { pedestrian, spectator, streetLamp } from './districts.js'
+import { alloy, girder, graphite, oxide } from './crossings.js'
+import { liveries } from './traffic.js'
+import { branchHeight, sqJS } from './stages.js'
+import { frontierTransfer } from './frontierTransfers.js'
+import { tender } from './travel.js'
+import { frontierEvent } from './frontierEvents.js'
 // The same ten metre sections carry the road and the verges, including
 // optional lines. Mirror the local X axis so both verges face the rider.
 // Give every verge its own random stream. Skipping a distant detail must
 // never move the next building, tree, boat, or the opposite bank.
-function frontierScene(s, sec, branch) {
+export function frontierScene(s, sec, branch) {
   if (frontierTransfer(s, sec, branch)) return
   const { index: i, u, end } = sec,
     k = floor(u / 10)
@@ -70,7 +140,7 @@ function frontierScene(s, sec, branch) {
 
 // Repeated fittings are single indexed meshes. The last two optional
 // offsets shear a box in X (bracing) and Y (pitched roofs or awnings).
-function fittings(parts) {
+export function fittings(parts) {
   const out = []
   for (const [x, y, z, w, h, d, lean = 0, pitch = 0] of parts) {
     const pt = (i, j, k) => [x + w * i + lean * j, y + h * j + pitch * i, z + d * k]
@@ -86,21 +156,21 @@ function fittings(parts) {
   }
   return mesh(out)
 }
-const frontierRail = fittings(
+export const frontierRail = fittings(
   Array.from({ length: 5 }, (_, j) => [0, 0.75, 2 * j - 4, 0.112, 1.27, 0.118]).concat([
     [0, 1.36, 0, 0.17, 0.119, 10],
     [0, 0.82, 0, 0.065, 0.085, 10]
   ])
 )
-const loadingLocks = fittings([-1, -0.25, 0.25, 1].map(x => [x, 0, 0.015, 0.064, 2.17, 0.083]))
-const louvres = fittings(Array.from({ length: 8 }, (_, j) => [0, j * 0.12 - 0.42, 0, 0.102, 0.069, 1, 0, 0.054]))
+export const loadingLocks = fittings([-1, -0.25, 0.25, 1].map(x => [x, 0, 0.015, 0.064, 2.17, 0.083]))
+export const louvres = fittings(Array.from({ length: 8 }, (_, j) => [0, j * 0.12 - 0.42, 0, 0.102, 0.069, 1, 0, 0.054]))
 const ironRungs = fittings(
   Array.from({ length: 15 }, (_, j) => [0, j * 0.37, 0, 0.081, 0.076, 0.57]).concat([
     [0, 2.59, 0.325, 0.097, 5.61, 0.075],
     [0, 2.59, -0.325, 0.097, 5.61, 0.075]
   ])
 )
-const pitchedRoof = fittings([
+export const pitchedRoof = fittings([
   [1.58, 0, 0, 3.16, 0.22, 1, 0, -1.69],
   [-1.58, 0, 0, 3.16, 0.22, 1, 0, 1.69]
 ])
@@ -127,12 +197,12 @@ function stoneArc(rise, radius, base, depth, color, mat) {
     box(a * radius * 1.07, base, 0, 0.194 * radius, 0.35, depth + 0.33, limestone, 3.21)
   }
 }
-function railDeck(metal, trim) {
+export function railDeck(metal, trim) {
   box(5.31, 0.134, 0, 1.26, 0.3, 10, trim, 6.08)
   draw(frontierRail, 5.63, 0.139, 0, 1, 1, 1, metal, 6.29)
   box(4.745, 0.18, 0, 0.16, 0.116, 10, metal, 1.85)
 }
-function yardContainer(x, y, z, color, near, fine) {
+export function yardContainer(x, y, z, color, near, fine) {
   // The material's folded steel flutes run down the long sides. The end
   // doors, locking bars, corner posts and carrier plate project beyond them.
   box(x, y + 1.295, z, 2.72, 2.57, 9.65, color, 6.23)
@@ -252,7 +322,7 @@ const galleryBars = fittings(
     [0, 0.841, 0, 0.114, 0.084, 7.34]
   ])
 )
-function harbourHouse(x, y, floors, wall, trim, near, fine) {
+export function harbourHouse(x, y, floors, wall, trim, near, fine) {
   const h = 2.901 * floors
   box(x + 3.1, y + h * 0.5 - 0.33, 0, 6.2, h + 0.66, 8.79, wall, 6.06)
   draw(pitchedRoof, x + 3.1, y + h + 0.79, 0, 1.114, 1, 9.351, 0x9e4f39, 6.18)
@@ -276,7 +346,7 @@ function harbourHouse(x, y, floors, wall, trim, near, fine) {
     }
   }
 }
-const vergeGable = prism([
+export const vergeGable = prism([
   [-0.5, 0],
   [0.5, 0],
   [0, 1]
@@ -291,7 +361,7 @@ function basinHeight(s, sec) {
   const outlet = sec.track.heights[sec.slot + 1] - 0.093
   return mix(open, outlet, step(149, 93, sec.finish - s))
 }
-function coastalBasin(s, sec, x, w) {
+export function coastalBasin(s, sec, x, w) {
   const b = basinHeight(s - 5, sec),
     f = basinHeight(s + 5, sec)
   const datum = (b + f) * 0.5 - trackY - M[7]
@@ -301,7 +371,7 @@ function coastalBasin(s, sec, x, w) {
   })
   return datum
 }
-function coastalRoad(s, sec, k, a, v, near, fine, branch, airshow) {
+export function coastalRoad(s, sec, k, a, v, near, fine, branch, airshow) {
   if (sec.end < 96) {
     // The viaduct narrows between the reservoir inlet towers.
     const rise = step(101, 0, sec.end)
@@ -468,7 +538,7 @@ const frontierWatershed = (() => {
   }
 })()
 
-function frontierDistance() {
+export function frontierDistance() {
   layer = 0
   frontierWatershed()
   canyonFloor()
@@ -568,9 +638,9 @@ function frontierDistance() {
 
 // Intertwined prop roots are a single 3D instanced mesh. The flare, knee
 // and taper over the water keep the roots readable against reflections.
-const inlandWater = waterTile(11),
+export const inlandWater = waterTile(11),
   broadLeaves = leafMass(59)
-const mangroveRoots = (() => {
+export const mangroveRoots = (() => {
   const out = []
   for (let j = 0; j < 9; j++) {
     const t = j * 2.4
@@ -598,7 +668,7 @@ const mangroveRoots = (() => {
   }
   return mesh(out)
 })()
-const riverReeds = (() => {
+export const riverReeds = (() => {
   const out = []
   for (let j = 0; j < 21; j++) {
     const t = j * 2.4,
@@ -816,7 +886,7 @@ function estuaryQuay(s, sec, k, a, v, near, fine, branch) {
       for (let j = -1; j <= 1; j++) box(8.262, 1.133, j * 1.217 + 2.614, 1.24, 0.83 * near, 1.149, 0x845337, 3.03)
   }
 }
-function spillOutlet(k, a, branch, end) {
+export function spillOutlet(k, a, branch, end) {
   if (end <= 73 || (branch ? k % 3 === 2 : k % 8 === 1)) return false
   return mod(k + (a > 0 ? 2 : 0), 4) === 1 || (branch && k % 2 === 0)
 }
@@ -919,7 +989,7 @@ function spillway(s, k, a, v, near, fine, branch, u, end, release) {
 
 // The salt flats are deliberately open. Harvest mounds, wind vanes and
 // staggered turbines make parallax legible without fencing in the yacht.
-const saltHeap = lathe(
+export const saltHeap = lathe(
   [
     [0, 0.49],
     [0.29, 0.421],
@@ -1015,7 +1085,7 @@ function saltPan(k, a, v, near, branch, u, end) {
   }
 }
 
-const basaltColumns = (() => {
+export const basaltColumns = (() => {
   const out = []
   for (let i = 0; i < 11; i++) {
     const x = (i % 3) * 1.441,
@@ -1130,14 +1200,14 @@ function sandstoneSlot(k, a, v, near, branch, airshow, u, end) {
     if (near && v % 2 === 1) draw(riverReeds, x - 0.78, top - 0.39, 0.51, 2.841, 1.131 * near, 2.144, 0x697044, 3.51)
   }
 }
-function slopeFir(x, y, z, h, snow, thin = 0.794) {
+export function slopeFir(x, y, z, h, snow, thin = 0.794) {
   const w = min(h * thin, (x - 4.879) * 2.38)
   const level = geomLevel(Math.hypot(M[11] + z, x), 5, 22, 49)
   cyl(x, y + 0.285 * h, z, h * 0.049, h * 0.656, 0x604835, 0.651, 7, 3.03)
   drawLOD(firs[0], level, x, y, z, w, h, w, snow ? 0x294e42 : 0x254b32, 3.53)
   if (snow) drawLOD(firs[1], level, x, y, z, w, h, w, 0xd3e6fc, 2.69)
 }
-function snowMarker(x, z) {
+export function snowMarker(x, z) {
   const timber = 0x89553a
   for (const side of signs) box(x, 0.81, z + 2.367 * side, 0.201, 1.827, 0.181, timber, 3.03)
   for (let j = 0; j < 3; j++) box(x - 0.08, 0.556 + 0.469 * j, z, 0.14, 0.17, 5.04, j === 2 ? oxide : timber, 3.03)
@@ -1300,7 +1370,7 @@ function alpineTrail(k, a, v, near, fine, branch, u, end, snow) {
 
 // Broken sheets are asymmetric across the pressure ridge. Leaning one
 // plate against another breaks up the near silhouette and catches the sun.
-const iceSlab = prism([
+export const iceSlab = prism([
   [-0.56, -0.41],
   [0.52, -0.47],
   [0.56, 0.19],
@@ -1308,7 +1378,7 @@ const iceSlab = prism([
   [-0.382, 0.427],
   [-0.5, 0.293]
 ])
-function pressureRidge(k, v, scale) {
+export function pressureRidge(k, v, scale) {
   const salt = 2.341 * k + v
   for (let j = 0; j < 4; j++) {
     const f = salt + 2.41 * j
@@ -1368,11 +1438,11 @@ function frozenHarbour(k, a, v, near, branch, u, end) {
     if (v % 3 === 1) draw(iceSlab, 8.727, 0.371, -1.98, 3.513, 1.324, 4.68, 0xa0c5d3, 2.64)
   }
 }
-const marketCanopy = fittings([[0, 0, 0, 2.38, 0.137, 7.47, 0, 0.568]])
+export const marketCanopy = fittings([[0, 0, 0, 2.38, 0.137, 7.47, 0, 0.568]])
 const shopPillars = fittings(Array.from({ length: 6 }, (_, j) => [0, 1.534, j * 1.611 - 4.026, 0.201, 3.12, 0.129]))
 // Storefronts stay vertical even on a grade. The lower edges of the
 // posts and flower boxes extend into the pitched pavement below them.
-function marketShop(v, near, fine, pavement = 0.2265, slope = 0) {
+export function marketShop(v, near, fine, pavement = 0.2265, slope = 0) {
   const accent = [0xd45433, 0xca8442, 0x347575, 0x9d483d][v % 4]
   const wall = [0x867267, 0x5d6d79, 0x735955, 0x605b61][v % 4]
   const floors = 3 + (v % 4)
@@ -1495,7 +1565,7 @@ const updraft = surface(6, 8, (i, t) => {
     r = 0.002 + 0.078 * sin(PI * u)
   return [0.123 * sin(TAU * u) + r * sin(t), 0.466 * (u * u - 0.3) + r * cos(t), u - 0.5]
 })
-function frontierGuides(s, sec) {
+export function frontierGuides(s, sec) {
   const { index: i, wild: w, u, end } = sec
   const road = i < 2 || i === 11
   for (const a of signs) {
@@ -1564,7 +1634,7 @@ const rainCanopy = lathe(
   ],
   12
 )
-function onlooker(x, y, z, id, kind = 'visitor', yaw = half) {
+export function onlooker(x, y, z, id, kind = 'visitor', yaw = half) {
   const d = abs(M[11] + M[8] * x + M[9] * y + M[10] * z)
   const amount = step(76, 46, d / (0.78 + 0.22 * geomDetail))
   if (!amount) return
@@ -1633,7 +1703,7 @@ const glacierFace = Array.from({ length: 6 }, (_, k) => {
 
 // Hold each shore level under its departing/arriving vehicle. The lip
 // follows the changing grade exactly, then curves down to the river bed.
-function gliderShelf(s, sec, bankFade = occlusion) {
+export function gliderShelf(s, sec, bankFade = occlusion) {
   const landing = sec.end < sec.u,
     d = min(sec.u, sec.end)
   const apron = clamp(0.34 * speedAt(landing ? sec.finish : sec.start), 17, 41)
@@ -1695,7 +1765,7 @@ const windSock = surface(9, 6, (i, t) => {
   const r = 0.32 - i * 0.026
   return [r * cos(t), r * sin(t) - 0.009 * i * i, i * 0.413]
 })
-function frontierHandoff(s, sec) {
+export function frontierHandoff(s, sec) {
   const { u, end, index: i } = sec
   if (i === 7 && (u === 5 || end === 5)) {
     for (const a of signs) {
