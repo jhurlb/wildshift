@@ -1,4 +1,45 @@
 'use strict'
+import {
+  PI,
+  abs,
+  at,
+  atan2,
+  box,
+  cam,
+  clamp,
+  cos,
+  cyl,
+  damp,
+  draw,
+  max,
+  mesh,
+  min,
+  quad,
+  sin,
+  step,
+  transform,
+  tri
+} from './render.js'
+import { audio } from './sound.js'
+import {
+  LANE,
+  cream,
+  height,
+  orange,
+  positionAt,
+  runState,
+  section,
+  signs,
+  speedAt,
+  tilt,
+  timeAt,
+  yellow
+} from './route.js'
+import { coin } from './pickups.js'
+import { graphite } from './crossings.js'
+import { link } from './lines.js'
+import { takeCoin } from './boost.js'
+import { comboWindow, hazardList, puff, removeHazard, sightRange } from './game.js'
 // A jump shares a row with the mandatory obstacle. Reserve the spare
 // lane before finalizing a double obstacle. Pickups and gates stay put.
 const kickerStyles = {
@@ -8,7 +49,7 @@ const kickerStyles = {
   scoria: { height: 0.926, surface: 2.674, base: 0x845346, edge: 0xe17a3c, dust: 0xb06542 },
   wood: { height: 0.77, surface: 3.04, base: 0xbd864f, edge: 0x197e86, dust: 0xffb95e, deck: true }
 }
-function planKickers(sec, f) {
+export function planKickers(sec, f) {
   const kind = sec.wild
     ? { 0: 'wood', 6: 'scoria', 8: 'dirt', 9: 'snow', 11: 'wood' }[sec.index]
     : { 2: 'snow', 4: 'wood', 8: 'sand' }[sec.id]
@@ -100,7 +141,7 @@ function airCoins(k, p, l, before) {
     if (k.coins.every(q => q.collected)) link('BIG AIR', bigAirPoints)
   }
 }
-function tickKickers(p, pose, before, dt) {
+export function tickKickers(p, pose, before, dt) {
   const l = line,
     ramps = l.forks.get(section(D).start)?.kickers
   if (!ramps?.length && !l.flight && !l.kickCam) return
@@ -177,7 +218,7 @@ function tickKickers(p, pose, before, dt) {
   if (l.kickCam < 0.0001) l.kickCam = 0
   if (ramps) for (const k of ramps) if (k.s < D && before < k.coins[2].s) airCoins(k, p, l, before)
 }
-function rampFrame(p, pose) {
+export function rampFrame(p, pose) {
   if (!line.kickY && !line.kickPitch) return
   const angle = tilt(pose.s),
     y = 1.97 * p.jump * cos(angle),
@@ -185,7 +226,7 @@ function rampFrame(p, pose) {
   M = transform(p.x, y + line.kickY, z, line.kickPitch)
   M = transform(-p.x, -y, -z)
 }
-function rampCamera() {
+export function rampCamera() {
   const u = line?.kickCam
   if (!u) return
   cam.y += 0.63 * u
@@ -245,7 +286,7 @@ const kickDeck = kickerMould(true),
   kickBank = kickerMould(false)
 const kickBorder = kickerMarks(true),
   kickArrows = kickerMarks(false)
-function drawKickers(range = sightRange()) {
+export function drawKickers(range = sightRange()) {
   const old = occlusion,
     subject = laneSubject
   laneSubject = range > 96 ? 2 : 0
