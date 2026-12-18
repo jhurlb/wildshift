@@ -31,8 +31,6 @@ import { guestFoot, shirt } from './strand.js'
 import { alloy, graphite } from './crossings.js'
 import { text3 } from './interface.js'
 import { fittings } from './frontierScenes.js'
-// Four drivers per team share a chassis and a power unit. Each of them
-// has an individual racing number, helmet and paint scheme.
 const kartHero = { number: 27, paint: 0xed5a24, accent: 0xffc338, dark: 0x15313d, cap: 0xf4a329, form: 4 }
 export function kartOutlet(a) {
   return [a * 0.361, 0.527, 1.186]
@@ -78,9 +76,7 @@ export const goKart = (() => {
   const rubber = 0x22252a,
     matte = 0x1c252e,
     steel = 0xa5aeb3
-  // The low and high casing share their outer radius, shoulders and
-  // inner bead. The intermediate rings add two narrow circumferential
-  // grooves. Roll only the rims so the casing keeps a continuous contact.
+  // Roll only the rims so the casing keeps a continuous contact.
   const profile = [
     [-0.134, 0.091],
     [-0.136, 0.198],
@@ -168,9 +164,7 @@ export const goKart = (() => {
       1
     )
   }
-  // The front bumper curves back toward the wheels, with a lower lip
-  // that the open tie rods clamp onto from behind. The pods stop short
-  // of the steered tyre envelope and leave the pedal box clear.
+  // The pods stop short of the steered tyre envelope and leave the pedal box clear.
   function bumperForm(j, t) {
     const u = sin((j / 6 - 1) * half),
       w = 1 - u * u
@@ -298,8 +292,6 @@ export const goKart = (() => {
     )
   }
 
-  // A damped number panel sits behind the motor. Scale the extrusion
-  // down to millimetres while keeping the letters as solid meshes.
   function numberPlate(team, mid) {
     const face = team === kartHero ? 0xffce4d : 0xfff2d9
     at(0, 0.419, 1.179, -0.234, 0, 0, () => {
@@ -371,8 +363,6 @@ export const goKart = (() => {
         rod([a * 0.263, 0.44, 0.729], [a * 0.301, 0.462, 0.956], 0.212 * fine, matte, 0.926, 9, 4.12)
       }
     }
-    // A lift-off cover on 58, opposed inlet scoops on 91, an open
-    // cooling stack on 73, a split stabilizer on 86 and a full one on 11.
     if (team.number === 11) {
       draw(lip, 0, 0.665, 0.983, 0.814, 0.511, -1, accent, 4.03)
     } else if (team.number === 86) {
@@ -604,8 +594,6 @@ export const goKart = (() => {
       const grip = [a * 0.248 * cos(h), 0.805 + a * 0.248 * sin(h) * cos(0.53), -0.552 - a * 0.248 * sin(h) * sin(0.53)]
       const shoulder = [a * 0.237 + 0.031 * turn, 0.944 - a * 0.014 * turn, -0.069]
       if (flail) {
-        // Both boots stay braced on the pedals. Release the wheel and
-        // reach clear of the helmet before throwing the hands in the air.
         grip[0] += a * (0.278 * flail + 0.149 * sin(PI * flail))
         grip[1] = mix(grip[1], 1.49 + 0.048 * a, flail)
         grip[2] = mix(grip[2], -0.187, flail)
