@@ -1,12 +1,60 @@
 'use strict'
+import {
+  H,
+  PI,
+  TAU,
+  W,
+  abs,
+  at,
+  box,
+  cam,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  ease,
+  floor,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rnd,
+  rod,
+  round,
+  sceneryBays,
+  sin,
+  sphere,
+  step,
+  transform,
+  tri
+} from './render.js'
+import { drawLOD, loft, pebble, refinements, roundedRock, shrub, softPuff, surface } from './models.js'
+import { hull, hullMesh } from './worldModels.js'
+import { LANE, boulder, coastBed, height, ink, mod, palm, sailboat, signs } from './route.js'
+import { seaSurface } from './dynamics.js'
+import { bendJoint, mixPoint } from './motion.js'
+import { carbon, cement, fixedRods, limestone, spire, vermilion, viaduct } from './coast.js'
+import { alloy, girder, graphite, oxide } from './crossings.js'
+import { actorX, crowdReaction } from './traffic.js'
+import { branchHeight, stageAt } from './stages.js'
+import { resortMullions, resortRails } from './cliff.js'
+import { beachBreakers } from './breakers.js'
+import { inletSurface } from './inlet.js'
+import { beachPile, dayAtBeach, footprints, rescueCrew, strandWalk } from './promenade.js'
+import { startledFace } from './livingDeflection.js'
+import { modelPart } from './deflection.js'
 // Copper Strand. Each stretch of sand has separate space for traffic,
 // walking, lounge groups and the hotel terraces above the waterline.
-const resort = [0x207482, 0xc84728, 0xe5a539, 0x1d536a, 0x9c4532, 0x488d7d],
+export const resort = [0x207482, 0xc84728, 0xe5a539, 0x1d536a, 0x9c4532, 0x488d7d],
   linen = 0xf5e8cc
-const beachSkins = [0x875137, 0xbf8057, 0x80482a, 0xdfa276, 0xb36a40, 0x643829]
+export const beachSkins = [0x875137, 0xbf8057, 0x80482a, 0xdfa276, 0xb36a40, 0x643829]
 // Separate silhouette and close detail for the many people on the sand.
-const guestRound = refinements((n, p) => roundedRock(n, 0, 1, p), 3, 2)
-const shirt = loft(
+export const guestRound = refinements((n, p) => roundedRock(n, 0, 1, p), 3, 2)
+export const shirt = loft(
   [
     [-0.5, 0.321, 0.327],
     [-0.428, 0.404, 0.426],
@@ -19,7 +67,7 @@ const shirt = loft(
   12,
   0.013
 )
-const workTape = (() => {
+export const workTape = (() => {
   const out = []
   const point = (j, h, v) => {
     const lo = min(5, floor(h)),
@@ -42,7 +90,7 @@ const workTape = (() => {
     }
   return mesh(out)
 })()
-function beachOval(x, y, z, w, h, d, c, g = 0) {
+export function beachOval(x, y, z, w, h, d, c, g = 0) {
   const d0 = abs(M[11] + z) / (0.553 + 0.447 * geomDetail)
   drawLOD(guestRound, step(17, 8, (d0 * 0.214) / max(w, h, d)), x, y, z, w, h, d, c, g)
 }
@@ -68,7 +116,7 @@ const parasolFabric = [0, 1].map(odd => [
   mesh(canopySkin(odd, 2, false)),
   mesh(canopySkin(odd, 4, false), canopySkin(odd, 4, true))
 ])
-function parasol(x, z, r, h, col, angle) {
+export function parasol(x, z, r, h, col, angle) {
   cyl(x, h * 0.5, z, 0.068, h, 0xb47c49, 1, 8, 3.02)
   at(x, h - 0.34 * r, z, 0.053 * sin(time * 0.94 + z), angle, 0.084 * sin(angle), () => {
     const cloth = step(32, 16, abs(M[11]) - 17 * geomDetail)
@@ -166,7 +214,7 @@ function hardHat(k) {
     round(0, 0.064, -0.184, 0.114, 0.026 * k, 0.016, 0.006, 0x444848, 4.12)
   }
 }
-function guestHead(y, z, skin, hair, cap, k, crew = false, neck = true) {
+export function guestHead(y, z, skin, hair, cap, k, crew = false, neck = true) {
   if (neck) rod([0, y - 0.29, z], [0, y - 0.09, z], 0.134, skin, 1, 7)
   if (k > 0.001 || cap || crew) {
     draw(guestFace, 0, y, z, 1, 1, 1, skin)
@@ -195,7 +243,7 @@ function guestHead(y, z, skin, hair, cap, k, crew = false, neck = true) {
     }
   }
 }
-const shortsWaist = loft(
+export const shortsWaist = loft(
   [
     [-0.107, 0.119, 0.078],
     [-0.075, 0.181, 0.132],
@@ -220,11 +268,11 @@ const guestShoe = hullMesh(
   1,
   0.77
 )
-function guestFoot(x, y, z, c, shoe = false) {
+export function guestFoot(x, y, z, c, shoe = false) {
   hull(guestShoe, c, shoe ? 3.61 : 0, x, y, z)
   if (shoe) hull(guestShoe, 0x6b6256, 3.62, x, y - 0.023, z)
 }
-function guestArm(arm, elbow, hand, c, skin, k) {
+export function guestArm(arm, elbow, hand, c, skin, k) {
   rod(arm, elbow, 0.154, c, 0.76, 8, 3.63)
   rod(elbow, hand, 0.115, skin, 0.69, 8)
   beachOval(...hand, 0.096, 0.143, 0.093, skin)
@@ -243,7 +291,7 @@ function guestArm(arm, elbow, hand, c, skin, k) {
     rod(mixPoint(arm, elbow, 0.783), mixPoint(arm, elbow, 0.87), 0.132 * k, linen, 0.99, 8, 3.63)
   }
 }
-const longboard = loft(
+export const longboard = loft(
   [
     [-1.117, 0],
     [-1.104, 0.141, 0.034],
@@ -267,7 +315,7 @@ function surfboard(c) {
 // Keep the stance and the towel layout through every level of detail.
 // Only people stopped on the beach share these lower limbs. Walkers
 // and runners still articulate both legs independently.
-const beachPose = (() => {
+export const beachPose = (() => {
   const thighs = [],
     shins = [],
     soles = [],
@@ -350,7 +398,7 @@ function beachGroupSilhouette(id, c, rest, board, hit, skin, hair, pants) {
     if (board) at(0.488, 1.13, 0.067, 0.121, 0, -0.086, () => draw(longboard, 0, 0, 0, 1, 1, 1, 0xe35a2c, 3.14))
   }
 }
-function beachGuest(id, c, rest = false, board = false, hit = 0, actor = false, sit = 0) {
+export function beachGuest(id, c, rest = false, board = false, hit = 0, actor = false, sit = 0) {
   let depth = abs(M[11]) / (0.567 + 0.433 * geomDetail)
   // Keep off-screen bystanders as complete shadow casters, but omit
   // facial and finger animation once well outside the widest fringe.
@@ -421,7 +469,7 @@ function beachGuest(id, c, rest = false, board = false, hit = 0, actor = false, 
   for (const foot of beachPose.feet) guestFoot(foot[0], 0.008, foot[2] + 0.047, skin)
   if (board) at(0.488, 1.13, 0.067, 0.121, 0, -0.086, () => surfboard(0xe35a2c))
 }
-function cooler(x, z, c, split = false) {
+export function cooler(x, z, c, split = false) {
   const t = step(27, 14, abs(M[11] + z) - 9 * geomDetail)
   if (!t) {
     box(x, 0.29, z, 0.918, 0.539, 0.577, c, 3.23)
@@ -445,13 +493,13 @@ function cooler(x, z, c, split = false) {
   }
   occlusion = prior
 }
-function beachBall(x, y, z, r) {
+export function beachBall(x, y, z, r) {
   // One continuous sphere. Contrast panels follow the meridians.
   draw(sphere, x, y, z, r, r, r, linen, 5.82)
 }
 // Stride phase comes from distance travelled, so a planted foot stays
 // put in the sand while the walker changes speed.
-function walkingGuest(o, id, c, s, fling) {
+export function walkingGuest(o, id, c, s, fling) {
   const { activity: act } = o,
     run = act === 'run',
     dog = act === 'dog',
@@ -586,7 +634,7 @@ function beachDog(hand, d, id, fling) {
     }
   })
 }
-function strandObstacle(o, s) {
+export function strandObstacle(o, s) {
   const j = mod(floor(o.s / 3), 31),
     c = resort[j % 6]
   if (o.type === 0) {
@@ -603,7 +651,7 @@ function wetShore() {
   // A broad stripe of wet sand at the water's edge.
   at(12.826, -0.642, 0, 0, 0, -0.083, () => box(0, 0, 0, 4.037, 0.938, 10, 0xc49769, 7.12))
 }
-function strandSurface(s, sec) {
+export function strandSurface(s, sec) {
   if (sec.u < 10 && occlusion < 1) return inletSurface()
   coastBed(s, cube, -4.112, -1.102, 29.984, 2.204, 10, 0xe2bd87, 7.11)
   if (occlusion === 1) return
@@ -618,7 +666,7 @@ function strandSurface(s, sec) {
       draw(pebble, x, 0.073 * r, rnd() * 10 - 5, r, 0.46 * r, r * 1.32, j % 2 ? 0xffe2ad : 0xb98d5c, 7.12)
     }
 }
-function lookout(x, z, c) {
+export function lookout(x, z, c) {
   at(x, 0, z, 0, half - 0.28, 0, () => {
     for (let a of signs)
       for (let b of signs) {
@@ -646,7 +694,7 @@ function lookout(x, z, c) {
     box(0.53, 6.54, -0.276, 1.043, 0.606, 0.088, 0xd65926, 3.62)
   })
 }
-function volley(j, col) {
+export function volley(j, col) {
   // Ballistic arcs between the two players. The court stays entirely
   // outside the playable lanes and behind its own pair of boundary posts.
   const cycle = mod(time * 0.714 + j * 0.416, 2),
@@ -662,7 +710,7 @@ function volley(j, col) {
   for (let j = -9; j <= 9; j++) box(8.29 + j * 0.205, 1.861, 0, 0.017, 0.861, 0.023, carbon)
   beachBall(8.29, 2.127 + 8.59 * u * (1 - u), (2 * u - 1) * 3.35, 0.367)
 }
-function cabana(x, z, col) {
+export function cabana(x, z, col) {
   at(x, 0, z, 0, half, 0, () => {
     box(0, 0.14, 0, 4.35, 0.28, 3.725, 0x9a714d, 3.02)
     for (let a of signs) {
@@ -782,7 +830,7 @@ function shoreSwimmers(s, i) {
   }
   occlusion = fade
 }
-function rentalRack(i) {
+export function rentalRack(i) {
   at(-6.291, 0, -0.27, 0, half + 0.034, 0, () => {
     for (let a of signs) {
       box(a * 1.828, 0.852, 0, 0.143, 1.807, 0.164, 0x7f4d2b, 3.03)
@@ -820,7 +868,7 @@ function resortFront(s, sec, i, stairs) {
           3.63
         )
 }
-function strand(s, sec, near) {
+export function strand(s, sec, near) {
   if (s - D < -16) return
   const { u, end } = sec,
     i = floor(u / 10),
@@ -963,7 +1011,7 @@ function strandCrossing(i) {
     at(a * 2.812, deck, 0.389, 0, -a * 0.384, 0, () => beachGuest(1 + mod(i + a, 6), resort[mod(i + 2 * a, 6)]))
   }
 }
-function duneTrack(s, sec) {
+export function duneTrack(s, sec) {
   if (s - D < -16) return
   const { u, end } = sec,
     i = floor(u / 10),
