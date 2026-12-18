@@ -30,8 +30,6 @@ import { beachGuest, linen } from './strand.js'
 import { alloy, girder, graphite } from './crossings.js'
 import { boatGable, boreBrush, boreEgret, fishHull, pileWood, spartina, tidalMud, wharfWorker } from './estuary.js'
 import { boreLevel, riverGrid } from './surf.js'
-// A curved sand spit on the south bank, tidal flats under the station
-// and a low saddle where the wash runs up across the wheel tracks.
 // Coordinates here are relative to the strand, +z back upriver.
 export const inletWater = riverGrid(8, true)
 const inletWash = (() => {
@@ -180,8 +178,6 @@ export function inletBank(s, sec, i, a) {
     boreEgret(x, h + 0.086 * cos(1.3 * x + z) - 0.015, 0, i, -1)
   }
 }
-// The lifesaving station is built over the old haul-out. The ladder
-// landing, public lookout and the slip share a solid pile foundation.
 const inletDeck = sceneryBays(),
   raftRed = 0xbe3821,
   wharfBlue = 0x185159
@@ -229,7 +225,6 @@ function inletStation() {
     wall = 0x9e3e2b,
     steel = 0x234751,
     glass = 0x336670
-  // A long shed with two occupied boat bays.
   for (let j = -1; j <= 1; j++) {
     const x = j * 3.924
     cyl(x, 1.37, 3.4, 0.293, 5.264, pileWood, 0.95, 10, 3.02)
@@ -250,7 +245,6 @@ function inletStation() {
       box(r, 0.679, 6.091, 0.152, 1.36, 0.174, pileWood, 3.04)
       girder([r, 1.264, -1.72], [r, 1.264, 2.31], 0.163, 0.165, pileWood, 3.02)
     }
-    // The rescue dories are racked in the dry, bows facing the slip.
     at(
       x,
       1.399,
@@ -297,7 +291,6 @@ function inletStation() {
   for (let y of [4.53, 5.074]) box(0, y, 5.056, 9.652, 0.086, 0.095, frame, 6.29)
   lifeBuoy(-2.817, 4.573, 5.121)
   lifeBuoy(2.817, 4.573, 5.121)
-  // Glazed lookout, sloped storm eaves and radio aerial.
   box(0, 6.953, -0.097, 8.916, 0.374, 7.652, frame, 6.18)
   box(0, 7.164, -0.097, 8.795, 0.123, 7.557, raftRed, 6.18)
   box(-0.743, 7.42, 0.196, 4.271, 0.412, 3.683, wall, 6.18)
@@ -316,7 +309,6 @@ function inletStation() {
   for (let j = 0; j < 3; j++) box(1.946, 11.724 - 0.331 * j, 1.16, 0.571 + j * 0.319, 0.054, 0.054, alloy, 6.51)
 }
 function inletLanding() {
-  // The public staircase links the lookout deck to the first landing.
   const x = -10.472,
     z = 10.711
   for (let j = 0; j < 15; j++)
@@ -348,8 +340,6 @@ function inletLights() {
     night = step(0.68, 0.11, skyState.day)
   if (!night) return
   occlusion = 1 - (1 - alpha) * night
-  // Warm lookout windows, recessed task lights over the boat racks,
-  // and white cap strips on the tide gauges at the heads of both piers.
   at(-16.14, 0, 11.926, 0, 0, 0, () => {
     for (let j = 0; j < 4; j++)
       box(-2.334 + 1.061 * j, 8.349, 2.073, 0.961, 1.426, 0.022, j < 2 ? 0xef9d4d : 0xb15c26, 3.92)
@@ -360,9 +350,8 @@ function inletLights() {
     for (let b of signs) cyl(6.35 * a + 0.934 * b, 2.208, a < 0 ? 16.18 : 11.18, 0.266, 0.083, 0xe4f5ec, 1, 10, 3.93)
   occlusion = alpha
 }
-// A lagoon pilot's outrigger. The curved leech and both bamboo spars
-// share a single cut. Wind fills the sail without pulling its corners
-// off the spars, and the whole craft rides the wash at its own station.
+// The curved leech and both bamboo spars share a single cut. Wind fills the sail without pulling
+// its corners off the spars, and the whole craft rides the wash at its own station.
 const pilotHull = hullMesh(
   [
     [-6.16, 0, 0, 1.04],
@@ -425,7 +414,6 @@ function pilotBoat() {
     hull(pilotHull, 0xbd5126)
     at(0, 0.157, 0, 0, 0, 0, () => hull(pilotHull, wharfBlue), 1.013, 0.933, 1.004)
     box(0, 0.884, -0.106, 1.331, 0.084, 6.83, 0xa56841, 3.02)
-    // Float and sprung crossbeams with rope lashings.
     at(3.561, 0.016, -0.366, 0, 0, 0, () => hull(pilotHull, 0xffe5a3), 0.43, 0.61, 0.712)
     for (let a of signs) {
       const r = 1.681 * a
@@ -464,7 +452,6 @@ function pilotBoat() {
     )
     at(-0.469, 0.928, -2.938, 0.022 * cos(3 * t), -0.622, 0, () => beachGuest(6, 0xe69e24))
   })
-  // Slack, with the upper endpoints moving with the boat.
   for (const [p, q] of [
     [beam, [7.284, 1.637, 11.18]],
     [stern, [7.284, 0.889, 6.18]]
@@ -474,7 +461,6 @@ function pilotBoat() {
     rod(b, q, 0.052, 0xbca47c, 1, 6, 3.64)
   }
 }
-// Whitewater kicks out from the two leading piles as the surge hits.
 // Use the height at each post, not the height under the rider.
 function inletSpray(a) {
   const z = a < 0 ? 16.18 : 11.18,
