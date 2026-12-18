@@ -92,7 +92,6 @@ export function cueSample(name, rate, duration) {
         tail = max(0, t - 0.021),
         gate = (1 - exp(-t * 1500)) * step(0.36, 0.29, t)
       if (k === 5) {
-        // Two bubbles released by the scoop, one smaller than the other.
         const pearling = 0.087 * sin(omega * (0.959 + 0.51 * t) * t) * step(0, 0.008, t) * exp(-t * 21)
         const answer = 0.056 * sin(omega * (1.423 + 0.87 * tail) * tail) * step(0, 0.011, tail) * exp(-tail * 34)
         data[i] = gate * (pearling + answer)
@@ -103,7 +102,6 @@ export function cueSample(name, rate, duration) {
       soft += 0.42 * (n - prev - soft)
       prev = n
       if (k === 9) {
-        // The board's hollow knock and a short sliding pluck.
         const pluck = omega * (t + bend * 0.011 * exp(-91 * t))
         data[i] =
           gate *
@@ -125,8 +123,6 @@ export function cueSample(name, rate, duration) {
   }
   // Bake the horns and exclamations once so they can share the game's
   // stereo mix, pause and mute controls on browsers without voice services.
-  // Five air bells share the same valve. The heavier reeds start later,
-  // and the higher bells lose pressure first as the valve closes.
   function railHorn(data, rate, random) {
     const bells = [
       [184.7, 1, 0.041, 0.832],
@@ -146,7 +142,6 @@ export function cueSample(name, rate, duration) {
         const wander = 0.0027 * sin(31 * t + hz) + 0.0016 * sin(56 * t + hz * 0.24) + 0.011 * flutter
         const pitch = 1 - 0.056 * exp(-age * 68) - 0.036 * step(release, release + 0.163, t) + wander
         phase += (TAU * hz * pitch) / rate
-        // Brass harmonics build as the air column fills, then ring down.
         const f = sin(phase),
           c = 2 * cos(phase),
           second = f * c,
@@ -183,8 +178,6 @@ export function cueSample(name, rate, duration) {
       return seed / 2147483648
     }
     if (voice) {
-      // Glottal pulses through four moving vocal resonances. The opening
-      // breath, vowel and closing glide differ for "hey", "whoa" and "oi".
       const [f0, start, open, end] = [
         [245, [590, 1630, 2440], [776, 1920, 2730], [312, 2410, 2980]],
         [182, [312, 675, 2080], [697, 1070, 2470], [333, 746, 2220]],
@@ -287,8 +280,6 @@ export function cueSample(name, rate, duration) {
         }
         x = breath * (Math.tanh(x * 0.69) + 0.21 * lo) + 0.193 * (data[i - 5919] || 0) + 0.104 * (data[i - 8267] || 0)
       } else if (kind === 'wingsail') {
-        // Air over a tensioned leading edge. A brief fabric ripple
-        // follows the rush of the nose. Pitch shift comes from the pass.
         const rush = step(0.006, 0.157, t) * step(0.932, 0.417, t)
         phase += (TAU * (239 + 92 * step(0.15, 0.418, t) - 64 * step(0.46, 0.77, t) + 21 * hi)) / rate
         const rattle = step(0.088, 0.191, t) * step(0.713, 0.327, t) * (0.57 + 0.42 * sin(t * 146 + cos(t * 56)))
@@ -313,8 +304,6 @@ export function cueSample(name, rate, duration) {
           step(1, 0.533, v) *
           (0.63 * sin(phase) + 0.233 * sin(2 * phase) + 0.11 * sin(3 * phase) + 0.145 * hi)
       } else if (kind === 'porpoise') {
-        // A short rising chirrup, with an accelerating train of clicks
-        // audible below the splash as the animal rolls over and dives.
         const call = step(0.031, 0.117, t) * step(0.361, 0.238, t)
         const f = 1054 + 857 * step(0.083, 0.344, t) + 87 * sin(49 * t)
         phase += (TAU * (f + 39 * lo)) / rate
@@ -324,8 +313,6 @@ export function cueSample(name, rate, duration) {
           clicks * (1.13 * hi + 0.253 * sin(phase)) +
           step(0.003, 0.04, t) * step(0.473, 0.05, t) * (3.14 * lo + 1.041 * hi)
       } else if (kind === 'surfer') {
-        // A rounded, pitched whoop. The mouth opens at the peak before the
-        // voice drops back into the wash from a hand hitting the water.
         const open = step(0.041, 0.22, t) * step(0.457, 0.268, t)
         const breath = step(0.017, 0.089, t) * step(0.512, 0.256, t)
         phase += (TAU * (207 + 147 * step(0, 0.194, t) - 124 * step(0.204, 0.475, t) + 5 * sin(t * 51) + 9 * lo)) / rate
@@ -339,7 +326,6 @@ export function cueSample(name, rate, duration) {
           0.142 * (data[i - 3173] || 0) +
           step(0.205, 0.254, t) * step(0.695, 0.284, t) * (0.827 * lo + 0.269 * hi)
       } else if (kind === 'rival') {
-        // An in-lane kart blips the throttle, then unloads the chain.
         const push = step(0, 0.22, t) * step(0.51, 0.26, t),
           clutch = step(0.28, 0.31, t) * step(0.52, 0.34, t)
         phase += (TAU * (149 + 46 * push - 13 * clutch + 4 * sin(t * 42) + lo * 9)) / rate
@@ -364,8 +350,6 @@ export function cueSample(name, rate, duration) {
           0.34 * hi +
           blades ** 3 * (0.58 * hi + 0.43 * sin(phase * 3) + 0.183 * sin(phase * 19))
       } else {
-        // In-lane marine contact. A jellybell flexes, two front flippers
-        // cup water, or a broad wing displaces a deeper sheet of water.
         const ray = kind === 'glide',
           bell = kind === 'plume'
         const stroke = sin(PI * u * (ray ? 1 : 2)) ** 2
@@ -408,8 +392,6 @@ export function cueSample(name, rate, duration) {
       }[kind] / peak
     for (let i = 0; i < data.length; i++) data[i] *= gain
   }
-  // A short clutch closes on two teeth when a cell is ready. Firing
-  // it opens into three seconds of pressure and a soft bypass release.
   // The stereo cue carries air and pressure. The ride supplies the motor.
   function thrust(charged) {
     const n = data.length / (charged ? 1 : 2)
@@ -420,7 +402,6 @@ export function cueSample(name, rate, duration) {
       left = 0,
       right = 0,
       phase = 0
-    // Move the vent resonance through the spectrum with the throttle.
     let d1 = 0,
       d2 = 0,
       v1 = 0,
@@ -524,7 +505,6 @@ export function cueSample(name, rate, duration) {
             0.127 * sin(f * 4.83) * exp(-32 * t) +
             0.141 * air * exp(-143 * t))
       } else if (key === 'slap') {
-        // Water closes behind the board, then spray reaches the listener.
         const snap = step(0, 0.006, t) * exp(-29 * t),
           spray = step(0.007, 0.088, t) * exp(-10 * t)
         const board = sin(TAU * (72 * t + 0.91 * (1 - exp(-77 * t))))
@@ -533,7 +513,6 @@ export function cueSample(name, rate, duration) {
       y[i] = z * step(0, 0.002, t) * step(len, len * 0.78, t)
     }
     if (key === 'pearls') {
-      // The closest bubbles resonate longest. Smaller ones trail the rider.
       for (let j = 0; j < 24; j++) {
         const u = 0.5 + 0.5 * rand(),
           start = floor(u * u * 0.34 * rate),
@@ -944,7 +923,6 @@ export const audio = (() => {
     strike(src, amp, t)
   }
   function spread(bus, amount) {
-    // Share the three image positions between notes and coin streaks.
     return lanes.map(side => {
       if (!side || !ctx.createStereoPanner) return bus
       const p = ctx.createStereoPanner()
@@ -1014,7 +992,6 @@ export const audio = (() => {
         band = spread(pump, 0.891)
         drums = spread(musicBus, 0.45)
         effects = spread(filter, 0.43)
-        // Notes and their delay return use the same music clock.
         bandDelay = ctx.createDelay()
         bandDelay.delayTime.value = 45 / scoreTempo(startSpeed, 0)
         const tape = ctx.createBiquadFilter(),
@@ -1092,7 +1069,6 @@ export const audio = (() => {
   }
   // The band stays on one continuous clock for the whole run.
   function stepTime() {
-    // Slide into and out of the eight-BPM boost over several beats.
     const u = line.surge
     return 15 / scoreTempo(speed, step(0, 1.18, u) * step(boostSeconds, boostSeconds - 1.18, u))
   }
@@ -1243,8 +1219,6 @@ export const audio = (() => {
       r = p.ride,
       o = posture(D),
       sub = skyState.submerged || 0
-    // The lens crossing opens and closes the underwater mix. The depth
-    // of the rider then shades it through rises, dives and the Lost Hull.
     const depth = k === 5 ? step(0, 10, height(sec.track.dive - 5) - height(D) - 1.64 * p.jump + 0.68 * p.low - 1) : 0
     if (k !== prev) {
       gust.gain.setTargetAtTime([0.013, 0.156, 0.061, 0.045, 0.03, 0, 0.059, 0.046, 0.052, 0.062][k], now, 0.23)
@@ -1296,8 +1270,6 @@ export const audio = (() => {
     else while (when < now + 0.107) when += bar(when, tick++, sec)
     music = false
   }
-  // Links climb the current chord. Give the moment of contact a short
-  // transient, then let the answer unfold in the space between beats.
   let lastLink = -1,
     lastCompass = -1
   function reward(t, n, lane, name, flow, wet) {
@@ -1308,7 +1280,6 @@ export const audio = (() => {
     const beat = stepTime()
     const pitch = i => note(c[i] + 12) / 440
     if (!name) {
-      // Each orange gate gives one note. Clearing the set awards a link.
       playNote(t, 'glass', 0.149 * strength, pitch(clamp(n, 1, 4)), side)
       return
     }
@@ -1442,7 +1413,6 @@ export const audio = (() => {
       tone(t, root, 0.29, 0.144, 'triangle', root * 2.002, false, 2400, 0.015)
       playNote(t, 'charged', 0.641, 0.87, -1)
       playNote(t + 0.094, 'charged', 0.74, 1.19, 1)
-      // Let the two mechanical catches hand off to the filter sweep.
       playNote(t + 0.123, 'acid', 0.234, note(c[1] + 12) / note(64), -1)
       return playNote(t + 0.208, 'acid', 0.289, note(c[1] + 24) / note(64), 1)
     }
@@ -1452,7 +1422,6 @@ export const audio = (() => {
     if (type === 'style' || type === 'flow') return reward(t, n, lane, name, type === 'flow', water)
     if (type === 'ring' && t - lastCompass < 0.035) return
     if (water) {
-      // Movement displaces a local burst of water off the trailing side.
       if (type === 'ring' || type === 'approach') {
         const c = chords[t < changeAt ? previousHarmony : harmony]
         const rise = type === 'approach'
