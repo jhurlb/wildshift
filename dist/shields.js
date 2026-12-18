@@ -1,4 +1,29 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import {
+  PI,
+  TAU,
+  at,
+  cos,
+  draw,
+  gem,
+  half,
+  mesh,
+  min,
+  pow,
+  prism,
+  quad,
+  rod,
+  round,
+  sin,
+  sphere,
+  tri
+} from './render.js'
+import { mod, signs } from './route.js'
+import { bolt } from './rider.js'
+import { arrowhead, hit, plate, playButton, text3, white } from './interface.js'
+import { saveValue, savedValue } from './lines.js'
+import { seaGlassUI } from './ledger.js'
 // Cosmetics never change collision width, invulnerability or charge.
 // Preview reuses the current pose and track, on a separate animation clock.
 const shieldNames = ['CLASSIC', 'SLIPSTREAM', 'GLASS', 'ORBIT', 'AURA']
@@ -9,11 +34,11 @@ function preferredShield() {
   const choice = savedValue(shieldPreference)
   return choice != null && /^[0-4]$/.test(choice) ? Number(choice) : 4
 }
-let shieldStyle = preferredShield()
+export let shieldStyle = preferredShield()
 let shieldOrigin = 'log',
   shieldDraft = 0
-const shieldIndex = () => (uiState.mode === 'shields' ? shieldDraft : shieldStyle)
-function shieldControl(id) {
+export const shieldIndex = () => (uiState.mode === 'shields' ? shieldDraft : shieldStyle)
+export function shieldControl(id) {
   if (id === 'shields') {
     shieldOrigin = uiState.mode
     shieldDraft = shieldStyle
@@ -33,7 +58,7 @@ function shieldControl(id) {
   }
   return true
 }
-function shieldButton(y, s, x = 0) {
+export function shieldButton(y, s, x = 0) {
   const q = hit('shields', 'Preview aura styles', x * s, y * s, 354 * s, 42 * s)
   at(
     x,
@@ -52,7 +77,7 @@ function shieldButton(y, s, x = 0) {
     q
   )
 }
-function shieldPanel(W, H) {
+export function shieldPanel(W, H) {
   const s = min(1.15, W / 416, H / 402),
     top = H * 0.5 - 45 * s,
     bottom = -H * 0.5 + 42 * s
@@ -111,7 +136,7 @@ function lightFin() {
   return mesh(data)
 }
 const slipFin = lightFin()
-const glassScale = prism([
+export const glassScale = prism([
   [-0.49, 0.17],
   [-0.28, 0.47],
   [0.334, 0.412],
@@ -214,7 +239,7 @@ function orbitField(w, h, d, t, pulse, power) {
   occlusion = k
 }
 // All styles share the same burst on pickup and on a save.
-function styleShield(style, w, h, d, y, r, t, pulse, power) {
+export function styleShield(style, w, h, d, y, r, t, pulse, power) {
   at(0, y, 0, 0, 0, 0, () => {
     if (style === 1) slipstream(w * r, h * r, d * r, t, pulse, power)
     if (style === 2) glassField(w * r, h * r, d * r, t, pulse, power)
