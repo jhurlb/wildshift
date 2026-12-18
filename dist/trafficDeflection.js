@@ -83,7 +83,6 @@ export function trafficDeflection(q, t) {
       pitch = -0.041 * g
       yaw = 0.021 * a * g
     } else if (body === 'patrol') {
-      // The cruiser banks on its side behind the tumbling getaway car.
       cz -= cityCab(h)
       x = lane ? -0.194 * a * e : -1.97 * a * e
       pitch = -0.31 * g
@@ -168,7 +167,6 @@ export function trafficDeflection(q, t) {
       -b * 9.17 * u,
       () => {
         at(0, -0.318, 0, 0, 0, 0, () => trafficPylon(0, 0, r), kind === 'fire' ? lane : 1, 1, 1)
-        // For a moment the cones themselves become spinning sprinklers.
         if (kind === 'fire' && u > 0.038 && u < 0.681) {
           const size = step(0.038, 0.141, u) * step(0.681, 0.414, u),
             tip = 0.013 + 0.624 * r - 0.318
@@ -192,7 +190,6 @@ export function trafficDeflection(q, t) {
   if (kind === 'kart') {
     const turn = clamp(roadBend(s) * 32 + 0.087 * cos(s * 0.052 + 2.63 * (h.racer ?? 0)), -0.4, 0.4)
     launch(kind, () => goKart(h.color, turn, false, s, id, trigger, t >= 0.08 ? a : 0))
-    // The outside tyre bounces straight past its driver and keeps racing.
     const u = t - 0.08
     if (u >= 0) {
       const b = u - 0.42,
@@ -220,7 +217,6 @@ export function trafficDeflection(q, t) {
   if (kind === 'car' || kind === 'bus') {
     launch(kind, () => traffic(h.color, bus, h.s - s, headlamps(h), t))
     if (bus) {
-      // All three ventilation grilles come unclipped in a short ripple.
       for (let j = -1; j <= 1; j++) {
         const delay = 0.14 - 0.06 * j,
           u = t - delay,
@@ -282,8 +278,6 @@ export function trafficDeflection(q, t) {
       impactModel(q, { ...h, rebound: true, buck: lift, startle: trigger, lostCap: t >= 0.043, offRoute: t > 0.099 })
     )
     cap(kind, 0.043, -0.438, 2.302, -0.568, navy)
-    // The diamond folds down as the body bucks up. Copper flashes at the
-    // contact shoe and where each wheel meets the rail.
     for (const delay of [0, 0.042, 0.099, 0.173]) {
       const age = t - delay
       if (age <= 0 || age > 0.2) continue
@@ -353,8 +347,8 @@ export function trafficDeflection(q, t) {
     }
     return
   }
-  // Parked incidents. The officer, hose operator and burning windows
-  // stay at their address while the vehicles spring out of the lane.
+  // The officer, hose operator and burning windows stay at their address
+  // while the vehicles spring out of the lane.
   const fire = kind === 'fire',
     delay = min(0.081, 3.252 / (v + 18.2))
   const passed = D - q.nose,
@@ -378,8 +372,6 @@ export function trafficDeflection(q, t) {
     )
   }
   if (!fire) {
-    // The first bumper sends a jolt up the queue. The second car
-    // rolls away before its tail kicks up and its nose goes vertical.
     const u = max(0, t - 0.084),
       g = arc(1.36 * t),
       e = arc(1.32 * u)
@@ -440,7 +432,6 @@ export function trafficDeflection(q, t) {
       )
     }
   } else {
-    // The rear springs kick as the line pulls free of the nozzle.
     const kick = step(0, 0.123, t) * step(0.411, 0.128, t),
       g = arc(1.44 * t)
     hop(
@@ -459,7 +450,6 @@ export function trafficDeflection(q, t) {
     cone(0.309 * lane, 0.147, 1, 0)
     cone(-1.064 * lane, -1.361, 0.978, min(0.013, 0.31 / v))
     if (t < 0.015 || t > 0.711) return
-    // Water spun off by the inverted cones catches the street lights.
     visible(max(clear, step(0.421, 0.711, t)), () =>
       impactLocal(q, t * (v + 16.31 - 21 * t) + carry, () => {
         for (let j = 0; j < 33; j++) {
