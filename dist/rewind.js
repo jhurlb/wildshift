@@ -47,8 +47,8 @@ import {
   snapshotHazards,
   snapshotParticles
 } from './game.js'
-// A short, rolling history of simulation state. The count belongs to the
-// run, outside the recording, so winding back over a save cannot refund it.
+// The count belongs to the run, outside the recording, so winding back
+// over a save cannot refund it.
 export const rewindLimit = 2,
   rewindSpan = 2,
   rewindDuration = 1.22
@@ -286,7 +286,6 @@ export function rewindWake() {
     })
   }
   suitLight = occlusion = 0
-  // A receding pair of helixes traces the actual path through each turn.
   // Each fleck is a depth-tested 3D shard, never a camera-facing overlay.
   const n = 56 + floor(42 * geomDetail),
     p = runner
