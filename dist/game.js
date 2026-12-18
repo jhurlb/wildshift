@@ -586,9 +586,7 @@ function collectCoins(p, pose) {
     }
   }
 }
-function detect(pose = posture(D)) {
-  let p = runner
-  collectCoins(p, pose)
+function hitHazards(p) {
   for (let h of hazardList()) {
     let back = obstacleDepth(h)
     let front = (rideObstacles[h.id] ?? plainObstacles).front(h, back)
@@ -619,6 +617,11 @@ function detect(pose = posture(D)) {
       return
     }
   }
+}
+function detect(pose = posture(D)) {
+  let p = runner
+  collectCoins(p, pose)
+  hitHazards(p)
 }
 function tick(dt) {
   if (uiState.mode === 'rewind') {
