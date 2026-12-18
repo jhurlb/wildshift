@@ -7,7 +7,7 @@ const fs=require('fs'),path=require('path'),acorn=require('acorn'),escope=requir
 const {erase}=require('./net/erase.cjs')
 const dist=path.join(__dirname,'..','dist')
 const order=[...fs.readFileSync(path.join(dist,'index.html'),'utf8').matchAll(/<script src="(\w+\.js)"><\/script>/g)].map(m=>m[1])
-const classic=['opengame.js','stemBank.js']
+const classic=['opengame.js','stemBank.js','shared.js']
 let bad=0
 const fail=m=>{console.error(m);bad++}
 const parse=(code,sourceType)=>acorn.parse(code,{ecmaVersion:'latest',sourceType,ranges:true})

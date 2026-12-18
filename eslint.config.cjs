@@ -15,8 +15,8 @@ const names=pattern=>{
 }
 // Every game script shares one global scope at run time. A file without import or export may use any
 // top-level name declared in another file. A file with either may use only what it imports and the
-// names of the two scripts that stay classic: the OpenGame SDK and the generated stem bank.
-const classic=['opengame.js','stemBank.js'],classicNames={},source={}
+// names of the scripts that stay classic: the OpenGame SDK, the generated stem bank and shared.js.
+const classic=['opengame.js','stemBank.js','shared.js'],classicNames={},source={}
 for(const file of order){
  source[file]=fs.readFileSync(path.join(dist,file),'utf8')
  const ast=acorn.parse(erase(source[file],file),{ecmaVersion:'latest',sourceType:'script'})
