@@ -1,4 +1,9 @@
 'use strict'
+import { H, at, box, draw, max, mesh, min, mix, prism, quad, step } from './render.js'
+import { runState, signs } from './route.js'
+import { girder } from './crossings.js'
+import { menuTools, text3, white } from './interface.js'
+import { seaGlassUI } from './ledger.js'
 // Hand-cut capitals. Coordinates run down from the cap line. The second
 // contour of D runs counterclockwise around its opening.
 const wildshiftMark = (() => {
@@ -194,13 +199,13 @@ const wildshiftMark = (() => {
   ])
   return { wild: mesh(groups[0]), shift: mesh(groups[1]), backing }
 })()
-function wordmark() {
+export function wordmark() {
   draw(wildshiftMark.wild, 0, 0, 0, 1, 1, 1, 0xfffbee, -4)
   draw(wildshiftMark.shift, 0, 0, 0, 1, 1, 1, runState.expedition ? 0x50efce : 0xff7027, -4)
 }
 // Fit the 500 by 122 mark between the corner buttons, or below both
 // on a narrow display. Leave the rider's face clear in either layout.
-function titleLayout(w, h, margin, k) {
+export function titleLayout(w, h, margin, k) {
   const inset = margin + menuTools(w, margin, k) * k + 12,
     below = margin + 52 * k + 9
   const across = min((w - 2 * inset) / 500, w / 918, h / 500, 2.5)
@@ -213,7 +218,7 @@ function titleLayout(w, h, margin, k) {
   }
   return { y: h * 0.37, scale: max(0, across) }
 }
-function masthead({ y, scale }, slide) {
+export function masthead({ y, scale }, slide) {
   if (!scale || slide >= 1) return
   // Travel behind the corner controls as the camera pulls back.
   at(
