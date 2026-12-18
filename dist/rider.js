@@ -85,8 +85,7 @@ export const bolt = prism(
     [5, 4, 3]
   ]
 )
-// Closed, inflated panels between the arm and leg chains. The panel bases
-// follow the actual cuffs, so banking, climbing and folding share one rig.
+// The panel bases follow the actual cuffs, so banking, climbing and folding share one rig.
 const panelCell = prism([
   [0, 0],
   [1, 0],
@@ -214,7 +213,6 @@ function handPose(Q, E, a, run, amount = 1, neutral = false, gait = null, traili
         M = transform(0, 0, 0, 0, roll, 0)
       }
       if (trailing && gait?.slide > 0.34) {
-        // Turn the braking hand onto its palm before it touches the ground.
         const t = step(0.34, 0.958, gait.slide),
           track = gait.gear.track
         const f = axisOf(track, 2),
@@ -253,7 +251,6 @@ function handPose(Q, E, a, run, amount = 1, neutral = false, gait = null, traili
     amount * clamp(length / 0.284, 0.86, 1.14)
   )
 }
-// Full sidecut, turned-up shovel and tail, camber between the inserts.
 // The bottom of the steel edge is the pivot on hard snow.
 function boardCore() {
   const out = [],
@@ -317,8 +314,6 @@ export function snowDeck(m) {
     })
   )
 }
-// One continuous laminated deck with concavity, rounded kick ends and
-// separate grip, maple core and printed underside.
 function streetDeck(lo, hi) {
   const out = [],
     n = 52
@@ -491,7 +486,6 @@ function jet(steer) {
 }
 function head(t, helmet = 0, deploy = false) {
   draw(form.skull, 0, 0, 0, 1, 1, 1, 0xad6849, 3.575)
-  // Tapered brows and a narrow lid line follow the turn of the temples.
   for (const a of signs) {
     ball(0.134 * a, -0.036, 0.007, 0.041, 0.083, 0.049, skin)
     ball(0.15 * a, -0.035, 0.006, 0.013, 0.048, 0.027, 0x854231)
@@ -516,7 +510,6 @@ function head(t, helmet = 0, deploy = false) {
     rod([0, -0.116, -0.159], [0.041 * a, -0.112, -0.149], 0.013, 0xb96248, 0.25, 9)
     rod([0, -0.111, -0.164], [0.045 * a, -0.113, -0.148], 0.004, 0x502d24, 0.34, 6)
   }
-  // Curls sweep away from the forehead and taper above the nape.
   draw(crown, 0, 0.064, 0.03, 0.295, 0.303, 0.318, 0x201918)
   if (helmet > 0.001) {
     const closed = deploy ? helmet : 1
@@ -560,7 +553,6 @@ function head(t, helmet = 0, deploy = false) {
     )
   }
 }
-// Fit the storm flap, shoulder webbing and pocket welts to the jacket.
 // Everything here stays in chest space through a tuck or a steering input.
 function shellDetails() {
   const seam = [
@@ -652,7 +644,6 @@ function pack() {
       rod([a * 0.179, -0.131, 0.085], [a * 0.331, -0.284, -0.092], 0.049, 0x362e24, 1, 7)
       rod([a * 0.131, 0.194, 0.126], [a * 0.114, 0.12, 0.211], 0.015, navy)
       rod([a * 0.141, 0.201, 0.119], [a * 0.132, 0.119, 0.2], 0.007, 0xafe5df)
-      // Webbing trails behind the pack and lags behind each turn.
       const strip = runner.cloth.sides[a === 1 ? 1 : 0].web
       for (let j = 1; j < strip.length; j++) {
         const u = strip[j - 1],
@@ -879,9 +870,7 @@ function pickupGear(p, o, m, worldSpace) {
       )
     })
   }
-  // The quad waits in the shallows. It matches our speed as we land,
-  // then rolls out of view behind us at the drawbridge. Keep the wheel
-  // radius and the ground plane fixed throughout both handoffs.
+  // Keep the wheel radius and the ground plane fixed throughout both handoffs.
   const { beach, pier } = course
   if (D > beach - 113 && D < pier + 25) {
     const dt = (D - beach) / speedAt(beach),
@@ -936,8 +925,6 @@ export function renderRider(p, source) {
       : step(0.14, 0.65, max(pose.hop, pose.gather || 0)) * (1 - pose.snow)
     m.base += 0.196 * line.catchAir * free
   }
-  // Pitch from the hips over the final foot plant. A brief tuck pulls
-  // the heels off the grate before the suit has enough air to carry it.
   if (!pose.wild && !pose.studio && pose.a > -8 && pose.a < 17) {
     const load = step(-8, -4.91, pose.a) * step(-0.25, -4.73, pose.a)
     const push = step(-7, 0.044, pose.a) * step(16, 1.36, pose.a)
@@ -972,7 +959,6 @@ export function renderRider(p, source) {
     worldSpace = M
   at(p.x, 0, 0, tilt(D), 0, 0, () => {
     if (m.wheelie) {
-      // Carry the rig and both pairs of contacts around the rear axle.
       // Steering is around the course normal, even on the downhill trail.
       const yaw = m.cycleYaw,
         span = pose.index === 6 ? 0.714 : 0.59
@@ -1024,7 +1010,6 @@ export function renderRider(p, source) {
           beam(B, C, 0.194, 0x272a2e, form.calf, 0.197, 3.63)
           const line = (t, w, z) => [mix(A[0], B[0], t) + a * w, mix(A[1], B[1], t), mix(A[2], B[2], t) + z]
           beam(line(0.29, 0.089, 0.005), line(0.67, 0.081, 0.019), 0.117, 0x37393a, form.pad, 0.191, 3.67)
-          // Angled cargo flap with double welts, bartacks and a snap.
           beam(line(0.272, 0.109, 0.005), line(0.409, 0.116, 0.011), 0.067, 0x3e3e3c, form.pad, 0.185, 3.66)
           rod(line(0.397, 0.144, -0.052), line(0.397, 0.144, 0.065), 0.009, 0x222327, 1, 6, 3.62)
           ball(...line(0.335, 0.149, -0.014), 0.011, 0.022, 0.022, 0x786d54, 4.21)
@@ -1092,7 +1077,6 @@ export function renderRider(p, source) {
               if (!pose.wild && fly > 0.11) flightSuit(gear, a, P, E, Q, fly)
               beam(P, E, 0.227, dye || saffron, form.jacket, 0.233, 3.64)
               if (geomDetail > 0.36) {
-                // Gather the shell fabric around the elbow.
                 for (let j = 0; j < 3; j++) {
                   let u = 0.69 + j * 0.082
                   const fold = P.map((v, i) => mix(v, E[i], u))
