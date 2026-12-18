@@ -83,30 +83,25 @@ export function citySample(name, rate, raw) {
       hiss = hi - mid
     let y
     if (name === 'streetWarnPatrol') {
-      // Two fast sweeps of an electronic yelp, with a shorter third tail.
       const lift = 0.5 - 0.5 * cos(tau * (3.68 * t + 0.081 * sin(11 * t)))
       p += dt * (593 + 602 * lift + 4 * body)
       y = (0.75 + 0.23 * lift) * (0.794 * sin(p) + 0.235 * sin(2 * p + 0.27) + 0.157 * sin(3 * p) + 0.067 * spray)
     } else if (name === 'streetWarnFire') {
-      // A heavier mechanical rotor winds up, coasts and spins down.
       const rise = ramp(-0.19, 0.43, t),
         pitch = 294 + 432 * rise - 344 * ramp(0.47, 1.11, t)
       p += dt * pitch * (1 + 0.009 * sin(31 * t) + 0.002 * body)
       y = (0.52 + 0.43 * rise) * (0.76 * sin(p) + 0.31 * sin(2 * p + 0.4) + 0.093 * sin(3 * p) + 0.074 * sin(5 * p))
-      // A short blast on the low air horn leads the slower rotor.
       q += dt * (187 + 5 * rise + 1.41 * body)
       const reed = ramp(0, 0.032, t) * ramp(0.309, 0.136, t)
       y += reed * (0.26 * sin(q) + 0.143 * sin(2 * q + 0.2) + 0.11 * sin(3 * q) + 0.083 * sin(5 * q))
       y += (0.27 + 0.14 * sin(p)) * (0.24 * spray + 0.147 * sin(p / 12))
     } else if (name === 'streetWarnTram') {
-      // Twin compressed-air reeds and the brake valve trailing the note.
       const air = ramp(0.006, 0.033, t) * ramp(0.356, 0.24, t)
       p += dt * 246 * (0.967 + 0.033 * air + 0.004 * body)
       q += dt * 317 * (0.953 + 0.047 * air + 0.003 * body)
       y = air * (sin(p) + 0.76 * sin(q) + 0.36 * sin(2 * p + 0.47) + 0.32 * sin(3 * q) + 0.253 * sin(5 * p))
       y += ramp(0.032, 0.196, t) * (0.57 * spray + 0.172 * hiss)
     } else if (name === 'streetTram') {
-      // Inverter whine above rolling bogies. Each joint sounds once per axle.
       const u = (t * 2.37) % 1,
         truck = exp(-44 * u) + exp(-44 * ((u + 0.69) % 1))
       p += dt * (489 + 9 * sin(5 * t) + 11 * bass)
@@ -114,7 +109,6 @@ export function citySample(name, rate, raw) {
       y = 1.66 * bass + 0.91 * body + 0.23 * spray + 0.096 * sin(p) + 0.036 * sin(2 * p)
       y += truck * (0.38 * sin(0.31 * p) + 0.62 * body + 0.3 * spray) + (0.048 + 0.21 * lo) * sin(q)
     } else if (name === 'streetStop') {
-      // An idling patrol car and a burst of distant, band-limited dispatch.
       const radio = ramp(0.121, 0.177, t) * ramp(1.409, 1.329, t)
       const vowel = 0.52 + 0.45 * sin(24 * t + 1.13 * sin(9 * t))
       p = (p + (158 + 19 * sin(18 * t) + 17 * lo) / rate) % 1
@@ -131,8 +125,6 @@ export function citySample(name, rate, raw) {
       y = 0.19 * sin(q) + 0.127 * sin(2 * q) + 0.59 * body + 0.41 * bass
       y += radio * (0.537 * tanh((aa + cc) * vowel) + (0.129 + 0.35 * ramp(1.211, 1.34, t)) * spray)
     } else if (tool) {
-      // Short pneumatic bursts breaking pavement, or the softer irregular
-      // report of a spanner on the hollow scaffold overhead.
       const drill = name === 'streetDrill'
       p += dt * (drill ? 19 + 1.05 * sin(11 * t) + 0.42 * lo : 4.7 + 1.79 * sin(10 * t))
       const u = (p / tau) % 1,
@@ -157,8 +149,7 @@ export function citySample(name, rate, raw) {
       y += (0.28 + 0.74 * stroke) * (0.69 * body + 0.21 * spray + 0.13 * sin(p * 0.5)) + 0.71 * bass
       y += valves * (0.143 * sin(p * 8) + 0.246 * spray) + 0.173 * sin(4 * p + 0.69)
     }
-    // Offset reflections from the opposite facade and a softer return
-    // from the road. Keep the reflected tails inside the one-shot envelope.
+    // Keep the reflected tails inside the one-shot envelope.
     y += 0.18 * (raw[i - 681] || 0) + 0.116 * (raw[i - 1397] || 0)
     dc += 0.008 * (y - dc)
     const gate = warning ? ramp(0, 0.019, t) * ramp(raw.length - 1, raw.length - rate * 0.173, i) : 1
