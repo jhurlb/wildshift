@@ -1,10 +1,10 @@
 const uiState = {
+  failureShown: false,
   uiScale: 1
 }
-let failureShown = false
 function showFailure(text) {
-  if (failureShown) return
-  failureShown = true
+  if (uiState.failureShown) return
+  uiState.failureShown = true
   const msg = document.getElementById('msg')
   if (!msg) return
   msg.textContent = text + ' '
