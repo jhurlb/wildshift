@@ -211,6 +211,10 @@ function scoreOvertake(h) {
   f.passedAt = elapsed
   line.style += overtakePoints
 }
+const raceWinPoints = 250,
+  podiumPlaces = 3,
+  racePodiumPoints = 120,
+  raceFinishPoints = 50
 function circuitTick(f, sec) {
   if (!f.green && sec.u >= 0.761) {
     f.green = true
@@ -218,7 +222,7 @@ function circuitTick(f, sec) {
   }
   if (!f.finished && sec.end <= 29) {
     f.finished = true
-    const points = f.place === 1 ? 250 : f.place <= 3 ? 120 : 50
+    const points = f.place === 1 ? raceWinPoints : f.place <= podiumPlaces ? racePodiumPoints : raceFinishPoints
     line.style += points
     callout('P' + f.place + ' FINISH  +' + points + ' PTS', 1.54)
     audio.fx('raceFinish', f.place)
