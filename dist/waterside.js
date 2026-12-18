@@ -1,7 +1,51 @@
 'use strict'
+import {
+  PI,
+  abs,
+  at,
+  atan2,
+  ball,
+  beam,
+  box,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  gem,
+  geomDetail,
+  half,
+  rod,
+  round,
+  sin,
+  step
+} from './render.js'
+import { crown, softPuff, surface } from './models.js'
+import { fleck, gull } from './worldModels.js'
+import { LANE, birdColors, cream, ice, ink, mod, signs } from './route.js'
+import { waveY } from './dynamics.js'
+import { jointFrame } from './attachments.js'
+import { bendJoint, mixPoint, mount } from './motion.js'
+import { navy } from './rider.js'
+import {
+  beachBall,
+  beachOval,
+  beachSkins,
+  guestArm,
+  guestFoot,
+  guestHead,
+  linen,
+  shirt,
+  shortsWaist
+} from './strand.js'
+import { alloy, graphite, oxide } from './crossings.js'
+import { boreLevel, looseTimber, riderFoil, riverSuits, waveStripe } from './surf.js'
+import { inletRing, lifeBuoy } from './inlet.js'
+import { startledFace } from './livingDeflection.js'
+import { modelPart } from './deflection.js'
 // The striped juice kiosks on Sunset Pier are supplied by handcart.
 // Identical running gear under both loads keeps the deck contact legible.
-function pierMarketHazard(h) {
+export function pierMarketHazard(h) {
   const gate = h.type === 2,
     stall = !h.type,
     v = h.variant || 0
@@ -175,7 +219,7 @@ function pierMarketHazard(h) {
 // Closed crests peel away from the bow and a low churn trails the twin
 // outboards. All vertices share the channel's displacement. Keep local
 // Y positive and lower the keel of each crest into the water at draw time.
-const launchCrest = surface(10, 28, (i, t) => {
+export const launchCrest = surface(10, 28, (i, t) => {
   const u = i / 28,
     edge = step(0, 0.054, u) * step(1, 0.83, u)
   const bow = step(0, 0.064, u) * step(0.39, 0.127, u)
@@ -189,7 +233,7 @@ const propWash = surface(10, 18, (i, t) => {
     edge = step(0, 0.163, u) * step(1, 0.71, u)
   return [(0.003 + edge * (0.584 + 0.506 * u)) * sin(t), 0.31 + (0.002 + 0.118 * edge) * cos(t), -1.863 - 5.72 * u]
 })
-function launchWake(o, s, power) {
+export function launchWake(o, s, power) {
   const old = occlusion,
     group = layer,
     pass = animalPass
@@ -225,7 +269,7 @@ function launchWake(o, s, power) {
 }
 // Bay launches have an open helm. Under way the pilot watches the bow.
 // At a mooring the fenders hang over the rail and the line dives under.
-function bayWheelhouse(o, loose) {
+export function bayWheelhouse(o, loose) {
   const v = o.variant || 0,
     k = step(49, 19, abs(M[11]) / (0.63 + 0.37 * geomDetail))
   const c = o.color || oxide
@@ -291,7 +335,7 @@ function bayWheelhouse(o, loose) {
 }
 // Independent sealed floats ride the local wave instead of pivoting as
 // one rigid bar. The cable continues under water at its anchored ends.
-function bayBoom(x, s, fling) {
+export function bayBoom(x, s, fling) {
   let previous
   for (let j = -1; j <= 1; j++) {
     const u = 0.813 * j,
@@ -319,7 +363,7 @@ function bayBoom(x, s, fling) {
 }
 // As the gull reaches the wave it stops beating its wings and glides
 // just over a tucked rider. Light from the surface catches its breast.
-function skimGull(h, s, river) {
+export function skimGull(h, s, river) {
   const x = h.l * LANE,
     z = D - s,
     t = time + h.s,
@@ -341,7 +385,7 @@ function skimGull(h, s, river) {
 }
 // Young birds follow a few wingbeats behind. They climb clear before
 // the crossing and continue overhead even if the adult hits the Aura.
-function trailingSkimmers(t, y, z, color) {
+export function trailingSkimmers(t, y, z, color) {
   for (const a of signs) {
     const up = step(-48 + 5 * a, -5, z),
       u = t + a * 0.336
@@ -362,7 +406,7 @@ function trailingSkimmers(t, y, z, color) {
 // Some surfers in the line-up are holding station on broad paddleboards.
 // Weight moves over the buried blade. Both feet stay on the same deck
 // and both hands follow the shaft as it feathers through the water.
-function standingBoarder(v, t, signal, k, fling) {
+export function standingBoarder(v, t, signal, k, fling) {
   const a = v === 2 ? -1 : 1,
     phase = t * 2.17,
     brace = sin(phase)
@@ -416,7 +460,7 @@ function standingBoarder(v, t, signal, k, fling) {
 }
 // Both the broken pier section and the log settle onto the local wave
 // plane. The off-axis samples follow a yawing piece through the crest.
-function riverDebris(h, x, z, t, k) {
+export function riverDebris(h, x, z, t, k) {
   const log = h.activity === 'log',
     yaw = 0.139 * sin(h.s) + 0.085 * sin(t * 0.43)
   const p = (u, v) => boreLevel(x + cos(yaw) * u + sin(yaw) * v, z - sin(yaw) * u + cos(yaw) * v)
@@ -485,7 +529,7 @@ function riverDebris(h, x, z, t, k) {
 
 // A family's snorkelling kit on a woven mat. Stacked tubes leave the
 // same jump window as the cooler or castle elsewhere on the strand.
-function poolKit(c) {
+export function poolKit(c) {
   box(0, 0.018, 0, 2.119, 0.036, 1.338, linen, 3.63)
   for (let a of signs) for (let j = 0; j < 2; j++) box(a * (0.817 + 0.112 * j), 0.038, 0, 0.071, 0.006, 1.333, c, 3.62)
   const tubes = [0xf5892c, 0xffefc6, 0xe44b23]
