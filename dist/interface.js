@@ -303,14 +303,13 @@ function startTips(layout, slide) {
 }
 // Symmetric margins keep the action centred, including in landscape when
 // the camera cutout may be at either edge. Read CSS only after a resize.
-let measureInsets = true
-window.addEventListener('resize', () => (measureInsets = true))
+window.addEventListener('resize', () => (uiState.measureInsets = true))
 function hud(dt) {
-  if (measureInsets && window.getComputedStyle) {
+  if (uiState.measureInsets && window.getComputedStyle) {
     const css = getComputedStyle(ui)
     uiState.insetX = max(parseFloat(css.paddingLeft) || 0, parseFloat(css.paddingRight) || 0)
     uiState.insetY = max(parseFloat(css.paddingTop) || 0, parseFloat(css.paddingBottom) || 0)
-    measureInsets = false
+    uiState.measureInsets = false
   }
   drawHud(W - 2 * min(W * 0.16, uiState.insetX), H - 2 * min(H * 0.16, uiState.insetY))
   flush(true)

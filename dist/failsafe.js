@@ -4,7 +4,8 @@ const uiState = {
   seen: new Set(),
   uiScale: 1,
   insetX: 0,
-  insetY: 0
+  insetY: 0,
+  measureInsets: true
 }
 function showFailure(text) {
   if (uiState.failureShown) return
