@@ -106,6 +106,9 @@ function loseLine() {
   line.launch = undefined
 }
 const chainWindow = 4.8
+const plainLinkCharge = 2,
+  linkChargeMin = 3,
+  linkChargeMax = 7
 const flowChain = 3,
   flowSeconds = 7,
   flowMaxSeconds = 9,
@@ -135,7 +138,7 @@ function link(name, points = 2, plain = false) {
   if (l.chain >= flowChain) l.flow = active ? min(flowMaxSeconds, l.flow + flowExtension) : flowSeconds
   const award = points * (active ? flowMultiplier : 1)
   score += award
-  chargeBoost(plain ? 2 : clamp(points, 3, 7))
+  chargeBoost(plain ? plainLinkCharge : clamp(points, linkChargeMin, linkChargeMax))
   l.trialScore += 2
   l.accent = 1
   const bonus = stylePoints(name, l.chain)
