@@ -37,8 +37,6 @@ import { stageAt } from './stages.js'
 import { fittings } from './frontierScenes.js'
 import { boreLevel } from './surf.js'
 import { inletBank } from './inlet.js'
-// Tidal Bore. The moving span runs between four fixed guide rails.
-// Both ropes travel over a sheave. The weights fall as the deck rises.
 export const tidalSteel = 0x255059,
   tidalRust = 0xa74428,
   pileWood = 0x6b4631
@@ -89,8 +87,6 @@ function boreCrossing(s, sec) {
     box(a * 14.48, 2.771, 0, 5.921, 11.294, 8.411, 0x938b76, 6.1)
     box(a * 14.48, 8.466, 0, 6.128, 0.427, 8.607, 0xc4baa6, 6.1)
     box(a * 14.48, 0.414, 0, 6.241, 1.663, 8.797, 0x61635d, 6.1)
-    // Clear off the causeway and lower both barriers before releasing
-    // the locks. The operator's landing shares the approach elevation.
     box(a * 17.941, 8.814, 0, 11.592, 0.534, 4.712, 0x696760, 6.06)
     box(a * 19.427, 8.848, 3.712, 4.768, 0.469, 3.228, 0x887b6d, 6.1)
     for (const b of signs) {
@@ -127,7 +123,6 @@ function boreCrossing(s, sec) {
       for (const q of signs) box(a * 15.362, weight + q * 1.649, zz, 1.837, 0.207, 0.768, rail, 6.18)
       box(a * 11.537, 3.482, b * 3.413, 0.174, 7.747, 0.831, tidalSteel, 6.29)
       for (let j = 0; j < 3; j++) box(a * 11.421, 2.86 + j * 0.633, b * 3.413, 0.091, 0.297, 0.822, rail, 6.18)
-      // Four piers on each side carry the sloped approaches down to land.
       girder([a * 23.592, 8.647, b * 1.846], [a * 70.417, 3.016, b * 1.846], 0.739, 0.808, tidalSteel, 6.29)
       girder([a * 23.551, 9.922, b * 2.291], [a * 70.374, 4.308, b * 2.291], 0.124, 0.134, rail, 6.51)
       for (let j = 0; j < 16; j++) {
@@ -140,7 +135,6 @@ function boreCrossing(s, sec) {
     girder([a * 23.522, 8.816, 0], [a * 70.426, 3.174, 0], 4.788, 0.473, 0x716053, 6.06)
     box(a * 76.77, -1.591, 0, 17.36, 9.747, 19.171, 0x75664f, 3.45)
     box(a * 19.488, 9.977, 5.223, 4.651, 0.122, 0.111, rail, 6.51)
-    // Tie the two towers below the sheaves, clear of the moving spokes.
     box(a * 14.246, 21.184, 0, 1.428, 0.364, 6.742, tidalSteel, 6.29)
     for (let x of [12.634, 16.417]) box(x * a, 21.157, 0, 0.529, 0.676, 6.772, tidalSteel, 6.29)
     box(a * 18.664, 9.598, -2.151, 0.471, 1.216, 0.518, 0xe19032, 6.18)
@@ -153,15 +147,12 @@ function boreCrossing(s, sec) {
     box(a * 19.558, 10.078, 3.677, 0.113, 2.018, 0.884, tidalSteel, 6.18)
     for (let b of signs)
       for (let c of signs) box(a * 18.421 + b * 1.078, 10.775, 3.691 + c * 1.128, 0.111, 1.249, 0.107, rail, 6.18)
-    // Paired navigation boards on the piers point to the opening.
     box(a * 13.274, 6.437, 4.233, 1.651, 1.983, 0.179, tidalSteel, 6.29)
     for (let b of signs)
       girder([a * 13.791, 6.437 + b * 0.71, 4.347], [a * 12.777, 6.437, 4.347], 0.188, 0.113, rail, 6.18)
   }
 }
-// Tilted beds of ferruginous sandstone with a shallow, undercut notch
-// just above high water. Nested rings retain the same joint lines as
-// the cliffs come into view. Flat ledges support scree and vegetation.
+// Nested rings retain the same joint lines as the cliffs come into view.
 function boreButtress(kind) {
   const phase = kind * 2.384
   const strata = [
@@ -232,8 +223,6 @@ export function boreBrush(x, y, z, w, h, d, k) {
   const t = step(83, 53, d0)
   if (t > 0) draw(boreLeaves, x, y, z, 1.158 * w * t, 1.215 * h * t, 1.077 * d * t, fade(col, 0xabc75b, 0.29), 3.53)
 }
-// The natural arch has a crooked soffit. Its low ends are buried in the
-// two matching rock pillars. Upper stones meet the continuous cap below.
 const boreArch = (() => {
   const out = [],
     sections = []
@@ -320,8 +309,6 @@ function boreCliffs(s, sec, i, a) {
     }
   }
 }
-// The trees root in banks of mud. The entire prop root system uses one
-// indexed mesh. Angular section ribs follow the sweep of the root knees.
 const tidalRoots = (() => {
   const out = []
   const section = (p, q, r, s) => {
@@ -467,8 +454,6 @@ function boreFlock(i) {
     })
   }
 }
-// The fishing settlement. Set the boardwalk over the highest crest and
-// leave two kinds of spacing at its edge for the davits and moored skiffs.
 const fleetPaint = [0x287076, 0x984a32, 0xe2d4ac, 0x507369, 0xc08031, 0x546572]
 export const boatGable = prism([
   [-0.5, 0],
@@ -530,7 +515,6 @@ function boreSkiff(i, a, edge) {
     box(0, 0.992, 1.272, 1.095, 0.334, 0.907, 0x34777e, 6.18)
     box(0, 1.163, 1.272, 1.17, 0.107, 0.972, linen, 3.63)
   })
-  // The ends terminate in fairleads on the upriver side of the deck.
   for (let a of signs) {
     const z = 2.557 * a,
       v = 0.671 * cos(pitch) - z * sin(pitch)
@@ -610,7 +594,6 @@ function boreStore(k, far) {
     box(14.042, 6.661, 0, 0.152, 1.264, 6.198, 0x2f4b54, 6.33)
     for (let j = -2; j <= 2; j++) box(13.977, 6.682, j * 1.337, 0.149, 1.375, 0.121, linen, 3.02)
   }
-  // A supported porch awning always spans the front entrance.
   at(13.109, 5.414, -0.552, 0, 0, 0.174, () => box(0, 0, 0, 2.114, 0.137, 6.196, roof, 6.23))
   for (let b of signs) cyl(12.597, 3.969, -0.552 + b * 2.744, 0.144, 2.836, pileWood, 1, 7, 3.03)
   if (k % 3 === 2) {
@@ -623,8 +606,7 @@ function boreStore(k, far) {
       box(12.593, 2.854 + j * 0.336, 1.098, 0.809, 0.337, 1.034, j % 2 ? 0xbd854e : 0x367175, 6.23)
   }
 }
-// Boots and apron for the people working the piles. Limit small moving
-// details to the distance where they cover several pixels.
+// Limit small moving details to the distance where they cover several pixels.
 export function wharfWorker(x, y, z, k) {
   const d = abs(M[11] + z),
     amount = step(74, 49, d / (0.672 + 0.328 * geomDetail))
@@ -716,8 +698,6 @@ function villageFrame(i, k, edge, skiff, davit, inland) {
     borePot(10.721, 2.686, -2.847, 0x725230)
   }
 }
-// The suspended net is woven from folded, narrow ribbons. Both warp and
-// weft are curved in three dimensions. Its four ties carry it with the spar.
 const ebbNet = (() => {
   const out = []
   const point = (u, v) => [u, 0.688 * (u * u + v * v) - 1.376, v]
@@ -799,8 +779,6 @@ function oysterPier(i, edge, net) {
 function boreOysters(s, sec, i, a) {
   const net = mod(i + 2 * a + floor(i / 7), 5) === 0
   const edge = net ? 12.704 : 10.867
-  // Behind the working beds the original village remains accessible
-  // along a second quay at the same elevation as each pier.
   at(12.666, 0, 0, 0, 0, 0, () => boreVillage(s, sec, i, a, true))
   oysterBays[a < 0 ? 0 : 1](s, net, () => oysterPier(i, edge, net))
   if (net) {
@@ -830,8 +808,6 @@ function boreOysters(s, sec, i, a) {
   }
 }
 
-// Salt marsh. A piston rod follows the eccentric on each wind pump.
-// The trussed tower sits on the same landing as the intake and ladder.
 const pumpVane = prism([
   [-0.139, 1.01],
   [0.088, 0.972],
@@ -915,8 +891,6 @@ function boreMarsh(s, sec, i, a) {
   if (!pump && k % 4 === 1 && sec.end < 165 && sec.end > 64) palm(12.693, 0.384, 0, 7.171 + r, 0.876)
 }
 
-// Warehouses and silos on a second terrace read through the breaks
-// between piers. A continuous apron links every yard to the sea wall.
 function tideYard(k, a, bridge) {
   const j = mod(k + 2 * a, 5),
     base = 2.986
