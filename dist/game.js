@@ -1023,6 +1023,11 @@ function sharedKey(e, cmd) {
   }
 }
 const screenKeys = {
+  rewind(e, cmd) {
+    if (e.code === 'Escape' || e.code === 'KeyP') reel.hold ? unpause() : pause()
+    else if (reel.hold && (e.code === 'Space' || e.code === 'Enter')) unpause()
+    else queueRecovery(cmd)
+  },
   home(e, cmd) {
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') choose(e.code === 'ArrowRight' ? 'frontier' : 'coast')
     else sharedKey(e, cmd)
@@ -1071,10 +1076,6 @@ window.addEventListener('keydown', e => {
     runner.fall = 1
     mode = 'over'
     audio.setLive(false)
-  } else if (mode === 'rewind') {
-    if (e.code === 'Escape' || e.code === 'KeyP') reel.hold ? unpause() : pause()
-    else if (reel.hold && (e.code === 'Space' || e.code === 'Enter')) unpause()
-    else queueRecovery(cmd)
   } else (screenKeys[mode] ?? sharedKey)(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
