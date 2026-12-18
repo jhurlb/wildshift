@@ -1,7 +1,33 @@
 'use strict'
+import { abs, at, box, cam, clamp, cos, draw, exp, floor, gem, min, rock, rod, sin, step } from './render.js'
+import { softPuff } from './models.js'
+import { fallDuration } from './impacts.js'
+import { audio } from './sound.js'
+import { fleck } from './worldModels.js'
+import { cream, hazard, height, mod, signs, tilt } from './route.js'
+import { runner } from './rider.js'
+import { alloy } from './crossings.js'
+import { actorX, obstacleS } from './traffic.js'
+import { stageAt } from './stages.js'
+import { iceSlab } from './frontierScenes.js'
+import { boreLevel } from './surf.js'
+import { glassScale } from './shields.js'
+import { balloonDeflection } from './balloon.js'
+import { railCovered, railDeflection, railHeat, railPart } from './derailment.js'
+import { livingDeflection } from './livingDeflection.js'
+import { trafficDeflection } from './trafficDeflection.js'
+import { impactSpray } from './scatter.js'
+import { beachCargo } from './beachDeflection.js'
+import { gateDeflection } from './gateDeflection.js'
+import { freightDeflection } from './freightDeflection.js'
+import { driftDeflection } from './driftDeflection.js'
+import { pressureDeflection } from './pressureDeflection.js'
+import { mineralDeflection, pisteDeflection } from './mountainDeflection.js'
+import { rigidDeflection, snowmanDeflection } from './propDeflection.js'
+import { hazardList, obstacleDepth } from './game.js'
 // Classify the visible obstacle at contact. Chapter IDs describe the
 // physical course. A handling ID alone can mean a kart or a brine well.
-function contactModel(h, s) {
+export function contactModel(h, s) {
   const { id, type: t, chapter: i, activity: a, street } = h
   if (i !== undefined) {
     if (i === 7) return ['balloon', 'bird', 'plane'][t]
@@ -87,11 +113,11 @@ const contactSounds = {
   turtle: 'underwater',
   ray: 'underwater'
 }
-const contactLife = 1.2
+export const contactLife = 1.2
 const roadContact = new Set(['kart', 'car', 'tram', 'engine', 'bus', 'pursuit', 'stop', 'fire'])
 // Each rigid model supplies both its group tags and the matching
 // release animation. Only these models need a contact snapshot.
-const propMotion = new Map()
+export const propMotion = new Map()
 for (const [motion, kinds] of [
   [snowmanDeflection, ['snowman']],
   [beachCargo, ['cart', 'stall', 'castle', 'board', 'cooler', 'tubes']],
@@ -103,7 +129,7 @@ for (const [motion, kinds] of [
   [mineralDeflection, ['ice', 'basalt', 'salt']]
 ])
   for (const k of kinds) propMotion.set(k, motion)
-function deflect(h, nose, spend) {
+export function deflect(h, nose, spend) {
   const kind = contactModel(h, nose)
   // The frozen lake has a timber drying rack on the main route and
   // survey instruments on its raised alternate line.
@@ -140,7 +166,7 @@ function deflect(h, nose, spend) {
 function contactAge(q) {
   return elapsed - q.at + runner.fall * fallDuration
 }
-function drawDeflections() {
+export function drawDeflections() {
   railHeat.power = 0
   for (const q of line.impacts) {
     const t = contactAge(q)
@@ -163,7 +189,7 @@ function drawDeflections() {
 
 // A short compression and release of the chase camera. Evaluate it from
 // the impact time so pausing, scrubbing and replaying have the same pose.
-function impactCamera(slope) {
+export function impactCamera(slope) {
   if (!line.impacts.length) return
   for (const q of line.impacts) {
     const t = contactAge(q)
@@ -190,13 +216,13 @@ function impactCamera(slope) {
 
 // Positive advance moves down the course from the contact point.
 // Keep the same height, bank and bend as the current length of track.
-function impactLocal(q, advance, draw) {
+export function impactLocal(q, advance, draw) {
   const s = q.nose + advance
   at(q.x, height(s) - trackY, D - s, tilt(s), 0, 0, draw)
 }
 // Draw the original model at the local origin, cancelling its normal
 // course transform without changing its animation or phase seed.
-function impactModel(q, model = q.h) {
+export function impactModel(q, model = q.h) {
   const s = obstacleS(q.h)
   at(0, 0, 0, -tilt(s), 0, 0, () => {
     at(-actorX(model, s), trackY - height(s), s - D, 0, 0, 0, () => hazard(model, s))
@@ -205,10 +231,10 @@ function impactModel(q, model = q.h) {
 
 // A group can span multiple meshes and disjoint calls to a shared
 // builder. During ordinary rendering a tag doesn't change batching.
-function modelPart(n) {
+export function modelPart(n) {
   if (fractureFrames) buildingBay = fractureFrames[n] ??= new Map()
 }
-function looseParts(q) {
+export function looseParts(q) {
   const prev = fractureFrames
   const cache = buildingBay,
     origin = M,
@@ -247,10 +273,10 @@ function looseParts(q) {
     ;[occlusion, layer, laneSubject, animalPass, seed] = prior
   }
 }
-function pieceCenter({ m, p }) {
+export function pieceCenter({ m, p }) {
   return [m[p + 3], m[p + 7], m[p + 11]]
 }
-function drawPieces(items, coarse = null, fine = null) {
+export function drawPieces(items, coarse = null, fine = null) {
   const frame = M,
     part = []
   for (const { mesh, m, p, c } of items) {
