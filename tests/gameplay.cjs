@@ -170,7 +170,7 @@ run(`{
  const heights=[266,320,360,390,430,512,568,620,736,780,844,896,960,1080,1176,1440,1920];
  ready();play();
  best=888888888;runState.D=courseAt(runState.D).bore+125;elapsed=time=timeAt(runState.D);speed=speedAt(runState.D);extend();
- runState.note='COMPASS BONUS';runState.noteTime=1;runner.shield=true;score=999999999;
+ runState.note='COMPASS BONUS';runState.noteTime=1;runner.shield=true;runState.score=999999999;
  const l=line,f=l.forks.get(section(runState.D).start);
  Object.assign(l,{label:'PERFECT CORKSCREW  +12',flash:1,chain:112,flow:8,roll:{},trialScore:8});
  Object.assign(f,{trial:1,goal:27});
@@ -348,7 +348,7 @@ key("ArrowRight");advance(.26);expect('runner.x',2.85);key("KeyA");advance(.26);
 event.pointerdown({isPrimary:true,pointerId:1,clientX:60,clientY:50});event.pointermove({isPrimary:true,clientX:120,clientY:50});advance(.26);expect('runner.x',2.85)
 key("ArrowLeft");advance(.26);expect("runner.x",0);key("ArrowUp");advance(.3);assert(run('runner.jump')>.65);key("ArrowDown");advance(.33);assert(run('runner.low')>.8)
 frame();click("Pause");frame();let d=run('runState.D');advance(1);expect('runState.D',d);expect("uiState.mode","pause");click("RESUME");frame();expect("uiState.mode","play")
-advance(5);frame();expect("uiState.mode","over");assert(Number(storage["wildshift.best"])>50);click("TRY AGAIN");frame();expect('score',0);expect("uiState.mode","play");event.blur();frame();expect("uiState.mode","pause");click("Main menu");frame();expect("uiState.mode","home")
+advance(5);frame();expect("uiState.mode","over");assert(Number(storage["wildshift.best"])>50);click("TRY AGAIN");frame();expect('runState.score',0);expect("uiState.mode","play");event.blur();frame();expect("uiState.mode","pause");click("Main menu");frame();expect("uiState.mode","home")
 key("Space");advance(1);expect("uiState.mode","play");key("Escape");frame();expect("uiState.mode","pause");key("Escape");expect("uiState.mode","play")
 run('runner.shield=true');advance(4);expect('runner.shield',false);expect("uiState.mode","play");frame()
 for(let i of run('courseAt(0).edges.slice(1,-1).map(s=>s+175)')){run('runState.D='+i+';extend()');frame()}
@@ -433,7 +433,7 @@ console.log('Checked 22 wipeouts, contact shadows, distinct clips and mid-impact
 // Spend charges both during the fall and on the results screen. A replay
 // of the same stretch must be worth exactly the same number of coins.
 {
- const timer=()=>run('[elapsed,score,runState.D]');
+ const timer=()=>run('[elapsed,runState.score,runState.D]');
  run("ready();play()");advance(3.15);expect('uiState.mode','fall');frame();
  const [end,points,stop]=timer();
  assert(points>0);assert(run("hot.has('rewind')"));
@@ -445,11 +445,11 @@ console.log('Checked 22 wipeouts, contact shadows, distinct clips and mid-impact
  assert.equal(run('cam.roll'),bank,'Camera turning during a paused rewind');
  key("KeyP");
  advance(.94);frame();expect('uiState.mode','play');
- assert(run('score')<points&&Math.abs(run('elapsed')-end+2)<.12);
- advance(4);frame();expect('uiState.mode','over');expect('score',points);
+ assert(run('runState.score')<points&&Math.abs(run('elapsed')-end+2)<.12);
+ advance(4);frame();expect('uiState.mode','over');expect('runState.score',points);
  click('Rewind two seconds, 1 remaining');expect('uiState.mode','rewind');
  advance(1.32);expect('uiState.mode','play');expect('reel.left',0);
- advance(4);frame();expect('uiState.mode','over');expect('score',points);
+ advance(4);frame();expect('uiState.mode','over');expect('runState.score',points);
  key("KeyR");expect('uiState.mode','over');assert(!run("hot.has('rewind')"));
  click("TRY AGAIN");expect('reel.left',2);advance(3.1);key("KeyR");
  advance(1.02);key("ArrowRight");advance(.64);
@@ -474,7 +474,7 @@ run(`{
    tick(.45);frame(1/60);
    if(!(runState.D<past&&runState.D>start&&rewindPower()>.05))throw Error('Rewind did not travel');
    tick(.5);
-   if(uiState.mode!=='play'||runState.D!==start||!runner.ride||reel.left!==1||score!==points||
+   if(uiState.mode!=='play'||runState.D!==start||!runner.ride||reel.left!==1||runState.score!==points||
       line.surge!==gain||gain<=0||line.flow<=0||runState.practice.slot!==i||
       Math.abs(runState.through-q.through)>.001||i&&runState.D>=boundary)throw Error('Partial restore '+i);
    steps(290);if(uiState.mode!=='play'||i&&runState.D<=boundary)throw Error('Cannot resume transfer '+i)
@@ -486,19 +486,19 @@ run(`{
  const f=line.forks.get(0),h=hazards[1],before=journal.duels,stamps=journal.stamps;
  hazards=[h];tokens=[{s:runState.D+24,l:0,y:1.04,collected:false,line:{count:16}}];
  const coin=tokens[0],air=f.kickers?.[0]?.coins[0];
- steps(35);const a=score;
+ steps(35);const a=runState.score;
  f.choice=1;f.stamp=true;f.idx=2;h.hit=h.paid=true;h.call=elapsed;
  if(air)air.collected=true;
  journal.duels++;journal.stamps|=1;storeJournal();steps(224);
- if(coin.line.count!==17||score!==a+11)throw Error('Rewind bonus setup');
+ if(coin.line.count!==17||runState.score!==a+11)throw Error('Rewind bonus setup');
  finish();rewindRun();tick(1.5);
  const old=line.forks.get(0);
  if(old.choice||old.stamp||old.idx||hazards[0].hit||hazards[0].paid||
     hazards[0].call!==undefined||coin.line.count!==16||coin.collected||
-    journal.duels!==before||journal.stamps!==stamps||score!==a||
+    journal.duels!==before||journal.stamps!==stamps||runState.score!==a||
     old.kickers?.[0]?.coins[0].collected)throw Error('Award rollback');
  steps(190);
- if(score!==a+11||coin.line.count!==17)throw Error('Double-counted transfer');
+ if(runState.score!==a+11||coin.line.count!==17)throw Error('Double-counted transfer');
  ready()
 }`)
 console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, reward rollback and boosted reversals for 22 rides.')
@@ -551,9 +551,9 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
   if(rate===90)key('ShiftRight')
   else click('Activate three second speed boost')
   expect('line.charge',0)
-  const begin=run("({s:runState.D,t:elapsed,score})")
+  const begin=run("({s:runState.D,t:elapsed,score:runState.score})")
   run("line.flow=7;takeCoin();chargeBoost(100);action('boost')")
-  expect('score',begin.score+3);expect('line.charge',0)
+  expect('runState.score',begin.score+3);expect('line.charge',0)
   run('pause();tick(.4);unpause()');expect('line.surge',3)
   run('for(let n=0;n<'+3*rate+';n++)tick(1/'+rate+')')
   expect('line.surge',0);expect('line.stream.length',0)
@@ -632,7 +632,7 @@ run(`{
  runner.x=(b.l?0:1)*LANE;line.charge=19;detect();
  must(!b.collected&&line.charge===19,'Remote Boost ring');
  runner.x=b.l*LANE;recordFrame(true);detect();detect();
- must(b.collected&&line.charge===boostCost&&line.reserve===19&&!line.surge&&!score,'Boost ring bank');
+ must(b.collected&&line.charge===boostCost&&line.reserve===19&&!line.surge&&!runState.score,'Boost ring bank');
  must(runState.noteTime>0&&runState.note===boostNotice.ready,'Missing pickup notice');
  action('boost');
  must(!runState.noteTime,'Ready notice survived activation');
@@ -640,9 +640,9 @@ run(`{
  restoreFrame(reel.frames.at(-1));
  must(!b.collected&&line.charge===19&&!line.reserve&&!line.surge,'Rewound Boost ring state');
  line.charge=boostCost;detect();detect();
- must(line.reserve===boostCost&&!score,'Full bank');
+ must(line.reserve===boostCost&&!runState.score,'Full bank');
  must(runState.noteTime>0&&runState.note===boostNotice.pair,'Missing second Boost notice');
- bankBoost();must(score===15,'Full bank overflow');
+ bankBoost();must(runState.score===15,'Full bank overflow');
  fireBoost();boostStep(1);fireBoost();
  must(runState.noteTime>0&&runState.note==='+15 COINS','Activation hid an unrelated award');
  must(line.surge===boostSeconds-1&&line.charge===boostCost&&!line.reserve,'Boost stacked mid-surge');
@@ -945,10 +945,10 @@ run(`{
  if(tokens.length!==22)throw Error("Missing handoff trail");
  for(let [i,o] of tokens.entries()){
   runner.x=o.l*LANE;runState.D=o.s;elapsed=timeAt(runState.D);detect();detect();
-  if(score!==i+1+(i>=16?10:0))throw Error("Incorrect bonus at "+i)
+  if(runState.score!==i+1+(i>=16?10:0))throw Error("Incorrect bonus at "+i)
  }
 }`)
-expect('score',32)
+expect('runState.score',32)
 console.log('Checked all ten pickup sounds and the 17-of-22 transition bonus.')
 
 // The first interaction points to the first open trail, as its
@@ -3274,8 +3274,8 @@ run(`{
   must(line.perfect===j+1,'Landing failed');
  }
  must(line.flow&&line.peak===3,'Chain did not start Flow');
- const before=score;
- money(runState.D,0);detect();detect();must(score===before+2,'Pickup multiplier');
+ const before=runState.score;
+ money(runState.D,0);detect();detect();must(runState.score===before+2,'Pickup multiplier');
  put(runState.D,0,0,0,0);runner.shield=true;detect();
  must(uiState.mode==='play'&&!line.flow&&!line.chain,'Shield retained chain');
  play();hazards=[];tokens=[];
@@ -3305,9 +3305,9 @@ run(`{
  play();hazards=[];tokens=[];
  put(runState.D+1,1,0,0,0);const h=hazards[0];
  runner.x=1.21;runState.D=h.s;detect();
- must(!score&&h.pass,'Close pass paid at the nose');
+ must(!runState.score&&h.pass,'Close pass paid at the nose');
  runState.D=h.s+obstacleDepth(h)+.15;detect();detect();
- must(line.chain===1&&score===4,'Close pass not paid exactly once');
+ must(line.chain===1&&runState.score===4,'Close pass not paid exactly once');
  play();hazards=[];tokens=[];
  const boundary=courseAt(0).cliff;
  runState.D=boundary-7;time=elapsed=timeAt(runState.D);speed=speedAt(runState.D);extend();
@@ -3984,7 +3984,7 @@ run(`{
   for(let i=0;i<180;i++){hazards=[];tokens=[];tick(1/120)}
   link('VAULT SPIN',3,true);link('PERFECT TRANSFER',10);
   const n=pointsNow();
-  if(line.style!==175||n!==distance()+5*score+175)throw Error('Score breakdown');
+  if(line.style!==175||n!==distance()+5*runState.score+175)throw Error('Score breakdown');
   openGameScores.length=0;
   finish();finishScore();
   if(JSON.stringify(openGameScores)!==JSON.stringify([['coast',n,{combo:line.peak}]]))throw Error('OpenGame coast score');
@@ -3995,9 +3995,9 @@ run(`{
   if(uiState.mode!=='rewind'||JSON.stringify(readRuns(false))!==JSON.stringify(seed))throw Error('Lost last place');
   for(let i=0;i<160;i++)tick(1/120);
   if(line.style||pointsNow()>=n||runResult)throw Error('Leaked score');
-  ready(0);play();score=5000;finish();
+  ready(0);play();runState.score=5000;finish();
   if(topPoints(false)!==105)throw Error('Practice leaked');
-  runState.expedition=true;ready();play();score=68;finish();
+  runState.expedition=true;ready();play();runState.score=68;finish();
   if(topPoints(true)!==340||topPoints(false)!==105)throw Error('Separate scores');
   if(openGameScores.length!==2||openGameScores[1][0]!=='frontier'||openGameScores[1][1]!==340)throw Error('OpenGame boards');
   saveValue(runKey(true),'[{"metres":2},{"coins":"3"},null]');

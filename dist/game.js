@@ -1,6 +1,5 @@
 'use strict'
-let score = 0,
-  muted = false,
+let muted = false,
   best = 0,
   speed = 0,
   elapsed = 0
@@ -215,7 +214,7 @@ function resetRunState() {
   runResult = null
   runState.practice = null
   runState.D = startD
-  time = elapsed = score = runState.combo = speed = runState.through = runState.noteTime = 0
+  time = elapsed = runState.score = runState.combo = speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
 }
@@ -504,7 +503,7 @@ function detect(pose = posture(runState.D)) {
     o.collected = true
     if (o.ring) {
       if (p.shield) {
-        score += spareAuraCoins
+        runState.score += spareAuraCoins
         notifyGame(`+${spareAuraCoins} COINS`)
       } else {
         p.shield = true
@@ -521,7 +520,7 @@ function detect(pose = posture(runState.D)) {
       runState.combo = elapsed - runState.lastCoin < comboWindow ? runState.combo + 1 : 0
       runState.lastCoin = elapsed
       if (o.line && ++o.line.count === transferLineCoins) {
-        score += transferLineBonus
+        runState.score += transferLineBonus
         notifyGame(`+${transferLineBonus} COINS`)
         audio.fx('finishLine', runState.combo, o.l)
       } else audio.fx('coin', runState.combo, o.l)

@@ -251,7 +251,7 @@ function runHud(w, h) {
       if (runner.shield) draw(bolt, 56, 9, 13, 14, 17, 2, turq)
       fitText(distance() + ' M', -63, -13, 12, 11.8, 64, 0xcfdee3, 0, -1)
       coin(14, -13, 12, 7, 0.26, true)
-      fitText(score, 25, -13, 12, 11.8, 44, 0xffca75, 0, -1)
+      fitText(runState.score, 25, -13, 12, 11.8, 44, 0xffca75, 0, -1)
     },
     k
   )

@@ -275,6 +275,7 @@ const runState = {
   trackY: 0,
   expedition: false,
   practice: null,
+  score: 0,
   record: false,
   combo: 0,
   lastCoin: -10,

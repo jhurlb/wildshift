@@ -137,7 +137,7 @@ function link(name, points, plain = false) {
   l.last = elapsed
   if (l.chain >= flowChain) l.flow = active ? min(flowMaxSeconds, l.flow + flowExtension) : flowSeconds
   const award = points * (active ? flowMultiplier : 1)
-  score += award
+  runState.score += award
   chargeBoost(plain ? plainLinkCharge : clamp(points, linkChargeMin, linkChargeMax))
   l.trialScore += kiteLinkScore
   l.accent = 1

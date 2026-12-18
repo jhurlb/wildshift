@@ -14,7 +14,7 @@ function chargeBoost(n) {
 const boostNotice = { ready: 'BOOST READY', pair: '2 BOOSTS READY', queued: 'BOOST BANKED' }
 function bankBoost() {
   if (line.reserve === boostCost) {
-    score += spareBoostCoins
+    runState.score += spareBoostCoins
     notifyGame(`+${spareBoostCoins} COINS`)
   } else {
     line.reserve = line.charge
@@ -24,7 +24,7 @@ function bankBoost() {
   audio.fx('boostCell')
 }
 function takeCoin() {
-  score += (line.flow ? flowMultiplier : 1) + (line.surge > 0 ? surgeCoinBonus : 0)
+  runState.score += (line.flow ? flowMultiplier : 1) + (line.surge > 0 ? surgeCoinBonus : 0)
   line.trialScore++
   chargeBoost(1)
 }

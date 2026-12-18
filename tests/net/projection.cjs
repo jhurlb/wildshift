@@ -1,7 +1,7 @@
 'use strict'
 const hooks={tick:'tick',fx:'audio.fx'}
 
-const run={mode:'uiState.mode',D:'runState.D',time:'time',elapsed:'elapsed',speed:'speed',score:'score',record:'runState.record',best:'best',combo:'runState.combo',lastCoin:'runState.lastCoin',note:'runState.note',noteTime:'runState.noteTime',through:'runState.through',usedControls:'runState.usedControls',failureTip:'runState.failureTip',
+const run={mode:'uiState.mode',D:'runState.D',time:'time',elapsed:'elapsed',speed:'speed',score:'runState.score',record:'runState.record',best:'best',combo:'runState.combo',lastCoin:'runState.lastCoin',note:'runState.note',noteTime:'runState.noteTime',through:'runState.through',usedControls:'runState.usedControls',failureTip:'runState.failureTip',
  muted:'muted',expedition:'runState.expedition',practice:'runState.practice',prevTime:'prevTime',trackY:'runState.trackY',seed:'seed'}
 const world={hazards:'hazards',tokens:'tokens',particles:'particles',line:'line',runner:'runner',cam:'cam',pal:'pal',skyState:'skyState',courses:'courses',frontierLaps:'frontierLaps',warningTimes:'warningTimes',tracks:'tracks',vortices:'vortices',jets:'jets',
  exhaustLight:'exhaustLight',railHeat:'railHeat',tumbleContact:'tumbleContact',bendSample:'bendSample',rewardTraffic:'rewardTraffic',animalContact:'animalContact',buildingBay:'buildingBay',fractureFrames:'fractureFrames'}

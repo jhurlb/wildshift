@@ -3,7 +3,7 @@
 // awards add points to the run without feeding back into Boost or Kite.
 const coinPoints = 5
 const pointValue = (metres, coins, style) => metres + coinPoints * coins + style
-const pointsNow = () => pointValue(distance(), score, line.style)
+const pointsNow = () => pointValue(distance(), runState.score, line.style)
 const rowPoints = r => pointValue(r.metres, r.coins, r.style)
 const runKey = tour => (tour ? 'runs.frontier' : 'runs.coast')
 function rankRuns(rows) {
@@ -36,7 +36,7 @@ function storeRuns(tour, rows) {
 }
 function finishScore() {
   if (runState.practice || runResult) return
-  const row = { metres: distance(), coins: score, style: line.style, peak: line.peak }
+  const row = { metres: distance(), coins: runState.score, style: line.style, peak: line.peak }
   if (!rowPoints(row)) return
   const previous = runsFor(runState.expedition),
     rows = rankRuns([...previous, row])
@@ -205,7 +205,7 @@ function resultDetails() {
   fitText(caption, 0, 50, 12, 13.5, 344, seaGlassUI, 0.035)
   for (const [x, value, label, tint] of [
     [-119, distance() + ' M', runState.record ? 'NEW BEST' : 'DISTANCE', runState.record ? seaGlassUI : white],
-    [0, score + ` X ${coinPoints}`, 'COINS', 0xffca75],
+    [0, runState.score + ` X ${coinPoints}`, 'COINS', 0xffca75],
     [119, line.style, 'SKILL PTS', seaGlassUI]
   ]) {
     fitText(value, x, 12, 15, 15, 111, tint, 0.034)
@@ -216,7 +216,7 @@ function resultDetails() {
   let start = -169
   for (const [part, c] of [
     [distance(), white],
-    [score * coinPoints, 0xffca75],
+    [runState.score * coinPoints, 0xffca75],
     [line.style, seaGlassUI]
   ]) {
     const len = unit * part

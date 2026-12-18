@@ -393,7 +393,7 @@ function generate(build,seed,{seconds=20}={}){
  }
  const c=director.coverage;
  const coverage={style:director.style,modes:[...c.modes].sort(),rides:[...c.rides].sort(),practice:c.practice,actions:c.actions,errors:game.host.errors.length,
-  end:game.read('uiState.mode'),score:game.read('score')};
+  end:game.read('uiState.mode'),score:game.read('runState.score')};
  return {replay,coverage}
 }
 

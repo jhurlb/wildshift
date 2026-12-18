@@ -269,7 +269,7 @@ function playOne(o,files){
  }
  if(dumpFrame===undefined&&!captureState){
   const summary={replay:replay.name,frames:run.frames.length-1,ticks:s.ticks,simulatedS:+(s.simulatedMs/1000).toFixed(2),loadS:+(s.loadMs/1000).toFixed(2),runS:+(s.runMs/1000).toFixed(2),
-   realtime:+(s.simulatedMs/s.runMs).toFixed(2),mode:g.read('uiState.mode'),distance:g.read('runState.D'),score:g.read('score'),errors:s.errors.map(e=>e.name+': '+e.message)};
+   realtime:+(s.simulatedMs/s.runMs).toFixed(2),mode:g.read('uiState.mode'),distance:g.read('runState.D'),score:g.read('runState.score'),errors:s.errors.map(e=>e.name+': '+e.message)};
   console.log(o.json?JSON.stringify(summary):Object.entries(summary).map(([k,v])=>k.padEnd(10)+' '+(Array.isArray(v)?JSON.stringify(v):v)).join('\n'))
  }
  return 0
