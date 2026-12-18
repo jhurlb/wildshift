@@ -122,7 +122,7 @@ function chooseYeti(sec, plan) {
     const lodge = lodgeSite(sec, u)
     for (const side of signs) {
       if (lodge?.side === side && abs(lodge.delta) < 21) continue
-      const blocked = hazards.some(h => h.s === prev.s && h.l === side)
+      const blocked = hazardList().some(h => h.s === prev.s && h.l === side)
       ;(blocked ? reserve : options).push({ s, side })
     }
   }
