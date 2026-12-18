@@ -1,4 +1,11 @@
 'use strict'
+import { releaseGas } from './volumes.js'
+import { PI, at, cam, cos, draw, exp, half, max, min, sin, step } from './render.js'
+import { softPuff, surface } from './models.js'
+import { mod, signs } from './route.js'
+import { waveY } from './dynamics.js'
+import { landingSpray } from './livingDeflection.js'
+import { impactLocal } from './deflection.js'
 // Cross sections follow the trajectory. Turn the section normal with
 // the tangent so a jet crest never flattens into a row of droplets.
 const brineArc = surface(13, 28, (i, theta) => {
@@ -12,7 +19,7 @@ const brineArc = surface(13, 28, (i, theta) => {
 })
 // Steam cut, salt works and spillway. Follow the course with the loose
 // fittings, but keep the supply lines and foundations at their station.
-function pressureDeflection(q, t, cast) {
+export function pressureDeflection(q, t, cast) {
   const { kind, side } = q,
     travel = D - q.d,
     passed = D - q.nose
