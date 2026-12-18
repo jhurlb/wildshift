@@ -4,8 +4,7 @@ import { softPuff } from './models.js'
 import { lanes, signs } from './route.js'
 import { projectiles } from './propDeflection.js'
 import { impactLocal } from './deflection.js'
-// The two axle frames keep rolling on the rails. Behind the start
-// gate the same impulse reaches a parked pallet or a rack of pipes.
+// The two axle frames keep rolling on the rails.
 export function freightDeflection(q, t, cast) {
   const { kind: k, side: a } = q
   if (t >= 0.693) return
@@ -14,8 +13,6 @@ export function freightDeflection(q, t, cast) {
     const pull = step(0.018, 0.219, t),
       tuck = step(0.047, 0.344, t)
     toss(0, 11.23, { y: 0.067 * hop(t, 0.157), ry: 0.34 * a * snap }, 0.181)
-    // Both crates lift intact. The lower one skids as the upper one
-    // somersaults forward. Labels and corner rails follow their box.
     toss(
       1,
       22.164,
@@ -142,7 +139,6 @@ export function freightDeflection(q, t, cast) {
       rx: -0.203 * rock
     })
   if (k === 'feeder') {
-    // A loose cover breaks the connection at the two copper terminals.
     const advance = flight(19.16),
       mask = fade(advance)
     const x = span(a, 1.898) * step(0.056, 0.457, t),
@@ -234,8 +230,6 @@ export function freightDeflection(q, t, cast) {
       })
     return
   }
-  // The middle spool pays out a cable above the other two. Its free
-  // end lags behind the rim and winds up again as the drum bounces.
   for (const b of lanes) {
     const advance = flight(b ? 16 + b : 20.88),
       mask = fade(advance, 0.467)
