@@ -177,7 +177,7 @@ class Director{
     const label='Practice '+g.eval('(expedition?frontier:routes)[rideList()['+slot+']].name');
     if(g.host.labelsInUI().includes(label))return {type:'click',label}
    }
-   const c=g.read('rideCursor'),d=((slot-c)%n+n)%n,right=d<=n/2,out=[];
+   const c=g.read('uiState.rideCursor'),d=((slot-c)%n+n)%n,right=d<=n/2,out=[];
    for(let i=right?d:n-d;i>0;i--)out.push(...tap(right?r.pick(['ArrowRight','KeyD']):r.pick(['ArrowLeft','KeyA'])));
    return [...out,...tap(r.pick(['Enter','Space']))]
   }));

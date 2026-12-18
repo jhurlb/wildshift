@@ -348,7 +348,7 @@ function choose(id) {
   else if (id === 'dev' && mode === 'rides') mode = 'dev'
   else if (id === 'frames' && mode === 'dev') showFPS = !showFPS
   else if (id === 'rides' && (mode === 'dev' || practice)) {
-    rideCursor = practice?.slot ?? 0
+    uiState.rideCursor = practice?.slot ?? 0
     ready()
     mode = 'rides'
   } else if (mode === 'rides' && /^ride[0-9]+$/.test(id)) {
@@ -1061,11 +1061,11 @@ const screenKeys = {
   rides(e, cmd) {
     const count = rideList().length
     if (e.code === 'Escape' || e.code === 'KeyP') choose('dev')
-    else if (e.code === 'Space' || e.code === 'Enter') choose('ride' + rideCursor)
+    else if (e.code === 'Space' || e.code === 'Enter') choose('ride' + uiState.rideCursor)
     else if (cmd === 'left' || cmd === 'right' || cmd === 'up' || cmd === 'down') {
       const step = cmd === 'left' ? -1 : cmd === 'right' ? 1 : cmd === 'up' ? -uiState.rideColumns : uiState.rideColumns
-      rideCursor = mod(rideCursor + step, count)
-      if (e.target.tagName === 'BUTTON') hot.get('ride' + rideCursor)?.focus()
+      uiState.rideCursor = mod(uiState.rideCursor + step, count)
+      if (e.target.tagName === 'BUTTON') hot.get('ride' + uiState.rideCursor)?.focus()
     }
   },
   shields(e, cmd) {

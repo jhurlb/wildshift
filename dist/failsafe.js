@@ -8,6 +8,7 @@ const uiState = {
   insetX: 0,
   insetY: 0,
   measureInsets: true,
+  rideCursor: 0,
   rideColumns: 2
 }
 function showFailure(text) {

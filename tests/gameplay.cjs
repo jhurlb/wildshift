@@ -528,7 +528,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
     finish();tick(2);play();
     if(!practice||D!==start||record||best!==origin||distance()||line.stamp)throw Error('Wrong practice retry');
     pause();choose('rides');
-    if(mode!=='rides'||rideCursor!==slot)throw Error('Picker navigation');
+    if(mode!=='rides'||uiState.rideCursor!==slot)throw Error('Picker navigation');
    }
   }
   choose('coast');choose('close');
