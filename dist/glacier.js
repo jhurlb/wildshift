@@ -25,8 +25,8 @@ import { crag, pebble, sampleKeys, softPuff, surface } from './models.js'
 import { courseAt, curveInt, height, mod, pine, signs, tilt } from './route.js'
 import { summitMesh } from './terrain.js'
 import { seaSurface, waveY } from './dynamics.js'
-// End of the hanging valley. All survey positions are measured from the
-// landing. The approach shares the final grade and width of the piste.
+// All survey positions are measured from the landing. The approach shares the final grade and width
+// of the piste.
 function glacierDatum(end) {
   return 0.47 * end + 0.292 * (curveInt(35 - end, 70) - curveInt(35, 70))
 }
@@ -68,8 +68,6 @@ export function glacierApproach(end) {
   draw(glacierFloor, 0, -glacierDatum(end), -end, 1, 1, 1, 0xcce8f9, 2.6)
 }
 
-// Wind-cut seracs with a projecting snow cap and a thinned blue band.
-// Interpolate between two folded profiles for the whole field.
 const serac = (() => {
   function profile(k) {
     const body = [],
@@ -134,7 +132,6 @@ export function glacierBanks(s, sec) {
     const top = mix(mix(h, 1.37 + 0.278 * wave, exit), -39.16 + 4 * p, far)
     const base = min(floorY - 3, -7.4),
       ledge = max(top + 2, floorY + 2.66)
-    // Larger hanging cirques on the outside feed the fractured tongue.
     if ((station + a) % 3 !== 0) summitMesh(s, a * (x + 21.7), -96, 0, 39, 111 + 9.23 * p, 58, true)
     const wall = ledge - base
     draw(crag[1], a * (x + 6.9), base + wall * 0.38, 0, 16.2, wall * 1.36, 22.26, 0x62829a, 2.43)
@@ -169,8 +166,7 @@ export function glacierBanks(s, sec) {
     }
   }
 }
-// The open roof spans the cut in one piece. Every material boundary
-// shares the same vertices, including both ends of the undercut.
+// Every material boundary shares the same vertices, including both ends of the undercut.
 const iceBridge = (() => {
   const core = [],
     lens = [],
@@ -220,7 +216,6 @@ export function glacierMouth() {
   const keep = occlusion,
     depth = layer
   at(0, 0, 0, tilt(summit), 0, 0, () => {
-    // Melt has scoured a hollow through the clearer, older ice.
     draw(iceBridge.core, 0, 0, 0, 1, 1, 1, 0x7ac7de, 2.636)
     draw(iceBridge.lens, 0, 0, 0, 1, 1, 1, 0x4896b4, 2.636)
     draw(iceBridge.snow, 0, 0, 0, 1, 1, 1, 0xe6f6ff, 2.69)
@@ -270,17 +265,13 @@ export function glacierMouth() {
   layer = depth
 }
 
-// The lower tongue rolls off the mountain grade onto the frozen shore.
-// At the outside shoulders a rill has cut down into the old ice. The
-// central lip clears even the highest crest on the adjoining lake tiles.
+// The central lip clears even the highest crest on the adjoining lake tiles.
 function lakeGrade(z) {
   return 0.178 * (z + curveInt(70 - z, 70) - 35)
 }
 function snowShelf(x, z) {
   return max(0.127, lakeGrade(z) + step(16.6, 7.95, z) * (0.158 + 0.017 * cos(1.94 * x)))
 }
-// During a transfer the board stops uphill as the rider carries on.
-// Sample the shelf under the board, including its pitch at that station.
 export function glideToShelf(lake, x, lag) {
   const tilt0 = tilt(D),
     z = lake - D + lag * cos(tilt0)
@@ -369,8 +360,6 @@ export function snowTongue(s, sec) {
   M = prior
 }
 
-// The glacial valley fans out into small, shaded inlets. Exposed basalt
-// and spruce gradually give way to the greener headlands of Glass Bay.
 export function glacierLake(s, sec) {
   const u = sec.id === 2 ? -sec.end : sec.u,
     thaw = step(-61, 49, u)
@@ -429,8 +418,6 @@ export function glacierLake(s, sec) {
   }
 }
 
-// Closed, thick ribbons turn over their own ledges. One spills directly
-// from a hanging glacier. The smaller stream drops into a second bowl.
 // Each row gives lateral station, height, half width and half thickness.
 function meltStream(side, station, keys) {
   const n = keys.length - 1
