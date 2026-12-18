@@ -1,12 +1,53 @@
 'use strict'
+import {
+  PI,
+  abs,
+  at,
+  atan2,
+  ball,
+  beam,
+  box,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  min,
+  rnd,
+  rod,
+  round,
+  sin,
+  step
+} from './render.js'
+import { crag, drawLOD, geomLevel, softPuff, trailFir } from './models.js'
+import { cableCab, cargoBox, gull, launchHull, sloop } from './worldModels.js'
+import { slideClearing, yetiClearing } from './frostline.js'
+import { boulder, height, ice, ink, mod, orange, palm, pine, section, signs, skyState } from './route.js'
+import { summitMesh } from './terrain.js'
+import { stacks } from './shoreline.js'
+import { waveY } from './dynamics.js'
+import { limestone } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, graphite, oxide, waterfall } from './crossings.js'
+import { liveries } from './traffic.js'
+import { stageAt } from './stages.js'
+import { harbourHouse } from './frontierScenes.js'
+import { wharfWorker } from './estuary.js'
+import { crossingStation } from './reefPassages.js'
 // Shelters and lift crossings have their own clearings, including on the
 // second lap where the valley is longer but the cable spacing is unchanged.
-function lodgeSite({ len }, u) {
+export function lodgeSite({ len }, u) {
   const index = Math.round((u - 205) / 290),
     center = 205 + index * 290
   return center > 0 && center < len - 72 ? { delta: u - center, side: index % 2 ? -1 : 1, index } : null
 }
-function alpineBackdrop(s, sec) {
+export function alpineBackdrop(s, sec) {
   if (sec.id === 3) return bayShore(s, sec)
   const { u, end } = sec,
     lodge = lodgeSite(sec, u)
@@ -133,7 +174,7 @@ function mountainLodge(a, index, s) {
 // Two sagging spans join through horizontal return wheels. The cabins
 // move continuously round both ends, with their hangers outboard of the
 // central pylons. Reserve the taller Cedar Bowl trees on the side route.
-function gondola(s) {
+export function gondola(s) {
   if (stageAt(s) || stageAt(s - 16) || stageAt(s + 16) || slideClearing(section(s), s, 0, 19)) return
   const y = height(s) - trackY,
     span = 13.26,
@@ -181,7 +222,7 @@ function gondola(s) {
     }
   })
 }
-function alpineAir(pose) {
+export function alpineAir(pose) {
   if (pose.id !== 2) return
   const sec = section(D)
   const lodge = lodgeSite(sec, sec.u)
@@ -224,7 +265,7 @@ function alpineAir(pose) {
 
 // Keep a continuous stone profile but spend the finest geometry only on
 // edges at the waterline. The upper banks are seen mostly in silhouette.
-function bayBank(x, y, z, w, h, d, c) {
+export function bayBank(x, y, z, w, h, d, c) {
   const depth = Math.hypot(x, M[11] + z) / (0.64 + 0.36 * geomDetail)
   drawLOD(crag, geomLevel(depth, 6, 16, 49), x, y, z, w, h, d, c, 3.45)
 }
