@@ -127,7 +127,7 @@ console.log('Title, Flow and Kite tips leave room for the controls on phone, tab
 // Measure real glyph advances and actual hit rectangles simultaneously.
 run(`{
  const drawText=text3,shape=round,rawDraw=draw;
- const vw=W,vh=H,oldFps=showFPS,oldBest=best;
+ const vw=W,vh=H,oldFps=uiState.showFPS,oldBest=best;
  let labels=[],panels=[],rects=[],controls=[],frames=0;
  const rect=(x,y,w,h,name)=>[x-w/2,y-h/2,x+w/2,y+h/2,name];
  const intersects=(a,b,pad=0)=>a[0]<b[2]+pad&&a[1]<b[3]+pad&&a[2]>b[0]-pad&&a[3]>b[1]-pad;
@@ -177,10 +177,10 @@ run(`{
  for(const w of widths)for(const h of heights){
   if(w/h>3.5||w/h<.34)continue;
   W=w;H=h;mode='play';
-  showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
+  uiState.showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
   l.roll={land:true,section:section(D)};runner.buffer='down';frameCheck();
   l.roll={};runner.buffer=null;
-  showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
+  uiState.showFPS=false;l.flow=0;l.chain=2;l.charge=1;frameCheck();
   const cruise=speed;
   speed=114.6;practice={slot:5,start:D-99};frameCheck();
   if(!labels.some(q=>q[4]==='114.6'))throw Error('Five-minute speed missing');
@@ -210,7 +210,7 @@ run(`{
  }
  console.log('Checked',frames,'HUD and menu layouts, label widths, button bounds and meter clearance.');
  text3=drawText;draw=rawDraw;round=shape;
- W=vw;H=vh;best=oldBest;showFPS=oldFps;ready()
+ W=vw;H=vh;best=oldBest;uiState.showFPS=oldFps;ready()
 }
 `)
 // The shared worker mesh must follow the head at every camera tier.
@@ -340,7 +340,7 @@ typeDev('DEVMODE',833);frame();expect('mode','dev');expect('muted',muteBefore);
 click('BROWSE RIDES');frame();expect('mode','rides');key('Escape');expect('mode','dev');
 typeDev('DEVMODE',500);frame();expect('mode','home');
 if(run('muted'))key('KeyM');
-key("KeyF");expect("showFPS",true);click("How to play");frame();expect("mode","help");click("GOT IT");frame()
+key("KeyF");expect("uiState.showFPS",true);click("How to play");frame();expect("mode","help");click("GOT IT");frame()
 expect("mode","home");click("Mute");frame();expect("muted",true);click("Unmute");frame()
 advance(1.25);let t=run('time')
 click("PLAY");frame();assert(run('time')>t);expect('mode','play')
@@ -3862,7 +3862,7 @@ if(process.argv.includes('--profile')){
  for(const tier of [3,0])for(const wild of [false,true])for(const start of wild?newRides:run('courses[0].edges.slice(0,-1).map(s=>s?s+124:42)')){
   stats={calls:0,instances:0,triangles:0}
   run(`{
-   expedition=${wild};ready();play();runner.age=1;usedControls=true;showFPS=false;
+   expedition=${wild};ready();play();runner.age=1;usedControls=true;uiState.showFPS=false;
    quality=${tier};geomDetail=detail=quality?1:.12;
    for(let j=17;j<117;j++){
     D=${start}+j*.73;speed=speedAt(D);time=elapsed=timeAt(D);

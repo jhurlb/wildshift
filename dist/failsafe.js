@@ -1,5 +1,6 @@
 const uiState = {
   failureShown: false,
+  showFPS: false,
   titleVisible: false,
   seen: new Set(),
   hover: '',

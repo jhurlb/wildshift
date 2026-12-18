@@ -470,5 +470,5 @@ function drawHud(W, H) {
       b.remove()
       hot.delete(id)
     }
-  if (menu && showFPS && W / H > 1.29 && fpsY < min(-H * 0.225, y - 68 * k)) fpsBadge(x + 50 * k, fpsY, k)
+  if (menu && uiState.showFPS && W / H > 1.29 && fpsY < min(-H * 0.225, y - 68 * k)) fpsBadge(x + 50 * k, fpsY, k)
 }

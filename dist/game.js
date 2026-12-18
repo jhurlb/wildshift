@@ -346,7 +346,7 @@ function choose(id) {
   } else if (id === 'boost') action('boost')
   else if (id === 'log') mode = 'log'
   else if (id === 'dev' && mode === 'rides') mode = 'dev'
-  else if (id === 'frames' && mode === 'dev') showFPS = !showFPS
+  else if (id === 'frames' && mode === 'dev') uiState.showFPS = !uiState.showFPS
   else if (id === 'rides' && (mode === 'dev' || practice)) {
     uiState.rideCursor = practice?.slot ?? 0
     ready()
@@ -1085,7 +1085,7 @@ window.addEventListener('keydown', e => {
   e.preventDefault()
   if (e.repeat) return
   audio.open()
-  if (e.code === 'KeyF') showFPS = !showFPS
+  if (e.code === 'KeyF') uiState.showFPS = !uiState.showFPS
   else if (e.code === 'KeyM') choose('audio')
   else if (e.code === 'KeyR') rewindRun()
   else (screenKeys[mode] ?? sharedKey)(e, cmd)

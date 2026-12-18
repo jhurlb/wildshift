@@ -1613,8 +1613,7 @@ function uniform(name, v) {
   else gl.uniform3fv(loc, v)
 }
 // The controller responds to sustained frame times and uses a slower recovery window.
-let showFPS = false,
-  displayFPS = 0,
+let displayFPS = 0,
   frameSum = 0,
   totalFrames = 0,
   qualityDwell = 460

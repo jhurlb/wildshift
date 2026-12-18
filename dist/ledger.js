@@ -56,7 +56,7 @@ function developerPanel(w, h) {
         )
       }
       const on = hit('frames', 'Toggle frame rate', 0, -74 * scale, 332 * scale, 45 * scale)
-      hot.get('frames').setAttribute('aria-pressed', String(showFPS))
+      hot.get('frames').setAttribute('aria-pressed', String(uiState.showFPS))
       at(
         0,
         -74,
@@ -67,7 +67,7 @@ function developerPanel(w, h) {
         () => {
           round(0, 0, 0, 332, 45, 3, 4, midInk)
           text3('FPS COUNTER', -144, 0, 5, 12, white, 0, -1)
-          text3(showFPS ? 'ON' : 'OFF', 144, 0, 5, 12, seaGlassUI, 0, 1)
+          text3(uiState.showFPS ? 'ON' : 'OFF', 144, 0, 5, 12, seaGlassUI, 0, 1)
         },
         on
       )
@@ -323,7 +323,7 @@ function runHud(w, h) {
     badge(l.label, -edge + width / 2, lower, width, 30, seaGlassUI, 12, k)
   }
   lineHud(layout, t)
-  if (showFPS) fpsBadge((edge - 50) * k, bottom * k, k)
+  if (uiState.showFPS) fpsBadge((edge - 50) * k, bottom * k, k)
 }
 function flowMeter({ k, edge, strip }) {
   const l = line,
@@ -494,7 +494,7 @@ function lineHud({ k, edge, lower, bottom }, t) {
   if (cue) {
     // Put the next command below the riding line at a stable size.
     // Reserve the FPS badge's real footprint, even on narrow phones.
-    const space = (2 * edge - (showFPS ? 110 : 0)) * k
+    const space = (2 * edge - (uiState.showFPS ? 110 : 0)) * k
     const scale = min(space / width, max(k, min(0.986, H / 407)))
     const x = min(0, space - edge * k - (width * scale) / 2)
     at(

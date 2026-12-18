@@ -7,7 +7,7 @@ const world={hazards:'hazards',tokens:'tokens',particles:'particles',line:'line'
  exhaustLight:'exhaustLight',railHeat:'railHeat',tumbleContact:'tumbleContact',bendSample:'bendSample',rewardTraffic:'rewardTraffic',animalContact:'animalContact',buildingBay:'buildingBay',fractureFrames:'fractureFrames'}
 const progress={journal:'journal',bestRuns:'bestRuns',runResult:'runResult',viewTour:'viewTour',boardOrigin:'boardOrigin',shieldStyle:'shieldStyle',shieldOrigin:'shieldOrigin',shieldDraft:'shieldDraft',shieldTime:'shieldTime'}
 const interfaceState={swipe:'uiState.swipe',titleVisible:'uiState.titleVisible',seen:'uiState.seen',hover:'uiState.hover',down:'uiState.down',uiScale:'uiState.uiScale',insetX:'uiState.insetX',insetY:'uiState.insetY',measureInsets:'uiState.measureInsets',rideCursor:'uiState.rideCursor',rideColumns:'uiState.rideColumns',dev:'dev',hot:'hot',failureShown:'uiState.failureShown'}
-const display={W:'W',H:'H',ss:'ss',quality:'quality',detail:'detail',geomDetail:'geomDetail',frameCost:'frameCost',frameCount:'frameCount',fastFrames:'fastFrames',refreshMs:'refreshMs',showFPS:'showFPS',displayFPS:'displayFPS',frameSum:'frameSum',totalFrames:'totalFrames',
+const display={W:'W',H:'H',ss:'ss',quality:'quality',detail:'detail',geomDetail:'geomDetail',frameCost:'frameCost',frameCount:'frameCount',fastFrames:'fastFrames',refreshMs:'refreshMs',showFPS:'uiState.showFPS',displayFPS:'displayFPS',frameSum:'frameSum',totalFrames:'totalFrames',
  qualityDwell:'qualityDwell',occlusion:'occlusion',layer:'layer',animalPass:'animalPass',suitLight:'suitLight',laneSubject:'laneSubject',viewStamp:'viewStamp'}
 
 const fields=Object.entries({...run,...world,...progress,...interfaceState,...display})

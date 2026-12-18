@@ -210,7 +210,7 @@ const frontierSeconds=[33,33,34,34,34,33,33,33,33,33,33,33];
 const watchSource=`(()=>{
  const live=mode==='play'||mode==='fall'||mode==='rewind'||mode==='pause'||mode==='over';
  const sec=live?section(D):null,f=sec&&line.forks.get(sec.start);
- return {mode,quality,expedition,practice:practice?practice.slot:null,left:reel.left,record,best,showFPS,muted,shieldStyle,coat:journal.coat,
+ return {mode,quality,expedition,practice:practice?practice.slot:null,left:reel.left,record,best,showFPS:uiState.showFPS,muted,shieldStyle,coat:journal.coat,
   ride:sec?(sec.wild?sec.wild.name:routes[sec.id].name)+(sec.round?' #'+(sec.round+1):''):null,
   fork:f?{choice:f.choice,stamp:f.stamp,bonus:!!f.bonus,won:f.won,gates:f.event.length,trial:f.trial}:null,
   flow:line.flow>0,save:runner.inv>0,perfect:line.perfect,wins:line.wins,surge:line.surge>0,personal:line.personal,rank:runResult?runResult.rank:null,
