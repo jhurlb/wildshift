@@ -16,6 +16,9 @@ function put(s, l, type, id, color) {
 function money(s, l, y = 1.04, ring = false, line = null) {
   tokens.push({ s, l, y, ring, line, collected: false })
 }
+function newestCoin() {
+  return tokens.at(-1)
+}
 function spawnParticle(b) {
   particles.push(b)
 }
@@ -195,8 +198,8 @@ function generate(sec) {
       money(base + u + j * gap, safe, y + 0.076 * cos(j * 0.8))
       // Emphasize the first pickups in the safe lane. Leave the trailing
       // coins at normal scale so the previous turn recedes.
-      if (j <= 0) tokens.at(-1).guide = j < 0 ? 1 : 0.42
-      if (compact && j < -1) tokens.at(-1).compact = true
+      if (j <= 0) newestCoin().guide = j < 0 ? 1 : 0.42
+      if (compact && j < -1) newestCoin().compact = true
     }
     if (special) money(base + u, safe, 1.47, true)
     if (type === 1 && row % 2)
