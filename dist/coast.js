@@ -1,7 +1,54 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  box,
+  cos,
+  cube,
+  cyl,
+  draw,
+  floor,
+  half,
+  mesh,
+  pick,
+  quad,
+  rod,
+  round,
+  sceneryBays,
+  sin,
+  step,
+  transform,
+  tri
+} from './render.js'
+import { bayLevel, coastBed, cream, ink, orange, section, signs } from './route.js'
+import { red } from './rider.js'
+import { tire } from './vehicles.js'
+import { beachOval, guestHead, shirt } from './strand.js'
+import { alloy, graphite } from './crossings.js'
+import { lampMist } from './traffic.js'
+import { onlooker } from './frontierScenes.js'
+import {
+  depotSlats,
+  endGallery,
+  expressBridge,
+  railCaps,
+  railFence,
+  railFittings,
+  railwayDepot,
+  spireGlazing,
+  stationBridge,
+  surveyCrew,
+  surveyLaunch,
+  surveyQuay,
+  waysideSignal
+} from './cliff.js'
+import { railEnds, terminalBay } from './falls.js'
 // Coastal express line. Individual cast concrete bays use true curved
 // intradoses. Caps, recesses and shadow joints are separate volumes.
-const limestone = 0xded6c7,
+export const limestone = 0xded6c7,
   cement = 0xb3afa5,
   carbon = 0x303437,
   vermilion = 0xb44a27
@@ -27,9 +74,9 @@ function archShell(halfSpan = false) {
   if (halfSpan) quad(out, [0, 1, 0.5], [0, 1.29, 0.5], [0, 1.29, -0.5], [0, 1, -0.5], [1, 0, 0])
   return mesh(out)
 }
-const viaduct = archShell(),
+export const viaduct = archShell(),
   overhang = archShell(true)
-function bayArch(radius, rise, foot, depth, width = 2) {
+export function bayArch(radius, rise, foot, depth, width = 2) {
   let roof = foot + rise * 1.29
   draw(viaduct, 0, foot, 0, radius, rise, depth, limestone, 6.1)
   for (let a of signs) {
@@ -40,7 +87,7 @@ function bayArch(radius, rise, foot, depth, width = 2) {
   box(0, roof + 0.085, 0, 2 * (radius + width), 0.17, depth + 0.12, carbon, 6.28)
   box(0, roof + 0.55, 0, 2 * (radius + width), 0.763, depth + 0.265, limestone, 6.1)
 }
-function spire(x, y, z, r, h) {
+export function spire(x, y, z, r, h) {
   const body = pick([cement, limestone, 0xc5c0b9, 0xb5b8b8])
   at(x, y, z, 0, 0, 0, () => {
     for (let k = 0; k < 3; k++) {
@@ -91,7 +138,7 @@ function terraceSpan() {
 const promenadeDeck = terraceSpan()
 // Bake rigid sets of tapered rods once, in local space. The endpoints,
 // radial seams and end caps match rod(), so they can share a moving rig.
-function fixedRods(parts) {
+export function fixedRods(parts) {
   const out = []
   for (const [a, b, w, t = 1, n = 8] of parts) {
     const x = b[0] - a[0],
@@ -148,7 +195,7 @@ function gallery() {
   }
 }
 const railBays = sceneryBays()
-function promenade(s, sec, near) {
+export function promenade(s, sec, near) {
   const u = sec.u
   const f = line.forks.get(sec.start),
     pivot = f?.event[1]?.s ?? f?.event[0]?.s
@@ -235,7 +282,7 @@ function promenadeFrame(s, sec, range, island, galleryBay, quay, depot) {
 }
 // Crushed track ballast has split faces instead of rounded river stones.
 // Reuse three asymmetric profiles. Their buried bases seat in the rail bed.
-const ballastChips = [0, 1, 2].map(kind => {
+export const ballastChips = [0, 1, 2].map(kind => {
   const low = [],
     high = [],
     out = [],
@@ -256,8 +303,8 @@ const ballastChips = [0, 1, 2].map(kind => {
   }
   return out
 })
-const ballastTones = [0x55504a, 0x6d6864, 0x4d5050, 0x918a7d, 0x737170]
-function railway(s, sec) {
+export const ballastTones = [0x55504a, 0x6d6864, 0x4d5050, 0x918a7d, 0x737170]
+export function railway(s, sec) {
   if (sec.end < 20 && occlusion < 1) terminalBay(s, sec)
   else {
     coastBed(s, cube, 0, -0.21, 10.65, 0.491, 10, 0x64615a, 6.72)
@@ -330,7 +377,7 @@ const cabRoof = cabSection([
   [3.46, 0.524, -0.618, 0.71],
   [3.47, 0.001, -0.697, 0.749]
 ])
-function coach() {
+export function coach() {
   round(0, 2.048, 0, 2.411, 2.824, 7.96, 0.478, 0xa39a8c, 6.51)
   round(0, 2.36, 0, 2.433, 1.14, 7.774, 0.109, 0x20252a, 6.33)
   round(0, 0.713, 0, 1.789, 0.67, 7.99, 0.121, carbon, 6.29)
@@ -377,7 +424,7 @@ function operatorCab() {
     }
   })
 }
-function trainFrame(s) {
+export function trainFrame(s) {
   const f = line.forks.get(section(s).start)
   if (f?.choice !== 1 || s + 9 <= f.from || s >= f.to + 1) return
   // Include the last partial bay beyond either end of the incline.
@@ -396,7 +443,7 @@ function trainFrame(s) {
   }
   return { y, pitch, axles }
 }
-function train({ flash = 0, travel = 0, stripe = vermilion, axles } = {}) {
+export function train({ flash = 0, travel = 0, stripe = vermilion, axles } = {}) {
   round(0, 2.056, -5.198, 2.427, 2.812, 7.57, 0.605, 0x9c9a92, 6.51)
   round(0, 2.398, -5.232, 2.451, 1.186, 7.492, 0.149, 0x20252a, 6.33)
   draw(cabBottom, 0, 0, 0, 1, 1, 1, 0xa69f8e, 6.51)
