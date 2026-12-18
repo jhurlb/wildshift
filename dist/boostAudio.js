@@ -1,9 +1,13 @@
 'use strict'
+import { abs, clamp, cos, sin, step } from './render.js'
+import { scorePart } from './fallbackMusic.js'
+import { cueBank } from './sound.js'
+import { runner } from './rider.js'
 // The shared stereo pressure pulse is accompanied by one close material
 // or drivetrain. Bake once, then follow the live pose, contact and load.
-const driveRate = 14700
-const kartSpits = [0.03, 0.36, 1.02, 2.05, 2.88]
-function driveSample(id, rate, seconds) {
+export const driveRate = 14700
+export const kartSpits = [0.03, 0.36, 1.02, 2.05, 2.88]
+export function driveSample(id, rate, seconds) {
   const { sin, cos, exp, abs, PI, min, max, round, sqrt } = Math,
     tau = 2 * PI,
     dt = tau / rate
@@ -220,7 +224,7 @@ function driveSample(id, rate, seconds) {
   return out
 }
 
-function createDriveAudio(ctx, bus, clip) {
+export function createDriveAudio(ctx, bus, clip) {
   let voice
   function stop(tail = 0.008) {
     if (!voice) return
