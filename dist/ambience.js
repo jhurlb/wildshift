@@ -121,7 +121,6 @@ function fieldSample(name, rate, seconds) {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0
     return seed / 2147483648
   }
-  // Subtract neighbouring filter bands to separate wash, spray and hiss.
   let bass = 0,
     low = 0,
     mid = 0,
@@ -167,8 +166,6 @@ function fieldSample(name, rate, seconds) {
       let y
       switch (name) {
         case 'thunder': {
-          // Two distant, uneven low bands and staggered reflections from
-          // the valley. The harder edge dies out long before the pressure.
           far += 0.0087 * (bass - far)
           close += 0.044 * (low - close)
           const crack = step(0.091, 0.157, t) * step(0.82, 0.22, t) + 0.44 * step(1.31, 1.46, t) * step(2.07, 1.57, t)
@@ -184,8 +181,6 @@ function fieldSample(name, rate, seconds) {
           y = (0.41 * rumble + 0.14 * foam + 0.062 * hiss) * (0.76 + 0.19 * cos(8.57 * t) + 0.137 * sin(t * 18))
           break
         case 'torrent': {
-          // Deep roar on the rock face, fine turbulence at the lip, two
-          // irregular echoes reflected from the walls of the basin.
           far += 0.0091 * (bass - far)
           close += 0.061 * (low - close)
           const eddy = 0.79 + 0.104 * cos(3.93 * t) + 0.104 * sin(9.71 * t + 0.87 * sin(t * 3.2))
@@ -196,8 +191,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'bowWave': {
-          // Water separates from a hull in sheets. Irregular packets of
-          // spray break up over the lower pressure pulse at the chine.
           const surge = 0.55 + 0.219 * sin(12.7 * t + 1.47 * sin(4 * t)) + 0.19 * cos(19.3 * t)
           const spray = 0.77 + 0.15 * cos(64 * t + 1.13 * sin(23 * t)) + 0.09 * sin(119 * t)
           const bow = 1.28 * bass + rumble * (0.43 + 0.72 * surge)
@@ -206,8 +199,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'scour': {
-          // A crosswind tensions the sail, lifting a lighter ribbon of
-          // grains off the salt. Slow pressure changes lead the whistle.
           far += 0.022 * (low - far)
           const gust = 0.49 + 0.338 * sin(2.08 * t + 0.68 * sin(4.71 * t)) + 0.124 * cos(12.33 * t)
           phase += (TAU * (266 + 134 * gust + 74 * bass + 27 * low)) / rate
@@ -218,8 +209,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'relay': {
-          // A short buzz breaks into sputtering contact, then the line
-          // drops away and a single mechanical clack returns from the wall.
           const live = step(0, 0.007, t) * step(0.193, 0.031, t)
           const spark = (0.5 + 0.5 * sin(t * TAU * 94 + 2.4 * sin(253 * t) + 3 * low)) ** 3
           const coil = TAU * (131 - 56 * t) * t
@@ -250,8 +239,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'breakers': {
-          // Two unequal sets. Low pressure precedes the lip, white noise
-          // peaks as it folds, and a softer band drains back down the face.
           const u = t < 3.19 ? t / 3.19 : (t - 3.19) / (seconds - 3.19)
           const front = step(0.014, 0.19, u) * step(0.69, 0.203, u)
           const lip = step(0.171, 0.227, u) * step(0.51, 0.228, u)
@@ -265,7 +252,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'railSpray': {
-          // A loaded fin sends uneven jets past the hard edge of the board.
           const flutter = 0.82 + 0.13 * sin(49 * t + sin(6.83 * t)) + 0.068 * sin(181 * t)
           y = 0.713 * rumble + flutter * (0.66 * foam + 0.31 * hiss) + 0.46 * bass
           break
@@ -294,7 +280,6 @@ function fieldSample(name, rate, seconds) {
           y = 2.11 * bass + 0.68 * rumble
           break
         case 'impeller': {
-          // Uneven blade pressure modulates the wake and the winding harmonics.
           phase += (TAU * 64 * (1 + 0.006 * sin(8 * t) + 0.014 * bass)) / rate
           const blades = sin(3 * phase + 0.22 * sin(phase))
           y =
@@ -314,8 +299,6 @@ function fieldSample(name, rate, seconds) {
         case 'kart86':
         case 'kart91':
         case 'kart27': {
-          // A short exhaust pulse followed by a weaker return, an uneven
-          // alternation of strokes, and turbulent air escaping the pipe.
           const q = (TAU * cycles * i) / n + 0.152 * sin(t * 14) + 0.053 * sin(t * 41) + 0.64 * bass + 0.39 * rumble
           const pulse = step(0.41, 0.998, cos(q)) + pipe[1] * step(0.38, 0.997, cos(q + 3.03))
           const valve = pulse - 0.22 * (1 + pipe[1])
@@ -381,7 +364,7 @@ function fieldSample(name, rate, seconds) {
         }
         case 'grandstand':
         case 'crowd': {
-          // Crowd energy sits around two broad formants. No individual words.
+          // No individual words.
           const swell = 0.78 + 0.16 * cos(t * 4.03 + 0.91 * sin(t * 2.5)) + 0.061 * sin(t * 11)
           phase += (TAU * (332 + 29 * sin(t * 5.8 + sin(7 * t)))) / rate
           y =
@@ -391,7 +374,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'floe': {
-          // Flexing ice carries distant pitched fractures below the skate noise.
           const u = t / seconds
           phase += (TAU * (172 + 103 * exp(-3.5 * u) + 3.5 * sin(6 * t) + 0.58 * bass)) / rate
           y =
@@ -404,8 +386,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'hoist': {
-          // Gear train under load. Uneven links excite the short return
-          // from the steel enclosure more strongly than the drive motor.
           phase += (TAU * (9.86 + 0.46 * sin(7 * t) + 0.63 * low)) / rate
           const chain = (0.5 + 0.5 * cos(phase + 0.27 * sin(2.61 * phase))) ** 9
           y =
@@ -419,7 +399,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'vault': {
-          // Two wind-excited cavities with a diffuse, delayed return.
           far += 0.027 * (low - far)
           close += 0.105 * (mid - close)
           const gust = 0.78 + 0.14 * cos(4.71 * t) + 0.114 * sin(11.74 * t + sin(5.3 * t))
@@ -435,7 +414,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'fumarole': {
-          // Low turbulent gas with small sputters of scoria above it.
           far += 0.008 * (bass - far)
           close += 0.051 * (low - close)
           const burst = (0.5 + 0.5 * sin(23.57 * t + 3.62 * cos(9.83 * t) + 0.18 * sin(66 * t))) ** 4
@@ -447,7 +425,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'plywood': {
-          // Two axles crossing a seam on the curved wall of the bowl.
           phase += (TAU * (5.42 + 0.86 * sin(6.491 * t) + 0.33 * low)) / rate
           const tap = (0.5 + 0.5 * cos(phase)) ** 18 + 0.68 * (0.5 + 0.5 * cos(phase - 1.449)) ** 19
           y = (0.65 + 0.42 * tap) * rumble + 0.411 * foam + 0.131 * hiss + 0.26 * tap * sin(1114 * t + 2.21 * low)
@@ -461,8 +438,6 @@ function fieldSample(name, rate, seconds) {
           y = (foam + 0.66 * hiss) * (0.57 + 0.23 * cos(37 * t) + 0.19 * sin(t * 14)) + 0.24 * rumble
           break
         case 'coping': {
-          // The edge catches at uneven intervals. Two short reflections
-          // carry that texture along the hollow rail.
           const chatter = sin(152 * t + sin(33 * t) + 0.27 * sin(97 * t))
           const rasp = 0.72 + 0.24 * chatter + 0.13 * cos(597 * t + 1.1 * chatter)
           y = rasp * (0.39 * foam + 0.18 * hiss + 0.44 * rumble) + 0.29 * low
@@ -484,8 +459,6 @@ function fieldSample(name, rate, seconds) {
             0.026 * sin(phase * 12.84)
           break
         case 'rotor': {
-          // Three blades at 24 radians per second. One blade loads a little
-          // harder on every turn. A second, much shorter beat is the tail.
           const turn = 24 * t,
             pass = turn * 3 + 0.091 * sin(4 * t),
             load = 0.81 + 0.156 * cos(turn)
@@ -521,7 +494,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'roar': {
-          // Rough, irregular pulses and a noisy false fold excite four bands.
           // The open vowel peaks at the same instant as the visible jaw.
           const jaw = step(0.004, 0.344, t) * step(1.275, 0.752, t)
           const thrust = step(0.002, 0.156, t) * step(1.317, 0.648, t)
@@ -565,7 +537,6 @@ function fieldSample(name, rate, seconds) {
           break
         }
         case 'whale': {
-          // A descending moan with an airy upper partial and a quieter reply.
           const a = step(0.03, 0.65, t) * step(2.69, 1.54, t),
             b = step(2.18, 2.72, t) * step(4.18, 3.16, t)
           const pitch =
@@ -587,8 +558,6 @@ function fieldSample(name, rate, seconds) {
       raw[i] = y
     }
   if (name === 'talus') {
-    // Slabs strike the cutting in a cluster. The first hits are deep,
-    // then lighter gravel rolls down and rattles the fence.
     for (let j = 0; j < 68; j++) {
       const heavy = j < 4,
         a = 0.5 + 0.5 * rand()
@@ -609,7 +578,6 @@ function fieldSample(name, rate, seconds) {
       raw[i] = Math.tanh(1.27 * (raw[i] + reflected)) * step(n - 1, n - 0.34 * rate, i)
     }
   }
-  // Dispersed shell snaps and gravel impacts excite different resonances.
   if (name === 'coral' || name === 'grit') {
     const shell = name === 'coral'
     for (let k = 0; k < seconds * (shell ? 68 : 117); k++) {
@@ -644,8 +612,6 @@ function fieldSample(name, rate, seconds) {
     }
   }
   if (name === 'grandstand') {
-    // Different vowel pitches, breaths and handclaps overlap in each
-    // stand. Offsets and pitch vary between the two sides of the road.
     for (let j = 0; j < 71; j++) {
       const at = floor((0.5 + 0.5 * rand()) * raw.length),
         span = floor((0.57 + 0.32 * rand()) * rate)
@@ -666,7 +632,6 @@ function fieldSample(name, rate, seconds) {
         raw[at + i] += 0.28 * rand() * exp((-i * 126) / rate)
     }
   }
-  // Individual close drops and trapped bubbles ride over the diffuse bed.
   if (['rain', 'reef', 'fin', 'water'].includes(name)) {
     const rain = name === 'rain',
       water = name === 'water'
@@ -685,8 +650,7 @@ function fieldSample(name, rate, seconds) {
     }
   }
   if (name === 'bowWave') {
-    // A scattering of beads breaks up the close spray. Keep the longer
-    // bubble pitches underwater, where they are cues for the vents.
+    // Keep the longer bubble pitches underwater, where they are cues for the vents.
     for (let i = 0; i < 155; i++) {
       const start = floor((1 + rand()) * 0.5 * raw.length),
         hz = 905 + 568 * rand(),
@@ -699,7 +663,6 @@ function fieldSample(name, rate, seconds) {
       }
     }
   }
-  // Two axles per bogie. Excite the steel after each joint click.
   if (name === 'rail' || name === 'cycle') {
     const rail = name === 'rail',
       period = rail ? 0.6 : 0.047
@@ -718,8 +681,6 @@ function fieldSample(name, rate, seconds) {
       }
     }
   }
-  // A brittle crown tears first. Denser blocks break free over the rumble
-  // and the hollow reports reflect off the opposite wall.
   if (name === 'fracture') {
     for (let j = 0; j < 103; j++) {
       const split = j < 4,
@@ -765,15 +726,13 @@ function fieldSample(name, rate, seconds) {
     samples[i] = mix(raw[n + i], raw[i], a) / (pipe ? 1 : sqrt(a * a + (1 - a) * (1 - a)))
   }
   if (name === 'torrent') {
-    // The mist absorbs the hard edge of the upper band. Prime the
-    // filter from the tail so each pass through the loop is identical.
+    // Prime the filter from the tail so each pass through the loop is identical.
     let air = 0
     for (let i = -64; i < n; i++) {
       air += 0.492 * (samples[i < 0 ? n + i : i] - air)
       if (i >= 0) samples[i] = air
     }
   }
-  // Round off the brief metal transients before matching overall levels.
   if (pipe) {
     let dc = 0
     for (let i = 0; i < n; i++) dc += samples[i] / n
@@ -1068,8 +1027,6 @@ export function createAmbience(ctx, output) {
     const cheer = step(0, 0.12, finish) * step(2.61, 0.47, finish)
     const engage = step(-0.52, 0.09, t) * step(0, 0.38, (sec.track.city - D) / speed)
     if (engage) {
-      // Flying start, a rapid pull through two gears and then brief
-      // throttle lifts at each bend. Let the motor spin free off the deck.
       const r = runner.ride,
         turn = bend(D)
       const spool =
@@ -1240,8 +1197,6 @@ export function createAmbience(ctx, output) {
         }
       }
       const dive = (D - track.dive) / speedAt(track.dive)
-      // The last whale sounds at the cut. Its quieter reply travels
-      // with the diver below the surface.
       whale('dive', dive + 1.74, 0.57, 0.131, 0.86)
       add(
         'splash',
@@ -1269,8 +1224,6 @@ export function createAmbience(ctx, output) {
       const falls = abs((D - track.lake) / speedAt(track.lake))
       add('cascade', 'surf', 0.085 * step(1.41, 0.13, falls), -0.21, 1.53)
       if (id === 5) {
-        // The bubble vents and the fish schools on the two sides of the
-        // arches drift past at different intervals.
         const first = track.dive + 94,
           vent = first + 43 * Math.round((D - first) / 43)
         if (vent >= first && vent < rise - 38 && (typeof gardenSpan !== 'function' || !gardenSpan(section(vent)))) {
@@ -1307,8 +1260,7 @@ export function createAmbience(ctx, output) {
         }
       }
       if (id === 1) {
-        // Tire noise travels across the bridge deck overhead. The traffic
-        // is separated from the flight path and never gives a warning.
+        // The traffic is separated from the flight path and never gives a warning.
         const bridge = sec.u < (flightBridges[0] + flightBridges[1]) * 0.5 ? flightBridges[0] : flightBridges[1]
         const t = (sec.u - bridge) / speed
         add('overpass', 'road', 0.104 * step(1.64, 0.09, abs(t)), 0.68 * clamp(t, -1, 1), 0.97 - 0.091 * t, 1790)
@@ -1344,7 +1296,6 @@ export function createAmbience(ctx, output) {
           )
         }
       }
-      // A four-car train crosses the last street above the player.
       const edge = id === 0 && track.round ? track.base : track.finish
       const t = (D - edge) / speedAt(edge)
       add('metro', 'rail', 0.09 * step(1.49, 0.11, abs(t)), 0.68 * clamp(t, -1, 1), 1.1 - 0.11 * t, 2900)
@@ -1514,7 +1465,6 @@ export function createAmbience(ctx, output) {
     const i = past ? frontierOrder[mod(sec.slot - 1, frontierOrder.length)] : sec.index
     switch (i) {
       case 0: {
-        // The crane slews and lowers a launch beside the freighter.
         const lower = step(-0.381, 2.137, t),
           turn = step(-3.148, 0.101, t)
         const drive = 4 * (turn * (1 - turn) + lower * (1 - lower))
@@ -1529,7 +1479,6 @@ export function createAmbience(ctx, output) {
         break
       }
       case 4: {
-        // Each blade hits the water once per revolution.
         const paddle = 0.709 + 0.291 * cos(time * 14 * 0.737)
         pass('water', 23.12, 9.12, 66, 0.091 * paddle, 0.87, 3820)
         pass('hull', 25, 9.12, 64, 0.063, 1.31, 2260)
@@ -1555,7 +1504,6 @@ export function createAmbience(ctx, output) {
         pass('vault', 35, 7, 82, 0.078, 0.71, 2090)
         break
       case 7: {
-        // The carriage crosses overhead before the rider reaches the station.
         const travel = step(-2.813, 0.471, t)
         pass('hoist', -25, 13.911 * (2 * travel - 1), 89, 0.331 * travel * (1 - travel), 0.71, 1760)
         pass('wing', -3, -11, 63, 0.048, 1.32, 1880)
@@ -1584,8 +1532,7 @@ export function createAmbience(ctx, output) {
     }
   }
   // A bed of water pressure, a modulated screw and separate left and
-  // right colonies deliberately run at incommensurate speeds. In Lost
-  // Hull, creaking timber replaces some of the reef's high frequencies.
+  // right colonies deliberately run at incommensurate speeds.
   function underwater(sub, side, surge) {
     const r = runner.ride,
       bank = abs(r.bank),
@@ -1615,8 +1562,6 @@ export function createAmbience(ctx, output) {
     }
     if (wreck) add('wreck', 'hull', 0.069 * wreck, 0.61 * sin(0.046 * D), 0.76 + 0.018 * turn, 1130)
   }
-  // The steep face and its trailing wash are decorrelated. On a hard
-  // cut, pressure follows the engaged edge and spray fans out behind it.
   function estuary(sec, ride, surge, sub) {
     const p = runner,
       r = p.ride,
@@ -1753,7 +1698,6 @@ export function createAmbience(ctx, output) {
         add('turbines', 'prop', 0.028 * fade * (0.45 + 0.55 * step(15, 0, abs(mod(u, 30) - 15))), 0.62, 0.58, 680)
     }
     if (!wild && id === 0 && runner.low) {
-      // The skid lasts only as long as the heel is planted.
       add(
         'heel',
         'grit',
@@ -1797,8 +1741,6 @@ export function createAmbience(ctx, output) {
     const sideRoute = stageAt(D),
       shelter = skyState.shelter || 0,
       f = skyState.front
-    // Wind pushes the edge of the shower across the two banks. The
-    // direct hiss softens under bridges and the roof takes the impacts.
     for (const a of signs)
       add(
         'rain' + a,
