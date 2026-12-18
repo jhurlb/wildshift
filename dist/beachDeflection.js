@@ -11,7 +11,7 @@ function beachCargo(q, t, cast) {
   const out = (b, free, edge) => b * (b === h.l ? edge : free)
   // A banked Boost can fire between the first and second bounce.
   // Retain the impulse at contact while the rider accelerates past.
-  const coast = travel - max(0, travel - t * (speed - 0.5 * acceleration * t)) * step(0.462, 0.603, t)
+  const coast = travel - max(0, travel - t * (runState.speed - 0.5 * acceleration * t)) * step(0.462, 0.603, t)
   const floorFade = step(cam.z - 3.91, cam.z - 1.84, runState.D - q.nose)
   // First carry the impulse, then let air drag pull each part back past
   // the shoulder. The second ball bounce gets a longer flight.

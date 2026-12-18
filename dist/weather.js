@@ -347,7 +347,7 @@ const weatherBand = (() => {
           // Short exposure along the actual relative velocity. The drop
           // centre is still at a fixed station as we fly past it.
           skew[1] = -f.wind / (13.86 * rate)
-          skew[9] = -min(2.42, (speed * 0.647) / (13.86 * rate))
+          skew[9] = -min(2.42, (runState.speed * 0.647) / (13.86 * rate))
           skew[3] = x
           skew[7] = y
           skew[11] = z

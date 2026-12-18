@@ -11,7 +11,7 @@ function driftDeflection(q, t, cast) {
     out = (b, open, edge) => b * (h.l === b ? edge : open)
   // Water takes the momentum back. Let a banked Boost pass the wood
   // instead of carrying the wreckage into the next row.
-  const carry = travel - max(0, travel - t * (speed - 0.5 * acceleration * t)) * step(0.353, 0.548, t)
+  const carry = travel - max(0, travel - t * (runState.speed - 0.5 * acceleration * t)) * step(0.353, 0.548, t)
   // A rider can enter a fir lane beside the trunk. Carry the broken
   // roots out over the front of the snowmobile before they roll away.
   const lead = max(0, q.d - q.nose + (h.id === 8 ? 1.37 : 0.312)) * (1 - exp(-26.53 * t))
@@ -132,7 +132,7 @@ function driftDeflection(q, t, cast) {
     })
     if (splash && t > land - 0.051) {
       const age = max(0, t - land),
-        s = advance - (speed * age * age) / (0.106 + age)
+        s = advance - (runState.speed * age * age) / (0.106 + age)
       const w = step(cam.z - 1.697, cam.z - 3.846, runState.D - q.nose - s)
       if (w) impactLocal(q, s, () => landingSpray(t, land, px + x, water(s, px + x, pz), pz, splash * w))
     }

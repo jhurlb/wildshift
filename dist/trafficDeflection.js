@@ -6,7 +6,7 @@ function trafficDeflection(q, t) {
   const pass = layer,
     mask = occlusion,
     subject = laneSubject
-  const v = max(startSpeed, speed - acceleration * t),
+  const v = max(startSpeed, runState.speed - acceleration * t),
     s = obstacleS(h)
   // Contact cuts an active boost. When a reserve is fired immediately
   // afterwards, transfer most of its extra travel to airborne objects.

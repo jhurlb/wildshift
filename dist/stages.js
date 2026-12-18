@@ -322,8 +322,8 @@ function stageTick(sec, dt) {
   const first = f.event[0],
     last = f.event.at(-1)
   if (!first) return
-  const t = (runState.D - first.s) / speed,
-    end = (last.s - runState.D) / speed
+  const t = (runState.D - first.s) / runState.speed,
+    end = (last.s - runState.D) / runState.speed
   // The beach and wingsuit keep their gates without a storm or airdrop.
   const onset = f.feeder ? step(-0.345, -0.116, timeAt(runState.D) - timeAt(f.feeder)) : step(-2.13, -0.54, t)
   f.fx = f.incident ? onset * step(-1.01, 0, end) : 0

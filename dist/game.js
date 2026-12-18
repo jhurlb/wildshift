@@ -1,7 +1,6 @@
 'use strict'
 let muted = false,
   best = 0,
-  speed = 0,
   elapsed = 0
 const bestKey = () => (runState.expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
@@ -199,7 +198,7 @@ function generate(sec) {
 }
 function extend() {
   // Build through the complete 1.79 s practice approach, including fast late entries.
-  while (runState.through < runState.D + max(170, speed * 2.05)) {
+  while (runState.through < runState.D + max(170, runState.speed * 2.05)) {
     let r = section(runState.through)
     generate(r)
     runState.through = r.finish
@@ -214,7 +213,7 @@ function resetRunState() {
   runResult = null
   runState.practice = null
   runState.D = startD
-  time = elapsed = runState.score = runState.combo = speed = runState.through = runState.noteTime = 0
+  time = elapsed = runState.score = runState.combo = runState.speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
 }
@@ -226,7 +225,7 @@ function enterPractice(slot) {
     time = elapsed = timeAt(edge) - 1.79
     runState.D = positionAt(elapsed)
     runState.through = section(runState.D).start
-    speed = speedAt(runState.D)
+    runState.speed = speedAt(runState.D)
   }
   runState.practice = { slot, start: runState.D }
 }
@@ -297,7 +296,7 @@ function ready(slot = null) {
 function play() {
   if (uiState.mode !== 'home') ready(runState.practice?.slot)
   uiState.mode = 'play'
-  speed = speedAt(runState.D)
+  runState.speed = speedAt(runState.D)
   audio.setLive(true, true)
   audio.fx('begin')
 }
@@ -439,7 +438,7 @@ function pickupBurst(o, ring) {
       s: s - 0.142 * v,
       vx: dx * (ring ? 5.28 : o.boost ? 3.65 : 1.59) * v,
       vy: dy * (ring ? 4.19 : o.boost ? 3.1 : 1.56) + 0.79,
-      vz: -speed * (0.35 + 0.25 * v),
+      vz: -runState.speed * (0.35 + 0.25 * v),
       life: (ring ? 0.282 : o.boost ? 0.239 : 0.174) + 0.078 * v,
       sz: (ring || o.boost ? 0.053 : 0.042) * (0.61 + 0.49 * v),
       spark: true,
@@ -590,8 +589,8 @@ function tick(dt) {
   let p = runner,
     last = section(runState.D)
   const before = runState.D
-  speed = startSpeed + acceleration * elapsed
-  runState.D += dt * (speed - acceleration * real * 0.5)
+  runState.speed = startSpeed + acceleration * elapsed
+  runState.D += dt * (runState.speed - acceleration * real * 0.5)
   extend()
   let pose = posture(runState.D)
   if (before < last.finish - speedAt(last.finish) * 1.24 && runState.D >= last.finish - speedAt(last.finish) * 1.24)
@@ -687,7 +686,7 @@ function camera(pose) {
   const t = Math.atan(slope),
     hop = pose.hop
   let boundary = section(runState.D),
-    v = max(20, speed)
+    v = max(20, runState.speed)
   // Keep the downhill line centered on narrow screens while giving
   // the snowbank a little more room as the rider approaches.
   const visitor = portrait && line.forks.get(boundary.start)?.yeti
@@ -702,7 +701,7 @@ function camera(pose) {
   // Keep the next lanes visible above a fully extended skater as the
   // pace rises. Hold the same framing through jumps and boosts, easing
   // back to the shared view at transfers. Portrait already has room.
-  const skateView = pose.inline * (1 - reveal) * step(0.68, 1.25, wide) * step(128, 218, speed)
+  const skateView = pose.inline * (1 - reveal) * step(0.68, 1.25, wide) * step(128, 218, runState.speed)
   back += 0.4 * skateView
   // Keep both tour selectors clear of the jacket on compact displays.
   back += (1 - intro) * step(1.45, 0.86, wide) * step(0.39, 0.82, wide) * 2.62
@@ -766,7 +765,7 @@ function camera(pose) {
     0.068 * line.boost +
     0.018 * line.accent +
     0.039 * line.catchAir +
-    clamp((speed - 16) / 164, 0, 0.067)
+    clamp((runState.speed - 16) / 164, 0, 0.067)
   if (!pose.wild && pose.a < 56 && pose.a > -25) {
     const rim = step(-25, 4, pose.a) * step(56, 14, pose.a)
     cam.y += 0.85 * rim
@@ -827,7 +826,7 @@ function camera(pose) {
 // enough to redirect across two lanes. Use the steadily rising base
 // speed so the start and release of a boost cannot move the horizon.
 function sightRange() {
-  const x = max(0, speed - 103)
+  const x = max(0, runState.speed - 103)
   return 96 + min(186, (0.78 * x * x) / (x + 12))
 }
 // Only compare pickups to actors currently sharing their stretch of lane.
@@ -937,7 +936,7 @@ function frame(dt) {
       else {
         let a = 0.25 + time * 2.61 + o.s * 0.123
         const guide = o.guide || (o.line ? 0.73 * step(74, 148, -z) : 0)
-        const read = guide * step(52, 126, speed)
+        const read = guide * step(52, 126, runState.speed)
         const u = clamp(-z - 14, 0, o.compact ? 35 : 128),
           r = 0.291 * (1 + (0.0187 * read * u * u) / (u + 10))
         const yaw = (1.166 * sin(a) + 0.204) * (1 - 0.593 * read * step(14, 48, -z))
@@ -1108,7 +1107,7 @@ function animate(now) {
   let dt = min(0.079, (now - prevTime) / 1000)
   prevTime = now
   if (dt > 0) {
-    let n = Math.ceil(dt * max(120, speed / 0.61) * (line.surge ? 1 + boostGain : 1))
+    let n = Math.ceil(dt * max(120, runState.speed / 0.61) * (line.surge ? 1 + boostGain : 1))
     for (let j = 0; j < n; j++) tick(dt / n)
   }
   frame(dt)

@@ -117,7 +117,7 @@ function coastDrivePose(m, p, o) {
   // Use posture's normalized transfer distances. Let the hands and feet
   // finish the catch before the new stance takes over.
   const entry = run
-    ? step(-8, -16, o.a) * step(0, max(3.1, 0.26 * speed), section(runState.D).u)
+    ? step(-8, -16, o.a) * step(0, max(3.1, 0.26 * runState.speed), section(runState.D).u)
     : wing
       ? step(14, 24, o.a) * step(-19, -27, o.b)
       : snow
@@ -223,7 +223,7 @@ function coastWakePath(path, key, spacing, margin, emit) {
     while (j > 0 && at(j - 1)?.s > s) j--
     const b = at(j),
       c = at(j - 1)
-    if (!c || !b || s < c.s || b.s <= c.s || b.s - c.s > max(1.67, speed * 0.101)) break
+    if (!c || !b || s < c.s || b.s <= c.s || b.s - c.s > max(1.67, runState.speed * 0.101)) break
     const t = (s - c.s) / (b.s - c.s),
       fade = step(reach, 0.607 * reach, d)
     emit(c, b, t, mix(c.x, b.x, t), runState.D - s, d, i, fade)

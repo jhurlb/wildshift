@@ -476,7 +476,7 @@ function avalancheScene(slides) {
       const delay = 0.143 + 0.396 * abs(f - 0.394) + 0.171 * sin(j * 1.39) + 0.092 * f
       // On later laps there is more slope between the same three gates.
       // Let a longer face tear progressively along the rider's approach.
-      const roll = step(45, 133, speed),
+      const roll = step(45, 133, runState.speed),
         exposed = timeAt(s) - 1.63
       const age = now - mix(start, exposed, roll) - delay
       const u = clamp(age / 1.921),

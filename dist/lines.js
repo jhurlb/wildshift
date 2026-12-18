@@ -153,7 +153,8 @@ function startTrick(dir) {
     t = p.airTime
   if (t < 0.008 || t > trickWindow || l.roll || p.crouch || p.inv > 0) return
   const sec = section(runState.D)
-  if (min(sec.end, sec.u) < 1.45 * speed || (!runState.expedition && sec.id === 6 && t > kartTrickWindow)) return
+  if (min(sec.end, sec.u) < 1.45 * runState.speed || (!runState.expedition && sec.id === 6 && t > kartTrickWindow))
+    return
   // Take the impulse from the active turn. With a fixed riding stance
   // and no directional input, trade sides on successive aerials.
   const turn = p.shift < 1 ? Math.sign(p.target * LANE - p.from) : 0
@@ -223,12 +224,12 @@ function lineInput(a) {
     if (
       f?.move === 'LAUNCH' &&
       launchLane(f.skill) &&
-      abs(f.skill.s - runState.D) / speed < waveLaunchWindow &&
+      abs(f.skill.s - runState.D) / runState.speed < waveLaunchWindow &&
       !f.bonus
     ) {
       const { s, l: lane } = f.skill
       l.lift = 0.59
-      l.wake = { at: runState.D, l: lane, speed, height: 1.97 + l.lift, end: s + 4 * coinGap(s) + 0.01 }
+      l.wake = { at: runState.D, l: lane, speed: runState.speed, height: 1.97 + l.lift, end: s + 4 * coinGap(s) + 0.01 }
       f.bonus = true
       link('WAVE LAUNCH', waveLaunchPoints)
     }
@@ -278,7 +279,7 @@ function closePass(h, nose, front, back) {
   // Hold the wheel in the rival's wake through the approach. A glancing
   // lane crossing, or leaving before the pack closes, earns no draft.
   if (h.race && nose > runState.D) {
-    const gap = (nose - runState.D) / max(1, speed + closingSpeed(h, nose))
+    const gap = (nose - runState.D) / max(1, runState.speed + closingSpeed(h, nose))
     if (gap < slipstreamReach && occupiesLane(h) && !runner.airTime) {
       h.tow ??= elapsed
       if (gap < slipstreamGap && elapsed - h.tow >= slipstreamHold) h.pass = 'SLIPSTREAM'
@@ -360,7 +361,7 @@ function lineTick(dt, o, last) {
       s: runState.D - 0.45,
       vx: a * 0.41,
       vy: 1.1,
-      vz: speed * 0.24,
+      vz: runState.speed * 0.24,
       life: 0.24,
       sz: 0.042,
       spark: true,

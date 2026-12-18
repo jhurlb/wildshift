@@ -277,6 +277,7 @@ const runState = {
   practice: null,
   score: 0,
   record: false,
+  speed: 0,
   combo: 0,
   lastCoin: -10,
   note: '',
@@ -410,7 +411,7 @@ const flag = prism([
 // Carry just the supporting surface to the same sight line as traffic
 // and pickups. Keep the old fade for furniture, foliage and buildings.
 function coastReach() {
-  if (speed <= 103) return 110
+  if (runState.speed <= 103) return 110
   // At transfers the new surface first appears with its banks. Opening
   // the lake early would leave a sliver of open water above the snow.
   const sec = section(runState.D)
@@ -421,7 +422,7 @@ function coastReach() {
 function coastBed(s, model, x, y, w, h, length, c, g) {
   const fadeOut = occlusion,
     before = laneSubject
-  if (speed > 103 && s - runState.D > 21) {
+  if (runState.speed > 103 && s - runState.D > 21) {
     laneSubject = -2
     if (fadeOut) {
       const from = coastReach()

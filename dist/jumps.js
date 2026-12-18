@@ -147,13 +147,13 @@ function tickKickers(p, pose, before, dt) {
       // skim the surface without a second impulse or a forced trick.
       if (p.target === k.l && x < 0.799 && !p.crouch && (manual || (runState.D >= k.s && !p.airTime))) {
         if (!manual) {
-          p.airTime = max(0.0001, (runState.D - k.s) / speed)
+          p.airTime = max(0.0001, (runState.D - k.s) / runState.speed)
           const t = p.airTime / 0.865
           p.jump = 4 * t * (1 - t)
           p.lead = cos(p.stride) >= 0 ? 1 : -1
           audio.fx('jump')
         }
-        const climb = (2 * k.h * speed) / k.len - (4 * (1.97 + kickBoost) - surface) / 0.865
+        const climb = (2 * k.h * runState.speed) / k.len - (4 * (1.97 + kickBoost) - surface) / 0.865
         l.flight = { h: surface, pitch: angle, phase: 0, climb: manual ? 0 : clamp(climb, -1.7, 1.8) }
         puff(p.x, surface + 0.095, runState.D, k.style.dust, 9, 0.72)
       }

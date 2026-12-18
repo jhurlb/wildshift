@@ -322,7 +322,7 @@ function wildTrack(s, sec, reach = 166) {
   const fadeOut = occlusion
   if (reach > 166) occlusion = step(reach - 48, reach, s - runState.D)
   const beforeSubject = laneSubject
-  if (speed > 103 && s - runState.D > 21) laneSubject = -2
+  if (runState.speed > 103 && s - runState.D > 21) laneSubject = -2
   if (w.water) {
     const surface = fadeOut === 1 ? farWater[quality ? 1 : 0] : quality ? inlandWater : seaSurface[0]
     draw(surface, 0, -0.62, 0, 42, 1.24, 10, ground, 2.16)

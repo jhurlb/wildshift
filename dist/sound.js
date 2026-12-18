@@ -1071,7 +1071,7 @@ const audio = (() => {
   function stepTime() {
     // Slide into and out of the eight-BPM boost over several beats.
     const u = line.surge
-    return 15 / scoreTempo(speed, step(0, 1.18, u) * step(boostSeconds, boostSeconds - 1.18, u))
+    return 15 / scoreTempo(runState.speed, step(0, 1.18, u) * step(boostSeconds, boostSeconds - 1.18, u))
   }
   function playBeat(beat, t, offset = 0) {
     const src = ctx.createBufferSource(),
@@ -1154,8 +1154,18 @@ const audio = (() => {
       gain.exponentialRampToValueAtTime(1, at + 1.912 * dt)
       bandDelay.delayTime.setTargetAtTime(3 * dt, at, 0.59)
     }
-    const power = clamp((0.36 * (speed - startSpeed)) / 43 + 0.58 * line.boost + 0.66 * line.thrust)
-    scoreStep(playNote, t, i, dt, part, harmony, power, line.thrust, runner.jump > 0.67 || sec.end / speed < 0.51)
+    const power = clamp((0.36 * (runState.speed - startSpeed)) / 43 + 0.58 * line.boost + 0.66 * line.thrust)
+    scoreStep(
+      playNote,
+      t,
+      i,
+      dt,
+      part,
+      harmony,
+      power,
+      line.thrust,
+      runner.jump > 0.67 || sec.end / runState.speed < 0.51
+    )
     return dt
   }
   // Re-enter at the same point in the thrust envelope after a pause.
@@ -1476,7 +1486,7 @@ const audio = (() => {
       if (transfer) {
         const c = chords[t < changeAt ? previousHarmony : harmony],
           f = note(c[0] + 12)
-        const dt = clamp((line.transfer - runState.D) / speed, 0.11, 0.59)
+        const dt = clamp((line.transfer - runState.D) / runState.speed, 0.11, 0.59)
         tone(t, f * 0.75, dt + 0.13, 0.073, 'sine', f * 1.5, true, 1700, dt * 0.81)
       }
     } else if (type === 'event') {

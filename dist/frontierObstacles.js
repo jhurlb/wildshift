@@ -33,7 +33,7 @@ const wildHazard = (() => {
   // fittings. Keep the same centres and clearance within 32 metres.
   function postGauge(limit = 0.24) {
     const u = max(0, -M[11] - 32)
-    return step(103, 166, speed) * min(limit, (0.00182 * u * u) / (u + 3))
+    return step(103, 166, runState.speed) * min(limit, (0.00182 * u * u) / (u + 3))
   }
   // Shared close fittings grow out of a rigid parent as it approaches.
   function shoe(a, x, w, d, c) {
@@ -409,7 +409,7 @@ const wildHazard = (() => {
   // as its phase seed. Fold the primaries into a glide over the cockpit.
   function birdPass(i, h, s, detail) {
     const t = time + h.s,
-      near = step(4 + 0.313 * (speed + 9), 2.7, abs(s - runState.D))
+      near = step(4 + 0.313 * (runState.speed + 9), 2.7, abs(s - runState.D))
     if (i === 7) {
       // A solitary raptor rides the canyon wall, then folds its wings
       // beneath a climbing pilot. Keep its shoulders visible at dusk.
