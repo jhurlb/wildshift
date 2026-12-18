@@ -5,12 +5,14 @@
   "scripts": {
     "test:browser": "node tests/browser/check.cjs",
     "gate": "tests/gate.sh",
-    "lint": "eslint dist"
+    "lint": "eslint dist",
+    "format": "prettier --write dist"
   },
   "devDependencies": {
     "acorn": "8.19.2",
     "eslint": "10.17.0",
     "globals": "17.15.0",
-    "playwright": "1.63.0"
+    "playwright": "1.63.0",
+    "prettier": "3.10.3"
   }
 }
