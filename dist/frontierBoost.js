@@ -14,15 +14,12 @@ export function frontierBoostPose(m, o) {
   const i = o.index,
     k = line.thrust * step(0.222, 0.021, o.cross)
   if (!k) return
-  // Unload the paddle and the seated leans over the takeoff arc.
   const release = i === 3 || i === 4 || i === 5 || i === 9 ? 0.568 : 0.277
   const load = k * step(0.496, 0.02, m.duck) * step(release, 0.009, m.leap) * (1 - 0.37 * abs(m.corner))
   o.boostGear = m.gear
   m.gear.boost = { k, load }
   if (!load) return
   if (o.wild.cycle) {
-    // Rise out of the saddle on the short bike, settle in over the stem
-    // on the drops. The torso rocks against the pedal under load.
     const bmx = i === 0,
       road = i === 1,
       moto = i === 6
@@ -349,7 +346,6 @@ export function frontierBoostWake(o) {
     }
     if (sail) {
       for (const a of signs) throwOff(point(rig, a * 0.919, 0.001, 0.59), a, planted, 37, 4.71, 0.818, 0.67, 0.052, 5)
-      // Two lengths of yarn tied to the leech show the sheet coming in.
       for (const u of [0.411, 0.847]) {
         const fixed = pointInFrame(h.sail, sailPanel(u, 1))
         let prev = fixed
