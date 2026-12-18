@@ -983,7 +983,7 @@ const gaps={
     [.3,null,pointer('pointerenter','COAST RUN')],[.3,null,press('COAST RUN')],[.4,null,pointer('pointerenter','PLAY')],[.3,null,press('PLAY')],
     [4,'play',key('KeyP')],[.5,'pause',pointer('pointerenter','RESUME')],[.4,null,press('RESUME')],[3,'play',null]
    ],pilot({seed:107})));
-   const policy=(g,frame,i)=>{const out=w.policy(g,frame,i),h=g.read('hover');if(h)hovered.add(h);return out};
+   const policy=(g,frame,i)=>{const out=w.policy(g,frame,i),h=g.read('uiState.hover');if(h)hovered.add(h);return out};
    const game=record(file,b,policy,{frames:60*14});
    const seen=w.seen;
    finish(id,game,seen);

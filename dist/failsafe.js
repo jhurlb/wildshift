@@ -2,6 +2,7 @@ const uiState = {
   failureShown: false,
   titleVisible: false,
   seen: new Set(),
+  hover: '',
   uiScale: 1,
   insetX: 0,
   insetY: 0,

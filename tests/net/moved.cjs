@@ -1,6 +1,6 @@
 'use strict'
 const moved={
- uiState:['uiScale','failureShown','titleVisible','insetX','insetY','seen','measureInsets','rideColumns']
+ uiState:['uiScale','failureShown','titleVisible','insetX','insetY','seen','measureInsets','rideColumns','hover']
 }
 
 const access=n=>'get '+n+'(){return __real&&'+JSON.stringify(n)+' in __real?__real.'+n+':'+n+'},'+
