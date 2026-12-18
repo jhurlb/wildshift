@@ -1,7 +1,74 @@
 'use strict'
+import { frontierCourse, frontierSection, frontierWorld, wildHeight, wildWeather } from './frontier.js'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  ball,
+  beam,
+  box,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  min,
+  mix,
+  pal,
+  pick,
+  prism,
+  rgb,
+  rnd,
+  rod,
+  round,
+  sin,
+  skyGlobe,
+  skyHull,
+  sqrt,
+  step,
+  stone
+} from './render.js'
+import { crag, drawLOD, firs, fronds, geomLevel, lod, pebble, polarLights, shrub, softPuff } from './models.js'
+import { alpineRescue, buoy, cetacean, gull, hull, hullMesh, launchHull, propPlane, sloop } from './worldModels.js'
+import { mountainFlight } from './updraft.js'
+import { snowman, yetiClearing } from './frostline.js'
+import { alpineAir, alpineBackdrop, gondola } from './alpine.js'
+import { bridgeApproach, mountainCrossing, skyMarkers } from './passages.js'
+import { fairStation, fairground, pierSurface, promenadePier } from './sunset.js'
+import { airScape, cloudBank, ledge, summitMesh, underflight } from './terrain.js'
+import { railShore } from './shoreline.js'
+import { farWater, seaSurface, waveY } from './dynamics.js'
+import { carbon, coach, limestone, promenade, railway, train, trainFrame, vermilion } from './coast.js'
+import { linen, strand, strandObstacle, strandSurface } from './strand.js'
+import { newHazard, newScenery, newSurface, oceanLife } from './districts.js'
+import { alloy, graphite } from './crossings.js'
+import { glacierApproach, glacierBanks, glacierLake, snowTongue } from './glacier.js'
+import { actorX, closingSpeed, headlamps, liveries, obstacleS } from './traffic.js'
+import { branchHeight, sideRoute, stageAt } from './stages.js'
+import { frontierDistance } from './frontierScenes.js'
+import { wildHazard } from './frontierObstacles.js'
+import { courseObstacle } from './courseGear.js'
+import { reservoirEdge } from './falls.js'
+import { coastUrbanPanorama } from './coastUrbanTransfers.js'
+import { estuaryBank, estuaryVista } from './estuary.js'
+import { boreActor, boreSurface } from './surf.js'
+import { weatherBand } from './weather.js'
+import { outerCaldera } from './reefPassages.js'
+import { bayBoom, bayWheelhouse, launchWake, pierMarketHazard, skimGull } from './waterside.js'
+import { balloonRig } from './balloon.js'
+import { modelPart } from './deflection.js'
+import { frontierEvent } from './frontierEvents.js'
+import { sightRange } from './game.js'
 // A single physical clock runs through all Coast rides. Snap boundaries to
 // complete 20 m tiles, extending later runs to keep time in each landscape.
-const routes = [
+export const routes = [
   { name: 'CLIFFSIDE', ride: 'RUN', seconds: 35, sky: 0x749cd2, fog: 0xb0c9e2 },
   { name: 'CLOUD SEA', ride: 'WINGSUIT', seconds: 39, sky: 0x36638c, fog: 0xb9cfd9 },
   { name: 'FROSTLINE', ride: 'SNOWBOARD', seconds: 36, sky: 0x436d90, fog: 0xc7d3de },
@@ -13,17 +80,17 @@ const routes = [
   { name: 'COPPER STRAND', ride: 'ATV', seconds: 34, sky: 0x487fae, fog: 0xf4e1c3 },
   { name: 'TIDAL BORE', ride: 'SURF', seconds: 38, sky: 0x507ba3, fog: 0xffdfb9 }
 ]
-const order = [0, 1, 2, 3, 5, 9, 8, 4, 6, 7],
+export const order = [0, 1, 2, 3, 5, 9, 8, 4, 6, 7],
   startD = 34,
   startSpeed = 18.6,
   acceleration = 0.32
-const LANE = 2.85,
+export const LANE = 2.85,
   lanes = [-1, 0, 1],
   signs = [-1, 1],
   mod = (x, n) => ((x % n) + n) % n
-const positionAt = t => startD + t * (startSpeed + acceleration * t * 0.5)
-const speedAt = d => sqrt(startSpeed ** 2 + 2 * acceleration * (d - startD))
-const timeAt = d => (speedAt(d) - startSpeed) / acceleration
+export const positionAt = t => startD + t * (startSpeed + acceleration * t * 0.5)
+export const speedAt = d => sqrt(startSpeed ** 2 + 2 * acceleration * (d - startD))
+export const timeAt = d => (speedAt(d) - startSpeed) / acceleration
 const courses = []
 function makeCourse() {
   const last = courses.at(-1),
@@ -61,14 +128,14 @@ function makeCourse() {
     outletRate
   })
 }
-function courseAt(d) {
+export function courseAt(d) {
   if (runState.expedition) return frontierCourse(d)
   while (!courses.length || d >= courses.at(-1).finish) makeCourse()
   let i = courses.length - 1
   while (i > 0 && d < courses[i].base) i--
   return courses[i]
 }
-function section(d) {
+export function section(d) {
   if (runState.expedition) return frontierSection(d)
   const track = courseAt(d),
     edges = track.edges
@@ -88,7 +155,7 @@ function section(d) {
     track
   }
 }
-function curveInt(s, l) {
+export function curveInt(s, l) {
   return s <= 0 ? 0 : s >= l ? s - l * 0.5 : ((s * s * s) / (l * l)) * (1 - s / (2 * l))
 }
 function drop(d, { cliff, summit, lake, dive, bore, inletRate, outletRate }) {
@@ -105,16 +172,16 @@ function drop(d, { cliff, summit, lake, dive, bore, inletRate, outletRate }) {
     diveDepth
   )
 }
-function height(d) {
+export function height(d) {
   if (runState.expedition) return wildHeight(d)
   const c = courseAt(d)
   return c.datum + drop(d, c) + (line?.forks.size ? branchHeight(d, section(d)) : 0)
 }
-function tilt(d) {
+export function tilt(d) {
   return Math.atan((height(d + 1) - height(d - 1)) * 0.5)
 }
-const skyState = {}
-function weather(d, immersion) {
+export const skyState = {}
+export function weather(d, immersion) {
   const sec = section(d),
     { id, end, u, next, track } = sec,
     a = routes[id],
@@ -235,7 +302,7 @@ function weather(d, immersion) {
   const polar = runState.expedition ? step(0.024, 0.137, skyState.snowfall) : step(0.153, 0.36, geomDetail)
   skyState.aurora = polar * (1 - step(0.08, 0.65, skyState.day)) * skyState.deck[2] * (1 - 0.71 * skyState.wet)
 }
-function heavens() {
+export function heavens() {
   draw(skyHull, 0, 0, 0, 444, 444, 444, 0xffffff, -2)
   if (skyState.submerged > 0.99) return
   const { disc, day, gold, rain } = skyState
@@ -262,7 +329,7 @@ function heavens() {
     }
   }
 }
-const ink = 0x202a30,
+export const ink = 0x202a30,
   cream = 0xe7e0cd,
   ice = 0xb9d6e6,
   yellow = 0xda9926,
@@ -270,7 +337,7 @@ const ink = 0x202a30,
   turq = 0x48bcb9,
   sea = 0x286982,
   berry = 0xad452e
-const runState = {
+export const runState = {
   expedition: false,
   practice: null,
   score: 0,
@@ -283,7 +350,7 @@ const runState = {
   usedControls: false,
   failureTip: ''
 }
-const entities = {
+export const entities = {
   particles: [],
   hazards: [],
   tokens: [],
@@ -293,11 +360,11 @@ const entities = {
 }
 // Match the straight chords between the ends of the ten-metre bays.
 // A tangent at one end can leave the other end well above the track.
-function bayLevel(s) {
+export function bayLevel(s) {
   const a = 10 * floor(s / 10)
   return mix(height(a), height(a + 10), (s - a) * 0.1)
 }
-function here(s, fn) {
+export function here(s, fn) {
   let grade = (height(s + 5) - height(s - 5)) * 0.1
   at(
     0,
@@ -313,7 +380,7 @@ function here(s, fn) {
   )
 }
 // Keep buildings, trees and masts vertical on sloping ground.
-function plumb(fn) {
+export function plumb(fn) {
   const old = M
   M = [old[0], 0, 0, old[3], 0, 1, 0, old[7], 0, 0, 1, old[11]]
   fn()
@@ -334,9 +401,9 @@ function starShape(n, r = 0.46) {
   }
   return prism(p, t)
 }
-const star = starShape(5, 0.53),
+export const star = starShape(5, 0.53),
   twinkle = starShape(4, 0.27)
-function palm(x, y, z, h, dir) {
+export function palm(x, y, z, h, dir) {
   const tier = geomLevel(abs(M[11] + z), 9, 34, 78),
     crown = [x + dir * 0.14 * h, y + h, z],
     mid = [x + dir * 0.1 * h, y + 0.48 * h, z]
@@ -375,7 +442,7 @@ function palm(x, y, z, h, dir) {
     h
   )
 }
-function bush(x, y, z, w) {
+export function bush(x, y, z, w) {
   let level = lod(z)
   for (let j = -1; j <= 1; j++) {
     let h = w * (0.5 + rnd() * 0.2),
@@ -385,17 +452,17 @@ function bush(x, y, z, w) {
       draw(shrub, x, y + h * 0.16, z, w * 1.23, h * 1.13, w * 0.72, fade(color, 0xbdfe50, 0.28), 3.55)
   }
 }
-function pine(x, y, z, h, snow = true) {
+export function pine(x, y, z, h, snow = true) {
   let tier = geomLevel(abs(M[11] + z), 7, 31, 79)
   cyl(x, y + h * 0.28, z, h * 0.062, h * 0.56, 0x613b30, 0.66, 7, 3.01)
   drawLOD(firs[0], tier, x, y, z, h, h, h, 0x0c574e, 3.53)
   if (snow) drawLOD(firs[1], tier, x, y, z, h, h, h, 0xd6e7fc, 2.69)
 }
-function boulder(x, y, z, w, h, d, color) {
+export function boulder(x, y, z, w, h, d, color) {
   let level = geomLevel(Math.hypot(M[11] + z, M[3] + x) / clamp(w * 0.398, 0.31, 1.33), 6, 23, 58)
   drawLOD(crag, level, x, y, z, w, h, d, color, 3.45)
 }
-function fence(s, side, wood = false) {
+export function fence(s, side, wood = false) {
   const x = side * (wood ? 5.15 : 4.96),
     dark = wood ? 0x384043 : 0x146075
   box(x, 0.21, 0, 0.38, 0.46, 10, wood ? 0x705239 : 0xffecc5)
@@ -407,7 +474,7 @@ function fence(s, side, wood = false) {
   for (let h of [0.75, 1.27]) box(x, h, 0, 0.115, 0.103, 10, dark)
   if (!wood) box(x - side * 0.21, 0.23, 0, 0.075, 0.14, 10, 0xf3ae38)
 }
-const flag = prism([
+export const flag = prism([
   [0, -0.5],
   [0.5, 0.5],
   [-0.5, 0.5]
@@ -423,7 +490,7 @@ function coastReach() {
   const tail = sec.id === 0 ? 18 : sec.id === 7 ? 11 : 3
   return max(110, min(sightRange() + tail, 110 + sec.u, sec.end - 46))
 }
-function coastBed(s, model, x, y, w, h, length, c, g) {
+export function coastBed(s, model, x, y, w, h, length, c, g) {
   const fadeOut = occlusion,
     before = laneSubject
   if (speed > 103 && s - D > 21) {
@@ -512,7 +579,7 @@ function backdrop(s, sec, near) {
     if (u === fairStation) fairground(s, sec)
   }
 }
-function sailboat(x, y, z) {
+export function sailboat(x, y, z) {
   at(x, y + 0.12 * sin(time + x), z, 0, 0.2, 0.068 * sin(time * 1.4 + z), () => {
     sloop()
   })
@@ -550,17 +617,17 @@ function airship(x, y, z) {
 // Map every encounter to one scenery tile. The sky bridges and wind
 // markers own the space directly over the lanes.
 const valleyStations = [0.08, 0.224, 0.411, 0.792]
-function valleyStation(i, len) {
+export function valleyStation(i, len) {
   return 20 * floor((valleyStations[i] * len) / 20) + 10
 }
-function valleyEncounter(u, len, range = 0) {
+export function valleyEncounter(u, len, range = 0) {
   for (let i = 0; i < valleyStations.length; i++) {
     const at = valleyStation(i, len)
     if (abs(u - at) <= range && bridgeApproach(at) > 34) return i + 1
   }
   return 0
 }
-function rescuePosition() {
+export function rescuePosition() {
   const t = time * 0.73
   return [13.3 + 0.54 * sin(t), 3.93 + 0.531 * cos(t), 0.86 * cos(0.8 * t)]
 }
@@ -619,7 +686,7 @@ function mountains(s, sec) {
     }
   }
 }
-function world(close) {
+export function world(close) {
   if (runState.expedition) return frontierWorld(close)
   // A tile owns structures beyond its 10 m of track. In particular the
   // cantilever reaches 27 m ahead, and the projecting piers cast shadows.
@@ -646,7 +713,7 @@ function world(close) {
   }
   occlusion = 0
 }
-function distanceScenery() {
+export function distanceScenery() {
   if (runState.expedition) return frontierDistance()
   layer = 0
   reservoirEdge()
@@ -700,7 +767,7 @@ function distanceScenery() {
   }
   heavens()
 }
-function barrier(low = true, wood = false) {
+export function barrier(low = true, wood = false) {
   for (let a of signs) {
     box(a * 1.05, low ? 0.59 : 1.64, 0, 0.14, low ? 1.13 : 3.27, 0.23, wood ? 0x824437 : ink)
     box(a * 1.05, 0.17, 0, 0.39, 0.28, 0.74, ink)
@@ -731,15 +798,15 @@ function barrier(low = true, wood = false) {
 function balloon(x, y, z, s) {
   at(x, y, z, 0, 0, 0, () => balloonRig(null, step(87, 26, abs(M[11]))), s)
 }
-const birdColors = [cream, 0xb7c2c6, 0x967c67, 0xded4be]
-function bird(y, t, sz, c = cream) {
+export const birdColors = [cream, 0xb7c2c6, 0x967c67, 0xded4be]
+export function bird(y, t, sz, c = cream) {
   at(0, y, 0, 0, 0, 0.07 * sin(t), () => gull(t, c), sz)
 }
-function plane(c = orange) {
+export function plane(c = orange) {
   propPlane(c)
 }
 // Keel, strakes and raised foredeck share a tapered bow.
-function boat(o, s, crewed = false, loose = false) {
+export function boat(o, s, crewed = false, loose = false) {
   const power = o.drive ? clamp(closingSpeed(o, s) / 10) : 0
   const c = o.color || orange
   at(
@@ -787,7 +854,7 @@ function boat(o, s, crewed = false, loose = false) {
   )
   if (!loose && power > 0.02) launchWake(o, s, power)
 }
-function hazard(o, s = obstacleS(o)) {
+export function hazard(o, s = obstacleS(o)) {
   let { id, type, l } = o,
     x = actorX(o, s),
     offset = D - s
@@ -830,7 +897,7 @@ function hazard(o, s = obstacleS(o)) {
     if (id === 4) pierMarketHazard(o)
   })
 }
-function atmosphere(pose) {
+export function atmosphere(pose) {
   if (skyState.submerged > 0.01) oceanLife(skyState.submerged)
   let { summit, lake } = courseAt(D)
   for (let s = summit + 62; s < lake - 76; s += 96)
