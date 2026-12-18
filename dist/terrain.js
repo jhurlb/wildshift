@@ -1,4 +1,30 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  box,
+  cloudCell,
+  cos,
+  draw,
+  floor,
+  geomDetail,
+  max,
+  mesh,
+  min,
+  mix,
+  pow,
+  quad,
+  rnd,
+  sin,
+  sqrt,
+  step,
+  stone,
+  tri
+} from './render.js'
+import { drawLOD, geomLevel, loft, refinements, softPuff, surface } from './models.js'
+import { courseAt, height, mod, pine, plumb, signs } from './route.js'
 // Profile the peaks with folded ridges. The same creases survive across detail
 // levels since each resolution samples the same angular height field.
 function massif(n, variant, parent) {
@@ -17,7 +43,7 @@ function massif(n, variant, parent) {
     parent
   )
 }
-const ranges = Array.from({ length: 4 }, (_, i) => refinements((n, p) => massif(n, i, p), 8))
+export const ranges = Array.from({ length: 4 }, (_, i) => refinements((n, p) => massif(n, i, p), 8))
 // A long wall of folded marine rock. The seaward faces recede in steps
 // and the gullies taper toward the summit. Both ends dive into the water.
 function coastRange(phase) {
@@ -53,8 +79,8 @@ function coastRange(phase) {
   }
   return mesh(out)
 }
-const headlands = [coastRange(0.73), coastRange(3.1)]
-function summitMesh(s, x, y, z, w, h, d, alpine) {
+export const headlands = [coastRange(0.73), coastRange(3.1)]
+export function summitMesh(s, x, y, z, w, h, d, alpine) {
   const kind = mod(floor(s / 10) + (x > 0 ? 1 : 2), 4)
   const r = ranges[kind],
     dist = abs(M[11] + z)
@@ -68,7 +94,7 @@ function summitMesh(s, x, y, z, w, h, d, alpine) {
 // On wide terrain a single quad has both corners beyond the bend.
 // Sample the running surface across the lanes and down the grade so
 // the dirt track, salt crust, lava shoulders and snow stay underfoot.
-const broadCourseTile = (() => {
+export const broadCourseTile = (() => {
   const o = [],
     xs = [-0.5, -0.32, -0.19, -0.083, 0, 0.083, 0.19, 0.32, 0.5]
   const pt = (i, j, y) => [xs[i], y, j * 0.25 - 0.5]
@@ -145,7 +171,7 @@ function valleyMesh(cols, rows, fine = false) {
     : null
   return mesh(shell(vs), parent && shell(parent))
 }
-const basin = [valleyMesh(38, 30), valleyMesh(76, 60, true)]
+export const basin = [valleyMesh(38, 30), valleyMesh(76, 60, true)]
 // Cross sections of a limestone rib in the Lens. Each station gives the
 // inner and outer edge in metres and the half-depth. Carry the same skin
 // up one flank, across the opening and down the other to the valley floor.
@@ -206,7 +232,7 @@ function lensStone(arch) {
 }
 const lensArch = lensStone(true),
   lensSpur = lensStone(false)
-function lensPass(s, sec) {
+export function lensPass(s, sec) {
   const { from, to } = line.forks.get(sec.start)
   const i = floor((s - from) / 10),
     count = (to - from) / 10
@@ -250,7 +276,7 @@ function lensPass(s, sec) {
     }
   })
 }
-function underflight() {
+export function underflight() {
   const { cliff, summit } = courseAt(D)
   if (D < cliff - 179 || D > summit + 18) return
   const datum = height(cliff),
@@ -273,7 +299,7 @@ function underflight() {
 }
 // Blend the cloud boxes back to front before any spray or shield layers.
 // Their density, lighting and wind are evaluated inside the bounds.
-function cloudBank(x, y, z, r, tower, horizon = false) {
+export function cloudBank(x, y, z, r, tower, horizon = false) {
   const old = occlusion,
     depth = layer
   const seed = (x + (horizon ? M[3] : 0)) * 0.732 + r * 0.819
@@ -298,7 +324,7 @@ function cloudBank(x, y, z, r, tower, horizon = false) {
 function cumulus(x, y, z, r) {
   cloudBank(x, y, z, r, true)
 }
-function cloud(x, y, z, r) {
+export function cloud(x, y, z, r) {
   cloudBank(x, y, z, r, false)
 }
 // A weathered shoulder connects the trees to the narrowing summit.
@@ -323,13 +349,13 @@ const shoulder = loft(
   0.073,
   0.86
 )
-const runnel = surface(10, 24, (i, t) => {
+export const runnel = surface(10, 24, (i, t) => {
   const v = i / 24,
     w = 0.17 + v * 0.113 + 0.049 * cos(13 * v),
     r = 0.51 + 0.381 * v + 0.073 * sin(16 * v)
   return [w * sin(t) + 3.41 * sqrt(v) + v * 1.59 + 0.062 * cos(v * 14), 4.4 - 38 * v, r * cos(t) + 0.178 * sin(v * 7.4)]
 })
-function ledge(x, a, u) {
+export function ledge(x, a, u) {
   draw(shoulder, x, 0, 0, 1, 1, 1, 0x586664, 3.45)
   stone(x, 4.06, 0, 10.89, 1.92, 8.92, 0x5b743e)
   for (let j = -1; j <= 1; j++) pine(x + j * 2.35, 4.47, 0, 3 + rnd() * 3, false)
@@ -354,7 +380,7 @@ function ledge(x, a, u) {
   }
   occlusion = before
 }
-function airScape(s, u, end) {
+export function airScape(s, u, end) {
   if (end < 42) return
   const v = mod(u, 220)
   // Lateral towers leave a corridor for the pilot. Camera-level cloud density
