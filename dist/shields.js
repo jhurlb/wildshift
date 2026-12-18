@@ -116,8 +116,8 @@ export function shieldPanel(W, H) {
   )
   playButton('shieldApply', 'USE AURA', 78 * s, bottom, 0.91 * s)
 }
-// Twin tapering fins are closed triangular sections. A narrow spine catches
-// the light even when seen edge-on, without a transparent sheet over the road.
+// A narrow spine catches the light even when seen edge-on, without a
+// transparent sheet over the road.
 function lightFin() {
   const data = []
   const point = (j, k) => {
