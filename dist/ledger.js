@@ -460,7 +460,7 @@ function movePrompt(t) {
   if (
     !cue &&
     !t.start &&
-    !usedControls &&
+    !runState.usedControls &&
     !practice &&
     reel.left === rewindLimit &&
     !best &&

@@ -975,7 +975,7 @@ run(`{
 // airborne on the correct line, another Up would start a trick.
 run(`{
  for(const alt of [false,true]){
-  expedition=alt;ready();play();usedControls=true;
+  expedition=alt;ready();play();runState.usedControls=true;
   const track=courseAt(0);
   for(const start of track.edges.slice(0,-1)){
    const sec=section(start);
@@ -3862,7 +3862,7 @@ if(process.argv.includes('--profile')){
  for(const tier of [3,0])for(const wild of [false,true])for(const start of wild?newRides:run('courses[0].edges.slice(0,-1).map(s=>s?s+124:42)')){
   stats={calls:0,instances:0,triangles:0}
   run(`{
-   expedition=${wild};ready();play();runner.age=1;usedControls=true;uiState.showFPS=false;
+   expedition=${wild};ready();play();runner.age=1;runState.usedControls=true;uiState.showFPS=false;
    quality=${tier};geomDetail=detail=quality?1:.12;
    for(let j=17;j<117;j++){
     runState.D=${start}+j*.73;speed=speedAt(runState.D);time=elapsed=timeAt(runState.D);

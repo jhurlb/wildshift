@@ -58,7 +58,7 @@ function recordFrame(force = false) {
     roll: cam.roll,
     player,
     route,
-    usedControls,
+    usedControls: runState.usedControls,
     stamps: journal.stamps,
     duels: journal.duels,
     hazards: hazards.map(h => ({ ...h })),
@@ -135,7 +135,7 @@ function restoreFrame(f) {
   through = f.through
   note = f.note
   noteTime = f.noteTime
-  usedControls = f.usedControls
+  runState.usedControls = f.usedControls
   cam.x = f.x
   cam.roll = f.roll
   Object.assign(runner, f.player)

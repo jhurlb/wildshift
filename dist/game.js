@@ -15,8 +15,7 @@ muted = savedValue('mute') === '1'
 let hazards = [],
   tokens = [],
   particles = [],
-  through = 0,
-  usedControls = false
+  through = 0
 const distance = () => max(0, floor(runState.D - (practice?.start ?? startD)))
 function put(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
@@ -242,7 +241,7 @@ function clearWorld() {
   particles = []
   hazards = []
   tokens = []
-  usedControls = false
+  runState.usedControls = false
   resetTrails()
   resetTraffic()
 }
@@ -377,7 +376,7 @@ function choose(id) {
 function action(a) {
   let p = runner
   if (uiState.mode !== 'play') return
-  usedControls = true
+  runState.usedControls = true
   if (a === 'boost') {
     fireBoost()
     return

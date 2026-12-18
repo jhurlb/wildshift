@@ -268,6 +268,7 @@ const ink = 0x202a30,
   berry = 0xad452e
 const runState = {
   D: 0,
+  usedControls: false,
   failureTip: ''
 }
 let time = 0,
