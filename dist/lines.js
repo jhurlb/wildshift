@@ -248,6 +248,9 @@ function lineInput(a) {
   return false
 }
 const hitWidth = h => (h.id === 0 && !h.type ? 1.39 : 1.17)
+const slipstreamPoints = 5,
+  nearMissPoints = 4,
+  clearPassPoints = 2
 function closePass(h, nose, front, back) {
   if (h.hit || h.paid || runner.inv > 0 || mode !== 'play') return
   // Hold the wheel in the rival's wake through the approach. A glancing
@@ -273,7 +276,10 @@ function closePass(h, nose, front, back) {
   if (z > back && h.pass) {
     h.paid = true
     if (elapsed - line.cut > 0.24) {
-      link(h.pass, h.pass === 'SLIPSTREAM' ? 5 : h.pass === 'NEAR MISS' ? 4 : 2)
+      link(
+        h.pass,
+        h.pass === 'SLIPSTREAM' ? slipstreamPoints : h.pass === 'NEAR MISS' ? nearMissPoints : clearPassPoints
+      )
       line.cut = elapsed
     }
   }
