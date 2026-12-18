@@ -1856,7 +1856,7 @@ function createAmbience(ctx, output) {
     }
     // Restore stamped calls after pause or rewind. The Set also holds
     // calls from trafficTick whose rows have already passed.
-    for (const h of hazards) {
+    for (const h of hazardList()) {
       if (sub >= 1 && h.id !== 5) continue
       if (h.beep !== undefined && isCityScenario(h)) calls.add(h)
       else moving(h)
