@@ -221,7 +221,6 @@ function freightYard(k, a, v, near, fine, branch, end) {
     for (let j = 0; j < n; j++) yardContainer(x, 2.59 * j, 0, pick(liveries), near, x < 10 ? fine : 0)
   }
   if (branch) {
-    // Bonded warehouse with a sawtooth roof and amber guide strips.
     box(5.87, 3.89, 0, 0.548, 8.01, 10, 0x435564, 6.23)
     box(5.61, 0.34, 0, 0.59, 0.74, 10, 0xca7e37, 6.08)
     box(5.45, 4.18, 0, 0.29, 8.44, 0.37, graphite, 6.29)
@@ -238,8 +237,7 @@ function freightYard(k, a, v, near, fine, branch, end) {
     if (end > 25) stack(10.079, (v % 2) + 1)
     else {
       box(13.31, 0.117, 0, 13.717, 0.333, 9.988, 0x898c87, 6.06)
-      // An incoming and an outgoing weigh station occupy opposite sides
-      // of the quay. Leave a loading apron facing each inspection window.
+      // Leave a loading apron facing each inspection window.
       if (end > 12 && end > 20 === a < 0) {
         box(7.852, 1.577, 0, 2.561, 2.633, 4.376, 0x9c6444, 6.18)
         box(7.852, 2.113, 0, 2.615, 1.028, 4.411, 0x304752, 6.33)
@@ -268,7 +266,7 @@ function freightYard(k, a, v, near, fine, branch, end) {
   }
   const crane = k % 11 === 4
   if (crane) {
-    // Gantry legs straddle the racing line. One trolley and one load per span.
+    // Gantry legs straddle the racing line.
     box(9.641, 7.37, 0, 1.07, 14.74, 1.63, orange, 6.19)
     box(9.641, 0.527, 0, 2.17, 1.19, 3.72, graphite, 6.29)
     girder([9.641, 14.64, 0], [1.66, 11.031, 0], 0.14, 0.192, ink, 6.29)
@@ -326,7 +324,6 @@ export function harbourHouse(x, y, floors, wall, trim, near, fine) {
   const h = 2.901 * floors
   box(x + 3.1, y + h * 0.5 - 0.33, 0, 6.2, h + 0.66, 8.79, wall, 6.06)
   draw(pitchedRoof, x + 3.1, y + h + 0.79, 0, 1.114, 1, 9.351, 0x9e4f39, 6.18)
-  // Matching gables seal the ends of the pitched roof.
   for (const z of signs) draw(vergeGable, x + 3.1, y + h, 4.31 * z, 6.185, 1.551, 0.19, wall, 6.06)
   box(x + 3.26, y + h + 1.79, -2, 0.79, 1.772, 0.813, wall, 6.08)
   box(x + 3.26, y + h + 2.743, -2, 0.937, 0.152, 0.913, oxide, 6.16)
@@ -373,7 +370,6 @@ export function coastalBasin(s, sec, x, w) {
 }
 export function coastalRoad(s, sec, k, a, v, near, fine, branch, airshow) {
   if (sec.end < 96) {
-    // The viaduct narrows between the reservoir inlet towers.
     const rise = step(101, 0, sec.end)
     railDeck(0x275264, limestone)
     coastalBasin(s, sec, 34.81, 58.09)
@@ -407,7 +403,6 @@ export function coastalRoad(s, sec, k, a, v, near, fine, branch, airshow) {
         plumb(() => {
           const x = 16 + v * 0.32
           harbourBeacon(x, water + 0.54, 8.21)
-          // A landing and bolted ladder give the tender a way to reach the light.
           box(x - 4.279, water + 0.395, 1.232, 3.772, 0.376, 1.299, 0x816048, 3.03)
           for (const j of signs)
             cyl(x - 5.961, water + 0.231, 1.232 + j * 0.611, 0.217, 1.789, 0x533f2b, 0.916, 6, 3.03)
@@ -458,7 +453,6 @@ export function coastalRoad(s, sec, k, a, v, near, fine, branch, airshow) {
 }
 
 // Distant watersheds stay at fixed stations, including across lap edges.
-// The low saddle of one ridge reveals a higher shoulder on the next.
 // A deep lee slope reaches the surrounding terrain even on the climb.
 const frontierWatershed = (() => {
   function bank(phase) {
@@ -586,7 +580,6 @@ export function frontierDistance() {
           }
         } else if (i === 2 || (i === 3 && sec.end < 72)) {
           if (i === 2 && sec.end < 56) continue
-          // A low unbroken treeline closes the horizon behind open channels.
           draw(pebble, a * 26, -3.24, z, 23, 9.61, 61, 0x3c5532, 3.45)
           for (let j = 0; j < 3; j++) {
             const h = 6 + 3 * rnd(),
@@ -690,8 +683,8 @@ export const riverReeds = (() => {
 })()
 function mangroveBank(k, v, near, fine, branch, end) {
   if (end < 67) {
-    // Brackish channels narrow to boarded pans. Low bunds keep the salt
-    // piles dry, even with a wave crest against the timber facing.
+    // Low bunds keep the salt piles dry, even with a wave crest against the
+    // timber facing.
     const salt = step(71, 0, end)
     box(21.528, -0.731, 0, 29.361, 2.463, 10, fade(0x84765c, 0xb7aca3, salt), 3.45)
     box(6.904, -0.41, 0, 0.327, 2.198, 10, 0x7c5e42, 3.03)
@@ -793,7 +786,6 @@ function estuaryQuay(s, sec, k, a, v, near, fine, branch) {
   // distant facade straight into the water when the near street opens up.
   box(26.119, -0.35, 0, 17.682, 1.787, 10, 0x807768, 6.07)
   if (!basin && sec.end < 75) {
-    // Reclaimed reed islands replace the last warehouses at the river mouth.
     draw(softPuff, 13.31, -0.937, 0, 14.51, 4.349, 14.173, 0x766648, 3.45)
     for (let j = -1; j <= 1; j++) {
       draw(
@@ -834,7 +826,6 @@ function estuaryQuay(s, sec, k, a, v, near, fine, branch) {
       for (let n = -5; n <= 5; n++) box(1.31 * n, 9.144, 1.79, 0.152, 0.879, 0.163, oxide, 6.09)
       box(0, 9.593, 1.79, 14.6, 0.186, 0.156, oxide, 6.09)
     }
-    // The bridge reaches a broad landing on each quay.
     box(8.857, 4.322, 0, 3.128, 8.89, 4.521, 0xcaac8c, 6.09)
     box(8.797, 8.741, 0, 3.741, 0.416, 4.954, limestone, 6.08)
     cyl(8.841, 10.327, 0, 2.719, 3.041, 0xac875c, 1, 8, 6.18)
@@ -920,8 +911,8 @@ function spillway(s, k, a, v, near, fine, branch, u, end, release) {
     }
   }
   if (spillOutlet(k, a, branch, end)) {
-    // Lip sits inside the fall's head. The toe throws a low wake into the
-    // channel without crossing the player's clear strip between the buoys.
+    // The toe throws a low wake into the channel without crossing the
+    // player's clear strip between the buoys.
     const y = 3.481 + (v % 3) * 0.509
     box(6.823, y, -2.132, 0.747, 2.09, 3.217, graphite, 6.29)
     box(6.36, y - 0.692, -2.132, 0.764, 0.239, 3.317, cement, 6.06)
@@ -1150,7 +1141,6 @@ function canyonFloor() {
       u = datum(a),
       v = datum(b)
     const snow = step(479, 127, to - (a + b) * 0.5)
-    // A meltwater stream drains the ice field back into the warm basin.
     // Shear the river bed with the water to avoid leaving steps in it.
     at(0, 0.5 * (u + v) - trackY - 37, D - 0.5 * (a + b), 0, 0, 0, () => {
       M[6] = (u - v) / (b - a)
@@ -1168,8 +1158,8 @@ function sandstoneSlot(k, a, v, near, branch, airshow, u, end) {
   const flank = stacks[v % 5].stack
   drawLOD(flank, near, inner, -41, 0.641, 15.358, 41 + h, 18, color, 2.676)
   if (cold > 0.32 && v % 4 !== 0) {
-    // Ribs of grounded blue ice climb out of the gorge. Snow lands on
-    // the actual shelf normals in the rock shader, without separate caps.
+    // Snow lands on the actual shelf normals in the rock shader, without
+    // separate caps.
     const crest = cold * (0.41 + v * 0.491 + 1.616 * sin(k * 1.47))
     const width = 8.411 + 0.241 * v
     draw(stacks[mod(v + 2, 5)].stack[0], 13.817, -31, -1.173, width, 31 + crest, 16.541, 0x69a0bb, 2.676)
@@ -1177,7 +1167,6 @@ function sandstoneSlot(k, a, v, near, branch, airshow, u, end) {
   if (airshow || cold > 0.091) return
   const arch = k % (branch ? 5 : 18) === 3
   if (arch) {
-    // An eroded span with a tapered foot below each springing point.
     if (a > 0) draw(archSpan, 0, 4.361, 0, 7.66, 5.23, 6.843, 0xb7734d, 2.676)
     draw(flank[0], 10.841, -41, 0, 6.63, 48, 11.77, color, 2.676)
     draw(softPuff, 9.468, 4.789, 0.31, 4.841, 6.436, 8.237, color, 2.676)
@@ -1230,7 +1219,7 @@ function winterCabin(x, y, v, near, base = 0) {
   draw(pitchedRoof, x + 3.1, y + 4.631, 0, 1.18, 1.36, 9.021, 0xe6f4ff, 2.69)
   draw(pitchedRoof, x + 3.1, y + 4.419, 0, 1.22, 1.33, 9.19, 0x5f4034, 3.03)
   for (const j of signs) draw(vergeGable, x + 3.1, y + 3.478, 3.751 * j, 6.184, 1.947, 0.306, tint, 3.03)
-  // Leave the uphill window. The downhill bay opens to a stepped porch.
+  // Leave the uphill window.
   const threshold = y + 0.077,
     z = 2.419
   const high = y > 1,
@@ -1262,8 +1251,6 @@ function winterCabin(x, y, v, near, base = 0) {
 }
 function alpineTrail(k, a, v, near, fine, branch, u, end, snow) {
   if (!snow && end < 77) {
-    // Cut-stone retaining terraces and the first low houses lead the
-    // mountain track into Rain Steps before the shopfronts appear.
     const city = step(88, 0, end)
     const h = 0.144 + city * 1.692
     box(11.147, h * 0.5 - 0.639, 0, 10.499, h + 1.273, 10, 0x7b766d, 6.09)
@@ -1295,7 +1282,6 @@ function alpineTrail(k, a, v, near, fine, branch, u, end, snow) {
   draw(softPuff, 11.61, -0.031, 0, 10.251, 3.187 + y, 14.743, base, dust ? 2.6 : 3.45)
   draw(pebble, 7.297, -0.249, 2.764, 3.37, 1.73 + y, 6.313, dust ? 0xc9dfef : 0x64604d, dust ? 2.6 : 3.45)
   if (snow && (u < 82 || end < 73)) {
-    // Above the tree line the wind strips snow from the blue ice.
     const rim = step(89, 0, min(u, end))
     draw(stacks[v % 5].stack[0], 15.37, -3.97, 0, 13.74, 5 + rim * (4 + 0.614 * v), 15.972, 0x6797b3, 2.64)
     if (v % 3 !== 2) pressureRidge(k, v, 1.051 + 1.331 * rim)
@@ -1433,7 +1419,6 @@ function frozenHarbour(k, a, v, near, branch, u, end) {
     pressureRidge(k, v, 1.31 + 0.103 * v)
     draw(stacks[v % 5].stack[0], 17.827, -2.347, 0, 15.289, 6.437 + v * 0.274, 13.11, 0xb2cedc, 2.64)
   } else {
-    // A broad patch of clear ice exposes the reflected village and skyline.
     draw(pebble, 13.471, -0.069, 0, 10.141, 1.278 + v * 0.28, 10.781, 0xc7e2f7, 2.6)
     if (v % 3 === 1) draw(iceSlab, 8.727, 0.371, -1.98, 3.513, 1.324, 4.68, 0xa0c5d3, 2.64)
   }
@@ -1477,8 +1462,8 @@ export function marketShop(v, near, fine, pavement = 0.2265, slope = 0) {
     }
   }
   if (v % 2) {
-    // An exposed blade sign, brackets and luminous ribs. The light strips
-    // sit on metal rather than floating in front of the upper stores.
+    // The light strips sit on metal rather than floating in front of the
+    // upper stores.
     const tint = glow(v % 3 ? 0xf27153 : 0x4db6b7)
     box(7.536, 6.25, 3.76, 2.136, 4.418, 0.54, graphite, 6.29)
     for (let j = 0; j < 4; j++) box(7.536, 4.953 + j * 0.811, 4.044, 1.097 + 0.236 * (j % 2), 0.238, 0.081, tint, 3.94)
@@ -1492,7 +1477,6 @@ export function marketShop(v, near, fine, pavement = 0.2265, slope = 0) {
 }
 function nightMarket(s, sec, k, a, v, near, fine, branch, u, end) {
   if (branch) {
-    // The upper deck looks down through the guardrail at lit shop windows.
     railDeck(0x3b535f, 0x88847d)
     box(5.487, 1.519, 0, 0.129, 0.117, 10, 0x4ec4bd, 3.94)
     if (k % 3 === 0) {
@@ -1547,9 +1531,8 @@ function nightMarket(s, sec, k, a, v, near, fine, branch, u, end) {
       draw(broadLeaves, 11.83 + j * 1.36, 0.949, -1.913, 2.136, 1.163, 3.179, 0x52714a, 3.51)
   }
 }
-// Aim for the wheel paths on land, slalom floats in the estuary and
-// drifting pairs of air currents below the hang glider. Everything is
-// authored in course space, so markers never slide with the camera.
+// Everything is authored in course space, so markers never slide with
+// the camera.
 const slalomFloat = lathe(
   [
     [-0.131, 0.031],
@@ -1671,9 +1654,8 @@ function peakRelay(x, y, z) {
   draw(rock, x, y + 8.113, z, 0.446, 0.514, 0.446, fade(oxide, 0xff481b, light), 3.93)
 }
 
-// The bare face below the marked snow shelf is a ribbed fall of blue
-// ice. Match adjoining rows, taper the crests to leave room above the
-// lip, and sink the broken toe into the meltwater at the valley floor.
+// Match adjoining rows, taper the crests to leave room above the lip,
+// and sink the broken toe into the meltwater at the valley floor.
 const glacierFace = Array.from({ length: 6 }, (_, k) => {
   const out = [],
     cap = []
@@ -1745,8 +1727,7 @@ export function gliderShelf(s, sec, bankFade = occlusion) {
       }
   })
 }
-// A scalloped contact between water and mineral crust, or lake and
-// snow. The sloping edge dips into the earlier surface as waves rise.
+// The sloping edge dips into the earlier surface as waves rise.
 const shoreLip = (() => {
   const out = []
   const point = (j, k) => {
