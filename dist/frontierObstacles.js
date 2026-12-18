@@ -1,15 +1,53 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  beam,
+  box,
+  cos,
+  cube,
+  cyl,
+  draw,
+  geomDetail,
+  half,
+  max,
+  min,
+  mix,
+  prism,
+  rod,
+  round,
+  sin,
+  step,
+  transform
+} from './render.js'
+import { drawTrailFir, geomLevel, pebble, softPuff, trailFirs } from './models.js'
+import { fanFin, fleck, gullArm, gullBody, gullHand, hull, wing } from './worldModels.js'
+import { cliffKite } from './updraft.js'
+import { LANE, boat, cream, ink, orange, plane, signs } from './route.js'
+import { waveY } from './dynamics.js'
+import { mixPoint } from './motion.js'
+import { runner } from './rider.js'
+import { traffic } from './vehicles.js'
+import { linen } from './strand.js'
+import { alloy, graphite, oxide } from './crossings.js'
+import { headlamps, liveries } from './traffic.js'
+import { stageAt } from './stages.js'
+import { broadLeaves, iceSlab, mangroveRoots, riverReeds, saltHeap } from './frontierScenes.js'
+import { balloonRig } from './balloon.js'
+import { modelPart } from './deflection.js'
 // Shared with the matching Aura pivots. The high road's feet leave
 // room for an outstretched longboard glove in a shallow tuck.
-const roadGatePost = 1.289
-function frontierBirdHeight(i) {
+export const roadGatePost = 1.289
+export function frontierBirdHeight(i) {
   return i === 7 ? 1.398 : i === 2 ? 1.862 : 1.677
 }
 
 // h.s is the scheduled meeting point. Only the approach and waterline
 // depend on the moving station s. Keep markings, wear and animation
 // phases tied to this particular obstacle through boosts and rewinds.
-const wildHazard = (() => {
+export const wildHazard = (() => {
   const safety = 0xef6a24,
     brass = 0xe6ab46,
     cedar = 0x76503b,
