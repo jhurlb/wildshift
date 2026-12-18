@@ -642,6 +642,28 @@ function airTick(p, pose, dt) {
     }
   }
 }
+function cameraTick(p, pose, dt) {
+  const r = p.ride
+  // Lead the damped camera into a lane change on narrow screens. Follow
+  // the glider's bank as the tip passes the pilot, with no extra roll.
+  const lead = p.lineV * (1 - 0.21 * line.thrust)
+  const wing = pose.wild ? pose.fly * clamp((1.77 - W / H) * 1.39) : 0
+  const follow =
+    p.x * (0.763 + 0.034 * pose.jet + 0.046 * pose.kart + 0.091 * pose.fly) + 0.054 * step(0.63, 0.44, W / H) * lead
+  const aim = mix(follow, 0.976 * p.x + 0.13 * lead + 0.35 * r.bank, wing)
+  cam.x = damp(cam.x, aim, 8.3 + 2 * pose.kart - 1.25 * pose.snow, dt)
+  const roll = pose.snow * (0.051 * p.edge - 0.065 * p.bearing) + p.roll * 0.013
+  const bank =
+    r.bank *
+    (0.099 * pose.fly +
+      0.051 * pose.swim +
+      0.063 * pose.jet +
+      0.027 * pose.atv +
+      0.018 * pose.kart +
+      0.044 * pose.skate +
+      0.029 * pose.inline)
+  cam.roll = damp(cam.roll, 0.058 * r.camber + roll + bank, 7.8, dt)
+}
 function tick(dt) {
   if (uiState.mode === 'rewind') {
     rewindTick(dt)
@@ -717,26 +739,7 @@ function tick(dt) {
   detect(pose)
   movingEffects(dt, pose)
   traceBoost(pose)
-  const r = p.ride
-  // Lead the damped camera into a lane change on narrow screens. Follow
-  // the glider's bank as the tip passes the pilot, with no extra roll.
-  const lead = p.lineV * (1 - 0.21 * line.thrust)
-  const wing = pose.wild ? pose.fly * clamp((1.77 - W / H) * 1.39) : 0
-  const follow =
-    p.x * (0.763 + 0.034 * pose.jet + 0.046 * pose.kart + 0.091 * pose.fly) + 0.054 * step(0.63, 0.44, W / H) * lead
-  const aim = mix(follow, 0.976 * p.x + 0.13 * lead + 0.35 * r.bank, wing)
-  cam.x = damp(cam.x, aim, 8.3 + 2 * pose.kart - 1.25 * pose.snow, dt)
-  const roll = pose.snow * (0.051 * p.edge - 0.065 * p.bearing) + p.roll * 0.013
-  const bank =
-    r.bank *
-    (0.099 * pose.fly +
-      0.051 * pose.swim +
-      0.063 * pose.jet +
-      0.027 * pose.atv +
-      0.018 * pose.kart +
-      0.044 * pose.skate +
-      0.029 * pose.inline)
-  cam.roll = damp(cam.roll, 0.058 * r.camber + roll + bank, 7.8, dt)
+  cameraTick(p, pose, dt)
 }
 function camera(pose) {
   let wide = W / H,
