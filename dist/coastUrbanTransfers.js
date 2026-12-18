@@ -65,8 +65,8 @@ export const coastUrbanTransfer = (() => {
     for (const a of signs) at(0, 0, 0, 0, 0, 0, () => fn(a), a, 1, 1)
   }
 
-  // Sunset Pier opens on a live demo. Both the coping and the board
-  // use the same circular transition as the laminated timber ramp.
+  // Both the coping and the board use the same circular transition
+  // as the laminated timber ramp.
   const radius = 3.921,
     flat = 1.571,
     lip = flat + radius
@@ -224,8 +224,6 @@ export const coastUrbanTransfer = (() => {
         cyl(x, y - 0.103, v, 0.269, 0.296, 0xca8e3e, 1, 8, 6.52)
         if (j === 1) rod([x, y, v], [x, 2 * h - y, z - span], 0.054, alloy, 1, 6, 6.51)
       }
-    // The sock pivots at its mouth, with gusts progressively delayed
-    // along its length. Neighbouring cloth rings share their endpoints.
     const y = h + r + 1.399
     cyl(12.923, y - 0.741, z + span, 0.068, 1.621, alloy, 0.81, 7, 6.52)
     let from = [12.923, y, z + span]
@@ -238,8 +236,8 @@ export const coastUrbanTransfer = (() => {
     }
   }
   function bowlStairs() {
-    // Reach the upper deck behind the outer quarter pipe. Preserve the
-    // route in from the beach between the seawall and spectator row.
+    // Preserve the route in from the beach between the seawall and
+    // spectator row.
     at(18.617, 0, -13.834, 0, 0, 0, () => {
       draw(stairFlight, 0, 0, 0, 1, 1, 1, 0xbe8b58, 3.04)
       for (const a of signs) {
@@ -257,7 +255,6 @@ export const coastUrbanTransfer = (() => {
     // carries the path into the viewing apron and hides the water seam.
     box(57.834, -1.75, 0.137, 94.267, 3.935, 2.031, 0x8b8068, 6.1)
     box(57.834, 0.312, 0.137, 94.384, 0.315, 2.142, limestone, 6.1)
-    // The hotel gardens end on the same bedrock as the sea wall.
     box(-26.68, -1.593, -1.17, 17.226, 5.15, 2.34, 0x836d5d, 6.1)
     box(-26.67, 0.932, -1.249, 17.419, 0.371, 2.493, limestone, 6.1)
     for (let j = 0; j < 3; j++) {
@@ -300,9 +297,6 @@ export const coastUrbanTransfer = (() => {
     for (const a of signs) box(a * 4.447, 0.027, 0.029, 0.115, 0.028, 0.951, cream, 1.86)
   }
 
-  // The outer viaduct carries a one-way airport shuttle. At the port
-  // mouth it swings round the head of the pier and enters the headland.
-  // The same centreline drives the vehicles and all four swept profiles.
   const bridgeX = 25.496,
     turnR = 18,
     bridgeY = 3.03 + 8.17 * 1.29
@@ -369,7 +363,6 @@ export const coastUrbanTransfer = (() => {
     draw(bridgeForm, 0, bridgeY, 0, 1, 1, 1, 0x8b7f6e, 6.1)
     draw(bridgeCurtain, 0, bridgeY, 0, 1, 1, 1, limestone, 6.1)
     draw(bridgeStripe, 0, bridgeY, 0, 1, 1, 1, 0x9e4329, 6.18)
-    // Recessed delineators pick out the curve after sunset.
     for (let j = 0; j < 18; j++) {
       const [x, z, a] = bridgePoint(-37.61 + 5.143 * j, 1.777)
       at(x, bridgeY + 0.714, z, 0, a, 0, () => box(0, 0, 0, 0.739, 0.158, 0.128, 0xf5a653, 3.92))
@@ -431,8 +424,7 @@ export const coastUrbanTransfer = (() => {
   })
   function marshal(t) {
     const signal = step(-0.71, -0.458, t)
-    // The return stroke stays outside the fence. The hand, pole and
-    // bound edge of the flag turn about the same shoulder.
+    // The return stroke stays outside the fence.
     const swing = signal * sin((t + 0.576) * 8.264)
     at(6.976, 1.353, -8.097, 0, 0, 0, () => {
       box(0, -0.196, 0, 1.956, 0.331, 2.337, 0x4c626a, 6.29)
@@ -564,8 +556,6 @@ export const coastUrbanTransfer = (() => {
     })
   }
   function photoFinish(t, s) {
-    // The boom tracks across the pit wall. Its yaw bearing is fixed and
-    // the optical axis follows the actual lane, even at the outer kerbs.
     const yaw = 1.118 * step(-1.58, 0.238, t) - 0.608
     // Work in the crown of the 11.4 m vault. Leave headroom for the
     // taller portrait chase view as the kart lifts into the transfer.
@@ -583,7 +573,6 @@ export const coastUrbanTransfer = (() => {
     const dx = runner.x - x,
       dz = s - D - z
     const pitch = atan2(y - 2.122, Math.hypot(dx, dz))
-    // Slow the pan at nadir as the subject passes beneath the lens.
     const pan = mix(atan2(dx, max(0.984, dz)), PI - atan2(dx, max(0.984, -dz)), step(4.619, -4.619, dz))
     at(x, y - 0.907, z, pitch, pan, 0, () => {
       round(0, 0, 0, 1.469, 0.981, 1.126, 0.193, 0x242830, 6.29)
@@ -617,8 +606,6 @@ export const coastUrbanTransfer = (() => {
     onlooker(6.483, 0.178, 11.841, 13, 'crew', 2.866)
     for (let j = 0; j < 3; j++) cyl(6.941, 0.316 + 0.267 * j, 18.441, 0.674, 0.261, ink, 0.999, 10, 4.12)
   }
-  // Alternating pieces of a single folded, stitched flag. The two
-  // materials meet on the same grid right round the flying edge.
   const chequeredFlag = (() => {
     const cloth = [[], []]
     function pt(i, j, a) {
@@ -680,8 +667,6 @@ export const coastUrbanTransfer = (() => {
     })
   }
   function concourseWalkers(t) {
-    // The public side of the pit hall continues into the first city
-    // pavement, on the far side of the barrier and the service bays.
     const old = occlusion,
       amount = step(71, 48, abs(M[11]) / (0.62 + 0.38 * geomDetail))
     if (!amount) return
@@ -694,8 +679,6 @@ export const coastUrbanTransfer = (() => {
     occlusion = old
   }
   function exchangeHall() {
-    // The tram offices rise from the same stonework as the pit bays.
-    // Step up from the hangars to the taller blocks along High Street.
     mirrored(a => {
       box(13.992, 6.352, 10, 7.322, 0.131, 39.829, cement, 6.1)
       box(18.247, 6.272, 10, 0.807, 0.282, 39.771, cement, 6.1)
@@ -726,8 +709,7 @@ export const coastUrbanTransfer = (() => {
     }
   }
 
-  // The upper line passes through two real station halls. The lower
-  // concourse already occupies x=8..20 and supports the near ends.
+  // The lower concourse already occupies x=8..20 and supports the near ends.
   // Match its 6.30 m cornice and the express bogies' rail-head datum.
   const stationWindows = row(6, j => [4.276 * (j - 2.5), 9.897, 3.161, 3.771, 1.841, 0.109])
   const clockTicks = fittings(
@@ -749,8 +731,7 @@ export const coastUrbanTransfer = (() => {
     rod([0, 0, 0.114], [0, 0, 0.284], 0.31, oxide, 1, 9, 6.18)
   }
   function stationMouth(a) {
-    // A continuous shed masks the train's entry and exit. The track
-    // sits behind the window band, above the open arches.
+    // A continuous shed masks the train's entry and exit.
     const width = 26.571,
       x = 24.898
     box(29.177, 2.881, 0, 18.036, 6.897, 6.178, 0x8b8276, 6.09)
@@ -778,11 +759,7 @@ export const coastUrbanTransfer = (() => {
       at(13.88, 13.547, 3.734, 0, 0, 0, stationTime)
     }
   }
-  // The concourse pavement divides at the terminal. The left platform
-  // joins the first red depot while a flight of stone steps to the
-  // right descends three metres to the floating boat landing.
   function terminalPlatforms(t, s) {
-    // The red depot facade projects into this first bay by five metres.
     box(-9.598, -3.181, -2.497, 7.122, 6.613, 4.987, 0x746c60, 6.1)
     box(-7.767, -3.181, -7.489, 3.46, 6.613, 5.002, 0x746c60, 6.1)
     box(-7.782, 0.069, -4.993, 3.442, 0.174, 9.986, limestone, 6.1)
@@ -823,7 +800,6 @@ export const coastUrbanTransfer = (() => {
     const old = occlusion
     occlusion = 1 - (1 - old) * step(108, 81, s - D)
     if (occlusion < 1) {
-      // The launch coasts into its berth as speed and wake both die off.
       const left = max(0, 0.681 - t),
         z = -13.376 - 1.154 * left * left
       const x = 13.982 + 0.271 * left
@@ -886,8 +862,7 @@ export const coastUrbanTransfer = (() => {
         if (abs(x) < 29) expressCar(x, j === 0, j === 3, M[11] > -51)
       }
     })
-    // Slotted steel covers stop at each rail head. Seal the buried
-    // end of the rails under the expansion joint at the portal sill.
+    // Seal the buried end of the rails under the expansion joint at the portal sill.
     box(0, 0.031, 9.391, 8.689, 0.008, 0.614, 0x2d3234, 6.29)
     for (const a of signs) {
       box(0, 0.039, 9.392 + 0.259 * a, 8.686, 0.008, 0.081, 0xaf9161, 6.5)
@@ -919,7 +894,6 @@ export const coastUrbanTransfer = (() => {
   }
 })()
 
-// The hotel headland, pier islands and the docks all sit in one bay.
 // This pass is in geographic space. Sample actual stations across lap
 // boundaries, never translate a skyline along with the camera.
 export const coastUrbanPanorama = (() => {
@@ -934,8 +908,6 @@ export const coastUrbanPanorama = (() => {
       ]
     })
   )
-  // Staggered upper storeys, a shaded equipment deck and the long
-  // vertical mullions of the port authority's two navigation towers.
   const wings = fittings([
     [-4.373, 0.49, 0, 0.522, 1, 9.378],
     [4.373, 0.5, 0, 0.522, 1, 9.378],
@@ -1007,8 +979,6 @@ export const coastUrbanPanorama = (() => {
     if (here.id === 0 && here.round && here.u < 111) here = section(here.start - 1)
     if (here.id === 8 ? here.end > 361 : here.id !== 4 && here.id !== 6 && here.id !== 7) return
     const { pier, circuit, city, finish } = here.track
-    // Two high ranges carry the broken low islands into the working
-    // harbour. The port side leaves a shipping channel outside the arches.
     for (let s = floor((D - 83) / 100) * 100 + 50; s < D + 309; s += 100) {
       if (s < pier - 53 || s >= finish) continue
       const sec = section(s),
@@ -1025,8 +995,6 @@ export const coastUrbanPanorama = (() => {
         draw(ranges[(k + 1) % 4][0], -113 + 9 * sin(v), y - 8.68, z - 23, 127, h + 6, 192, 0x4e6153, 2.6795)
       }
       if (s < circuit - 62 || s > finish - 47) continue
-      // The inner city continues behind warehouses and grandstands;
-      // the retaining wall is wider than the nearest tower foot.
       const h = 1.182 + 0.481 * sin(v * 0.87) + 0.561 * step(city - 319, city + 51, s)
       box(-61.24, y - 3.37, z, 44.5, 6.31, 100, 0x5d605b, 2.6795)
       draw(district, -68.51, y - 0.449, z + 5.9 * sin(v), 1.34, h, v % 2 ? 1.786 : -1.786, 0x48596d, 2.6795)
