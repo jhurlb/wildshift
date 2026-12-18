@@ -73,7 +73,6 @@ export const wildHazard = (() => {
     const u = max(0, -M[11] - 32)
     return step(103, 166, speed) * min(limit, (0.00182 * u * u) / (u + 3))
   }
-  // Shared close fittings grow out of a rigid parent as it approaches.
   function shoe(a, x, w, d, c) {
     box(a * x, 0.061, 0, w, 0.139, d, c, 4.12)
     box(a * x, 0.162, 0, 0.656 * w, 0.084, 0.59 * d, alloy, 6.19)
@@ -82,8 +81,6 @@ export const wildHazard = (() => {
     cyl(x, y + 0.099, z, 0.128 * w, 0.206, c, 1, 8, 6.3)
     rod([x - 0.191 * w, y + 0.198, z], [x + 0.191 * w, y + 0.198, z], 0.084, c, 1, 8, 6.3)
   }
-  // The carrier can be worked from either side. The front is open for
-  // a fork. Continuous webbing holds the load down across the top.
   function pallet(v, detail) {
     const coat = heads[v % 4]
     for (let j = -1; j <= 1; j++) box(j * 0.849, 0.088, 0, 0.192, 0.195, 1.721, cedar, 3.04)
@@ -132,7 +129,6 @@ export const wildHazard = (() => {
       // A reflective edge on the carrier distinguishes its low, flat
       // silhouette from the webbing of a stacked load.
       box(a * 0.55, 0.085, 0.448, 0.986, 0.101, 0.017, safety, 1.88)
-      // The buckle follows the outside of the pipe bundle.
       for (const b of signs) round(0.676 * a, 0.401, b * 0.169, 0.085, 0.616, 0.038, 0.016, safety, 5.34)
       round(0.676 * a, 0.711, 0, 0.085, 0.037, 0.364, 0.018, safety, 5.34)
       if (detail) box(a * 0.676, 0.164, 0.203, 0.123 * detail, 0.103, 0.062, alloy, 6.3)
@@ -169,7 +165,6 @@ export const wildHazard = (() => {
     }
   }
   function laneWorks(high, v, detail) {
-    // Weighted temporary delineators around a road maintenance bay.
     const y = high ? 2.153 : 0.448,
       post = high ? roadGatePost : 1.082,
       c = v % 2 ? 0xd34822 : 0xc75627,
@@ -198,7 +193,6 @@ export const wildHazard = (() => {
     }
   }
   function barrow(v, detail) {
-    // A low wheeled tray outside the fruit stalls.
     const color = [0xd34020, 0x92b132, 0xea9923][v % 3]
     for (let a of signs) {
       modelPart(a < 0 ? 35 : 36)
@@ -247,8 +241,7 @@ export const wildHazard = (() => {
       round(0.283 * a, 1.724, 0.555, 0.123, 0.303, 0.061, 0.059, c, 3.63)
     }
   }
-  // A cross-current seam gathers against the obstruction. Use the
-  // actual wave surface, including the drop through the spillway.
+  // Use the actual wave surface, including the drop through the spillway.
   function wash(h, s, radius, near) {
     if (!near) return
     for (const a of signs) {
@@ -265,7 +258,6 @@ export const wildHazard = (() => {
     }
   }
   function sluice(v, detail) {
-    // Seat the armoured gate on its low waterline footing.
     box(0, 0.023, 0, 1.691, 0.312, 1.744, 0x495a50, 6.08)
     modelPart(1)
     box(0, 1.073, 0, 1.674, 1.789, 1.727, 0x687d75, 6.17)
@@ -277,7 +269,6 @@ export const wildHazard = (() => {
       if (detail)
         for (let j = 0; j < 4; j++)
           box(0.734 * a, 1.832 - j * 0.233, 0.871, 0.168, 0.057 * detail, 0.071, j === 1 ? oxide : cream)
-      // Reflective bands wrap each fender and show the direction of roll.
       modelPart(a < 0 ? 2 : 3)
       round(a, 0.584, 0, 0.311, 1.711, 1.131, 0.091, graphite, 4.12)
       for (const y of [0.481, 1.233]) round(a, y, 0, 0.329, 0.13, 1.151, 0.045, y > 1 ? brass : cream, 1.83)
@@ -296,7 +287,7 @@ export const wildHazard = (() => {
           z = 1.044 - 0.024 * j
         rod([-0.271, y, z], [0.271, y, z], 0.046 * detail, alloy)
       }
-    modelPart(14) // the wash around the footing
+    modelPart(14)
   }
   function snag(v, detail) {
     const side = v % 2 ? 1 : -1
@@ -305,7 +296,6 @@ export const wildHazard = (() => {
     const fork = [side * 0.121, 2.227, -0.086]
     modelPart(1)
     rod([0, 1.225, 0], fork, 0.668, cedar, 0.517, 8, 3.04)
-    // The flood peeled the upstream bark. A bromeliad grows in the fork.
     rod([0.012 * side, 1.304, 0.215], [0.046 * side, 1.642, 0.184], 0.094, 0xeebf83, 2.326, 7, 3.04)
     rod([0.046 * side, 1.642, 0.184], [0.077 * side, 2.182, 0.103], 0.241, 0xf7d099, 0.173, 7, 3.04)
     for (const a of signs) {
@@ -339,12 +329,11 @@ export const wildHazard = (() => {
     }
   }
   function moored(h, s, detail) {
-    // Share the open helm with Bay launches under way. Moored fishing
-    // boats have a closed cabin and a line over the bow.
+    // Share the open helm with Bay launches under way.
     boat(h, s, !!h.drive)
     if (h.drive) return
-    // Fenders hang from the rail. The anchor warp disappears into the
-    // estuary below the bow and never extends across another lane.
+    // The anchor warp disappears into the estuary below the bow and never
+    // extends across another lane.
     at(0, 0.28 + waveY(h.l * LANE, s, time), 0, 0.032 * sin(3 * time + h.s), 0, 0.043 * sin(2.6 * time + h.s), () => {
       for (const a of signs) {
         rod([a * 0.919, 0.957, 0.64], [a * 1.053, 0.217, 0.653], 0.029, rope)
@@ -362,7 +351,7 @@ export const wildHazard = (() => {
     const roll = 0.529 * (waveY(x + 0.93, s, time) - waveY(x - 0.93, s, time))
     at(0, y, 0, 0.057 * sin(h.s + 2.49 * time), 0, roll, () => {
       if (i === 2) {
-        // A waterlogged limb. Leave the two fresh breaks above the water.
+        // Leave the two fresh breaks above the water.
         const dir = v % 2 ? 1 : -1
         // At contact only, cut the bark and its pale scar on the same
         // plane. Match both diameters so the taper has no step at the break.
@@ -403,7 +392,6 @@ export const wildHazard = (() => {
           if (detail) draw(riverReeds, 0.471 * a, 0.291, -0.02, 0.533, 0.181 * detail, 0.529, 0x8a9929, 3.51)
         }
       } else if (i === 3) {
-        // The net drums are tethered by lines below their floats.
         if (!fling) rod([-1.099, 0.088, 0], [1.099, 0.088, 0], 0.076, rope)
         for (let a of signs) {
           const frame = M
@@ -444,7 +432,7 @@ export const wildHazard = (() => {
     })
   }
   // The flight path uses the meeting point, not the moving world Z,
-  // as its phase seed. Fold the primaries into a glide over the cockpit.
+  // as its phase seed.
   function birdPass(i, h, s, detail) {
     const t = time + h.s,
       near = step(4 + 0.313 * (speed + 9), 2.7, abs(s - D))
@@ -510,8 +498,6 @@ export const wildHazard = (() => {
       0.922
     )
   }
-  // The brine well sits on a salt-encrusted plinth. A handwheel is
-  // connected to the valve stem above the two flanged take-offs.
   function brineWell(v, detail, spin = 0) {
     const c = v % 2 ? 0x26777a : 0x97462f
     box(0, 0.176, 0, 1.977, 0.383, 1.347, 0xb4a494, 6.07)
@@ -640,7 +626,6 @@ export const wildHazard = (() => {
         at(x, -0.171, z, 0, 0, 0.102 * sin(t), () => {
           at(0, 0.5 * y, 0, half, 0.223 * sin(t), 0, () => {
             draw(basalt, 0, 0, 0, w, depth, y, c, 3.45)
-            // A fissure follows two facets of the same broken column.
             const crack = (u, h) => [
               (0.07 + u * (u < 0 ? 0.456 : 0.429)) * w,
               (0.54 - abs(u) * (u < 0 ? 0.116 : 0.35)) * depth,
@@ -711,7 +696,6 @@ export const wildHazard = (() => {
   function trailTree(snow, v, detail) {
     const h = 4.596 + 0.154 * (v % 3),
       tint = snow ? 0xe2f2f8 : 0x5b623f
-    // A broken bank fills the footprint under the overhanging branches.
     draw(softPuff, 0, 0.281, 0, 2.146, 1.672, 1.797, tint, snow ? 2.6 : 3.45)
     draw(pebble, -0.448, 0.593, 0.155, 1.173, 1.541, 1.361, snow ? stoneBlue : 0x4d4335, 3.45)
     modelPart(1)
@@ -776,7 +760,6 @@ export const wildHazard = (() => {
   }
   function iceSurvey(detail) {
     const extra = postGauge()
-    // A sample truss over the pressure seam on the glacier shortcut.
     for (const a of signs) {
       draw(iceSlab, 1.114 * a, 0.083, 0, 0.406, 0.507, 0.521, 0x5492aa, 2.64)
       rod([1.124 * a, 0.128, 0], [1.124 * a, 2.212, 0], 0.149 + extra, brass, 1, 8, 1.89)
@@ -801,7 +784,6 @@ export const wildHazard = (() => {
     for (const a of signs) {
       for (const b of signs)
         rod([a * 1.114, -0.063, 0.469 * b], [a * 1.114, 2.279, -0.105 * b], 0.129 + extra, cedar, 0.883, 7, 3.03)
-      // Pale rope coils bind the crossed legs of the drying rack.
       cyl(a * 1.114, 1.825, 0, 0.221 + extra, 0.224, rope, 1, 8, 3.04)
     }
     for (const a of signs) {
@@ -832,7 +814,6 @@ export const wildHazard = (() => {
     modelPart(1)
     at(0, y, high ? 0.128 : 0, 0, 0.068 * cos(v), 0.046 * sin(v), () => {
       rod([-1.292, 0, 0], [1.26, 0, 0], 0.612, 0x926142, 0.872, 11, 3.03)
-      // Pale exposed wood on the torn face catches the light under the firs.
       at(0, 0.071, 0.251, 0, 0.024, 0.027 + 0.072 * sin(v * 3), () => {
         draw(fleck, 0.095, 0.018, 0.016, 1.165, 0.241, 0.122, 0xffd290, 3.04)
         rod([-0.77, 0.063, -0.021], [-0.227, 0.016, 0.019], 0.084, 0xf7c884, 1.834, 7, 3.04)
