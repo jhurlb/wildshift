@@ -1,8 +1,42 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  ball,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  ease,
+  fade,
+  floor,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rod,
+  sin,
+  step
+} from './render.js'
+import { softPuff, surface } from './models.js'
+import { ink, mod, signs, skyState, timeAt } from './route.js'
+import { jointFrame } from './attachments.js'
+import { bendJoint, mount } from './motion.js'
+import { beachSkins, guestRound, linen, shirt, shortsWaist } from './strand.js'
+import { girder, graphite } from './crossings.js'
+import { fittings } from './frontierScenes.js'
+import { longboardSection, riverSuits, waveStripe } from './surf.js'
 // Copper Strand. A shore break, the line-up, a small-boat channel and
 // the shipping lanes occupy separate bands offshore. Their stations
 // are independent of the 10 m strip that happens to submit the scene.
-const beachBreakers = (() => {
+export const beachBreakers = (() => {
   const halfWidth = 18
   const profile = [
     [-4.83, -0.14],
