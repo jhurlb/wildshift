@@ -1,7 +1,39 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  ball,
+  beam,
+  clamp,
+  cloudCell,
+  cos,
+  draw,
+  floor,
+  geomDetail,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rock,
+  rod,
+  sin,
+  sqrt,
+  step,
+  tri
+} from './render.js'
+import { crag, drawLOD, form, geomLevel, loft, pebble, refinements, roundedRock, softPuff } from './models.js'
+import { lodgeSite } from './alpine.js'
+import { cream, height, ink, mod, signs, speedAt, tilt, timeAt } from './route.js'
+import { runner } from './rider.js'
+import { modelPart } from './deflection.js'
+import { hazardList } from './game.js'
 // Sculpt the snow from nested grids. The middle and top lumps are packed
 // down slightly where they meet, so the head sits inside the wool scarf.
-const packedSnow = refinements((n, parent) => roundedRock(n, 0.011, 0.96, parent), 5)
+export const packedSnow = refinements((n, parent) => roundedRock(n, 0.011, 0.96, parent), 5)
 const snowHat = loft(
   [
     [-0.056, 0.4],
@@ -27,7 +59,7 @@ const snowWrap = loft(
   26,
   0.011
 )
-function snowman(variant = 0) {
+export function snowman(variant = 0) {
   const [wool, stripe] = [
     [0xb32615, 0xffce58],
     [0x087477, 0xffd797],
@@ -109,7 +141,7 @@ function snowman(variant = 0) {
 
 // The visitor stands halfway between rows on an open patch of snow.
 // Pick once during generation. Scenery, animation and sound share this mark.
-function chooseYeti(sec, plan) {
+export function chooseYeti(sec, plan) {
   const options = [],
     reserve = []
   for (let j = 2; j < plan.rows.length - 1; j++) {
@@ -130,7 +162,7 @@ function chooseYeti(sec, plan) {
   const spot = sites[floor(Math.random() * sites.length)]
   if (spot) return { ...spot, at: timeAt(spot.s), x: spot.side * 6.69 }
 }
-function yetiClearing(sec, s, side, approach = 10) {
+export function yetiClearing(sec, s, side, approach = 10) {
   const visitor = line?.forks.get(sec.start)?.yeti
   return (visitor?.side === side && visitor.s - s < approach && s - visitor.s < 10) || slideClearing(sec, s, side, 4)
 }
@@ -313,8 +345,8 @@ function yetiModel(t, turn = 0, breath = false) {
     at(0, 1.664 + 0.077 * rise, 0.42, 0.037 - 0.264 * open, turn * 0.65, -sway, () => yetiHead(open, t, breath))
   })
 }
-const yetiTime = v => timeAt(D) - v.at
-function drawYeti(v) {
+export const yetiTime = v => timeAt(D) - v.at
+export function drawYeti(v) {
   const z = D - v.s
   if (z < -117 || z > 6) return
   const saved = occlusion,
@@ -342,7 +374,7 @@ function drawYeti(v) {
 
 // Two release zones and a sympathetic slide on the second face. Their
 // stations stay fixed while the clock advances, including through Boost.
-function avalanchePlan(sec, marks) {
+export function avalanchePlan(sec, marks) {
   if (!marks.length) return
   const first = marks[0].s,
     mid = (marks[1] || marks[0]).s,
@@ -359,7 +391,7 @@ function avalanchePlan(sec, marks) {
     )
   return out
 }
-function slideClearing(sec, s, a = 0, margin = 0) {
+export function slideClearing(sec, s, a = 0, margin = 0) {
   const slides = line?.forks.get(sec.start)?.slides
   if (!slides) return false
   for (const q of slides) if ((!a || a === q.a) && s >= q.from - margin && s <= q.to + margin) return true
@@ -454,7 +486,7 @@ const chuteBank = (() => {
     crack: mesh(...crack)
   }
 })()
-function avalancheScene(slides) {
+export function avalancheScene(slides) {
   const before = occlusion,
     pass = layer,
     now = timeAt(D),
