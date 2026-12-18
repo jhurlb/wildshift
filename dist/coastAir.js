@@ -1,16 +1,20 @@
 'use strict'
+import { PI, TAU, abs, atan2, clamp, cos, min, mix, sin, step, transform } from './render.js'
+import { tilt } from './route.js'
+import { kartContact, kickPhase } from './attachments.js'
+import { mixPoint } from './motion.js'
 // A kerb hop has the same hang time as the ordinary jump. Its height is
 // the ballistic rise under gravity for that interval. Each physical proxy
 // follows the same profile, easing back out during the two transfers.
-function jumpHeight(o, normal = 1.97 - 0.33 * (o.fly + o.swim)) {
+export function jumpHeight(o, normal = 1.97 - 0.33 * (o.fly + o.swim)) {
   if (o.wild || o.studio || !o.kart) return normal
   return mix(normal, 0.917, kartContact(o))
 }
-const coastLate = { 1: 'KNIFE EDGE', 3: 'RAIL SLAP', 5: 'FIN SWEEP', 6: 'APEX CHECK', 8: 'CROSS UP' }
+export const coastLate = { 1: 'KNIFE EDGE', 3: 'RAIL SLAP', 5: 'FIN SWEEP', 6: 'APEX CHECK', 8: 'CROSS UP' }
 
 // Anticipation, rotation, sighting and correction overlap. Keep the
 // angular velocity at the release frame when the player dives early.
-function coastTechnique(k, o, t) {
+export function coastTechnique(k, o, t) {
   const { u, force } = k,
     prone = o.id === 1 || o.id === 5
   const beat = (lo, inAt, outAt, hi) => force * step(lo, inAt, u) * step(hi, outAt, u)
@@ -31,7 +35,7 @@ function coastTechnique(k, o, t) {
   }
   return { wind, cast, hold, spot, settle, prone, roll, brake }
 }
-function coastTrickFrame(p, o, k) {
+export function coastTrickFrame(p, o, k) {
   const { a, late, ramp } = k
   const { wind, cast, hold, spot, settle, roll, brake } = k.cue
   const r = p.ride
@@ -82,7 +86,7 @@ function coastTrickFrame(p, o, k) {
   M = transform(0, -pivot, 0, -grade, 0, 0)
   M = transform(-p.x, 0, 0)
 }
-function coastTrickBody(m, o, k) {
+export function coastTrickBody(m, o, k) {
   const { a, cue } = k
   const { wind, cast, hold, spot, settle, brake } = cue
   const r = m.r
@@ -151,7 +155,7 @@ function coastTrickBody(m, o, k) {
   // mechanism and both grip targets. The lane springs stay independent.
   m.r = { ...r, steer: clamp(r.steer * (1 - 0.514 * hold) + rack + 0.112 * a * brake, -1, 1) }
 }
-function coastTrickBoot(m, o, a, C, angle) {
+export function coastTrickBoot(m, o, a, C, angle) {
   const { cue: k, a: dir, late } = m.air
   const { wind, cast, hold, spot, settle } = k
   const side = dir * a
@@ -174,13 +178,13 @@ function coastTrickBoot(m, o, a, C, angle) {
 }
 // The soles follow the solved shins. Once the knees straighten the
 // existing foot stroke takes over, with a little lag at the blade tip.
-function coastFinPitch(m, o, a, B, C, angle) {
+export function coastFinPitch(m, o, a, B, C, angle) {
   const { u, back } = m.air
   const foot = step(0, 0.273, u) * step(1, 0.71, u) * (1 - back)
   const trim = o.id === 5 ? 0.124 + 0.107 * sin(kickPhase(a) - 0.89) : 0.219
   return mix(angle, -PI - atan2(C[1] - B[1], C[2] - B[2]) + trim, foot)
 }
-function coastTrickGrip(m, o, a, hand, elbow) {
+export function coastTrickGrip(m, o, a, hand, elbow) {
   const { a: dir, cue: k, force, u } = m.air,
     inside = a === dir
   const { wind, hold, spot } = k
