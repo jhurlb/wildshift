@@ -4,7 +4,7 @@
 
 [Play Wildshift online](https://jhurlb.github.io/wildshift/) in a WebGL 2 browser with graphics acceleration enabled.
 
-For local play, open [dist/index.html](dist/index.html) directly. Run `python3 build.py` to create a single offline copy named **Wildshift.html**. Rebuild after source changes, then reload your tab.
+For local play, run `python3 build.py` to create a single offline copy named **Wildshift.html**, then open it. Rebuild after source changes, then reload your tab. The game files use `import` and `export`, which the build strips, so `dist/index.html` does not open directly.
 
 Your best distances, Field Log, jacket and audio preference carry over from Skybreak when the browser can access the same local storage. If your browser stores progress separately for each local file, use your original bookmark on this installation.
 

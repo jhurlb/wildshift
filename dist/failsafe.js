@@ -1,4 +1,4 @@
-const uiState = {
+export const uiState = {
   failureShown: false,
   showFPS: false,
   titleVisible: false,
@@ -14,7 +14,7 @@ const uiState = {
   mode: 'home',
   swipe: null
 }
-function showFailure(text) {
+export function showFailure(text) {
   if (uiState.failureShown) return
   uiState.failureShown = true
   const msg = document.getElementById('msg')
