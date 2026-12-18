@@ -1,4 +1,31 @@
 'use strict'
+import { releaseGas } from './volumes.js'
+import {
+  H,
+  PI,
+  W,
+  abs,
+  at,
+  cam,
+  cos,
+  draw,
+  exp,
+  half,
+  max,
+  min,
+  mix,
+  pow,
+  roadFrame,
+  rod,
+  sin,
+  sphere,
+  step
+} from './render.js'
+import { cloudPuff, loft, pebble, softPuff, surface } from './models.js'
+import { fleck } from './worldModels.js'
+import { height, mod, tilt } from './route.js'
+import { boreLevel } from './surf.js'
+import { drawPieces, pieceCenter } from './deflection.js'
 // The impact and the chase camera have different frames on a curve.
 // Aim only the lightest pieces at the margins of the lens. The trajectory
 // between them stays in 3D and is occluded by the rider and equipment.
@@ -235,7 +262,7 @@ function mistOnLens(q, t, eye) {
     })
   }
 }
-function impactSpray(q, t) {
+export function impactSpray(q, t) {
   if (t <= 0 || t > 0.746) return
   const old = occlusion,
     pass = layer,
@@ -285,7 +312,7 @@ const citrus = surface(20, 18, (i, a) => {
   const height = 0.5 - 0.056 * exp(-27 * p * p)
   return [sin(a) * r, -cos(u) * height, cos(a) * r]
 })
-function passingFruit(q, n, parts, t) {
+export function passingFruit(q, n, parts, t) {
   const a = n === 8 ? -1 : 1,
     stem = q.h.chapter === 11
   const fruit = parts.find(p => p.mesh === sphere || p.mesh === fleck || p.mesh === pebble)
