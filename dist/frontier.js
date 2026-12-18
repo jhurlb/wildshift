@@ -1,7 +1,15 @@
 'use strict'
+import { abs, at, box, cos, cube, draw, fade, max, min, mix, pal, quality, step } from './render.js'
+import { buoy } from './worldModels.js'
+import { curveInt, height, here, mod, positionAt, section, signs, skyState, speedAt } from './route.js'
+import { broadCourseTile } from './terrain.js'
+import { farWater, seaSurface, waveY } from './dynamics.js'
+import { branchHeight, stageAt } from './stages.js'
+import { frontierGuides, frontierHandoff, frontierScene, gliderShelf, inlandWater } from './frontierScenes.js'
+import { sightRange } from './game.js'
 // A second itinerary. Adjacent chapters share water, snow or terrain
 // at each transfer. 'id' selects a handling and audio family only.
-const frontier = [
+export const frontier = [
   // name, ride, family, rig, sky, fog, surface, grade, route, event, move, branch, incident
   ['BREAKBULK', 'BMX', 8, 'atv', 0x7695ac, 0xbdced1, 0x777779, 0, 'BONDED SHED', 'YARD LIGHTS', 'TABLETOP', 6, 6],
   [
@@ -133,9 +141,9 @@ const frontier = [
 }))
 // The itinerary can change without renumbering ride IDs, stamps, vehicle
 // rigs, challenge records, or audio. Only the slot indexes the lap edges.
-const frontierOrder = [0, 1, 4, 3, 2, 5, 6, 7, 9, 10, 8, 11]
+export const frontierOrder = [0, 1, 4, 3, 2, 5, 6, 7, 9, 10, 8, 11]
 const frontierLaps = []
-function frontierGrade(w, u, len) {
+export function frontierGrade(w, u, len) {
   if (w !== frontier[7]) return w.grade * (curveInt(u, 60) - curveInt(u - len + 60, 60))
   // Descend along the canyon river, then catch a long ridge updraft.
   // Integrate eased changes of slope to keep both end tangents horizontal.
@@ -147,7 +155,7 @@ function frontierGrade(w, u, len) {
     lift * curveInt(u - len + 108, 108)
   )
 }
-function frontierCourse(d) {
+export function frontierCourse(d) {
   while (!frontierLaps.length || d >= frontierLaps.at(-1).finish) {
     const prev = frontierLaps.at(-1),
       base = prev?.finish || 0,
@@ -185,7 +193,7 @@ function frontierCourse(d) {
   while (i && d < frontierLaps[i].base) i--
   return frontierLaps[i]
 }
-function frontierSection(d) {
+export function frontierSection(d) {
   const track = frontierCourse(d),
     e = track.edges
   let slot = 0
@@ -213,12 +221,12 @@ function frontierSection(d) {
     round: track.round
   }
 }
-function wildHeight(d) {
+export function wildHeight(d) {
   const sec = frontierSection(d),
     { slot, track, u, len, wild } = sec
   return track.heights[slot] + frontierGrade(wild, u, len) + branchHeight(d, sec)
 }
-function wildPose(s) {
+export function wildPose(s) {
   const sec = section(s),
     { index, wild, id } = sec
   const dt = sec.u < sec.end ? sec.u / speedAt(sec.start) : -sec.end / speedAt(sec.finish)
@@ -260,7 +268,7 @@ function wildPose(s) {
   o.air = o.fly
   return o
 }
-function wildWeather(s) {
+export function wildWeather(s) {
   const { index, wild, after, end, u, track } = section(s)
   const t = step(100, 0, end)
   const local = (i, j) => +(i === j) * step(0, 66, u) * step(0, 71, end)
@@ -283,7 +291,7 @@ function wildWeather(s) {
   pal.sky = fade(pal.sky, fade(wild.sky, after.sky, blend), day * 0.73)
   pal.haze = fade(pal.haze, fade(wild.fog, after.fog, blend), day * 0.71)
 }
-function frontierWorld(close) {
+export function frontierWorld(close) {
   const first = max(5, Math.ceil((D - 27) / 10) * 10 + 5)
   // Keep the physical surface under late-lap traffic and rewards.
   // Far bays share the existing meshes and grade, without building
@@ -363,7 +371,7 @@ function wildTrack(s, sec, reach = 166) {
 
 // Stable course coordinates let the glints move with the eye without the
 // fractures swimming underneath. Both surfaces use the same optional mirror.
-const frontierSurface = `
+export const frontierSurface = `
  // A negative lane mask identifies the supporting road or water.
  // Retain more haze here than on the actors, and merge the shoulders
  // with the horizon before the detailed banks and guardrails end.
