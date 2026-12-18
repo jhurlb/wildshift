@@ -1,7 +1,34 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  clamp,
+  cos,
+  detail,
+  draw,
+  fade,
+  floor,
+  geomDetail,
+  globe,
+  half,
+  max,
+  mesh,
+  min,
+  mix,
+  pow,
+  quad,
+  quality,
+  sin,
+  sqrt,
+  step,
+  tri
+} from './render.js'
+import { mod } from './route.js'
 // Build shared, closed surfaces once. Adjacent rings get smooth normals, including
 // their seam, so detail holds up at the intro camera's short focal distance.
-function surface(sides, rows, sample, parent = null) {
+export function surface(sides, rows, sample, parent = null) {
   const out = [],
     pts = [],
     smooth = []
@@ -45,7 +72,7 @@ function surface(sides, rows, sample, parent = null) {
   o.grid = smooth
   return o
 }
-function loft(rings, n = 28, crease = 0, exponent = 1) {
+export function loft(rings, n = 28, crease = 0, exponent = 1) {
   const bend = v => Math.sign(v) * pow(abs(v), exponent)
   return surface(n, rings.length - 1, (i, t) => {
     let [y, w, d = w, z = 0] = rings[i]
@@ -75,7 +102,7 @@ function garment(rings, sides, crinkle) {
     return [x * r * sin(a), y + 0.006 * mask * warp, z * r * cos(a) + (one[3] || 0)]
   })
 }
-function sampleKeys(keys, x, loop) {
+export function sampleKeys(keys, x, loop) {
   let i = floor(x),
     t = x - i
   const key = j => keys[loop ? mod(i + j, keys.length) : clamp(i + j, 0, keys.length - 1)]
@@ -122,7 +149,7 @@ function faceMesh() {
     return [x, y, cos(a) * d + z - max(0, -cos(a)) ** 2 * (brow + temple + eye + cheek + bridge + mouth)]
   })
 }
-const form = {
+export const form = {
   arm: loft(
     [
       [-0.515, 0.266],
@@ -361,7 +388,7 @@ const form = {
     0.52
   )
 }
-function roundedRock(n, roughness, facets = 1, parent = null) {
+export function roundedRock(n, roughness, facets = 1, parent = null) {
   return surface(
     2 * n,
     n,
@@ -382,7 +409,7 @@ function roundedRock(n, roughness, facets = 1, parent = null) {
     parent
   )
 }
-function refinements(make, n, count = 3) {
+export function refinements(make, n, count = 3) {
   const levels = []
   while (levels.length < count) {
     const parent = levels.at(-1)
@@ -393,15 +420,15 @@ function refinements(make, n, count = 3) {
   delete levels.at(-1).grid
   return levels
 }
-function geomLevel(distance, near, mid, far) {
+export function geomLevel(distance, near, mid, far) {
   const d = distance / (0.48 + 0.52 * geomDetail)
   return step(far, mid, d) + step(mid, near, d)
 }
-function drawLOD(levels, f, x, y, z, w, h, d, c, g) {
+export function drawLOD(levels, f, x, y, z, w, h, d, c, g) {
   const level = Math.ceil(f)
   draw(levels[level], x, y, z, w, h, d, c, g, level - f)
 }
-const crag = refinements((n, p) => roundedRock(n, 0.037, 0.84, p), 4),
+export const crag = refinements((n, p) => roundedRock(n, 0.037, 0.84, p), 4),
   puffs = refinements((n, p) => roundedRock(n, 0.017, 1, p), 5, 2),
   [softPuff, cloudPuff] = puffs,
   pebble = roundedRock(3, 0.068, 0.81),
@@ -446,7 +473,7 @@ function palmLeaf(level) {
   }
   return mesh(data, parent)
 }
-const fronds = [0, 1, 2].map(palmLeaf)
+export const fronds = [0, 1, 2].map(palmLeaf)
 function firCrown(level, snow) {
   const data = [],
     parent = level ? [] : null
@@ -485,12 +512,12 @@ function firCrown(level, snow) {
   }
   return mesh(data, parent)
 }
-const firs = [false, true].map(snow => [0, 1, 2].map(level => firCrown(level, snow)))
+export const firs = [false, true].map(snow => [0, 1, 2].map(level => firCrown(level, snow)))
 // Two crown shapes for the mountain trails. Boughs spiral around
 // a tapered trunk, with a short wind-bent leader and hanging tips.
 // Keep the main crown through every detail level. Extra sprays
 // grow from their own branch collars as the camera approaches.
-const trailFirs = [0, 1].map(kind => {
+export const trailFirs = [0, 1].map(kind => {
   const bark = [],
     leaves = [],
     caps = [],
@@ -589,12 +616,12 @@ const trailFirs = [0, 1].map(kind => {
   }
   return { trunk: mesh(bark), green, white, extent }
 })
-function drawTrailFir(tree, w, h, level, tint, snow) {
+export function drawTrailFir(tree, w, h, level, tint, snow) {
   draw(tree.trunk, 0, 0, 0, w, h, w, 0x573a28, 3.03)
   drawLOD(tree.green, level, 0, 0, 0, w, h, w, tint, 3.53)
   if (snow) drawLOD(tree.white, level, 0, 0, 0, w, h, w, 0xc8ddeb, 2.69)
 }
-function trailFir(x, y, z, h, snow, thin, id, clearance = 5.051) {
+export function trailFir(x, y, z, h, snow, thin, id, clearance = 5.051) {
   const tree = trailFirs[+(sin(5.763 * id) > 0.23)]
   const tint = fade(snow ? 0x204638 : 0x183d2e, snow ? 0x3d685e : 0x315337, 0.5 + 0.5 * cos(id * 3.316))
   // Bound even the longest bough, regardless of yaw or detail.
@@ -602,7 +629,7 @@ function trailFir(x, y, z, h, snow, thin, id, clearance = 5.051) {
   const level = geomLevel(Math.hypot(M[11] + z, x), 5, 22, 49)
   at(x, y, z, 0, id * 2.399963, 0, () => drawTrailFir(tree, w, h, level, tint, snow))
 }
-function leafMass(count) {
+export function leafMass(count) {
   const o = []
   for (let j = 0; j < count; j++) {
     let angle = j * 2.399963,
@@ -620,8 +647,8 @@ function leafMass(count) {
   }
   return mesh(o)
 }
-const shrub = leafMass(129)
-function lod(z) {
+export const shrub = leafMass(129)
+export function lod(z) {
   let d = abs(M[11] + z)
   return d < 18 + 15 * detail && quality > 0 ? 2 : d < 52 + 12 * detail ? 1 : 0
 }
@@ -650,4 +677,4 @@ function polarArc() {
   }
   return mesh(data)
 }
-const polarLights = polarArc()
+export const polarLights = polarArc()
