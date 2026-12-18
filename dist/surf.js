@@ -1,13 +1,58 @@
 'use strict'
+import {
+  PI,
+  abs,
+  at,
+  atan2,
+  ball,
+  box,
+  clamp,
+  cos,
+  cyl,
+  damp,
+  detail,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  mix,
+  pow,
+  quad,
+  rod,
+  round,
+  sin,
+  sqrt,
+  step
+} from './render.js'
+import { loft, softPuff, surface } from './models.js'
+import { hull, hullMesh, wing } from './worldModels.js'
+import { LANE, coastBed, courseAt, cream, height, ink, mod, signs, speedAt } from './route.js'
+import { addTrack, newestTrack, waveY } from './dynamics.js'
+import { jointFrame } from './attachments.js'
+import { bendJoint, mixPoint, mount } from './motion.js'
+import { bolt } from './rider.js'
+import { carbon } from './coast.js'
+import { beachOval, beachSkins, guestHead, linen, shirt, shortsWaist } from './strand.js'
+import { gardenBed } from './reeflife.js'
+import { graphite } from './crossings.js'
+import { inletSand, inletWater } from './inlet.js'
+import { launchCrest, riverDebris, skimGull, standingBoarder } from './waterside.js'
+import { startledFace } from './livingDeflection.js'
+import { modelPart } from './deflection.js'
+import { spawnParticle } from './game.js'
 // One oblique front follows the river. The breaking end moves over to
 // the other bank at the narrows, the wharves and the last sandbar.
 // The same three values go to the surface, its shadow and the riders.
-function boreEvent() {
+export function boreEvent() {
   return line.forks.get(courseAt(D).bore)?.fx || 0
 }
 const boreState = { shape: [0, 1, 2.6] }
 const boreSide = u => 1 - 2 * step(0.128, 0.296, u) + 2 * step(0.476, 0.677, u) - 2 * step(0.792, 0.971, u)
-function boreShape(t = time) {
+export function boreShape(t = time) {
   const { bore, beach } = courseAt(D),
     event = line.forks.get(bore)?.fx || 0
   const b = boreState
@@ -32,7 +77,7 @@ function boreWall(x, side) {
 // Sample the same continuous face as breakingWater() in the vertex
 // shader. Keep short chop on the normals, never on the board's trim.
 // A narrow strip inherits the surface of the reef at the reef seam.
-function boreLevel(x, z, t = time) {
+export function boreLevel(x, z, t = time) {
   const { bore, beach } = courseAt(D),
     s = D - z,
     bank = abs(x)
@@ -53,7 +98,7 @@ function boreLevel(x, z, t = time) {
 }
 // All distances share precisely the same cross-section. The shore can
 // extend well beyond the piers without tessellating the whole estuary.
-function riverGrid(res, outlet = false) {
+export function riverGrid(res, outlet = false) {
   const out = [],
     X = [-72, -44, -27, -19, -15, -13, -11.5, -10.5, -9.75]
   for (let j = -36; j <= 36; j++) X.push(j * 0.25)
@@ -80,7 +125,7 @@ function riverGrid(res, outlet = false) {
 }
 const riverSkin = [riverGrid(6), riverGrid(16), riverGrid(32)],
   farRiver = riverGrid(1)
-function boreSurface(s, sec) {
+export function boreSurface(s, sec) {
   // Continue the last reef tile underneath the sill. The chase camera
   // can still see below the first few river tiles as the rider surfaces.
   if (sec.u < 31 && D < sec.start + 5) draw(gardenBed, 0, -1.37, 0, 1, 1, 1, 0xd7b575, 5.21)
@@ -104,7 +149,7 @@ function boreSurface(s, sec) {
     })
   }
 }
-function boreTrace(p, dt) {
+export function boreTrace(p, dt) {
   const r = p.ride,
     f = r.bite || 0,
     back = 0.81,
@@ -147,8 +192,8 @@ function boreTrace(p, dt) {
 
 // A 7'2" swallowtail. The soft rail, convex bottom and slight nose rocker
 // share the same longitudinal profile as the traction blocks on top.
-const waveRocker = u => 0.158 * pow(max(0, -u), 3.44) + 0.072 * pow(max(0, u), 3.25)
-const foilWidth = u =>
+export const waveRocker = u => 0.158 * pow(max(0, -u), 3.44) + 0.072 * pow(max(0, u), 3.25)
+export const foilWidth = u =>
   0.316 * sqrt(max(0, 1 - u * u * 0.929)) * (0.98 + 0.014 * cos(PI * u * 2)) * sqrt(step(-1, -0.88, u))
 const deckFoil = surface(32, 62, (i, a) => {
   const u = i / 31 - 1,
@@ -162,12 +207,12 @@ const deckFoil = surface(32, 62, (i, a) => {
     1.109 * u - 0.096 * v * (1 - abs(x))
   ]
 })
-const surfFootYaw = a => half - (a === 1 ? 0.556 : 0.094)
-function surfFoot(a) {
+export const surfFootYaw = a => half - (a === 1 ? 0.556 : 0.094)
+export function surfFoot(a) {
   const z = a === 1 ? -0.353 : 0.394
   return [a * 0.012, waveRocker(z / 1.109) + (a === 1 ? 0.135 : 0.154), z]
 }
-function surfboardModel() {
+export function surfboardModel() {
   draw(deckFoil, 0, 0, 0, 1, 1, 1, 0xf7e9c4, 4.36)
   // Inlaid tail, wax and stringer follow the rocker. Alternating fin
   // mounts and a kicked block under the rear heel show the board's direction.
@@ -215,7 +260,7 @@ function surfboardModel() {
 // then the nose steers back while the outside rail throws spray.
 const surfPump = p => sin(time * 1.79 + 0.092 * p.x + 0.43 * sin(time * 0.71))
 const surfTurn = p => p.ride.bank * (0.35 + 0.65 * step(0.036, 0.49, abs(p.roll)))
-function surfTick(p, o, dt) {
+export function surfTick(p, o, dt) {
   const r = p.ride
   const inWater = step(0.219, 0, p.jump + o.hop) * o.surf
   const pump = surfPump(p),
@@ -234,7 +279,7 @@ function surfTick(p, o, dt) {
   r.pitch = h.pitch
   r.roll = h.bank
 }
-function surfAttitude(x, z, yaw, edge) {
+export function surfAttitude(x, z, yaw, edge) {
   const c = cos(yaw),
     s = sin(yaw)
   const y = (u, v) => boreLevel(x + c * u + s * v, z - s * u + c * v)
@@ -247,7 +292,7 @@ function surfAttitude(x, z, yaw, edge) {
   const bank = atan2(right - left, 0.548) * 0.75
   return { y: base + 0.019 + 0.067 * abs(sin(edge)), pitch, bank }
 }
-function surfRider(m, p, o) {
+export function surfRider(m, p, o) {
   const r = p.ride,
     k = o.surf
   const edged = r.rail || 0,
@@ -268,7 +313,7 @@ function surfRider(m, p, o) {
   m.turn = mix(m.turn, turn, k)
   m.edgeLift = grip * edged
 }
-function surfEquipment(m, p, o) {
+export function surfEquipment(m, p, o) {
   const entry = step(-34, -22, o.bore),
     exit = step(14, 3, o.shore)
   const ride = entry * exit
@@ -360,7 +405,7 @@ const dorsal = loft(
   ],
   14
 )
-function riverDolphin(t, k, c) {
+export function riverDolphin(t, k, c) {
   hull(porpoiseHull, c, 5.365)
   const flex = 0.51 * sin(t),
     back = fade(c, 0x172638, 0.62)
@@ -382,17 +427,17 @@ function riverDolphin(t, k, c) {
 }
 // Longboards in the line-up are deliberately broad, with a round nose
 // and a bright rail visible a few seconds before the encounter.
-function longboardSection(t, a) {
+export function longboardSection(t, a) {
   const w = (1 - 0.12 * t) * sqrt(max(0, 1 - t ** 4))
   return [-0.346 * w * sin(a), 0.074 * t ** 4 + 0.042 * w * cos(a), t * 1.241]
 }
 const riverLongboard = surface(20, 36, (j, a) => longboardSection(sin(half * (j / 18 - 1)), a))
 // The transverse bands share rings with the deck, even on the rocker.
 const riverBands = [11, 14].map(i => surface(20, 2, (j, a) => longboardSection((i + j * 0.6) / 18, a)))
-const riverSuits = [0xfc5834, 0xead039, 0x2273d1, 0xb63085, 0xed6225, 0x4f47a0, 0xef3c54, 0xf4b62c]
+export const riverSuits = [0xfc5834, 0xead039, 0x2273d1, 0xb63085, 0xed6225, 0x4f47a0, 0xef3c54, 0xf4b62c]
 // Cut the stripe from the same rings as the rash guard. It bends over
 // both shoulder blades rather than floating above the swimmer's back.
-const waveStripe = (() => {
+export const waveStripe = (() => {
   const out = []
   function p(j, t) {
     const a = shirt.grid[24 + mod(j, 12)],
@@ -406,10 +451,10 @@ const waveStripe = (() => {
   }
   return mesh(out)
 })()
-function strokePhase(h) {
+export function strokePhase(h) {
   return (time + h.s * 0.381) * (h.variant % 2 ? 4.94 : 5.25)
 }
-function riderFoil(c, k) {
+export function riderFoil(c, k) {
   draw(riverLongboard, 0, 0, 0, 1, 1, 1, c, 4.33)
   draw(riverLongboard, 0, 0.013, 0, 0.908, 0.936, 0.973, 0xfff7db, 4.33)
   for (const a of signs)
@@ -419,7 +464,7 @@ function riderFoil(c, k) {
     })
   if (k > 0.02) at(0, -0.037, 0.906, -0.53, 0, 0, () => draw(gem, 0, 0, 0, 0.035, 0.226, 0.203, c, 4.21))
 }
-function riverSwimmer(h, s, k, fling) {
+export function riverSwimmer(h, s, k, fling) {
   const paddle = h.activity === 'paddler',
     v = h.variant,
     t = time + h.s * 0.381
@@ -543,7 +588,7 @@ function riverSwimmer(h, s, k, fling) {
         draw(gem, q, boreLevel(x + q, z + l) + 0.026, l, r * 1.7, r, (paddle ? 4.71 : 2.8) * r, linen, 1.88)
     }
 }
-function looseTimber(h, t, k) {
+export function looseTimber(h, t, k) {
   // A loose section of wharf, split at one end. The battens and knotted
   // line distinguish it from both a vehicle and an upright obstacle.
   at(0, 0.063, 0, 0, 0, 0, () => {
@@ -571,7 +616,7 @@ function looseTimber(h, t, k) {
 }
 // Keep the nose tangent to a winding path through the centre of the
 // lane. Sample it again on contact so an Aura vault starts in this pose.
-function porpoiseGlide(h, s, z, t) {
+export function porpoiseGlide(h, s, z, t) {
   const angle = 0.841 * (h.s - s),
     bend = h.variant % 2 ? -1 : 1
   const drift = 0.634 * bend * sin(angle)
@@ -582,7 +627,7 @@ function porpoiseGlide(h, s, z, t) {
   const color = [0x75bfd1, 0xe29672, 0x94adbc, 0xe69e8d][h.variant % 4]
   return { drift, yaw, tilt, rise, up, color }
 }
-function boreActor(h, s) {
+export function boreActor(h, s) {
   const x = h.l * LANE,
     z = D - s,
     t = time * 4.48 + h.s,
@@ -648,7 +693,7 @@ const curlingFoam = (() => {
 })()
 // Spindrift forms at the lip on the breaking side of the bore. Spawn in
 // wave space along the crest and let each droplet fall back under gravity.
-function boreSpray(o) {
+export function boreSpray(o) {
   const { bore, beach } = courseAt(D),
     scale = step(9, 45, D - bore) * step(8, 55, beach - D)
   if (scale < 0.02) return
