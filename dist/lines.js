@@ -105,6 +105,10 @@ function loseLine() {
   line.pass = 0
   line.launch = undefined
 }
+const flowChain = 3,
+  flowSeconds = 7,
+  flowMaxSeconds = 9,
+  flowExtension = 1.65
 function link(name, points = 2, plain = false) {
   if (mode !== 'play' || runner.inv > 0) return
   const l = line,
@@ -126,7 +130,7 @@ function link(name, points = 2, plain = false) {
   l.peak = max(l.chain, l.peak)
   l.until = elapsed + 4.8
   l.last = elapsed
-  if (l.chain >= 3) l.flow = active ? min(9, l.flow + 1.65) : 7
+  if (l.chain >= flowChain) l.flow = active ? min(flowMaxSeconds, l.flow + flowExtension) : flowSeconds
   const award = points * (active ? 2 : 1)
   score += award
   chargeBoost(plain ? 2 : clamp(points, 3, 7))
