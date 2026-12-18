@@ -65,8 +65,8 @@ function railWheels(q, t) {
       const seat = height(q.nose) + c * y - b * z - bayLevel(station)
       const pace = 1 - exp(-6.34 * age)
       const spread = clamp(q.x + x + a * (2.965 + 0.28 * i + 0.71 * scatter) * pace, -4.39, 4.39)
-      const s = station + (runState.D - q.d) * exp(-(0.81 + 0.14 * scatter) * age) + (2.17 + 0.764 * scatter) * pace
-      const near = runState.D - s
+      const s = station + (D - q.d) * exp(-(0.81 + 0.14 * scatter) * age) + (2.17 + 0.764 * scatter) * pace
+      const near = D - s
       occlusion = max(step(0.422, 0.617, t), step(cam.z - 3.59, cam.z - 0.76, near))
       if (occlusion >= 1) continue
       at(q.x, bayLevel(s) - trackY, near, 0, 0, 0, () => {
@@ -120,7 +120,7 @@ function railLaunch(q, t) {
     c = carriage,
     old = occlusion
   const lift = t * (15.87 - 8.21 * t),
-    advance = runState.D - q.d + 7.39 * (1 - exp(-5.388 * t))
+    advance = D - q.d + 7.39 * (1 - exp(-5.388 * t))
   const roll = t * (1.18 + 3.31 * t),
     turn = 1.84 * t
   const sweep = t * (6.98 + 12.1 * t)
@@ -160,14 +160,14 @@ function railSplit(q, t) {
   const deep = max(0, q.d - q.nose),
     flight = 1 - exp(-9 * t)
   const shove = flight * (5.743 + deep)
-  const advance = runState.D - q.d + shove
+  const advance = D - q.d + shove
   const y = t * (10.172 - 15.79 * t),
     port = q.x > 0 ? -1 : q.x < 0 ? 1 : a
   const flash = step(0.041, 0.118, t)
   const clear = step(0.323, 0.526, t)
   function cast(j, dx, dy, dz, rx, ry, rz, py, pz, end = clear) {
     if (!parts[j]) return
-    const passed = runState.D - q.nose - advance + dz + pz
+    const passed = D - q.nose - advance + dz + pz
     occlusion = max(end, step(0.11, 2.91, passed))
     if (occlusion >= 1) return
     const x = clamp(q.x + dx, -3.522, 3.522) - q.x
@@ -234,7 +234,7 @@ function railBurst(q, t) {
   const burst = q.burst,
     surge = step(0, 0.059, t) * step(0.32, 0.088, t)
   const scale = (burst ? 1.144 : 0.664) * (q.spend ? 1 : 0.68)
-  const advance = runState.D - q.d + 3.67 * (1 - exp(-7.1 * t))
+  const advance = D - q.d + 3.67 * (1 - exp(-7.1 * t))
   layer = 2
   impactLocal(q, advance, () => {
     if (surge * scale > railHeat.power) {

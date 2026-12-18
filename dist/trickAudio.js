@@ -647,7 +647,7 @@ function createTrickAudio(ctx, output, clip) {
     const p = s.wild ? frontier[s.index] : coast[s.id]
     const weight = clamp(speed / 87),
       ramp = !!line.flight
-    const pitch = 1 + 0.047 * sin(runState.D * 1.714) - 0.039 * ramp + 0.029 * weight
+    const pitch = 1 + 0.047 * sin(D * 1.714) - 0.039 * ramp + 0.029 * weight
     const scale = (1.184 + 0.079 * weight) * (ramp ? 1.13 : 1)
     const whip = s.wild ? ['atv', 'kart', 'jet'].includes(s.wild.rig) : id === 3 || id === 6 || id === 8
     const arc = id === 4 || id === 21 ? 0.39 : id === 1 || id === 17 || id === 5 ? 0.79 : 0.58
@@ -736,7 +736,7 @@ function createTrickAudio(ctx, output, clip) {
   function move(sec, type) {
     const id = sec.wild ? 10 + sec.index : sec.id
     const kit = sec.wild ? frontier[sec.index] : coast[sec.id]
-    const pitch = 1 + 0.043 * sin(1.581 * runState.D) + 0.031 * step(21, 112, speed)
+    const pitch = 1 + 0.043 * sin(1.581 * D) + 0.031 * step(21, 112, speed)
     const side = clamp(0.076 * runner.x, -0.22, 0.22)
     if (type === 'dive') {
       // A dive can begin in midair, before the surface is within reach.
@@ -924,13 +924,13 @@ function createTrickAudio(ctx, output, clip) {
       ['pock', 0.552, 0.168, 1.014]
     ]
   }
-  function deflect(material, sign, kind, place = runState.D, called = false, shoulder = sign) {
+  function deflect(material, sign, kind, place = D, called = false, shoulder = sign) {
     // Keep the first pressure pulse local. Send the moving object's
     // response to the side where its parts actually land.
     const sub = material === 'underwater',
       pace = clamp(speed / 132),
       pan = Math.sign(sign) || 0
-    const pitch = 0.938 + 0.086 * pace + 0.041 * sin(runState.D * 0.271),
+    const pitch = 0.938 + 0.086 * pace + 0.041 * sin(D * 0.271),
       gain = 0.937 + 0.064 * pace
     const now = ctx.currentTime,
       weight = gain * 1.066
@@ -1130,7 +1130,7 @@ function createTrickAudio(ctx, output, clip) {
     if (p.turn && a.prev < p.turn[3] && u >= p.turn[3]) hit(a, p.turn, -0.52)
     if (p.catchAt && a.prev < p.catchAt[3] && u >= p.catchAt[3]) hit(a, p.catchAt, 0.38)
     a.prev = u
-    if (!a.sweep) a.sweep = voice(a.id === 5 ? 'wash' : 'air', 0, p.rate, 0, 0, 0.171 + 0.099 * sin(runState.D))
+    if (!a.sweep) a.sweep = voice(a.id === 5 ? 'wash' : 'air', 0, p.rate, 0, 0, 0.171 + 0.099 * sin(D))
     const v = trickPhase(t),
       lobe = sin(PI * v),
       turn = sin(TAU * v)

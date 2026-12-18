@@ -23,7 +23,7 @@ const grateRow = (() => {
   return [plates, perforations, stripe, bolts].map(fittings)
 })()
 function terminalBay(s, sec) {
-  const near = step(71, 39, abs(s - runState.D)),
+  const near = step(71, 39, abs(s - D)),
     edge = sec.end === 5
   box(0, -0.254, 0, 10.21, 0.464, 10, 0x2e3b3e, 6.29)
   for (const lane of lanes) {
@@ -417,8 +417,8 @@ function driftSpray(rim, offset) {
   occlusion = old
 }
 function reservoirEdge() {
-  const { cliff } = courseAt(runState.D),
-    offset = runState.D - cliff
+  const { cliff } = courseAt(D),
+    offset = D - cliff
   if (offset < -215 || offset > 154) return
   const before = occlusion
   // Layer two distant cirques behind the breach, clear of the wind

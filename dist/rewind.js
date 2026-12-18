@@ -44,7 +44,7 @@ function recordFrame(force = false) {
     if (c.line) counts.set(c.line, c.line.count)
   }
   const scene = {
-    D: runState.D,
+    D,
     time,
     speed,
     elapsed,
@@ -125,7 +125,7 @@ function rewindPower() {
   return uiState.mode === 'rewind' ? step(0, 0.22, reel.age) * step(rewindDuration, rewindDuration - 0.23, reel.age) : 0
 }
 function restoreFrame(f) {
-  runState.D = f.D
+  D = f.D
   time = f.time
   elapsed = f.elapsed
   speed = f.speed
@@ -172,7 +172,7 @@ function rewindTick(dt) {
     const u = clamp((clock - f.elapsed) / max(1e-7, g.elapsed - f.elapsed))
     time = mix(f.time, g.time, u)
     elapsed = clock
-    runState.D = mix(f.D, g.D, u)
+    D = mix(f.D, g.D, u)
     speed = mix(f.speed, g.speed, u)
     // Tilt once from the recorded bank. Render-only frames during a
     // paused rewind must leave the horizon at its last sampled angle.
@@ -199,7 +199,7 @@ function rewindTick(dt) {
   runState.record = false
   reel.settle = 0.42
   uiState.mode = 'play'
-  weather(runState.D)
+  weather(D)
   audio.setLive(true)
   audio.fx('rejoin')
   if (line.surge) audio.fx('surge', boostSeconds - line.surge)
@@ -227,13 +227,13 @@ function rewindWake() {
   layer = 1
   for (let j = 1; j <= (geomDetail > 0.48 ? 3 : 2); j++) {
     const distance = j * (1.66 + 0.056 * speed) * power
-    while (next < v.length && v[next].D < runState.D + distance) next++
+    while (next < v.length && v[next].D < D + distance) next++
     if (next >= v.length) break
     const f = v[next++],
-      z = runState.D - f.D
+      z = D - f.D
     occlusion = 1 - (0.36 - 0.072 * j) * power
     suitLight = j === 1 ? 64 : 80
-    at(0, height(f.D) - trackY, z, tilt(f.D) - tilt(runState.D), 0, 0, () => {
+    at(0, height(f.D) - trackY, z, tilt(f.D) - tilt(D), 0, 0, () => {
       avatar({ ...f.player, echo: true, shield: false, inv: 0 }, posture(f.D))
     })
   }
@@ -249,7 +249,7 @@ function rewindWake() {
     const angle = a * (4.37 * f + 1.1 * phase) + 5.915 * j
     const r = power * (1.75 + 1.81 * (1 - f) + 0.49 * sin(37.8 * j))
     const x = p.x * 0.87 + r * cos(angle) * (1 - 0.046 * z)
-    const y = height(runState.D - z) - trackY + 1.55 + r * 0.71 * sin(angle) + p.jump
+    const y = height(D - z) - trackY + 1.55 + r * 0.71 * sin(angle) + p.jump
     const w = 0.052 * power * step(0, 0.18, f) * step(1, 0.864, f)
     if (w > 0.001) {
       const dx = a * 0.22 * sin(angle),

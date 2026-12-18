@@ -2,12 +2,12 @@
 const {Builder,record,outcome}=require('./replay.cjs')
 
 const observeSource=`(()=>{
- const out={mode:uiState.mode,D:runState.D,speed,target:runner.target,x:runner.x,jump:runner.jump,low:runner.low,lane:LANE,hz:[]};
+ const out={mode:uiState.mode,D,speed,target:runner.target,x:runner.x,jump:runner.jump,low:runner.low,lane:LANE,hz:[]};
  if(uiState.mode!=='play')return out;
  for(const h of hazards){
   if(h.hit)continue;
   const n=obstacleS(h);
-  if(n<runState.D-6||n>runState.D+speed*1.8+24)continue;
+  if(n<D-6||n>D+speed*1.8+24)continue;
   out.hz.push({n,x:actorX(h,n),type:h.type,depth:obstacleDepth(h)})
  }
  return out
@@ -65,9 +65,9 @@ function driver({seed=7,jumpEvery=[1.4,3.2],swipeShare=.25,dodge=()=>true,lazy=0
 }
 
 const pilotSource=`(()=>{
- const p=runner,out={mode:uiState.mode,D:runState.D,speed,target:p.target,x:p.x,jump:p.jump,low:p.low,air:p.airTime,crouch:p.crouch,shield:p.shield,inv:p.inv,rewinds:reel.left,lane:LANE,hz:[],rows:[],goals:[]};
+ const p=runner,out={mode:uiState.mode,D,speed,target:p.target,x:p.x,jump:p.jump,low:p.low,air:p.airTime,crouch:p.crouch,shield:p.shield,inv:p.inv,rewinds:reel.left,lane:LANE,hz:[],rows:[],goals:[]};
  if(uiState.mode!=='play')return out;
- const sec=section(runState.D),f=line.forks.get(sec.start),v=Math.max(speed,1);
+ const sec=section(D),f=line.forks.get(sec.start),v=Math.max(speed,1);
  out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  out.end=sec.end/speedAt(sec.finish);out.u=sec.u;out.len=sec.len;out.key=transferKey(sec.id);out.locked=line.transfer===sec.finish;
  out.roll=line.roll?{land:line.roll.land,abort:!!line.roll.abort}:null;
@@ -75,11 +75,11 @@ const pilotSource=`(()=>{
  for(const h of hazards){
   if(h.hit)continue;
   const n=obstacleS(h);
-  if(n<runState.D-8||n>runState.D+v*2.2+24)continue;
+  if(n<D-8||n>D+v*2.2+24)continue;
   out.hz.push({n,x:actorX(h,n),type:h.type,depth:obstacleDepth(h),cv:closingSpeed(h,n)})
  }
  if(f){
-  for(const r of f.rows)if(r.s>runState.D+1&&r.s<runState.D+v*2.2)out.rows.push({s:r.s,l:r.l});
+  for(const r of f.rows)if(r.s>D+1&&r.s<D+v*2.2)out.rows.push({s:r.s,l:r.l});
   if(!f.choice)out.goals.push({kind:'gate',s:f.gate.s,l:f.gate.l,key:'up',at:.36});
   else if(f.choice===1&&!f.stamp)out.goals.push({kind:'compass',s:f.mid.s,l:f.mid.l,key:'up',at:.38});
   if(!f.bonus)out.goals.push({kind:f.move,s:f.skill.s,l:f.skill.l,key:f.move==='LAUNCH'?'up':'down',at:f.move==='LAUNCH'?.18:.22});
@@ -209,7 +209,7 @@ const frontierSeconds=[33,33,34,34,34,33,33,33,33,33,33,33];
 
 const watchSource=`(()=>{
  const live=uiState.mode==='play'||uiState.mode==='fall'||uiState.mode==='rewind'||uiState.mode==='pause'||uiState.mode==='over';
- const sec=live?section(runState.D):null,f=sec&&line.forks.get(sec.start);
+ const sec=live?section(D):null,f=sec&&line.forks.get(sec.start);
  return {mode:uiState.mode,quality,expedition:runState.expedition,practice:runState.practice?runState.practice.slot:null,left:reel.left,record:runState.record,best,showFPS:uiState.showFPS,muted,shieldStyle,coat:journal.coat,
   ride:sec?(sec.wild?sec.wild.name:routes[sec.id].name)+(sec.round?' #'+(sec.round+1):''):null,
   fork:f?{choice:f.choice,stamp:f.stamp,bonus:!!f.bonus,won:f.won,gates:f.event.length,trial:f.trial}:null,
@@ -672,7 +672,7 @@ const menus={
    let idle=true;
    const crash=on=>()=>{drive.crash(on);return []};
    const w=watch(steps([
-    [0,(s,g)=>g.read('movePrompt(section(runState.D)).cue').startsWith('SWIPE'),null],[.4,null,()=>{idle=false;return []}],[4,'play',tap('Pause')],[.8,'pause',tap('RESUME')],
+    [0,(s,g)=>g.read('movePrompt(section(D)).cue').startsWith('SWIPE'),null],[.4,null,()=>{idle=false;return []}],[4,'play',tap('Pause')],[.8,'pause',tap('RESUME')],
     [5,'play',crash(true)],[.5,'fall',tap('Rewind two seconds, 2 remaining')],[0,'play',crash(false)],
     [2,null,{type:'resize',width:568,height:320}],[4,'play',crash(true)],[0,'fall',null],[3,'over',tap('Best runs')],[1,'scores',tap('RESULTS')]
    ],(g,frame,i,s)=>idle?[]:drive(g,frame,i,s)));
@@ -861,14 +861,14 @@ const crashes={
 Object.assign(scenarios,crashes);
 
 const huntSource=pred=>`(()=>{
- const p=runner,v=Math.max(speed,1),out={mode:uiState.mode,D:runState.D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
+ const p=runner,v=Math.max(speed,1),out={mode:uiState.mode,D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
  if(uiState.mode!=='play')return out;
- const sec=section(runState.D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
+ const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  for(const h of hazards){
   const n=obstacleS(h);
-  if(n<runState.D-8||n>runState.D+v*2.4+24)continue;
-  const t=(n-runState.D)/Math.max(1,v+closingSpeed(h,n)),k=contactModel(h,n);
-  out.hz.push({key:h.s+':'+h.l+':'+h.type,hit:!!h.hit,l:Math.round(actorX(h,n)/LANE),t,ok:!h.hit&&!!(${pred})(h,n,k,runState.D+v*t)})
+  if(n<D-8||n>D+v*2.4+24)continue;
+  const t=(n-D)/Math.max(1,v+closingSpeed(h,n)),k=contactModel(h,n);
+  out.hz.push({key:h.s+':'+h.l+':'+h.type,hit:!!h.hit,l:Math.round(actorX(h,n)/LANE),t,ok:!h.hit&&!!(${pred})(h,n,k,D+v*t)})
  }
  return out
 })()`
@@ -995,17 +995,17 @@ const gaps={
  }
 };
 const windowSource=`(()=>{
- const p=runner,v=Math.max(speed,1),now=timeAt(runState.D),out={mode:uiState.mode,D:runState.D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
+ const p=runner,v=Math.max(speed,1),now=timeAt(D),out={mode:uiState.mode,D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
  if(uiState.mode!=='play')return out;
- const sec=section(runState.D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
+ const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  for(const h of hazards){
   const n=obstacleS(h);
-  if(n<runState.D-12||n>runState.D+v*3.4+30)continue;
+  if(n<D-12||n>D+v*3.4+30)continue;
   const back=obstacleDepth(h);
   const front=h.id===9?(h.activity==='paddler'||!h.type?1.25:Math.min(.9,back)):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1?airFront(h):h.id===5?1:.43;
-  const solve=off=>{let lo=runState.D,hi=runState.D+v*4+40;if(obstacleS(h,lo)+off<=lo)return lo;for(let j=0;j<48;j++){const m=(lo+hi)/2;if(obstacleS(h,m)+off>m)lo=m;else hi=m}return hi};
+  const solve=off=>{let lo=D,hi=D+v*4+40;if(obstacleS(h,lo)+off<=lo)return lo;for(let j=0;j<48;j++){const m=(lo+hi)/2;if(obstacleS(h,m)+off>m)lo=m;else hi=m}return hi};
   const a=solve(-front),b=solve(back);
-  if(b<=runState.D&&!h.hit)continue;
+  if(b<=D&&!h.hit)continue;
   out.hz.push({key:h.s+':'+h.l+':'+h.type,hit:!!h.hit,l:Math.round(actorX(h,a)/LANE),t0:timeAt(a)-now,t1:timeAt(b)-now,kind:contactModel(h,a)})
  }
  return out
@@ -1018,9 +1018,9 @@ const lateSpraySource=`(()=>{
  for(const q of line.impacts){
   const land=lands[q.kind],t=contactAge(q);
   if(land===undefined||t<0||t>=contactLife)continue;
-  const reach=1-Math.exp(-11.5*t),ahead=t*(25.2-22.72*t)+Math.max(0,q.d-q.nose+.36)*reach,travel=runState.D-q.d,age=Math.max(0,t-land);
+  const reach=1-Math.exp(-11.5*t),ahead=t*(25.2-22.72*t)+Math.max(0,q.d-q.nose+.36)*reach,travel=D-q.d,age=Math.max(0,t-land);
   const s=q.nose+travel+mix(ahead,2.38,step(land-.231,land,t))-travel*age*age/((age+.032)*Math.max(.01,t));
-  if(Math.max(step(.826,1.147,t),step(cam.z-4.063,cam.z-1.883,runState.D-s))>=1)continue;
+  if(Math.max(step(.826,1.147,t),step(cam.z-4.063,cam.z-1.883,D-s))>=1)continue;
   for(const [splash,n] of sprays[q.kind]){
    const a=t-splash+.051;
    if(a<=.394)continue;

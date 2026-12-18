@@ -113,7 +113,7 @@ function deflect(h, nose, spend) {
   // including a rival kart staggered just behind this row.
   let side = h.l || Math.sign(x - runner.x) || ((h.variant || 0) % 2 ? 1 : -1)
   if (!h.l && hazards.some(o => o !== h && !o.hit && o.l === side && abs(obstacleS(o) - nose) < 8)) side = -side
-  const q = { kind, sound, side, spend, at: elapsed, d: runState.D, x, nose, h: { ...h } }
+  const q = { kind, sound, side, spend, at: elapsed, d: D, x, nose, h: { ...h } }
   if ([freightDeflection, pisteDeflection, mineralDeflection, snowmanDeflection].includes(propMotion.get(kind))) {
     q.clearance = Infinity
     for (const o of hazards) {
@@ -192,14 +192,14 @@ function impactCamera(slope) {
 // Keep the same height, bank and bend as the current length of track.
 function impactLocal(q, advance, draw) {
   const s = q.nose + advance
-  at(q.x, height(s) - trackY, runState.D - s, tilt(s), 0, 0, draw)
+  at(q.x, height(s) - trackY, D - s, tilt(s), 0, 0, draw)
 }
 // Draw the original model at the local origin, cancelling its normal
 // course transform without changing its animation or phase seed.
 function impactModel(q, model = q.h) {
   const s = obstacleS(q.h)
   at(0, 0, 0, -tilt(s), 0, 0, () => {
-    at(-actorX(model, s), trackY - height(s), s - runState.D, 0, 0, 0, () => hazard(model, s))
+    at(-actorX(model, s), trackY - height(s), s - D, 0, 0, 0, () => hazard(model, s))
   })
 }
 
@@ -219,7 +219,7 @@ function looseParts(q) {
     fractureFrames = []
     modelPart(0)
     M = identity
-    at(0, 0, 0, -angle, 0, 0, () => at(-x, trackY - height(s), s - runState.D, 0, 0, 0, () => hazard(q.h, s)))
+    at(0, 0, 0, -angle, 0, 0, () => at(-x, trackY - height(s), s - D, 0, 0, 0, () => hazard(q.h, s)))
     // Rewind shares immutable hits. Give each one a single compact
     // store and free the builders' spare capacity.
     let count = 0
@@ -277,7 +277,7 @@ function drawPieces(items, coarse = null, fine = null) {
 // All trajectories are functions of the impact time, even in reverse.
 function impactWake(q, t) {
   const { h, side, spend, sound: k } = q,
-    travel = runState.D - q.d
+    travel = D - q.d
   const back = layer,
     mask = occlusion
   const wet = k === 'splash',
@@ -294,7 +294,7 @@ function impactWake(q, t) {
     const f = 1 - exp(-10 * t),
       w = 1.04 + 1.465 * f,
       z = 0.47 - 2.61 * f + travel * (1 - exp(-0.63 * t))
-    const cy = height(runState.D - z) - trackY + swell(q.x, z) + clamp(low, 0.76, 1.62)
+    const cy = height(D - z) - trackY + swell(q.x, z) + clamp(low, 0.76, 1.62)
     const hot = step(0.29, 0.073, t)
     occlusion = 1 - 0.9 * hot
     for (const a of signs) {
@@ -319,7 +319,7 @@ function impactWake(q, t) {
       if (f <= 0 || f >= 1) continue
       const x = q.x + a * (0.65 + 0.27 * u + (1.53 + 2.1 * v) * f)
       const z = travel * (1 - exp(-0.75 * t)) - 0.57 - 1.66 * f * (2 - v)
-      const y = height(runState.D - z) - trackY + low + (rail ? 1.336 : 1.03) * u + f * (1.36 + v) - f * f * 2.342
+      const y = height(D - z) - trackY + low + (rail ? 1.336 : 1.03) * u + f * (1.36 + v) - f * f * 2.342
       const size = (rail ? 0.188 : 0.124) * (0.53 + 0.91 * v)
       occlusion = 1 - 0.963 * step(1, 0.56, f)
       at(x, y, z, 6.73 * f + i, 7.196 * u + 5.12 * f, a * (1.31 + f * 4.71), () => {
@@ -356,7 +356,7 @@ function impactWake(q, t) {
     const g = sub ? -1.4 : snow || sand ? 10.1 : 14.9
     const y1 = y0 + (sub ? 2.2 * u : 1.43 + v * 7.34) * t - g * t * t
     if (y1 < 0 && !sub) continue
-    const y = y1 + height(runState.D - z) - trackY + swell(x, z)
+    const y = y1 + height(D - z) - trackY + swell(x, z)
     occlusion = 1 - glow * (spend ? 0.94 : 0.67) * step(cam.z - 0.39, cam.z - 2.37, z)
     const size = (0.039 + 0.084 * drift) * glow
     const s = sin(j * 19 + q.nose)

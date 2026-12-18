@@ -141,7 +141,7 @@ const weatherBand = (() => {
     floorY = new Float32Array(rows)
   let first = 0
   function shelters() {
-    first = floor(runState.D * 2) * 0.5 - 6
+    first = floor(D * 2) * 0.5 - 6
     roof.fill(-500)
     // Use the same two endpoints as each ten-metre road or water tile.
     // This keeps a contact on its face even at a change in gradient.
@@ -167,7 +167,7 @@ const weatherBand = (() => {
         const x = a[k + 3] + p[0] * a[k] + p[1] * a[k + 1] + p[2] * a[k + 2]
         const w = p[3] * abs(a[k]) + p[4] * abs(a[k + 1]) + p[5] * abs(a[k + 2])
         if (w < 0.206 || abs(x) > 13.5 + w) continue
-        const z = runState.D - first - a[k + 11] - p[0] * a[k + 8] - p[1] * a[k + 9] - p[2] * a[k + 10]
+        const z = D - first - a[k + 11] - p[0] * a[k + 8] - p[1] * a[k + 9] - p[2] * a[k + 10]
         const d = p[3] * abs(a[k + 8]) + p[4] * abs(a[k + 9]) + p[5] * abs(a[k + 10])
         if (d < 0.196 || z + d < -0.37 || z - d > 44.37 || d * w < 0.192) continue
         const top =
@@ -191,7 +191,7 @@ const weatherBand = (() => {
     let blocked = 0
     for (let j = -5; j <= 5; j++)
       for (let i = -2; i <= 2; i++) {
-        const t = Math.round((runState.D - first) * 2) + j
+        const t = Math.round((D - first) * 2) + j
         if (roof[t * cols + 26 + Math.round(runner.x * 2) + i] > floorY[t] + 2.13) blocked++
       }
     return blocked / 55
@@ -281,11 +281,11 @@ const weatherBand = (() => {
       f = w.front
     if (!f) return
     const snow = f.snowfall
-    if (w.submerged > 0.005 || (!runState.expedition && section(runState.D).id === 5) || max(snow, f.rain) < 0.007) {
+    if (w.submerged > 0.005 || (!runState.expedition && section(D).id === 5) || max(snow, f.rain) < 0.007) {
       w.shelter = 0
       return
     }
-    const sec = section(runState.D),
+    const sec = section(D),
       water = sec.wild ? sec.wild.water : sec.id === 3 || sec.id === 9
     const bore = water && !runState.expedition && sec.id === 9
     const flight = sec.id === 1,
@@ -302,13 +302,13 @@ const weatherBand = (() => {
     // Keep snow drifting over the same mountain across ride boundaries.
     const drift = runState.expedition ? 1.69 : -1.28
     const wet = w.rain,
-      centreBand = band(runState.D, f),
+      centreBand = band(D, f),
       gradient = f.strength * step(0.012, 0.128, wet)
-    const levelAt = bore ? boreLevel : (x, z) => waveY(x, runState.D - z, time)
+    const levelAt = bore ? boreLevel : (x, z) => waveY(x, D - z, time)
     for (let i = 0; i < count; i++) {
       const p = particles[i],
         s = first + mod(p.station - first, 42),
-        z = runState.D - s
+        z = D - s
       const depth = (s - first) * 2,
         row = Math.round(depth),
         lo = floor(depth)
@@ -355,7 +355,7 @@ const weatherBand = (() => {
           draw(drop, 0, 0, 0, width, length, width, tint, -1.21)
           M = old
         }
-        if (!impact || t > 0.248 || s - runState.D > 22 || abs(p.x) > 4.77) continue
+        if (!impact || t > 0.248 || s - D > 22 || abs(p.x) > 4.77) continue
         const col = 26 + Math.round(p.x * 2)
         if (roof[row * cols + col] > h + 0.232) continue
         // Gravel soaks through. Splash on the crown of the rail or on the

@@ -5,7 +5,7 @@ function pisteDeflection(q, t, cast) {
   if (t > 0.719) return
   const { side: a, kind: k } = q
   const { flight, fade, hop, span, snap, toss } = projectiles(q, t, cast, 0.932)
-  const behind = runState.D - q.nose
+  const behind = D - q.nose
   const ground = max(step(cam.z - 3.94, cam.z - 1.95, behind), step(0.417, 0.547, t))
   cast(0, { fade: ground })
   for (const b of signs) {

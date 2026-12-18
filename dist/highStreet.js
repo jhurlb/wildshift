@@ -107,7 +107,7 @@ function tramWay(s, sec, cross) {
 function tramFeeder(s) {
   const x = 4.39,
     y = 6.084,
-    t = timeAt(runState.D) - timeAt(s) + 0.353
+    t = timeAt(D) - timeAt(s) + 0.353
   for (let i = -2; i <= 2; i++)
     at(x + 0.092 * i, y, 0, 0, 0, half, () => {
       cyl(0, 0, 0, 0.226, 0.072, cream, 0.786, 8, 6.19)

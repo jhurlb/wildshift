@@ -5,7 +5,7 @@ const fallDuration = 1.55
 // before drawing so the rig can use its ordinary foot and hand solves.
 function fallFrame(p, x, y, z, rx, ry, rz, draw, pivotY = 0) {
   const saved = M,
-    a = tilt(runState.D)
+    a = tilt(D)
   M = transform(p.x, 0, 0, a, 0, 0)
   M = transform(x, y + pivotY, z, rx, ry, rz)
   M = transform(0, -pivotY, 0)
@@ -18,7 +18,7 @@ function fallFrame(p, x, y, z, rx, ry, rz, draw, pivotY = 0) {
 // shadow makes a grounded object look as though it is still airborne.
 const tumbleContact = { x: 0, y: 0, z: 0, weight: 0 }
 function fallContact(q, x, z, lift = 0) {
-  const r = tilt(runState.D),
+  const r = tilt(D),
     f = tumbleContact
   f.x = q.x + x
   f.y = -z * sin(r)

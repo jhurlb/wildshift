@@ -321,7 +321,7 @@ function bayBoom(x, s, fling) {
 // just over a tucked rider. Light from the surface catches its breast.
 function skimGull(h, s, river) {
   const x = h.l * LANE,
-    z = runState.D - s,
+    z = D - s,
     t = time + h.s,
     glide = step(-25, -2, z)
   const w = river ? boreLevel(x, z) : waveY(x, s, time) * 0.43

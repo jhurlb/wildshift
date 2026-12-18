@@ -173,9 +173,9 @@ function steer(p, o, dt) {
     return
   }
   const response = steeringSpeed(),
-    slopeSpeed = response / cos(tilt(runState.D))
+    slopeSpeed = response / cos(tilt(D))
   const contact = step(0.26, 0, o.hop + p.jump)
-  const bend = roadBend(runState.D)
+  const bend = roadBend(D)
   const arc = clamp(bend * response * response * 0.034, -0.46, 0.46)
   const steer = clamp(((vx - p.snowV) / dt) * 0.018, -1, 1)
   const load = clamp(steer + arc - 0.31 * sin(phase), -1, 1)
@@ -197,10 +197,10 @@ function closeVehicle(p, pose) {
     reach = 0.26 * speed
   let close = 0
   for (const h of hazards) {
-    if (h.hit || h.type || h.id !== pose.id || h.s > runState.D + reach) continue
+    if (h.hit || h.type || h.id !== pose.id || h.s > D + reach) continue
     const side = (p.x - h.l * LANE) * dir
     if (side < 0 || side >= LANE) continue
-    const z = obstacleS(h) - runState.D
+    const z = obstacleS(h) - D
     if (z + obstacleDepth(h) > 0) close = max(close, step(reach, 0.1 * speed, z) * step(LANE, 1.48, side))
   }
   return close * dir

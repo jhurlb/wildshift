@@ -7,7 +7,7 @@ function frontierScene(s, sec, branch) {
   if (frontierTransfer(s, sec, branch)) return
   const { index: i, u, end } = sec,
     k = floor(u / 10)
-  const d = abs(s - runState.D) / (0.64 + 0.36 * geomDetail),
+  const d = abs(s - D) / (0.64 + 0.36 * geomDetail),
     near = step(68, 26, d),
     fine = step(37, 13, d)
   const airshow = (i === 1 || i === 7) && u > sec.len * 0.67 && end > sec.len * 0.046
@@ -427,7 +427,7 @@ const frontierWatershed = (() => {
   // pitches the horizon onto the elevated path.
   const datum = s => height(s) - branchHeight(s, section(s))
   return function frontierWatershed() {
-    for (let s = floor((runState.D - 55) / 90) * 90 + 45; s < runState.D + 318; s += 90) {
+    for (let s = floor((D - 55) / 90) * 90 + 45; s < D + 318; s += 90) {
       if (s < 0) continue
       const sec = section(s),
         { index: i, u, end, slot, track } = sec
@@ -440,7 +440,7 @@ const frontierWatershed = (() => {
       const snow = step(track.summit - 621, track.summit - 216, s) * step(track.lake + 293, track.lake - 21, s)
       const y = datum(s) - trackY
       const grade = (datum(s + 60) - datum(s - 60)) / 120
-      occlusion = step(211, 318, s - runState.D)
+      occlusion = step(211, 318, s - D)
       for (const a of signs) {
         if ((a < 0 && i === 1) || (i === 0 && u < 151)) continue
         const v = mod(floor(s / 90) + a * 3, 7)
@@ -450,7 +450,7 @@ const frontierWatershed = (() => {
         at(
           a * (w + 3.411 * sin(v)),
           y - 8.331,
-          runState.D - s + 13 * a,
+          D - s + 13 * a,
           0,
           0,
           0,
@@ -472,15 +472,15 @@ function frontierDistance() {
   layer = 0
   frontierWatershed()
   canyonFloor()
-  for (let s = floor((runState.D - 31) / 40) * 40 + 20; s < runState.D + 231; s += 40) {
+  for (let s = floor((D - 31) / 40) * 40 + 20; s < D + 231; s += 40) {
     if (s < 0) continue
     seed = (s + 379) * 73134
-    occlusion = step(154, 231, s - runState.D)
+    occlusion = step(154, 231, s - D)
     const sec = section(s),
       i = sec.index,
       k = floor(s / 40)
     const datum = height(s) - branchHeight(s, sec)
-    at(0, datum - trackY, runState.D - s, 0, 0, 0, () => {
+    at(0, datum - trackY, D - s, 0, 0, 0, () => {
       for (const a of signs) {
         const z = sin(s + a) * 4.31,
           n = mod(k + 3 * a, 5)
@@ -488,7 +488,7 @@ function frontierDistance() {
           if (min(sec.u, sec.end) < 19) continue
           // Bright fogged towers used to resolve as blank white silhouettes.
           // Veil them before their material loses all contrast to the sky.
-          occlusion = step(85, 142, s - runState.D)
+          occlusion = step(85, 142, s - D)
           const town = i === 11,
             port = i === 0,
             h = town ? (31 + 3 * n) * (0.342 + 0.658 * step(0, 104, sec.u)) : port ? 13 + n : 6 + n
@@ -557,7 +557,7 @@ function frontierDistance() {
           }
         }
       }
-      occlusion = step(154, 231, s - runState.D)
+      occlusion = step(154, 231, s - D)
       if (mod(s, 120) === 20) cloud((rnd() - 0.5) * 131, 32 + rnd() * 26, 0, 24 + 17 * rnd())
     })
   }
@@ -701,7 +701,7 @@ function mangroveBank(k, v, near, fine, branch, end) {
     for (let j = 0; j < 5; j++) {
       const xx = 6.21 + sin(j * 2.41) * 0.49,
         zz = 2.16 + 0.21 * j
-      const y = waveY(xx * M[0], runState.D - M[11] - zz, time)
+      const y = waveY(xx * M[0], D - M[11] - zz, time)
       draw(pebble, xx, y + 0.047, zz, 0.56 * fine, 0.079, 0.423 * fine, 0x68913e, 3.51)
       if (j === 2) draw(gem, xx, y + 0.121, zz, 0.119 * fine, 0.171, 0.137 * fine, 0xffecd3, 1.87)
     }
@@ -1070,19 +1070,19 @@ function lavaField(k, a, v, near, fine, branch, u, end) {
 // Sample both ends of each long valley section from the main grade. The
 // optional slot lowers the glider alone, never the river under its wings.
 function canyonFloor() {
-  const course = frontierCourse(runState.D),
+  const course = frontierCourse(D),
     from = course.edges[7],
     to = course.edges[8]
-  if (runState.D < from - 241 || runState.D > to + 73) return
+  if (D < from - 241 || D > to + 73) return
   const datum = s => wildHeight(s) - branchHeight(s, section(s))
-  for (let a = from + 120 * max(0, floor((runState.D - from - 53) / 120)); a < min(to, runState.D + 227); a += 120) {
+  for (let a = from + 120 * max(0, floor((D - from - 53) / 120)); a < min(to, D + 227); a += 120) {
     const b = min(a + 120, to),
       u = datum(a),
       v = datum(b)
     const snow = step(479, 127, to - (a + b) * 0.5)
     // A meltwater stream drains the ice field back into the warm basin.
     // Shear the river bed with the water to avoid leaving steps in it.
-    at(0, 0.5 * (u + v) - trackY - 37, runState.D - 0.5 * (a + b), 0, 0, 0, () => {
+    at(0, 0.5 * (u + v) - trackY - 37, D - 0.5 * (a + b), 0, 0, 0, () => {
       M[6] = (u - v) / (b - a)
       draw(basin[0], 0, 0, 0, 116, 26, b - a, fade(0x855436, 0xb5c3ce, snow), 3.45)
       box(0, -1.71, 0, 111, 3.811, b - a, fade(0x347485, 0x77c1ce, snow), 2.08)
@@ -1521,8 +1521,8 @@ function frontierGuides(s, sec) {
       })
       occlusion = old
     } else {
-      if ((i === 8 || i === 6) && s - runState.D < 65) {
-        const size = step(65, 29, s - runState.D)
+      if ((i === 8 || i === 6) && s - D < 65) {
+        const size = step(65, 29, s - D)
         for (let j = 0; j < 3; j++) {
           const q = s + 4.353 * j + a
           const d = size * (0.084 + 0.112 * abs(sin(q)))

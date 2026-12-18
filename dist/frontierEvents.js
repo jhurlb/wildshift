@@ -51,10 +51,10 @@ const frontierEvent = (() => {
     const dust = i === 5,
       ash = i === 6
     const cloud = ash ? 1.25 : dust ? 1.27 : 1.3
-    const start = floor((runState.D - 16) / 21) * 21
+    const start = floor((D - 16) / 21) * 21
     layer = 0
-    for (let s = start; s < runState.D + 99; s += 21) {
-      const depth = s - runState.D,
+    for (let s = start; s < D + 99; s += 21) {
+      const depth = s - D,
         visibility = strength * step(-13, 6, depth) * step(97, 67, depth)
       if (!visibility) continue
       const y = height(s) - trackY,
@@ -84,12 +84,12 @@ const frontierEvent = (() => {
     const salt = i === 5,
       ash = i === 6,
       leaves = i === 2
-    const start = floor((runState.D - 6) / 3),
+    const start = floor((D - 6) / 3),
       lim = quality ? 23 : 16
     layer = 2
     for (let k = start; k < start + lim; k++) {
       const s = k * 3,
-        d = s - runState.D
+        d = s - D
       const visibility = strength * step(-6, 6, d) * step(3 * (lim - 3), 3 * (lim - 8), d)
       if (visibility === 0) continue
       const ground = height(s) - trackY
@@ -170,12 +170,12 @@ const frontierEvent = (() => {
   // wash at the tail originate separately, both at the local water level.
   function breach(mark, t) {
     const u = t + 0.416
-    if (u < -1.51 || runState.D > mark.s + 32) return
+    if (u < -1.51 || D > mark.s + 32) return
     const s = mark.s + 18 - 1.043 * u,
       x = 9.574 - 1.443 * u
     const y = height(s) - trackY + 2.79 - 5.178 * u * u
     const bank = mix(-0.883, 0.934, step(-1.03, 1.114, u))
-    at(x, y, runState.D - s, 0, 0.276, 0, () => {
+    at(x, y, D - s, 0, 0.276, 0, () => {
       at(0, 0, 0, -0.441 - 0.411 * u, 0, bank, () => cetacean(u * 3.19), 0.826)
     })
     layer = 2
@@ -193,9 +193,8 @@ const frontierEvent = (() => {
           zz = r * 1.46 * sin(angle)
         const yy = sea + waveY(xx, station - zz, time)
         occlusion = 1 - 0.787 * pulse
-        draw(softPuff, xx, yy + 0.073, runState.D - station + zz, 1.41, 0.374 + 0.23 * pulse, 1.83, 0xdeffff, 8.35)
-        if (!(j % 2))
-          draw(softPuff, xx, yy + 0.267, runState.D - station + zz, 1.354, 1.712 * pulse, 1.846, 0xa9ccdb, 8.31)
+        draw(softPuff, xx, yy + 0.073, D - station + zz, 1.41, 0.374 + 0.23 * pulse, 1.83, 0xdeffff, 8.35)
+        if (!(j % 2)) draw(softPuff, xx, yy + 0.267, D - station + zz, 1.354, 1.712 * pulse, 1.846, 0xa9ccdb, 8.31)
       }
       for (let j = 0; j < 55; j++) {
         const angle = j * 2.431,
@@ -209,7 +208,7 @@ const frontierEvent = (() => {
         if (h < 0) continue
         occlusion = 1 - 0.921 * pulse
         const w = 0.063 + 0.089 * v
-        draw(gem, xx, sea + h, runState.D - station + zz, w, w * (1 + abs(2.48 - 5.012 * l)), w, ice, 1.805)
+        draw(gem, xx, sea + h, D - station + zz, w, w * (1 + abs(2.48 - 5.012 * l)), w, ice, 1.805)
       }
     }
   }
@@ -222,7 +221,7 @@ const frontierEvent = (() => {
     const s = mark.s + 32.73 - 33.31 * t + (a ? 14.72 : 0)
     const x = 2.943 - 1.71 * t + a * (5.632 + 12.443 * fan)
     const y = height(s) - trackY + 6.544 + (a ? 3.54 : 9.81) * fan + (a ? 0 : 1.719)
-    return [x, y, runState.D - s]
+    return [x, y, D - s]
   }
   const vapourTube = lathe(
     [
@@ -303,7 +302,7 @@ const frontierEvent = (() => {
   function airlift(mark, t) {
     const lift = step(-1.227, 0.481, t)
     const s = liftStation(mark, t),
-      z = runState.D - s
+      z = D - s
     if (z < -169 || z > 14) return
     const y = height(s) - trackY + 5.951 + 1.352 * lift + 0.126 * sin(time * 5.84)
     const bank = 0.067 * sin(time * 3.12),
@@ -388,7 +387,7 @@ const frontierEvent = (() => {
         if (tile) box(5.586, 0.583, -4.99 * tile, 0.193, 1.791, 0.153, graphite, 6.29)
         for (let j = 0; j < 4; j++)
           rod([5.664, 0.294 + j * 0.321, -5], [5.664, 0.294 + j * 0.321, 5], 0.067, alloy, 1, 6, 6.29)
-        const t = timeAt(runState.D) - timeAt(s)
+        const t = timeAt(D) - timeAt(s)
         for (let j = -1; j <= 1; j++) slab(t, j, phase, near)
       }
       return true
@@ -494,7 +493,7 @@ const frontierEvent = (() => {
   function switchgear(s, sec) {
     const mark = line.forks.get(sec.start)?.event[0]
     if (!mark || s !== switchStation(mark)) return false
-    const age = timeAt(runState.D) - timeAt(s) + 0.416
+    const age = timeAt(D) - timeAt(s) + 0.416
     const x = 6.753,
       h = 4.468
     plumb(() => {
@@ -540,7 +539,7 @@ const frontierEvent = (() => {
       prev = occlusion,
       pass = layer
     const pivot = f.event[1] || f.event[0]
-    const t = timeAt(runState.D) - timeAt(pivot.s)
+    const t = timeAt(D) - timeAt(pivot.s)
     const strength = f.fx
     if (i === 1) airshow(pivot, t)
     if (i === 7) airlift(pivot, t)

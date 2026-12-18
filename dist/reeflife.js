@@ -326,11 +326,11 @@ function reefFloor(s, sec) {
     y1 = bed(s + 5),
     parent = M
   M = identity
-  at(0, (y0 + y1) * 0.5 - trackY, runState.D - s, atan2(y1 - y0, 10), 0, 0, () => {
+  at(0, (y0 + y1) * 0.5 - trackY, D - s, atan2(y1 - y0, 10), 0, 0, () => {
     const span = Math.hypot(10, y1 - y0)
     if (occlusion === 1) return coastBed(s, cube, 0, -0.5, 48, 1, span, 0xd7b575, 5.21)
     coastBed(s, gardenBed, 0, 0, 1, 1, span * 0.1, 0xd7b575, 5.21)
-    const detail = step(76, 32, abs(s - runState.D) / (0.49 + 0.51 * geomDetail))
+    const detail = step(76, 32, abs(s - D) / (0.49 + 0.51 * geomDetail))
     for (let a of signs) {
       // Lines of luminous shell fragments follow the bottom, including slopes.
       for (let i = -1; i <= 1; i++) {
@@ -444,7 +444,7 @@ function whaleStation(track, side) {
 }
 function reef(s, sec, wreck = false) {
   wreck = wreck === true
-  const delta = s - runState.D
+  const delta = s - D
   if (delta < -17) return
   const depth = step(0, 57, min(sec.u, sec.end))
   const range = abs(delta) / (0.409 + 0.591 * geomDetail)
@@ -642,7 +642,7 @@ function reefMonuments(s, sec, tier) {
         draw(reefMeshes.ledge[0], -1.736 * a, -0.273, 0, 1.259, 0.78, 1.74, 0x786958, 5.11)
       })
     }
-    if (s - runState.D > 69) continue
+    if (s - D > 69) continue
     for (let j = -1; j <= 1; j++) {
       const fx = x + 0.513 * j
       cyl(fx, 4.855, 1.057, 0.253, 3.781, 0xbba682, 0.83, 7, 5.11)
@@ -678,11 +678,11 @@ const openingRim = lathe(
   20
 )
 function lostHull(s, sec) {
-  if (s - runState.D < -14) return
+  if (s - D < -14) return
   if (abs(s - whaleStation(sec.track, -1)) < 24) return reef(s, sec)
   reef(s, sec, true)
   const i = floor(sec.u / 10),
-    near = step(51, 23, abs(s - runState.D) / (0.42 + 0.58 * geomDetail))
+    near = step(51, 23, abs(s - D) / (0.42 + 0.58 * geomDetail))
   const iron = 0x46342f,
     bronze = 0xc58b4b,
     colour = 0x986044
@@ -752,7 +752,7 @@ function lostHull(s, sec) {
         prev = p
       }
     }
-    if (s - runState.D > 83) continue
+    if (s - D > 83) continue
     box(a * 5.347, -0.038, 0, 0.676, 0.632, 10, 0x5d4b41, 6.29)
     const seed = i * 72 + a * 5
     for (let j = 0; j < 3; j++) {
@@ -807,7 +807,7 @@ function gardenShoal(s, track) {
     at(
       x + dx,
       y + dy,
-      runState.D - s + dz,
+      D - s + dz,
       0.114 * cos(phase),
       yaw + 0.123 * sin(phase),
       0.218 * sin(u + sway),
@@ -821,7 +821,7 @@ function baitBall(f) {
     last = f.event.at(-1).s
   const saved = occlusion
   for (let s = d, j = 0; s < last + 26; s += 33, j++) {
-    const ahead = s - runState.D
+    const ahead = s - D
     if (ahead < -9 || ahead > 62) continue
     occlusion = 1 - (1 - saved) * step(62, 33, ahead)
     const scale = j % 2 ? 1 : -1,
@@ -835,7 +835,7 @@ function baitBall(f) {
         h = 0.604 * sin(2 * a) + 0.496 * cos(u * 3)
       const x = cx + r * sin(a),
         y = 5.151 + h,
-        z = runState.D - s + r * cos(a) + 0.112 * h
+        z = D - s + r * cos(a) + 0.112 * h
       // Bank on the tangent to the torus, folding up into its hollow core.
       at(
         x,
@@ -854,15 +854,15 @@ function baitBall(f) {
 function reefWhales(track) {
   for (let a of signs) {
     const s = whaleStation(track, a),
-      ahead = s - runState.D
+      ahead = s - D
     if (ahead < -19 || ahead > 90) continue
-    const t = timeAt(runState.D) - timeAt(s),
+    const t = timeAt(D) - timeAt(s),
       travel = clamp(t * 1.44, -4, 0.5)
     const y = height(s) - trackY + 4.819 + 0.132 * sin(1.35 * t)
     at(
       a * (9.544 - travel),
       y,
-      runState.D - s - travel * 0.497,
+      D - s - travel * 0.497,
       0.073 * cos(t),
       a * 1.094 - half,
       -0.065 * a,
@@ -877,14 +877,10 @@ function bubbleVents(track) {
   layer = 2
   const first = track.dive + 94,
     level = height(track.dive - 5) - trackY
-  for (
-    let s = first + max(0, Math.ceil((runState.D - first - 10) / 43)) * 43;
-    s < min(runState.D + 54, track.bore - 38);
-    s += 43
-  ) {
+  for (let s = first + max(0, Math.ceil((D - first - 10) / 43)) * 43; s < min(D + 54, track.bore - 38); s += 43) {
     if (gardenSpan(section(s))) continue
     const x = (s - first) % 86 === 0 ? -4.47 : 4.47,
-      z = runState.D - s
+      z = D - s
     for (let j = 0; j < 8 + 10 * geomDetail; j++) {
       const rand = reefSeed(s + j),
         t = mod(time * (0.237 + 0.151 * rand) + j * 0.617, 1)

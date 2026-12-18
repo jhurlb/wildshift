@@ -104,8 +104,8 @@ function arrival(o) {
   const yaw = snow && !o.wild ? p.bearing : r.yaw,
     cs = cos(yaw),
     sn = sin(yaw)
-  const slope = Math.tan(tilt(runState.D))
-  const level = dive && plunge ? height(courseAt(runState.D).dive - 5) : height(runState.D)
+  const slope = Math.tan(tilt(D))
+  const level = dive && plunge ? height(courseAt(D).dive - 5) : height(D)
   const power = (b.entry ? 1.08 : 0.93) * (b.perfect ? 1.19 : 1)
   const density = water ? 14 : snow ? 10 : loose ? 9 : air ? 6 : frost || wet ? 7 : 4
   const n = Math.round(density * (0.58 + 0.42 * geomDetail))
@@ -117,16 +117,16 @@ function arrival(o) {
     for (let j = 0; j < n + (b.perfect ? 3 : 0); j++) {
       const shine = j >= n,
         q = shine ? (j - n) * 0.37 : (j + 0.5) / n
-      const v = 0.5 + 0.5 * sin(12.381 * runState.D + 7.97 * j + a * 2.3),
-        h = 0.5 + 0.5 * cos(5.497 * j + 2.37 * a + runState.D * 0.547)
+      const v = 0.5 + 0.5 * sin(12.381 * D + 7.97 * j + a * 2.3),
+        h = 0.5 + 0.5 * cos(5.497 * j + 2.37 * a + D * 0.547)
       const mist = !shine && (air || (water || loose ? j % 3 === 1 : !frost && j === 1))
       const bubble = dive && (!plunge || (!shine && j % 4 === 0))
       const z = back + (q - 0.5) * (jet ? 1.48 : surf ? 0.929 : plunge ? 0.49 : 0.216)
       const dx = a * (width + 0.048 * (v - 0.5))
       const x = useTip ? wing.x : p.x + dx * cs + z * sn
-      const s = useTip ? wing.s : runState.D + dx * sn - z * cs
-      const w = surf ? boreLevel(x, runState.D - s) : jet || plunge ? waveY(x, s, time) : 0
-      const h0 = useTip ? wing.y : level + (plunge ? 0 : slope * (s - runState.D)) + w
+      const s = useTip ? wing.s : D + dx * sn - z * cs
+      const w = surf ? boreLevel(x, D - s) : jet || plunge ? waveY(x, s, time) : 0
+      const h0 = useTip ? wing.y : level + (plunge ? 0 : slope * (s - D)) + w
       const y = air
         ? useTip
           ? 0
@@ -183,7 +183,7 @@ function arrival(o) {
 // Distinct 3D fragments, never a single bright clump at the body centre.
 function drawLanding(b) {
   const t = b.age,
-    z = runState.D - b.s
+    z = D - b.s
   const w = step(0, 0.043, t) * step(0.002, 0.13, b.life) * step(5.21, 3.19, z)
   if (w < 0.003) return
   const y = b.y - trackY,
@@ -212,16 +212,16 @@ function drawLanding(b) {
 // the deck and first contact when the third move is a transfer.
 function flowLift() {
   const p = runner,
-    o = posture(runState.D),
+    o = posture(D),
     r = p.ride
-  const y = height(runState.D) + o.hop + o.air + 0.791 + jumpHeight(o, 1.78) * p.jump + (o.surf ? r.heave : 0)
+  const y = height(D) + o.hop + o.air + 0.791 + jumpHeight(o, 1.78) * p.jump + (o.surf ? r.heave : 0)
   for (const a of signs)
     for (let j = 0; j < 6; j++) {
       const q = j / 5,
         h = 0.5 + 0.5 * cos(j * 4.78 + a)
       spawnParticle({
         x: p.x + a * (0.68 + 0.15 * q),
-        s: runState.D - 0.544,
+        s: D - 0.544,
         y: y + 0.397 * q,
         vx: a * (2.95 + 0.82 * h) + 0.41 * p.lineV,
         vy: 1.41 + 2.07 * q,

@@ -346,7 +346,7 @@ class Director{
     this.slotKey=key;
     if(p){this.coverage.practice.push(p[0]+p[1]);this.hopAt=this.style==='hop'?f+Math.round(r.range(...this.stay)*clock.hz):Infinity}
    }
-   if(f%30===0)this.coverage.rides.add(game.eval("runState.expedition?'F'+frontierSection(runState.D).index:'C'+section(runState.D).id"))
+   if(f%30===0)this.coverage.rides.add(game.eval("runState.expedition?'F'+frontierSection(D).index:'C'+section(D).id"))
   }
   for(const ev of this.drive(game,f))out.push(ev);
   const idle=f>=this.busy&&!this.queue.some(([at])=>at>=f);

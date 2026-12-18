@@ -144,7 +144,7 @@ const beachBreakers = (() => {
     const h = (2.237 + 0.312 * sin(i * 3.52)) * load,
       x = 34.68 - 11.45 * f
     if (h > 0.04) draw(swell, x, -0.179, 0, 1, h, 1, 0x23a891, 2.106)
-    const detail = step(87, 47, (s - runState.D) / (0.59 + 0.41 * geomDetail))
+    const detail = step(87, 47, (s - D) / (0.59 + 0.41 * geomDetail))
     if (h > 0.41 && detail) {
       const prior = occlusion
       for (let j = 0; j < 11; j++) {
@@ -417,7 +417,7 @@ const beachBreakers = (() => {
       const station = sec.start + sec.len * index
       const speed = type ? 4.873 : -5.167
       const centre = station + 34 * Math.tanh((speed * (elapsed - timeAt(station))) / 34)
-      const d = centre - runState.D
+      const d = centre - D
       if (d > 198 || d < -54) continue
       occlusion = max(prior, step(151, 197, d), step(-36, -54, d))
       const x = type ? 72.086 : 84.612
@@ -427,10 +427,10 @@ const beachBreakers = (() => {
 
   return (s, sec) => {
     const prior = occlusion
-    for (let i = max(0, floor((runState.D - sec.start - 121) / 38)); ; i++) {
+    for (let i = max(0, floor((D - sec.start - 121) / 38)); ; i++) {
       const atS = sec.start + 87 + i * 38
-      if (atS >= sec.finish - 84 || atS > runState.D + 159) break
-      occlusion = max(prior, step(113, 158, atS - runState.D), step(-23, -39, atS - runState.D))
+      if (atS >= sec.finish - 84 || atS > D + 159) break
+      occlusion = max(prior, step(113, 158, atS - D), step(-23, -39, atS - D))
       if (occlusion < 1) at(0, 0, s - atS, 0, 0, 0, () => breakers(atS, i, i % 7 !== 2))
     }
     fleet(s, sec, prior)

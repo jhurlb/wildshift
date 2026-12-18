@@ -251,20 +251,20 @@ function lensPass(s, sec) {
   })
 }
 function underflight() {
-  const { cliff, summit } = courseAt(runState.D)
-  if (runState.D < cliff - 179 || runState.D > summit + 18) return
+  const { cliff, summit } = courseAt(D)
+  if (D < cliff - 179 || D > summit + 18) return
   const datum = height(cliff),
     pitch = Math.atan(-0.47),
     length = 190 / cos(pitch)
-  const fade = max(step(cliff - 108, cliff - 179, runState.D), step(summit - 28, summit + 18, runState.D))
+  const fade = max(step(cliff - 108, cliff - 179, D), step(summit - 28, summit + 18, D))
   // Adjacent slabs share the same grade at both ends, even under a
   // raised line or the last metres of the landing flare. Fade the far
   // end in through the haze before its leading edge enters clear air.
   for (let s = cliff + 95; s < summit + 95; s += 190) {
-    if (s - runState.D < -114 || s - runState.D > 306) continue
+    if (s - D < -114 || s - D > 306) continue
     const y = datum - 0.47 * (s - cliff - 26) - trackY - 86
-    occlusion = max(fade, step(224, 306, s - runState.D), step(-79, -114, s - runState.D))
-    at(0, y, runState.D - s, pitch, 0, 0, () => {
+    occlusion = max(fade, step(224, 306, s - D), step(-79, -114, s - D))
+    at(0, y, D - s, pitch, 0, 0, () => {
       drawLOD(basin, step(0.129, 0.38, geomDetail), 0, 0, 0, 298, 68, length, 0x62927b, 2.48)
       box(0, -0.9, 0, 292, 1.8, length, 0x64ceea, 2.49)
     })

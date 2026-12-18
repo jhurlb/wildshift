@@ -10,14 +10,14 @@ function trafficDeflection(q, t) {
     s = obstacleS(h)
   // Contact cuts an active boost. When a reserve is fired immediately
   // afterwards, transfer most of its extra travel to airborne objects.
-  const carry = 0.93 * max(0, runState.D - q.d - t * (v + 0.5 * acceleration * t))
+  const carry = 0.93 * max(0, D - q.d - t * (v + 0.5 * acceleration * t))
   const id = h.racer ?? h.variant ?? 0
   const lane = h.l,
     drift = lane ? 0.32 : 2.16
   // Leave the next street row clear, even on a banked boost. At low
   // speeds the original arc of the hat and loose papers ends first.
   const incident = kind === 'fire' || kind === 'stop'
-  const clear = incident ? step(0.561, 0.65, (runState.D - q.d) / max(148, v)) : 0
+  const clear = incident ? step(0.561, 0.65, (D - q.d) / max(148, v)) : 0
   if (clear === 1) return
   const surge = u => 1 - exp(-7.1 * u)
   const arc = u => max(0, 4 * u * (1 - u))
@@ -344,10 +344,10 @@ function trafficDeflection(q, t) {
   // stay at their address while the vehicles spring out of the lane.
   const fire = kind === 'fire',
     delay = min(0.081, 3.252 / (v + 18.2))
-  const passed = runState.D - q.nose,
+  const passed = D - q.nose,
     reach = fire ? 6.33 : 8.23
   if (passed < cam.z + reach) {
-    const startle = step(0, 3.354, runState.D - q.d)
+    const startle = step(0, 3.354, D - q.d)
     const model = { ...h, scattered: true, spurt: startle, startle, lostCap: t >= delay, lostPad: t >= delay }
     visible(step(cam.z + reach - 2, cam.z + reach, passed), () => impactLocal(q, 0, () => impactModel(q, model)))
   }

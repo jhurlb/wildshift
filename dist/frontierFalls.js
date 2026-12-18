@@ -5,7 +5,7 @@ const frontierFall = (() => {
   const arch = t => 4 * t * (1 - t)
   const thump = (u, start, period) => (u < start ? 0 : sin(((u - start) * TAU) / period) * Math.exp(-9 * (u - start)))
   function local(p, draw) {
-    at(p.x, 0, 0, tilt(runState.D), 0, 0, draw)
+    at(p.x, 0, 0, tilt(D), 0, 0, draw)
   }
   function axle(q, x, y, z, rx, ry, rz, draw, pivot = 0) {
     // Steer first, then rotate about the wheel axis. This keeps the contact

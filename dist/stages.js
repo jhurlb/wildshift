@@ -146,7 +146,7 @@ function branchHeight(s, sec) {
   return f.rise * step(f.from, f.from + f.ramp, s) * step(f.to, f.to - f.ramp, s)
 }
 function checkpoint(s, l, y, kind, ring = false) {
-  const z = runState.D - s,
+  const z = D - s,
     range = sightRange()
   if (z > 2.2 || z < -range - 41) return
   // The Aura hoop turns through the gate. Keep the arrows outside
@@ -248,11 +248,11 @@ function stageTick(sec, dt) {
   const l = line,
     f = l.forks.get(sec.start),
     p = runner
-  for (const [key, old] of l.forks) if (key < sec.start && runState.D > sec.start + 170) l.forks.delete(key)
+  for (const [key, old] of l.forks) if (key < sec.start && D > sec.start + 170) l.forks.delete(key)
   if (!f) return
   if (f.starters) circuitTick(f, sec)
   rideFeature(f, dt)
-  if (!f.choice && runState.D >= f.gate.s) {
+  if (!f.choice && D >= f.gate.s) {
     const v = abs(p.x - f.gate.l * LANE) < 1.03 && p.jump > 0.35
     f.choice = v ? 1 : -1
     if (v) {
@@ -260,7 +260,7 @@ function stageTick(sec, dt) {
       notifyGame(f.title)
     }
   }
-  const ahead = f.mid.s - runState.D
+  const ahead = f.mid.s - D
   if (!f.stamp && abs(ahead) < 1.22 && f.choice === 1 && abs(p.x - f.mid.l * LANE) < 1.07 && p.jump > 0.48) {
     const prior = unlocked(),
       newOne = !(journal.stamps & (1 << f.item))
@@ -286,7 +286,7 @@ function stageTick(sec, dt) {
   // pickups and manoeuvres. Ghost geometry has no hitbox.
   const start = sec.start + (sec.start ? 1.8 : 3.35) * speedAt(sec.start || startD)
   const finish = f.gate.s - 1.8 * speedAt(f.gate.s)
-  if (!f.trial && runState.D >= start && runState.D < finish) {
+  if (!f.trial && D >= start && D < finish) {
     // Follow the actual coin line. Two-lane cuts cost more trailing
     // coins than a single step, especially on the tighter later laps.
     const available = tokens.filter(
@@ -300,13 +300,13 @@ function stageTick(sec, dt) {
     l.trialScore = 0
   }
   if (f.trial === 1) {
-    f.elapsed = clamp((runState.D - start) / (finish - start))
+    f.elapsed = clamp((D - start) / (finish - start))
     // Keep Kite just ahead until the target is earned. Give the closing
     // push its own follow-through instead of dropping out mid-trial.
     const pace = l.trialScore / f.goal
     const lead = pace >= 1 ? -2 : clamp(13 + 8 * f.elapsed - 17 * pace, 4.6, 18)
     f.gap = damp(f.gap, lead, 4.5, dt)
-    if (runState.D >= finish) {
+    if (D >= finish) {
       const win = l.trialScore >= f.goal
       if (win) {
         l.wins++
@@ -322,10 +322,10 @@ function stageTick(sec, dt) {
   const first = f.event[0],
     last = f.event.at(-1)
   if (!first) return
-  const t = (runState.D - first.s) / speed,
-    end = (last.s - runState.D) / speed
+  const t = (D - first.s) / speed,
+    end = (last.s - D) / speed
   // The beach and wingsuit keep their gates without a storm or airdrop.
-  const onset = f.feeder ? step(-0.345, -0.116, timeAt(runState.D) - timeAt(f.feeder)) : step(-2.13, -0.54, t)
+  const onset = f.feeder ? step(-0.345, -0.116, timeAt(D) - timeAt(f.feeder)) : step(-2.13, -0.54, t)
   f.fx = f.incident ? onset * step(-1.01, 0, end) : 0
   if (!f.started && t >= -1.86 && end > 0) {
     f.started = true
@@ -336,7 +336,7 @@ function stageTick(sec, dt) {
   }
   if (f.started && f.idx < f.event.length) {
     const mark = f.event[f.idx]
-    if (runState.D >= mark.s) {
+    if (D >= mark.s) {
       f.idx++
       if (abs(p.x - mark.l * LANE) < 1.13 && !p.inv) {
         f.won++
@@ -348,7 +348,7 @@ function stageTick(sec, dt) {
 }
 function pacedRider(f) {
   if (f.trial !== 1 || f.gap < -1.2) return
-  const s = runState.D + f.gap
+  const s = D + f.gap
   let j = 0
   while (f.rows[j + 1] && s > f.rows[j + 1].s) j++
   const a = f.rows[j],
@@ -412,7 +412,7 @@ function pacedRider(f) {
   layer = 1
   laneSubject = 10
   const pose = posture(s)
-  at(0, height(s) - trackY, runState.D - s, tilt(s) - tilt(runState.D), 0, 0, () => {
+  at(0, height(s) - trackY, D - s, tilt(s) - tilt(D), 0, 0, () => {
     avatar(q, pose)
     // Keep the marker close to the head. Like mist and sparks it must
     // not write a solid silhouette over lights farther up the road.
@@ -426,7 +426,7 @@ function pacedRider(f) {
 }
 function stageScene() {
   if (uiState.mode === 'home' || uiState.mode === 'help' || uiState.mode === 'log') return
-  const sec = section(runState.D),
+  const sec = section(D),
     f = line.forks.get(sec.start)
   if (!f) return
   if (f.yeti) drawYeti(f.yeti)
@@ -445,13 +445,13 @@ function sideRoute(s, sec) {
   const { id, u } = sec,
     alt = sec.wild?.branch ?? id
   if (!sec.wild && alt === 1) return lensPass(s, sec)
-  if (alt === 9) return estuaryBank(s, sec, step(104, 62, s - runState.D))
+  if (alt === 9) return estuaryBank(s, sec, step(104, 62, s - D))
   if (alt === 5) return lostHull(s, sec)
   if (!sec.wild && alt === 6) return pitRoad(s, sec)
   if (!sec.wild && alt === 7) return skyWalk(s, sec)
   if (!sec.wild && alt === 8) return duneTrack(s, sec)
   const k = floor(u / 10),
-    near = abs(s - runState.D) < 56
+    near = abs(s - D) < 56
   // Carry the mountain under the taller trees outside Cedar Bowl.
   if (alt === 2) box(0, -9, 0, 26, 15.4, 10, 0x83b7d2)
   for (const a of signs) {
@@ -549,7 +549,7 @@ function incidentScene(sec, f) {
 // grade, so declining a grind never creates a new collision.
 function rideFeature(f, dt) {
   const q = f.skill,
-    u = (runState.D - q.s) / speedAt(q.s),
+    u = (D - q.s) / speedAt(q.s),
     x = abs(runner.x - q.l * LANE)
   const grind = f.move === 'GRIND'
   const height = grind ? grindRise(u) * step(0.98, 0.23, x) : 0
@@ -559,8 +559,7 @@ function rideFeature(f, dt) {
     const weight = pull * step(0.021, 0.815, runner.low) * step(0.42, 0, runner.jump)
     const before = line.wheelie
     line.wheelie = coastSpring(line, 'wheelie', 'wheelRate', weight, 36, dt)
-    if (before > 0.061 && line.wheelie <= 0.061 && f.bonus && !runner.airTime)
-      audio.fx('wheelDown', section(runState.D).index)
+    if (before > 0.061 && line.wheelie <= 0.061 && f.bonus && !runner.airTime) audio.fx('wheelDown', section(D).index)
   }
   if (
     f.move !== 'LAUNCH' &&
@@ -578,7 +577,7 @@ function rideFeature(f, dt) {
     }
   }
   if (grind && line.grind > 0.1 && runner.low > 0.5 && Math.random() < dt * 39)
-    puff(runner.x, 0.23, runState.D, 0xffbf5d, 1, 0.74)
+    puff(runner.x, 0.23, D, 0xffbf5d, 1, 0.74)
 }
 // Match the rider to the lip of the coping rather than lifting the
 // board onto a flat bar. The shoulders return to grade on both ends.
@@ -602,7 +601,7 @@ function featureLane(f, v, range) {
     for (let i = 0; i < spans; i++) {
       const a = i * width - size,
         b = a + width,
-        near = s + a - runState.D
+        near = s + a - D
       if (near > range + 41 || near + width < -9) continue
       occlusion = step(range, range + 41, near)
       const y = level(a),
@@ -637,7 +636,7 @@ function featureLane(f, v, range) {
   const stride = 0.578 + 1.16 * step(37, 184, v)
   for (let j = -2; j <= 2; j++) {
     const d = s + j * size * 0.417,
-      z = runState.D - d
+      z = D - d
     if (z > 7 || -z > range + 41) continue
     occlusion = step(range, range + 41, -z)
     at(x, bayLevel(d) - trackY + (slide ? 0.149 : 0.012), z, tilt(d), 0, 0, () => {
@@ -655,7 +654,7 @@ function featureLane(f, v, range) {
 }
 function featureModel(f) {
   const q = f.skill,
-    z = runState.D - q.s,
+    z = D - q.s,
     v = speedAt(q.s)
   const range = sightRange(),
     length = (f.move === 'LAUNCH' ? 0.362 : 0.29) * v
@@ -675,13 +674,13 @@ function markedWake(f, v, range) {
   const { s, l } = f.skill,
     x = l * LANE,
     span = 0.166 * v
-  const water = (u, d) => bayLevel(d) - trackY + (f.id === 9 ? boreLevel(u, runState.D - d) : waveY(u, d, time))
+  const water = (u, d) => bayLevel(d) - trackY + (f.id === 9 ? boreLevel(u, D - d) : waveY(u, d, time))
   for (const side of signs) {
     const u = x + 1.176 * side
     for (const mark of [s - 2 * span, s]) {
-      if (mark - runState.D > range + 41 || runState.D - mark > 7) continue
-      occlusion = step(range, range + 41, mark - runState.D)
-      at(u, water(u, mark), runState.D - mark, 0.16 * sin(2.86 * time + x), 0, 0.09 * side, () => {
+      if (mark - D > range + 41 || D - mark > 7) continue
+      occlusion = step(range, range + 41, mark - D)
+      at(u, water(u, mark), D - mark, 0.16 * sin(2.86 * time + x), 0, 0.09 * side, () => {
         cyl(0, 0.013, 0, 0.346, 0.219, 0x153e54, 0.79, 10, 4.21)
         cyl(0, 0.149, 0, 0.268, 0.113, vermilion, 0.791, 10, 4.08)
         cyl(0, 0.228, 0, 0.213, 0.068, cream, 0.837, 10, 3.93)
@@ -690,9 +689,9 @@ function markedWake(f, v, range) {
     }
     for (let i = -2; i <= 0; i++) {
       const d = s + i * span
-      if (runState.D - d > 6 || d - runState.D > range + 41) continue
-      occlusion = step(range, range + 41, d - runState.D)
-      let last = [x, water(x, d + 0.794) + 0.041, runState.D - d - 0.794]
+      if (D - d > 6 || d - D > range + 41) continue
+      occlusion = step(range, range + 41, d - D)
+      let last = [x, water(x, d + 0.794) + 0.041, D - d - 0.794]
       for (let j = 1; j <= 7; j++) {
         const a = j / 7,
           phase = 3.62 * time + j * 2.412 + i * 6.04 + side
@@ -700,13 +699,13 @@ function markedWake(f, v, range) {
           point = d + 0.794 - 1.88 * a * a + 0.055 * cos(phase)
         const y = water(dx, point),
           r = 0.105 + 0.03 * sin(phase)
-        const edge = [dx, y + 0.061 + 0.025 * cos(phase), runState.D - point]
+        const edge = [dx, y + 0.061 + 0.025 * cos(phase), D - point]
         // A broken, aerated lip caps each trough. The
         // leading shoulder tapers away just inside the buoy.
         const spread = 0.78 + 0.292 * sin(2 * phase)
         beam(last, edge, spread * 0.4, 0x3db1c5, gem, r * 1.21, 5.71)
         rod(last, edge, r * 1.27, 0xe8fdff, 0.83, 6, 1.841)
-        draw(gem, dx - side * 0.067, y + 0.061, runState.D - point + 0.156, 0.211, r, 0.672 * spread, 0x94d8de, 5.71)
+        draw(gem, dx - side * 0.067, y + 0.061, D - point + 0.156, 0.211, r, 0.672 * spread, 0x94d8de, 5.71)
         last = edge
         // Small flecks blow out from the shoulder of each wake.
         const age = mod(phase * 0.62, 1),
@@ -715,7 +714,7 @@ function markedWake(f, v, range) {
           gem,
           dx + side * 0.184 * age,
           y + 0.113 + puff * 2.36,
-          runState.D - point + 0.242 * age,
+          D - point + 0.242 * age,
           puff,
           puff,
           puff * 1.25,
@@ -733,15 +732,11 @@ function skimCurrent(f, v, range) {
     x = l * LANE,
     under = f.id === 5
   const span = clamp(0.247 * v, 8, 36)
-  if (s - runState.D > range + 41 + span || runState.D - s > span + 4) return
+  if (s - D > range + 41 + span || D - s > span + 4) return
   const p = (side, t) => {
     const d = s + span * t
     const y = 1.361 - 0.924 * cos(t * half) + 0.068 * sin(3.7 * time + 4 * t)
-    return [
-      x + side * (1.053 + 0.159 * t * t + 0.049 * sin(5 * t + time * 3)),
-      bayLevel(d) - trackY + y,
-      runState.D - d
-    ]
+    return [x + side * (1.053 + 0.159 * t * t + 0.049 * sin(5 * t + time * 3)), bayLevel(d) - trackY + y, D - d]
   }
   for (const side of signs) {
     let a = p(side, -1)

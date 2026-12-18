@@ -10,7 +10,7 @@ function portPromenade(sec) {
     : (u > 0.079 && u < 0.222) || (u > 0.38 && u < 0.546) || (u > 0.73 && u < 0.858)
 }
 function portDetail(s, from, to) {
-  return step(from, to, abs(runState.D - s) / (0.502 + 0.498 * geomDetail))
+  return step(from, to, abs(D - s) / (0.502 + 0.498 * geomDetail))
 }
 // Surfaces and sidewalks are separate. A side road ends one half metre
 // behind its stop island, with the near corner clear for the crossing bus.
@@ -25,7 +25,7 @@ function quayBase(s, sec, kart, cross, upper) {
   if (open) {
     box(10.456, -1.785, 0, 0.35, 3.813, 10, 0xa59179, 6.1)
     if (kart || !cross) harbourRail(9.853, 0.178, 0, 10)
-    if (!cross && sec.u % 40 === 15 && s - runState.D < 89) {
+    if (!cross && sec.u % 40 === 15 && s - D < 89) {
       const z = 2.17 * sin(s)
       at(
         21 + 3.131 * cos(s),
@@ -99,7 +99,7 @@ function rampPavement(s, kart) {
     at(
       0,
       (y0 + y1) * 0.5 - trackY,
-      runState.D - cut - 1.25,
+      D - cut - 1.25,
       atan2(y1 - y0, 2.5),
       0,
       0,
@@ -134,7 +134,7 @@ function portRoad(s, sec) {
     // keep their datum throughout the climb, even on the two eased ends.
     const parent = M
     M = identity
-    at(0, height(s) - branchHeight(s, sec) - trackY, runState.D - s, 0, 0, 0, () => quayBase(s, sec, kart, false, true))
+    at(0, height(s) - branchHeight(s, sec) - trackY, D - s, 0, 0, 0, () => quayBase(s, sec, kart, false, true))
     M = parent
     box(0, -0.682, 0, kart ? 18.922 : 11.343, 1.021, 10, cement, 6.1)
     for (let a of signs) box(a * (kart ? 9.37 : 5.641), -0.468, 0, 0.38, 1.034, 10, graphite, 6.29)
@@ -546,7 +546,7 @@ function spectatorBay(sec, a, open = a > 0 && portPromenade(sec), block = circui
   return !open && sec.end > 32 && (block === 0 || block === 1 || block === 4 || block === 6)
 }
 function circuitDistrict(s, sec) {
-  if (s - runState.D < -13) return
+  if (s - D < -13) return
   const i = floor(sec.u / 10),
     bridge = sec.u % 180 === 65 && sec.end > 58
   const quay = portPromenade(sec)
@@ -572,7 +572,7 @@ function circuitDistrict(s, sec) {
   }
 }
 function pitRoad(s, sec) {
-  if (s - runState.D < -13) return
+  if (s - D < -13) return
   const f = stageAt(s),
     i = floor((s - f.from) / 10),
     u = (s - f.from) / (f.to - f.from)
@@ -764,7 +764,7 @@ function sidewalkWalker(s, a, side, index) {
   const toward = index % 3 === 1 ? -1 : 1
   const d = portDetail(s, 67, 41)
   if (!d) return
-  const walk = clamp(timeAt(runState.D) - timeAt(s), -2.904, 1.201) * (1.013 + 0.275 * sin(index))
+  const walk = clamp(timeAt(D) - timeAt(s), -2.904, 1.201) * (1.013 + 0.275 * sin(index))
   // Fade at street scale. A distance-dependent body scale pulls both
   // feet back towards the pelvis and breaks their contact with the curb.
   const size = 0.902 + 0.043 * cos(index),
@@ -775,7 +775,7 @@ function sidewalkWalker(s, a, side, index) {
   occlusion = old
 }
 function highStreet(s, sec, upper = false) {
-  if (s - runState.D < -13) return
+  if (s - D < -13) return
   const i = floor(sec.u / 10),
     quay = portPromenade(sec)
   const cross = !upper && sec.u % 60 === 25
@@ -792,7 +792,7 @@ function highStreet(s, sec, upper = false) {
       serviceArcade(a, quay)
       at(0, walkTop, 0, 0, 0, 0, () => crossingSignal(a, occupied))
       // Distinct queues face each other across the zebra crossing.
-      const wave = step(13, 4, s - runState.D) * step(-5, 1, s - runState.D) * step(1.5, 2.8, runner.x * a)
+      const wave = step(13, 4, s - D) * step(-5, 1, s - D) * step(1.5, 2.8, runner.x * a)
       const count = 2 + (mod(i + a, 3) === 0 ? 1 : 0)
       for (let j = 0; j < count; j++) {
         const k = i * 11 + j * 7 + (a > 0 ? 1 : 3)
@@ -824,13 +824,13 @@ function highStreet(s, sec, upper = false) {
   }
 }
 function skyWalk(s, sec) {
-  if (s - runState.D < -12) return
+  if (s - D < -12) return
   const rise = branchHeight(s, sec),
     i = floor(sec.u / 10)
   // The street stays vertical and the viaduct rises between its buildings.
   const parent = M
   M = identity
-  at(0, height(s) - rise - trackY, runState.D - s, 0, 0, 0, () => highStreet(s, sec, true))
+  at(0, height(s) - rise - trackY, D - s, 0, 0, 0, () => highStreet(s, sec, true))
   M = parent
   for (let a of signs) {
     box(a * 5.173, 0.343, 0, 0.591, 0.712, 10, 0x6e7374, 6.1)
@@ -1027,7 +1027,7 @@ const streetLeaves = (() => {
   return mesh(out)
 })()
 function streetTree(a, x) {
-  const key = Math.round(runState.D - M[11]) + a * 8
+  const key = Math.round(D - M[11]) + a * 8
   const k = step(43, 17, abs(M[11]) / (0.441 + 0.559 * geomDetail))
   for (let i = 0; i < 5; i++) {
     const p = 2.39 * i + key,

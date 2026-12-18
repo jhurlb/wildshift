@@ -2112,7 +2112,7 @@ function roadStation(s, v) {
   const extra = max(0, v - turnSpeed)
   return s - (extra * extra) / (2 * acceleration)
 }
-function turnScale(s = runState.D, v = speedAt(s)) {
+function turnScale(s = D, v = speedAt(s)) {
   return (0.79 + 0.21 * step(35, 110, s)) * (1 - 0.52 * step(56, 130, v))
 }
 let cam = { x: 0, y: 3.3, z: 6, pitch: 0.23, fov: 1, roll: 0 },
@@ -2121,7 +2121,7 @@ let cam = { x: 0, y: 3.3, z: 6, pitch: 0.23, fov: 1, roll: 0 },
 // This keeps shadows on rails and trees steady as the floating origin moves.
 function shadowGrid(axis, x) {
   const texel = 46 / ss,
-    dist = axis[0] * x + axis[1] * trackY - axis[2] * (runState.D + 13)
+    dist = axis[0] * x + axis[1] * trackY - axis[2] * (D + 13)
   return dist - Math.round(dist / texel) * texel
 }
 // Horizontal course profile and its unit tangent. This is the CPU
@@ -2149,14 +2149,14 @@ const bulbRays = new Float32Array(30)
 function bindAtmosphere(b) {
   const x = b.x + b.c * cam.x + b.s * cam.z,
     z = b.c * cam.z - b.s * cam.x
-  uniform('airOrigin', [x, z - runState.D, skyState.blackout || 0])
+  uniform('airOrigin', [x, z - D, skyState.blackout || 0])
   uniform('disc', skyState.disc)
   uniform('aurora', skyState.aurora)
   const grid = skyState.grid > 0
   if (grid ? skyState.grid <= 0.01 : skyState.lamps[0] <= 0.14 || skyState.lamps[1] >= 14) return
   const offset = grid ? 15 : 5,
     spacing = grid ? 40 : 10
-  const first = Math.ceil((runState.D - z - offset) / spacing) * spacing + offset
+  const first = Math.ceil((D - z - offset) / spacing) * spacing + offset
   const width = grid ? 5.936 : 4.962
   let i = 0
   for (let s = first; s < first + (grid ? 80 : 50); s += spacing) {
@@ -2166,16 +2166,16 @@ function bindAtmosphere(b) {
     for (const a of signs) {
       bulbRays[i++] = r.x + r.c * a * width - x
       bulbRays[i++] = hidden ? 500 : y
-      bulbRays[i++] = runState.D - s - r.s * a * width - z
+      bulbRays[i++] = D - s - r.s * a * width - z
     }
   }
   uniform('bulbRay[0]', bulbRays)
 }
 function bindProjection(v) {
   uniform('heading', [v.x, v.c, v.s])
-  const v0 = speedAt(runState.D),
-    u = roadStation(runState.D, v0)
-  uniform('curve', [mod(u * 0.022, TAU), mod(u * 0.041, TAU), runState.D])
+  const v0 = speedAt(D),
+    u = roadStation(D, v0)
+  uniform('curve', [mod(u * 0.022, TAU), mod(u * 0.041, TAU), D])
   uniform('design', [v0, 2 * acceleration, turnSpeed])
 }
 // Compute each half-metre cell once for conservative visibility tests.
@@ -2188,7 +2188,7 @@ function viewBounds() {
     c = cos(cam.roll),
     r = sin(cam.roll)
   const tan = Math.tan(cam.fov * 0.5),
-    basis = roadFrame(runState.D)
+    basis = roadFrame(D)
   const flat = basis.flat
   return { f, t, c, r, tan, horizontal: (tan * W) / H, basis, flat, stamp: ++viewStamp }
 }
@@ -2221,7 +2221,7 @@ function visibleInstances(o, batch, v, cast) {
         const index = Math.round(z * 2),
           p = bendCache[index & 2047]
         if (p.stamp !== v.stamp || p.index !== index) {
-          roadFrame(runState.D - index * 0.5, p)
+          roadFrame(D - index * 0.5, p)
           p.stamp = v.stamp
           p.index = index
         }
@@ -2379,13 +2379,13 @@ function flush(ui = false) {
       // Traffic keeps its full sightline. On the Coast the far deck can
       // otherwise appear as a rectangle before its banks come into view.
       const k = step(103, 170, speed),
-        sec = section(runState.D)
+        sec = section(D)
       uniform('laneVisibility', runState.expedition ? [k, k, -1] : [k, k * step(0, 96, sec.u), sec.end])
     }
     uniform('cloudDeck', skyState.deck || [0, 0, 1])
-    uniform('flow', [runState.D % 64000, time, trackY % 8192])
+    uniform('flow', [D % 64000, time, trackY % 8192])
     const fall = runner.fall ? tumbleContact : null,
-      pose = posture(runState.D)
+      pose = posture(D)
     uniform('contactPoint', fall ? [fall.x, fall.y, fall.z] : [runner.x, 0, 0])
     uniform('riderContact', [
       runner.x,

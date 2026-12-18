@@ -40,7 +40,7 @@ function createMirror() {
 }
 function reflectScene(view) {
   if (!mirror.complete || geomDetail <= 0.39) return 0
-  const sec = section(runState.D),
+  const sec = section(D),
     { id, u, end, wild, index } = sec
   const flat = wild && (index === 5 || index === 10)
   if (wild && !wild.water && id !== 7 && !flat) return 0
@@ -51,8 +51,7 @@ function reflectScene(view) {
   const weight =
     step(0.39, 0.7, geomDetail) * step(0, 18, min(u, end)) * (road && !flat ? step(0.08, 0.34, skyState.rain) : 1)
   if (weight < 0.002) return 0
-  const level =
-    id === 4 || id === 0 ? (id === 4 ? -2.55 : -2.81) - branchHeight(runState.D, sec) : id === 8 ? -0.094 : 0
+  const level = id === 4 || id === 0 ? (id === 4 ? -2.55 : -2.81) - branchHeight(D, sec) : id === 8 ? -0.094 : 0
   const { target, size, shader } = mirror
   gl.bindFramebuffer(gl.FRAMEBUFFER, target)
   gl.viewport(0, 0, size, size)

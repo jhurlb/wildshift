@@ -409,7 +409,7 @@ const wildHazard = (() => {
   // as its phase seed. Fold the primaries into a glide over the cockpit.
   function birdPass(i, h, s, detail) {
     const t = time + h.s,
-      near = step(4 + 0.313 * (speed + 9), 2.7, abs(s - runState.D))
+      near = step(4 + 0.313 * (speed + 9), 2.7, abs(s - D))
     if (i === 7) {
       // A solitary raptor rides the canyon wall, then folds its wings
       // beneath a climbing pilot. Keep its shoulders visible at dusk.
@@ -822,7 +822,7 @@ const wildHazard = (() => {
     const i = h.chapter,
       type = h.type,
       v = h.variant ?? 0
-    const dist = abs(s - runState.D) / (0.597 + 0.403 * geomDetail),
+    const dist = abs(s - D) / (0.597 + 0.403 * geomDetail),
       detail = step(52, 18, dist)
     // Share the Coast flight and water lighting. Under the canopy the
     // same soft rim separates pale wood from the trunks on the banks.

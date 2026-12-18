@@ -313,9 +313,9 @@ function yetiModel(t, turn = 0, breath = false) {
     at(0, 1.664 + 0.077 * rise, 0.42, 0.037 - 0.264 * open, turn * 0.65, -sway, () => yetiHead(open, t, breath))
   })
 }
-const yetiTime = v => timeAt(runState.D) - v.at
+const yetiTime = v => timeAt(D) - v.at
 function drawYeti(v) {
-  const z = runState.D - v.s
+  const z = D - v.s
   if (z < -117 || z > 6) return
   const saved = occlusion,
     t = yetiTime(v)
@@ -457,15 +457,15 @@ const chuteBank = (() => {
 function avalancheScene(slides) {
   const before = occlusion,
     pass = layer,
-    now = timeAt(runState.D),
+    now = timeAt(D),
     fine = step(0.21, 0.73, geomDetail)
   for (const q of slides) {
-    if (runState.D < q.from - 184 || runState.D > q.to + 25) continue
+    if (D < q.from - 184 || D > q.to + 25) continue
     const { a, span } = q
-    const high = min(q.count - 1, floor((runState.D + 177 - q.from) / span))
+    const high = min(q.count - 1, floor((D + 177 - q.from) / span))
     for (let j = high; j >= 0; j--) {
       const s = q.from + span * (j + 0.5),
-        d = s - runState.D
+        d = s - D
       if (d < -24) break
       if (d > 177) continue
       const f = (j + 0.5) / q.count,

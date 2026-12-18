@@ -79,7 +79,7 @@ function args(argv){
  return o
 }
 
-function rideName(game){return game.eval('runState.expedition?section(runState.D).wild.ride:routes[section(runState.D).id].ride')}
+function rideName(game){return game.eval('runState.expedition?section(D).wild.ride:routes[section(D).id].ride')}
 
 function makeWorkload(build,spec,seed){
  const b=new replays.Builder('perf-'+spec.name,{seed});

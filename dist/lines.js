@@ -152,7 +152,7 @@ function startTrick(dir) {
     l = line,
     t = p.airTime
   if (t < 0.008 || t > trickWindow || l.roll || p.crouch || p.inv > 0) return
-  const sec = section(runState.D)
+  const sec = section(D)
   if (min(sec.end, sec.u) < 1.45 * speed || (!runState.expedition && sec.id === 6 && t > kartTrickWindow)) return
   // Take the impulse from the active turn. With a fixed riding stance
   // and no directional input, trade sides on successive aerials.
@@ -202,12 +202,12 @@ function pickupY(o) {
   if (!w || o.l !== w.l || o.s < w.at || o.s > w.end) return o.y
   const t = clamp((o.s - w.at) / (0.865 * w.speed))
   const rise = clamp((0.85 * (o.s - w.at)) / w.speed, 0.069, 0.314)
-  return o.y + w.height * 4 * t * (1 - t) * step(w.at, w.at + rise * w.speed, runState.D)
+  return o.y + w.height * 4 * t * (1 - t) * step(w.at, w.at + rise * w.speed, D)
 }
 function lineInput(a) {
   const p = runner,
     l = line,
-    s = section(runState.D),
+    s = section(D),
     dt = s.end / speedAt(s.finish)
   // During the handoff the rider is already airborne. Accent that
   // motion directly instead of stacking a second jump on top of it.
@@ -220,15 +220,10 @@ function lineInput(a) {
   }
   if (a === 'up' && !p.airTime) {
     const f = l.forks.get(s.start)
-    if (
-      f?.move === 'LAUNCH' &&
-      launchLane(f.skill) &&
-      abs(f.skill.s - runState.D) / speed < waveLaunchWindow &&
-      !f.bonus
-    ) {
+    if (f?.move === 'LAUNCH' && launchLane(f.skill) && abs(f.skill.s - D) / speed < waveLaunchWindow && !f.bonus) {
       const { s, l: lane } = f.skill
       l.lift = 0.59
-      l.wake = { at: runState.D, l: lane, speed, height: 1.97 + l.lift, end: s + 4 * coinGap(s) + 0.01 }
+      l.wake = { at: D, l: lane, speed, height: 1.97 + l.lift, end: s + 4 * coinGap(s) + 0.01 }
       f.bonus = true
       link('WAVE LAUNCH', waveLaunchPoints)
     }
@@ -277,14 +272,14 @@ function closePass(h, nose, front, back) {
   if (h.hit || h.paid || runner.inv > 0 || uiState.mode !== 'play') return
   // Hold the wheel in the rival's wake through the approach. A glancing
   // lane crossing, or leaving before the pack closes, earns no draft.
-  if (h.race && nose > runState.D) {
-    const gap = (nose - runState.D) / max(1, speed + closingSpeed(h, nose))
+  if (h.race && nose > D) {
+    const gap = (nose - D) / max(1, speed + closingSpeed(h, nose))
     if (gap < slipstreamReach && occupiesLane(h) && !runner.airTime) {
       h.tow ??= elapsed
       if (gap < slipstreamGap && elapsed - h.tow >= slipstreamHold) h.pass = 'SLIPSTREAM'
     } else h.tow = undefined
   }
-  const z = runState.D - nose,
+  const z = D - nose,
     x = abs(runner.x - actorX(h, nose)) - hitWidth(h)
   if (z < -front - 0.65 || z > back + 0.99) return
   if (z >= -front && z <= back) {
@@ -309,12 +304,12 @@ function closePass(h, nose, front, back) {
 function lineTick(dt, o, last) {
   const p = runner,
     l = line,
-    s = section(runState.D)
+    s = section(D)
   // Rewind samples keep their own reference to the fragments until
   // they age out. Release this run's copy after the last impact fades.
   if (l.impacts.length && elapsed - l.impacts.at(-1).at >= contactLife) l.impacts = []
   if (!p.airTime) l.lift = 0
-  if (l.wake && runState.D > l.wake.end + 4) l.wake = null
+  if (l.wake && D > l.wake.end + 4) l.wake = null
   l.flash = max(0, l.flash - dt)
   l.accent = max(0, l.accent - dt * 2.9)
   l.flow = max(0, l.flow - dt)
@@ -328,17 +323,12 @@ function lineTick(dt, o, last) {
     l.perfect++
     link('PERFECT TRANSFER', perfectTransferPoints)
   }
-  if (l.transfer < runState.D) l.pass = 0
+  if (l.transfer < D) l.pass = 0
   // The grip change is bounded and tapers to zero at the lane centre.
   const slick = o.skate + o.kart + o.inline + o.atv + 0.7 * o.snow + 0.89 * (o.surf || 0)
   const storm = l.forks.get(s.start)?.fx || 0
   l.traction = damp(l.traction, slick * max(skyState.wet || 0, 0.81 * storm), 3, dt)
-  l.wind = damp(
-    l.wind,
-    (o.fly + o.swim + storm * 0.41) * (sin(runState.D * 0.059) + 0.42 * sin(runState.D * 0.11)),
-    2.9,
-    dt
-  )
+  l.wind = damp(l.wind, (o.fly + o.swim + storm * 0.41) * (sin(D * 0.059) + 0.42 * sin(D * 0.11)), 2.9, dt)
   const slide = p.low > 0.42 && abs(p.lineV) > 2 && slick > 0.6 && !p.jump
   l.lean = damp(l.lean, slide ? Math.sign(p.lineV) : 0, 10, dt)
   // One continuous slide pays once, even if it crosses multiple lanes.
@@ -357,7 +347,7 @@ function lineTick(dt, o, last) {
     spawnParticle({
       x: p.x + a * (0.51 + 0.4 * Math.random()),
       y: 0.55 + o.air + p.jump * jumpHeight(o, 1.84),
-      s: runState.D - 0.45,
+      s: D - 0.45,
       vx: a * 0.41,
       vy: 1.1,
       vz: speed * 0.24,

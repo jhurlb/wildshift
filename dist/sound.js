@@ -648,7 +648,7 @@ const audio = (() => {
     const fast = t - lastStrike < 0.148,
       src = ctx.createBufferSource(),
       env = ctx.createGain()
-    const k = section(runState.D).id
+    const k = section(D).id
     src.buffer = clip('coin' + k)
     src.playbackRate.value = note(midi) / note(74)
     const volume = (fast ? 0.731 : 1.133) * (n % 4 === 0 ? 1.08 : 0.94) * (k === 5 ? 1.19 : 1)
@@ -667,7 +667,7 @@ const audio = (() => {
   function followSource(sound, now, initial = false) {
     const { h, src, gain, pan, filter, pitch } = sound
     const nose = obstacleS(h),
-      dz = nose - runState.D,
+      dz = nose - D,
       dx = actorX(h, nose) - runner.x
     const distance = sqrt(dx * dx + dz * dz + 2.25)
     const forward = dz / distance,
@@ -758,9 +758,9 @@ const audio = (() => {
     restorePassing = false
     for (const h of hazards) {
       const stamp = h.beep ?? h.call
-      if (stamp === undefined || stamp > elapsed || h.hit || h.s <= runState.D || isCityScenario(h)) continue
+      if (stamp === undefined || stamp > elapsed || h.hit || h.s <= D || isCityScenario(h)) continue
       const kind = signalFor(h)
-      if (!kind || obstacleS(h) - runState.D > warningRange(kind) || !occupiesLane(h)) continue
+      if (!kind || obstacleS(h) - D > warningRange(kind) || !occupiesLane(h)) continue
       if (!Array.from(passing).some(q => q.h === h)) playStreet(h, kind === 'shout', kind, elapsed - stamp)
     }
   }
@@ -1171,7 +1171,7 @@ const audio = (() => {
     jet.src.stop(now + 0.068)
     jet = null
   }
-  function driveSurge(now, sec = section(runState.D)) {
+  function driveSurge(now, sec = section(D)) {
     if (surgeAt < 0) return 0
     const age = elapsed - surgeAt
     if (age < 0 || age >= cueSpecs.surge[1]) return 0
@@ -1211,19 +1211,18 @@ const audio = (() => {
       return
     }
     const now = ctx.currentTime,
-      sec = section(runState.D),
+      sec = section(D),
       k = sec.id
     if (restorePassing) resumeStreet()
     for (const sound of passing) followSource(sound, now)
     if (when < now - 0.15) when = now + 0.016
     const p = runner,
       r = p.ride,
-      o = posture(runState.D),
+      o = posture(D),
       sub = skyState.submerged || 0
     // The lens crossing opens and closes the underwater mix. The depth
     // of the rider then shades it through rises, dives and the Lost Hull.
-    const depth =
-      k === 5 ? step(0, 10, height(sec.track.dive - 5) - height(runState.D) - 1.64 * p.jump + 0.68 * p.low - 1) : 0
+    const depth = k === 5 ? step(0, 10, height(sec.track.dive - 5) - height(D) - 1.64 * p.jump + 0.68 * p.low - 1) : 0
     if (k !== prev) {
       gust.gain.setTargetAtTime([0.013, 0.156, 0.061, 0.045, 0.03, 0, 0.059, 0.046, 0.052, 0.062][k], now, 0.23)
       wind.frequency.setTargetAtTime([230, 765, 1480, 880, 310, 240, 630, 930, 715, 1030][k], now, 0.31)
@@ -1389,7 +1388,7 @@ const audio = (() => {
           sound.departure ??= { at: t, side }
           called = true
         }
-      return tricks.deflect(n, side, name, actor?.s ?? runState.D, called, lane)
+      return tricks.deflect(n, side, name, actor?.s ?? D, called, lane)
     }
     if (type === 'mount') return tricks.mount(n, lane)
     if (type === 'wheelDown') return tricks.wheelDown(n)
@@ -1424,7 +1423,7 @@ const audio = (() => {
       playNote(t + 0.123, 'acid', 0.234, note(c[1] + 12) / note(64), -1)
       return playNote(t + 0.208, 'acid', 0.289, note(c[1] + 24) / note(64), 1)
     }
-    const sec = section(runState.D),
+    const sec = section(D),
       ride = sec.id,
       water = !runState.expedition && ride === 5
     if (type === 'style' || type === 'flow') return reward(t, n, lane, name, type === 'flow', water)
@@ -1470,13 +1469,13 @@ const audio = (() => {
       }
     }
     if (type === 'spin') {
-      const transfer = line.pass && line.transfer > runState.D
+      const transfer = line.pass && line.transfer > D
       if (water) playNote(t, 'pearls', 0.118, 0.72, -1, true)
       else tone(t, 0, 0.49, 0.089, 'noise', 0, false, 2200, 0.17)
       if (transfer) {
         const c = chords[t < changeAt ? previousHarmony : harmony],
           f = note(c[0] + 12)
-        const dt = clamp((line.transfer - runState.D) / speed, 0.11, 0.59)
+        const dt = clamp((line.transfer - D) / speed, 0.11, 0.59)
         tone(t, f * 0.75, dt + 0.13, 0.073, 'sine', f * 1.5, true, 1700, dt * 0.81)
       }
     } else if (type === 'event') {
@@ -1552,9 +1551,7 @@ const audio = (() => {
     }
     let part
     if (reset) {
-      part = scorePart(
-        runState.practice?.slot ? section(courseAt(0).edges[runState.practice.slot]) : section(runState.D)
-      )
+      part = scorePart(runState.practice?.slot ? section(courseAt(0).edges[runState.practice.slot]) : section(D))
       surgeAt = -10
       played.length = held.length = 0
       performanceTrack = recordings.enabled ? createPerformance(ctx, recordings, part) : null

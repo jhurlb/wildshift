@@ -45,7 +45,7 @@ function pierEdge(s, sec, a) {
 function pierSurface(s, sec) {
   // The shaded subdeck picks up the average plank colour as the boards
   // fade. Give both the same haze to avoid a dark strip at the join.
-  const distant = speed > 103 && s - runState.D > 21
+  const distant = speed > 103 && s - D > 21
   const deck = distant ? fade(0x563a30, 0xa47755, occlusion * (0.36 + 0.64 * skyState.day)) : 0x563a30
   coastBed(s, cube, 0, -0.394, 10.519, 0.747, 10, deck, 3.04)
   if (occlusion === 1) return
@@ -502,7 +502,7 @@ function lightShow(sec, f) {
   for (let i = 0; i < f.event.length; i++) {
     const target = f.event[i].s,
       s = floor(target / 10) * 10 + 5,
-      z = runState.D - s
+      z = D - s
     if (z > 10 || z < -148) continue
     const v = f.fx * step(-148, -107, z),
       phase = time * 4.31 - 1.98 * i
