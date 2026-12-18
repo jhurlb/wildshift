@@ -91,7 +91,10 @@ class Audio{
     const q=promise();
     host.queue(host.options.decodeMs,()=>{
      let b;
-     try{b=audio.decode(ctx,data,sampleRate)}catch(e){
+     try{
+      if(host.options.decodeFail)throw Error('Unable to decode audio data');
+      b=audio.decode(ctx,data,sampleRate)
+     }catch(e){
       const err=audioError(realm,'EncodingError',e.message);
       if(typeof failure==='function')failure(err);
       q.no(err);return

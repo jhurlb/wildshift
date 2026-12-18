@@ -14,7 +14,7 @@ const outerRealm={Promise,Error,TypeError,RangeError,Float32Array,Float64Array,I
 const STREAMS=['gl','audio','fx','dom','storage','og','log']
 const DEFAULTS={
  seed:1,viewport:{width:1366,height:768,dpr:1},storage:{},session:{},openGame:true,
- start:0,audio:true,sampleRate:48000,worker:true,decodeMs:40,workerMs:0,idleBudgetMs:8,
+ start:0,audio:true,sampleRate:48000,worker:true,decodeMs:40,decodeFail:false,workerMs:0,idleBudgetMs:8,
  hardwareConcurrency:8,maxTouchPoints:0,insets:{top:0,right:0,bottom:0,left:0},activated:false,
  url:'file:///Wildshift.html'
 }

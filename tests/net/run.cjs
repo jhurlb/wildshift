@@ -56,6 +56,7 @@ Replay format (${replays.FORMAT})
     sampleRate ${DEFAULTS.sampleRate}     AudioContext rate
     worker true          provide Worker (run in-process); false takes the idle-callback path
     decodeMs ${DEFAULTS.decodeMs}         decodeAudioData latency; workerMs ${DEFAULTS.workerMs} per worker reply
+    decodeFail false     every decodeAudioData call rejects with an EncodingError
     idleBudgetMs ${DEFAULTS.idleBudgetMs}      timeRemaining() in idle callbacks
     hardwareConcurrency ${DEFAULTS.hardwareConcurrency}  maxTouchPoints ${DEFAULTS.maxTouchPoints}  activated false
     insets {top,right,bottom,left}  safe-area padding seen by getComputedStyle(#ui)
