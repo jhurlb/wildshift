@@ -1,8 +1,13 @@
 'use strict'
+import { abs, cam, cos, exp, floor, max, rod, sin, step } from './render.js'
+import { LANE, ink, signs } from './route.js'
+import { walkTop } from './port.js'
+import { roadGatePost } from './frontierObstacles.js'
+import { impactLocal } from './deflection.js'
 // Each builder tags the fastenings, cargo and framework separately.
 // A released object receives the rider's advance plus its own initial
 // velocity and drag. Uneven release times let the load peel apart.
-function gateDeflection(q, t, cast) {
+export function gateDeflection(q, t, cast) {
   const { h, kind, side } = q,
     lane = h.l,
     v = h.variant || 0
