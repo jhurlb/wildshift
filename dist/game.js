@@ -618,6 +618,30 @@ function detect(pose = posture(D)) {
   collectCoins(p, pose)
   hitHazards(p)
 }
+function airTick(p, pose, dt) {
+  if (p.airTime) {
+    if (line.roll?.abort) diveTrick(line.roll, p, dt)
+    else {
+      p.airTime += dt * (p.crouch ? 2.48 : 1)
+      if (p.crouch && p.airTime < 0.45) p.airTime = 0.88 - p.airTime
+    }
+    let t = clamp(p.airTime / 0.865)
+    p.jump = 4 * t * (1 - t)
+    if (t >= 1) {
+      const trick = line.roll
+      touchdown()
+      p.jump = p.airTime = 0
+      if (pose.id !== 1 && pose.id !== 5) p.landVelocity = 7.33
+      if (!line.landing) line.landing = { entry: false, perfect: !!trick?.land && !trick.abort }
+      if (trick || (pose.id !== 1 && pose.id !== 5)) audio.fx('touchdown', pose.id, trick)
+      if (p.buffer) {
+        const move = p.buffer
+        p.buffer = null
+        action(move)
+      }
+    }
+  }
+}
 function tick(dt) {
   if (uiState.mode === 'rewind') {
     rewindTick(dt)
@@ -675,28 +699,7 @@ function tick(dt) {
   steer(p, pose, dt)
   p.crouch = max(0, p.crouch - dt)
   p.inv = max(0, p.inv - real)
-  if (p.airTime) {
-    if (line.roll?.abort) diveTrick(line.roll, p, dt)
-    else {
-      p.airTime += dt * (p.crouch ? 2.48 : 1)
-      if (p.crouch && p.airTime < 0.45) p.airTime = 0.88 - p.airTime
-    }
-    let t = clamp(p.airTime / 0.865)
-    p.jump = 4 * t * (1 - t)
-    if (t >= 1) {
-      const trick = line.roll
-      touchdown()
-      p.jump = p.airTime = 0
-      if (pose.id !== 1 && pose.id !== 5) p.landVelocity = 7.33
-      if (!line.landing) line.landing = { entry: false, perfect: !!trick?.land && !trick.abort }
-      if (trick || (pose.id !== 1 && pose.id !== 5)) audio.fx('touchdown', pose.id, trick)
-      if (p.buffer) {
-        const move = p.buffer
-        p.buffer = null
-        action(move)
-      }
-    }
-  }
+  airTick(p, pose, dt)
   tickKickers(p, pose, before, dt)
   // Spend time loading the knees and pushing off the tucked foot.
   p.duckPhase = clamp(p.duckPhase + dt * (p.crouch > 0 ? 7.85 : -5.1))
