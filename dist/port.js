@@ -1,7 +1,63 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  ball,
+  box,
+  clamp,
+  cos,
+  cube,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  min,
+  rnd,
+  rock,
+  rod,
+  round,
+  sceneryBays,
+  sin,
+  sqrt,
+  step,
+  tri
+} from './render.js'
+import { drawLOD, pebble, refinements, softPuff, surface } from './models.js'
+import { sloop } from './worldModels.js'
+import {
+  LANE,
+  coastBed,
+  cream,
+  height,
+  mod,
+  orange,
+  palm,
+  section,
+  signs,
+  skyState,
+  timeAt,
+  turq,
+  yellow
+} from './route.js'
+import { runner } from './rider.js'
+import { carbon, cement, limestone, spire, viaduct } from './coast.js'
+import { beachSkins, linen } from './strand.js'
+import { reservedCurb, tramWay } from './highStreet.js'
+import { crossTraffic, crossingSignal, pedestrian, planter, spectator } from './districts.js'
+import { alloy, concrete, girder, graphite, oxide } from './crossings.js'
+import { text3 } from './interface.js'
+import { branchHeight, stageAt } from './stages.js'
 // Port Circuit and High Street share the same quay, with a service road
 // above the tide and an elevated return line that rests on the quay.
-function portPromenade(sec) {
+export function portPromenade(sec) {
   const u = sec.u / sec.len
   return sec.id === 6
     ? (u < 0.224 && !((sec.u > 10 && sec.u < 40) || (sec.u > 120 && sec.u < 150))) ||
@@ -9,12 +65,12 @@ function portPromenade(sec) {
         (u > 0.722 && u < 0.856)
     : (u > 0.079 && u < 0.222) || (u > 0.38 && u < 0.546) || (u > 0.73 && u < 0.858)
 }
-function portDetail(s, from, to) {
+export function portDetail(s, from, to) {
   return step(from, to, abs(D - s) / (0.502 + 0.498 * geomDetail))
 }
 // Surfaces and sidewalks are separate. A side road ends one half metre
 // behind its stop island, with the near corner clear for the crossing bus.
-const walkTop = 0.178
+export const walkTop = 0.178
 function quayBase(s, sec, kart, cross, upper) {
   const open = portPromenade(sec)
   const edge = open ? 10.61 : 39
@@ -124,7 +180,7 @@ function rampPavement(s, kart) {
 function portAsphalt(s, kart) {
   coastBed(s, cube, 0, -0.175, kart ? 10.26 : 9.578, 0.35, 10, 0x3a4450, 3.32)
 }
-function portRoad(s, sec) {
+export function portRoad(s, sec) {
   const kart = sec.id === 6
   if (occlusion === 1) return portAsphalt(s, kart)
   const branch = stageAt(s),
@@ -166,7 +222,7 @@ function portRoad(s, sec) {
     }
   }
 }
-function harbourRail(x, y, z, length) {
+export function harbourRail(x, y, z, length) {
   const n = Math.ceil(length * 0.5)
   for (let j = 0; j < n; j++) {
     const p = z - length * 0.5 + ((j + 0.5) * length) / n
@@ -250,7 +306,7 @@ const spectatorTorso = refinements(
   4,
   2
 )
-function raceSpectator(col, i, k) {
+export function raceSpectator(col, i, k) {
   const skin = beachSkins[mod(i, 6)],
     lean = 0.031 * sin(i * 13),
     lift = mod(i, 11) < 2
@@ -420,7 +476,7 @@ function timingBridge(s, index) {
 
 // The open workshops have a real recess, not a dark pane painted across
 // the face. A clear metre at the back of the apron serves both doors.
-function spareKart(c) {
+export function spareKart(c) {
   box(0, 0.211, 0, 1.272, 0.197, 2.172, 0x242b31, 4.12)
   box(0, 0.315, -0.739, 0.411, 0.259, 0.756, c, 4.02)
   box(0, 0.251, -1.021, 1.441, 0.171, 0.19, c, 4.02)
@@ -542,10 +598,10 @@ function loadingCrane(s) {
 function circuitBlock(i, a) {
   return a > 0 && i < 4 ? 2 : a > 0 && i < 15 ? 3 : mod(floor(i / 6) + (a > 0 ? 3 : 0), 8)
 }
-function spectatorBay(sec, a, open = a > 0 && portPromenade(sec), block = circuitBlock(floor(sec.u / 10), a)) {
+export function spectatorBay(sec, a, open = a > 0 && portPromenade(sec), block = circuitBlock(floor(sec.u / 10), a)) {
   return !open && sec.end > 32 && (block === 0 || block === 1 || block === 4 || block === 6)
 }
-function circuitDistrict(s, sec) {
+export function circuitDistrict(s, sec) {
   if (s - D < -13) return
   const i = floor(sec.u / 10),
     bridge = sec.u % 180 === 65 && sec.end > 58
@@ -571,7 +627,7 @@ function circuitDistrict(s, sec) {
     if (i > 1 && i % 5 === 1) spire(a * 22, -0.167, 0, 8.272, 17 + 12 * (1 + sin(s * 0.019 + a)))
   }
 }
-function pitRoad(s, sec) {
+export function pitRoad(s, sec) {
   if (s - D < -13) return
   const f = stageAt(s),
     i = floor((s - f.from) / 10),
@@ -647,7 +703,7 @@ function glazedStore(type, near) {
     for (let j = 0; j < 3; j++) box(-0.023, 0.731 + j * 0.694, a * 1.126, 0.125, 0.043 * near, 0.389, 0xb5ada5, 6.1)
   }
 }
-function towerFloors(y, from, width, depth, n, type, wall, near) {
+export function towerFloors(y, from, width, depth, n, type, wall, near) {
   const h = n * 3.104,
     cx = from + width * 0.5
   const glass = blockGlass[type]
@@ -774,7 +830,7 @@ function sidewalkWalker(s, a, side, index) {
   at(a * side, walkTop, toward * walk, 0, toward > 0 ? PI : 0, 0, () => pedestrian(index, 0, phase), size)
   occlusion = old
 }
-function highStreet(s, sec, upper = false) {
+export function highStreet(s, sec, upper = false) {
   if (s - D < -13) return
   const i = floor(sec.u / 10),
     quay = portPromenade(sec)
@@ -823,7 +879,7 @@ function highStreet(s, sec, upper = false) {
     }
   }
 }
-function skyWalk(s, sec) {
+export function skyWalk(s, sec) {
   if (s - D < -12) return
   const rise = branchHeight(s, sec),
     i = floor(sec.u / 10)
@@ -1026,7 +1082,7 @@ const streetLeaves = (() => {
   }
   return mesh(out)
 })()
-function streetTree(a, x) {
+export function streetTree(a, x) {
   const key = Math.round(D - M[11]) + a * 8
   const k = step(43, 17, abs(M[11]) / (0.441 + 0.559 * geomDetail))
   for (let i = 0; i < 5; i++) {
