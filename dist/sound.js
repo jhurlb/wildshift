@@ -756,7 +756,7 @@ const audio = (() => {
     // A save can land between the warning trigger and the vehicle. Resume
     // only an existing call in our lane. City sirens have their own clock.
     restorePassing = false
-    for (const h of hazards) {
+    for (const h of hazardList()) {
       const stamp = h.beep ?? h.call
       if (stamp === undefined || stamp > elapsed || h.hit || h.s <= D || isCityScenario(h)) continue
       const kind = signalFor(h)
