@@ -382,19 +382,6 @@ function ribbonPatch(x, y, z, h, c, phase, tier) {
     drawLOD(reefMeshes.grass, tier, 0, 0, 0, 0.72, h, 0.86, c, 3.52)
   })
 }
-function kelp(a, s) {
-  const tier = step(38, 13, abs(M[11]) / (0.34 + 0.66 * geomDetail))
-  for (let i = 0; i < 4; i++)
-    ribbonPatch(
-      a * (7.24 + 0.37 * i),
-      0.04,
-      i * 1.27 - 2.23,
-      2.18 + 1.56 * reefSeed(i + s),
-      i % 2 ? 0x56913a : 0x128659,
-      i + s,
-      tier
-    )
-}
 const reefTints = [
   [0xff7244, 0xe94757, 0xebac3d, 0xd46055, 0xf5a27c],
   [0xff763c, 0xe14f25, 0xfbc356, 0xb83737, 0xf28b43],
