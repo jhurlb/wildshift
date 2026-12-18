@@ -1,7 +1,7 @@
 'use strict'
 // Distances to the two shores, then the level of the water relative to
 // trackY. The eye, diver, seabed and free surface cross independently.
-const submergedShader = `
+export const submergedShader = `
 uniform highp sampler3D vapour;
 uniform vec3 reefEnds;
 // At most two obstacles per row. Contact marks use the same centre as
