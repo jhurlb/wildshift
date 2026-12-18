@@ -1,7 +1,13 @@
 'use strict'
+import { abs, clamp, min, sqrt, step } from './render.js'
+import { fieldLengths } from './ambience.js'
+import { mod } from './route.js'
+import { runner } from './rider.js'
+import { actorX, closingSpeed, obstacleS, passDoppler } from './traffic.js'
+import { obstacleDepth } from './game.js'
 // High Street shares a ride number with the other tour. Only the named
 // street scenes have their own traffic, crew beds and emergency calls.
-const cityLengths = {
+export const cityLengths = {
   streetTram: 1.963,
   streetDiesel: 2.069,
   streetCruiser: 1.877,
@@ -22,23 +28,23 @@ const cityBodies = {
   work: 'streetDrill',
   scaffold: 'streetRig'
 }
-function isCityScenario(h) {
+export function isCityScenario(h) {
   return h.id === 7 && h.chapter === undefined && !!cityBodies[h.street]
 }
-function citySignal(h) {
+export function citySignal(h) {
   if (!h.drive) return
   if (h.street === 'tram') return 'tramBrake'
   if (h.street === 'pursuit' || h.street === 'engine') return 'response'
 }
 // The siren rides on the trailing cruiser. Keep its actual distance for
 // both the close-range gate and the position of the acoustic source.
-function cityCab(h) {
+export function cityCab(h) {
   return h.street === 'pursuit' ? 6 : 0
 }
 
 // Runs once per sound in the ambience worker. The field sampler handles
 // normalization and looping. The three warnings have a finite release.
-function citySample(name, rate, raw) {
+export function citySample(name, rate, raw) {
   const { sin, cos, exp, min, max, PI, tanh } = Math,
     tau = 2 * PI,
     dt = tau / rate
@@ -163,7 +169,7 @@ function citySample(name, rate, raw) {
 
 // Continuous sources are audible in adjacent lanes. A warning requires a
 // fresh in-lane stamp from trafficTick, which also survives pause/rewind.
-function cityPass(h, add, warning = false) {
+export function cityPass(h, add, warning = false) {
   if (!warning && abs(h.s - D) > 63) return
   const s = obstacleS(h),
     x = actorX(h, s) - runner.x
