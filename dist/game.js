@@ -202,7 +202,6 @@ const rideLayouts = [
 ]
 export const cruisingHeight = id => (rideLayouts[id] ?? plainLayout).coinHeight
 function transitionLine(edge, lane, side) {
-  // Rejoin the last safe lane, weave twice, then follow the actual launch arc.
   const line = { count: 0 },
     at = timeAt(edge)
   let mid = lane === 0 ? side : 0,
@@ -549,7 +548,6 @@ export function action(a) {
   }
   if (a === 'up') {
     if (!p.jump) {
-      // Keep the planted foot while the knees unfold from a slide.
       if (!p.duckPhase) p.lead = cos(p.stride) >= 0 ? 1 : -1
       p.airTime = 0.0001
       p.crouch = 0
@@ -630,7 +628,6 @@ function movingEffects(dt, pose) {
   if (p.jump > 0.06 || pose.hop > 0.12 || uiState.mode !== 'play') return
   trailTick(pose, dt)
   if (pose.id === 0 && p.low > 0.66 && Math.random() < dt * 39) {
-    // Fine gravel at the planted glove and heel.
     const a = p.lead
     spawnParticle({
       x: p.x - a * 0.358,
@@ -758,8 +755,6 @@ function airTick(p, pose, dt) {
 }
 function cameraTick(p, pose, dt) {
   const r = p.ride
-  // Lead the damped camera into a lane change on narrow screens. Follow
-  // the glider's bank as the tip passes the pilot, with no extra roll.
   const lead = p.lineV * (1 - 0.21 * line.thrust)
   const wing = pose.wild ? pose.fly * clamp((1.77 - W / H) * 1.39) : 0
   const follow =
@@ -837,7 +832,6 @@ function tick(dt) {
   p.inv = max(0, p.inv - real)
   airTick(p, pose, dt)
   tickKickers(p, pose, before, dt)
-  // Spend time loading the knees and pushing off the tucked foot.
   p.duckPhase = clamp(p.duckPhase + dt * (p.crouch > 0 ? 7.85 : -5.1))
   p.low = ease(p.duckPhase)
   poseTick(p, pose, dt)
@@ -868,16 +862,12 @@ function camera(pose) {
     hop = pose.hop
   let boundary = section(D),
     v = max(20, speed)
-  // Keep the downhill line centered on narrow screens while giving
-  // the snowbank a little more room as the rider approaches.
   const visitor = portrait && line.forks.get(boundary.start)?.yeti
   const sight = visitor ? portrait * step(-2.26, -0.73, yetiTime(visitor)) * step(0.76, -0.26, yetiTime(visitor)) : 0
   let reveal = max(step(1.47, 0.12, boundary.end / v), step(1.03, 0, boundary.u / v) * step(2, 3, elapsed))
   let bonus = 0.7 * reveal + 0.3 * step(-30, 0, pose.a) * step(47, 7, pose.a)
   let back =
     mix(3.384, 5.49, intro) + portrait * mix(2.3, 3.05, intro) + 0.8 * reveal + 0.48 * pose.atv - 0.42 * pose.snow
-  // Bring the action closer between handoffs. Keep more headroom on
-  // portrait displays and widen smoothly for each transfer.
   const follow = (1 - 0.86 * reveal) * (1 - 0.69 * portrait) * intro
   // Keep the next lanes visible above a fully extended skater as the
   // pace rises. Hold the same framing through jumps and boosts, easing
@@ -1107,8 +1097,6 @@ function drawHazards(horizon) {
         if (h.lens) hide = max(hide, h.lens)
         if (hide && uiState.mode === 'play') h.lens = hide
       }
-      // Clear the stationary contact from the tumble, then bring it
-      // back with the first frames of a rewind.
       if (runner.fall) {
         const hit = runner.collision
         if (hit?.parts && hit.h.l === h.l && hit.h.s === h.s) continue
