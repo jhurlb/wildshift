@@ -1,0 +1,40 @@
+1 dist/ambience.js TS2551 Property 'webkitAudioContext' does not exist on type 'Window & typeof globalThis'. Did you mean 'AudioContext'?
+1 dist/beachDeflection.js TS2365 Operator '+' cannot be applied to types 'number' and 'boolean'.
+1 dist/coast.js TS2339 Property 'axles' does not exist on type '{ flash?: number; stripe?: number; travel?: number; }'.
+1 dist/deflection.js TS2488 Type 'string[] | ((q: any, t: any, cast: any) => void)' must have a '[Symbol.iterator]()' method that returns an iterator.
+2 dist/districts.js TS2554 Expected 0-2 arguments, but got 3.
+1 dist/freightDeflection.js TS2365 Operator '+' cannot be applied to types 'number' and 'boolean'.
+3 dist/frontierObstacles.js TS2365 Operator '+' cannot be applied to types 'number' and 'boolean'.
+1 dist/frontierTransfers.js TS2365 Operator '+' cannot be applied to types 'number' and 'boolean'.
+1 dist/game.js TS2339 Property 'tagName' does not exist on type 'EventTarget'.
+1 dist/game.js TS2345 Argument of type 'number' is not assignable to parameter of type 'string'.
+1 dist/game.js TS2345 Argument of type 'string | number' is not assignable to parameter of type 'number'.
+1 dist/interface.js TS2345 Argument of type 'string | number' is not assignable to parameter of type 'number'.
+1 dist/jumps.js TS2362 The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+1 dist/jumps.js TS2363 The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+1 dist/lines.js TS2365 Operator '<=' cannot be applied to types 'string | number' and 'number'.
+1 dist/models.js TS2339 Property 'length' does not exist on type 'number | any[]'.
+1 dist/models.js TS2339 Property 'push' does not exist on type 'number | any[]'.
+3 dist/models.js TS2365 Operator '+' cannot be applied to types 'number | any[]' and 'number'.
+1 dist/models.js TS2365 Operator '+=' cannot be applied to types 'number | any[]' and 'number'.
+1 dist/mountainDeflection.js TS2365 Operator '+' cannot be applied to types 'number' and 'boolean'.
+1 dist/promenade.js TS2365 Operator '+' cannot be applied to types 'number' and 'boolean'.
+1 dist/recordings.js TS2551 Property 'webkitOfflineAudioContext' does not exist on type 'Window & typeof globalThis'. Did you mean 'OfflineAudioContext'?
+1 dist/recordings.js TS2739 Type '{ read: (id: any) => any; bad: Set<any>; load(): void; }' is missing the following properties from type '{ prepare: () => any; read: (id: any) => any; load: (id: any) => any; bad: Set<any>; starts: any[]; readonly enabled: boolean; }': prepare, starts, enabled
+1 dist/render.js TS2339 Property 'c' does not exist on type '{ stamp: number; }'.
+1 dist/render.js TS2339 Property 'getContext' does not exist on type 'HTMLElement'.
+3 dist/render.js TS2339 Property 'height' does not exist on type 'HTMLElement'.
+2 dist/render.js TS2339 Property 'index' does not exist on type '{ stamp: number; }'.
+1 dist/render.js TS2339 Property 's' does not exist on type '{ stamp: number; }'.
+3 dist/render.js TS2339 Property 'width' does not exist on type 'HTMLElement'.
+2 dist/render.js TS2339 Property 'x' does not exist on type '{ stamp: number; }'.
+1 dist/render.js TS2362 The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+1 dist/render.js TS2363 The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+1 dist/route.js TS2353 Object literal may only specify known properties, and 'axles' does not exist in type '{ flash?: number; stripe?: number; travel?: number; }'.
+1 dist/sound.js TS2322 Type 'string | number' is not assignable to type 'number'.
+1 dist/sound.js TS2339 Property 'section' does not exist on type 'number'.
+1 dist/sound.js TS2362 The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+2 dist/sound.js TS2551 Property 'webkitAudioContext' does not exist on type 'Window & typeof globalThis'. Did you mean 'AudioContext'?
+1 dist/sunset.js TS2363 The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+1 dist/trickAudio.js TS2363 The right-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.
+1 dist/waterside.js TS2365 Operator '+' cannot be applied to types 'number' and 'boolean'.
