@@ -49,8 +49,6 @@ export function fallSample(name, rate, duration) {
     seed = (imul(seed, 1664525) + 1013904223) | 0
     return seed / 2147483648
   }
-  // A moving band of friction noise. The last two arguments control the
-  // position of the loudest point and the irregularity of the contact.
   function rub(u, d, lo, hi, level, peak = 0.025, grain = 0.23) {
     const first = (n * u) | 0,
       len = (rate * d) | 0,
@@ -80,8 +78,6 @@ export function fallSample(name, rate, duration) {
       out[first + i] += y * level * g * e * e
     }
   }
-  // Three contact modes. A short, rough onset gives way to a wider
-  // body resonance. Higher modes die out first.
   function hit(u, d, hz, level, r = 2.37) {
     const first = (n * u) | 0,
       end = min(n - first, (rate * d) | 0),
@@ -216,7 +212,7 @@ export function fallSample(name, rate, duration) {
     ticks(u, u + d * 0.42, 12, 633, level * 0.14, 0.025)
   }
   switch (scene) {
-    case 0: // The loose suitcase hits first. The loaded cart pivots on its casters.
+    case 0:
       rub(0, 0.21, 1878, 548, 0.57)
       hit(0.012, 0.15, 109, 0.49)
       hit(0.104, 0.268, 227, 0.55)
@@ -239,7 +235,7 @@ export function fallSample(name, rate, duration) {
       hit(0.714, 0.119, 164, 0.29)
       hit(0.793, 0.111, 236, 0.134)
       break
-    case 1: // A roll of suit fabric. Each downstroke approaches the backpack.
+    case 1:
       rub(0, 0.841, 933, 215, 0.73, 0.39)
       rub(0.024, 0.587, 2490, 1121, 0.268, 0.461)
       for (let j = 0; j < 4; j++) {
@@ -252,7 +248,7 @@ export function fallSample(name, rate, duration) {
       hit(0.703, 0.123, 243, 0.288)
       gull(0.728, 0.336)
       break
-    case 2: // A rolling snowball packs down and springs upright on its board.
+    case 2:
       snow(0, 0.467, 0.932)
       hit(0.17, 0.353, 87, 0.67)
       snow(0.257, 0.284, 0.68)
@@ -264,7 +260,7 @@ export function fallSample(name, rate, duration) {
       drops(0.862, 0.874, 1, 643, 0.266)
       snow(0.888, 0.142, 0.274)
       break
-    case 3: // Pump cuts, water lifts the hull, then the stern lands twice.
+    case 3:
       motor(0, 0.312, 127, 0.56)
       hit(0.011, 0.25, 77, 0.585)
       wash(0.018, 0.71, 0.707)
@@ -276,7 +272,7 @@ export function fallSample(name, rate, duration) {
       hit(0.873, 0.149, 122, 0.351)
       drops(0.781, 0.963, 17, 1923, 0.163)
       break
-    case 4: // Maple tail, two soles, a parting tap and the trucks skittering away.
+    case 4:
       hit(0.005, 0.17, 185, 0.644)
       hit(0.021, 0.079, 551, 0.33)
       rub(0.024, 0.421, 1067, 306, 0.663, 0.27, 0.58)
@@ -294,7 +290,7 @@ export function fallSample(name, rate, duration) {
       ticks(0.748, 0.994, 9, 419, 0.196, 0.039)
       hit(0.918, 0.117, 349, 0.37)
       break
-    case 5: // The pufferfish takes a deep breath, swells and lets tiny bubbles out.
+    case 5:
       motor(0.002, 0.419, 103, 0.4)
       rub(0.049, 0.87, 268, 96, 1.38, 0.24, 0.52)
       drops(0.094, 0.498, 33, 793, 0.37)
@@ -307,7 +303,7 @@ export function fallSample(name, rate, duration) {
       rub(0.752, 0.251, 432, 131, 0.639, 0.31)
       drops(0.73, 0.963, 7, 584, 0.423)
       break
-    case 6: // The rear axle loads up, breaks away and catches again.
+    case 6:
       call(0, 1.317, 153, 93, 50, 0.429, 'motor')
       rub(0.049, 0.956, 261, 74, 0.529, 0.13)
       tyres(0.044, 0.528, 665, 0.81)
@@ -318,7 +314,7 @@ export function fallSample(name, rate, duration) {
       motor(0.848, 0.195, 94, 0.216)
       rub(0.786, 0.317, 3544, 936, 0.371, 0.14, 0.63)
       break
-    case 7: // Cone spins, skater sits, hollow rubber settles on the helmet.
+    case 7:
       tyres(0, 0.263, 876, 0.49)
       rub(0.055, 0.437, 1096, 359, 0.491, 0.28, 0.54)
       ticks(0.009, 0.216, 11, 785, 0.146)
@@ -330,7 +326,7 @@ export function fallSample(name, rate, duration) {
       hit(0.817, 0.107, 231, 0.226, 1.66)
       call(0.837, 0.166, 433, 277, 66, 0.114, 'tyre')
       break
-    case 8: // Chassis rebound, landing in sand, fiddler crab and two claw snaps.
+    case 8:
       motor(0, 0.632, 107, 0.56)
       rub(0.052, 0.561, 1797, 377, 0.745, 0.32, 0.61)
       rub(0.108, 0.464, 4578, 1710, 0.42, 0.35, 0.64)
@@ -349,7 +345,7 @@ export function fallSample(name, rate, duration) {
       hit(0.944, 0.062, 1241, 0.346)
       hit(0.949, 0.071, 847, 0.231)
       break
-    case 9: // The breaker closes over the rider. The board lands on the shoulder.
+    case 9:
       rub(0, 0.473, 1569, 412, 0.647, 0.287, 0.476)
       hit(0.131, 0.168, 231, 0.471, 1.72)
       wash(0.185, 0.717, 0.837)
@@ -362,7 +358,7 @@ export function fallSample(name, rate, duration) {
       drops(0.828, 0.955, 13, 1531, 0.184)
       hit(0.932, 0.092, 214, 0.28)
       break
-    case 10: // BMX front tyre catches, carton flaps part and buckle.
+    case 10:
       tyres(0.013, 0.284, 421, 0.46)
       hit(0.054, 0.146, 111, 0.51)
       ticks(0.071, 0.313, 9, 896, 0.17)
@@ -377,7 +373,7 @@ export function fallSample(name, rate, duration) {
       rub(0.64, 0.346, 2117, 301, 0.73, 0.17, 0.71)
       ticks(0.684, 0.863, 11, 558, 0.18, 0.04)
       break
-    case 11: // Road brake, front-wheel judder, a gull on the bars.
+    case 11:
       tyres(0.008, 0.762, 887, 0.59)
       ticks(0.049, 0.397, 11, 1530, 0.102, 0.021)
       wings(0.157, 6)
@@ -387,7 +383,7 @@ export function fallSample(name, rate, duration) {
       hit(0.789, 0.115, 433, 0.173)
       gull(0.724, 0.392)
       break
-    case 12: // Airboat fan packs with reeds, marsh frog objects.
+    case 12:
       motor(0, 0.987, 96, 0.383)
       wash(0.024, 0.39, 0.551)
       rub(0.176, 0.337, 3417, 794, 0.586, 0.33, 0.67)
@@ -397,7 +393,7 @@ export function fallSample(name, rate, duration) {
       call(0.842, 0.19, 122, 88, 25, 0.354, 'frog')
       drops(0.863, 0.938, 3, 805, 0.26)
       break
-    case 13: // Kayak roll. Spray darkens underwater, each trout lands separately.
+    case 13:
       hit(0.014, 0.166, 187, 0.49)
       wash(0.089, 0.449, 0.61)
       rub(0.209, 0.623, 261, 83, 1.16, 0.383, 0.54)
@@ -411,7 +407,7 @@ export function fallSample(name, rate, duration) {
       hit(0.94, 0.089, 157, 0.54)
       rub(0.918, 0.11, 1865, 572, 0.47, 0.31)
       break
-    case 14: // Raft slaps down in front of a family of ducks.
+    case 14:
       wash(0, 0.474, 0.596)
       hit(0.053, 0.256, 89, 0.53, 1.78)
       rub(0.174, 0.44, 994, 207, 0.526, 0.47)
@@ -424,7 +420,7 @@ export function fallSample(name, rate, duration) {
         drops(0.782 + j * 0.055, 0.814 + j * 0.055, 3, 1023, 0.176)
       }
       break
-    case 15: // Land yacht heels, sheets creak, the leeward wheels rebound.
+    case 15:
       rub(0.001, 0.925, 122, 525, 0.84, 0.34, 0.47)
       rub(0.035, 0.436, 1443, 428, 0.572, 0.28, 0.67)
       hit(0.081, 0.247, 132, 0.419)
@@ -436,7 +432,7 @@ export function fallSample(name, rate, duration) {
       hit(0.716, 0.109, 171, 0.281)
       rub(0.619, 0.48, 384, 1082, 0.416, 0.25, 0.6)
       break
-    case 16: // Motocross, a hot steam vent, then jets of grit off the shocks.
+    case 16:
       motor(0, 0.612, 146, 0.424)
       rub(0.023, 0.728, 278, 2428, 0.87, 0.34, 0.251)
       rub(0.125, 0.56, 5880, 2803, 0.46, 0.31, 0.37)
@@ -446,7 +442,7 @@ export function fallSample(name, rate, duration) {
       hit(0.611, 0.184, 187, 0.312)
       motor(0.686, 0.443, 74, 0.317)
       break
-    case 17: // Harness releases. Lines draw tight, reserve silk snaps and flutters.
+    case 17:
       rub(0.005, 0.831, 331, 992, 0.746, 0.243, 0.42)
       hit(0.082, 0.087, 769, 0.274, 2.79)
       rub(0.098, 0.348, 2867, 611, 0.447, 0.17, 0.47)
@@ -457,7 +453,7 @@ export function fallSample(name, rate, duration) {
       rub(0.351, 0.637, 2047, 458, 0.52, 0.13, 0.69)
       for (let j = 0; j < 5; j++) rub(0.47 + j * 0.098, 0.227, 548, 168, 0.55 - j * 0.056, 0.267, 0.78)
       break
-    case 18: // MTB, freehub ticks and two layers of undergrowth.
+    case 18:
       rub(0.004, 0.47, 611, 217, 0.67, 0.17, 0.6)
       hit(0.06, 0.161, 134, 0.69)
       ticks(0.009, 0.351, 18, 1354, 0.161, 0.033)
@@ -467,7 +463,7 @@ export function fallSample(name, rate, duration) {
       hit(0.603, 0.329, 89, 0.696)
       for (let j = 0; j < 5; j++) rub(0.557 + j * 0.068, 0.232, 3677, 1212, 0.47 - j * 0.06, 0.271, 0.92)
       break
-    case 19: // Snowmobile leaves a stack of snowballs.
+    case 19:
       motor(0, 0.559, 141, 0.42)
       snow(0.103, 0.387, 0.855)
       hit(0.413, 0.301, 77, 0.711)
@@ -479,7 +475,7 @@ export function fallSample(name, rate, duration) {
       hit(0.77, 0.139, 337, 0.29)
       rub(0.832, 0.18, 2253, 769, 0.269, 0.341)
       break
-    case 20: // Steel on ice, the hole opens, a seal applauds the landing.
+    case 20:
       for (let j = 0; j < 3; j++) {
         const t = 0.023 + j * 0.213
         rub(t, 0.334, 3984, 873, 0.54 - j * 0.052, 0.35, 0.39)
@@ -494,7 +490,7 @@ export function fallSample(name, rate, duration) {
         rub(t, 0.084, 3029, 1567, 0.414)
       }
       break
-    case 21: // Longboard, umbrella ribs extend and the rider lands in a puddle.
+    case 21:
       hit(0.008, 0.176, 185, 0.497)
       ticks(0.013, 0.201, 9, 739, 0.148)
       rub(0.054, 0.414, 307, 1087, 0.439, 0.51)
