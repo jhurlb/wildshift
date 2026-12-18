@@ -1,13 +1,51 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  pow,
+  prism,
+  quad,
+  rod,
+  sceneryBays,
+  sin,
+  step,
+  tri
+} from './render.js'
+import { drawLOD, leafMass, loft, pebble, softPuff, surface } from './models.js'
+import { gullArm, gullHand, hull, hullMesh, wing } from './worldModels.js'
+import { boulder, cream, ink, mod, palm, signs } from './route.js'
+import { ranges } from './terrain.js'
+import { mixPoint } from './motion.js'
+import { carbon, fixedRods } from './coast.js'
+import { beachSkins, guestRound, linen, shirt } from './strand.js'
+import { alloy, girder } from './crossings.js'
+import { stageAt } from './stages.js'
+import { fittings } from './frontierScenes.js'
+import { boreLevel } from './surf.js'
+import { inletBank } from './inlet.js'
 // Tidal Bore. The moving span runs between four fixed guide rails.
 // Both ropes travel over a sheave. The weights fall as the deck rises.
-const tidalSteel = 0x255059,
+export const tidalSteel = 0x255059,
   tidalRust = 0xa74428,
   pileWood = 0x6b4631
-function boreBridge(sec) {
+export function boreBridge(sec) {
   return sec.start + 10 + 20 * floor((sec.len * 0.609) / 20)
 }
-function boreLift(d) {
+export function boreLift(d) {
   return step(114, 32, d)
 }
 function boreSheave(x, y, z, t) {
@@ -172,8 +210,8 @@ function boreButtress(kind) {
   return [parent, close]
 }
 const borePillars = Array.from({ length: 4 }, (_, i) => boreButtress(i))
-const tidalShale = [0xbc7651, 0x925942, 0xab7051, 0x995f47]
-function boreMesa(k, x, y, z, w, h, d, col) {
+export const tidalShale = [0xbc7651, 0x925942, 0xab7051, 0x995f47]
+export function boreMesa(k, x, y, z, w, h, d, col) {
   const tier = step(71, 32, Math.hypot(M[11] + z, M[3] + x) / (0.434 + 0.566 * geomDetail))
   drawLOD(borePillars[k], tier, x, y, z, w, h, d, col, 3.45)
 }
@@ -187,7 +225,7 @@ const tidalCrown = [surface(6, 3, (j, t) => tidalFoliage(2 * j, t))]
 tidalCrown.push(surface(12, 6, tidalFoliage, tidalCrown[0]))
 delete tidalCrown[0].grid
 delete tidalCrown[1].grid
-function boreBrush(x, y, z, w, h, d, k) {
+export function boreBrush(x, y, z, w, h, d, k) {
   const col = [0x577842, 0x385e38, 0x506933, 0x316248][mod(k, 4)]
   const d0 = abs(M[11] + z) / (0.632 + 0.368 * geomDetail)
   drawLOD(tidalCrown, step(49, 26, d0), x, y, z, w, h, d, col, 2.678)
@@ -305,7 +343,7 @@ const tidalRoots = (() => {
   }
   return mesh(out)
 })()
-const tidalMud = loft(
+export const tidalMud = loft(
   [
     [-0.47, 0],
     [-0.38, 0.542],
@@ -318,7 +356,7 @@ const tidalMud = loft(
   0.052,
   0.773
 )
-const spartina = (() => {
+export const spartina = (() => {
   const out = []
   for (let j = 0; j < 27; j++) {
     const a = j * 2.396,
@@ -385,7 +423,7 @@ function boreSwamp(s, sec, i, a) {
 }
 // Egrets rest on separate piles at the water's edge. A subtle neck
 // movement and small heading changes keep the feet planted.
-function boreEgret(x, y, z, id, a) {
+export function boreEgret(x, y, z, id, a) {
   const coat = id % 2 ? 0xdce2d1 : 0xddd6c1
   const u = time * 1.272 + id
   at(x, y, z, 0, a * 1.165 + 0.312 * sin(0.532 * u), 0, () => {
@@ -432,12 +470,12 @@ function boreFlock(i) {
 // The fishing settlement. Set the boardwalk over the highest crest and
 // leave two kinds of spacing at its edge for the davits and moored skiffs.
 const fleetPaint = [0x287076, 0x984a32, 0xe2d4ac, 0x507369, 0xc08031, 0x546572]
-const boatGable = prism([
+export const boatGable = prism([
   [-0.5, 0],
   [0.5, 0],
   [0, 1]
 ])
-const fishHull = hullMesh(
+export const fishHull = hullMesh(
   [
     [-3.48, 0, 0, 0.242],
     [-3.11, 0.694, 0.356, 0.143],
@@ -587,7 +625,7 @@ function boreStore(k, far) {
 }
 // Boots and apron for the people working the piles. Limit small moving
 // details to the distance where they cover several pixels.
-function wharfWorker(x, y, z, k) {
+export function wharfWorker(x, y, z, k) {
   const d = abs(M[11] + z),
     amount = step(74, 49, d / (0.672 + 0.328 * geomDetail))
   if (amount <= 0) return
@@ -930,7 +968,7 @@ function boreLadder(edge) {
     )
 }
 
-function estuaryBank(s, sec, near) {
+export function estuaryBank(s, sec, near) {
   if (s - D < -23) return
   const i = floor(sec.u / 10),
     q = sec.u / sec.len
@@ -943,7 +981,7 @@ function estuaryBank(s, sec, near) {
     else if (q >= 0.784 - 0.027 * a) at(0, 0, 0, 0, 0, 0, () => boreMarsh(s, sec, i, a), a, 1, 1)
   }
 }
-function estuaryVista(s, sec) {
+export function estuaryVista(s, sec) {
   const q = sec.u / sec.len,
     k = floor(sec.u / 20)
   if (s === boreBridge(sec)) boreCrossing(s, sec)
