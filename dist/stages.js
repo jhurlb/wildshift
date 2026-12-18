@@ -196,6 +196,7 @@ function checkpoint(s, l, y, kind, ring = false) {
   occlusion = before
   laneSubject = subject
 }
+const overtakePoints = 10
 // Count a pass only once our rear bumper is clear. Making contact with
 // a rival under Aura costs that place, but keeps the run alive.
 function scoreOvertake(h) {
@@ -208,7 +209,7 @@ function scoreOvertake(h) {
   }
   f.place--
   f.passedAt = elapsed
-  line.style += 10
+  line.style += overtakePoints
 }
 function circuitTick(f, sec) {
   if (!f.green && sec.u >= 0.761) {
