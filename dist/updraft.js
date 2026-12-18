@@ -1,4 +1,11 @@
 'use strict'
+import { PI, at, ball, draw, fade, mix, rod, sin, sphere, step } from './render.js'
+import { crown, loft } from './models.js'
+import { hull, hullMesh, wing } from './worldModels.js'
+import { cream, ink, signs, skyState } from './route.js'
+import { carbon } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, graphite } from './crossings.js'
 // Two birds trail the leader in a shallow V on the same updraft.
 // Keep the feathers inside one lane. The birds bank against the thermals
 // on their own clocks, independent of the camera and of closing speed.
@@ -34,7 +41,7 @@ const kiteWrist = loft(
   ],
   14
 )
-const kiteFeather = loft(
+export const kiteFeather = loft(
   [
     [-0.039, 0.017, 0.084],
     [0.103, 0.022, 0.082, -0.024],
@@ -44,7 +51,7 @@ const kiteFeather = loft(
   ],
   8
 )
-function cliffKite(t, coat, breast, near, level = 0) {
+export function cliffKite(t, coat, breast, near, level = 0) {
   const moon = 1 - skyState.day
   const shoulder = fade(breast, 0xffe9b8, 0.94 * moon)
   const flap = sin(t * 6.9),
@@ -123,7 +130,7 @@ function cliffKite(t, coat, breast, near, level = 0) {
     })
   }
 }
-function mountainFlight(o, s) {
+export function mountainFlight(o, s) {
   const t = time + o.s,
     d = s - D,
     near = step(45, 22, d)
@@ -159,7 +166,7 @@ function mountainFlight(o, s) {
   }
 }
 
-function airFront(h) {
+export function airFront(h) {
   if (!h.type) return 1.17
   if (h.type === 2) return 1.73
   return h.activity === 'glider' ? 0.94 : 0.72
@@ -185,7 +192,7 @@ const speedCanopy = [
   [6, 8]
 ].map(([a, b]) => loft(speedWingCuts.slice(a, b + 1), 14))
 const flightColours = [0xe12d0e, 0xff4912, 0xbe2442, 0xf05b17]
-function speedWing(t, variant, detail) {
+export function speedWing(t, variant, detail) {
   const jacket = flightColours[variant % 4],
     side = variant & 1 ? 1 : -1
   const roll = side * (0.143 + 0.125 * sin(t * 2.13)),
