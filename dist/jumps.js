@@ -159,8 +159,6 @@ export function tickKickers(p, pose, before, dt) {
       const x = abs(p.x - k.l * LANE),
         contact = step(1.323, 0.78, x)
       if (!contact) break
-      // Fit a rigid chassis to both wheel contacts. At the foot of the
-      // transition the leading axle rises while the rear is still on grade.
       const s = min(D, k.s),
         grade = kickGrade(k),
         datum = height(k.from)
@@ -233,8 +231,6 @@ export function rampCamera() {
   cam.z += 0.472 * u
   cam.pitch -= 0.037 * u
 }
-// Instanced moulds. A planked stunt deck has a vertical skirt; hand-cut
-// snow, sand, and earth have packed shoulders tapering into the grade.
 function kickerMould(deck) {
   const a = []
   const p = (x, t) => [x, kickProfile(t), 1 - t]
