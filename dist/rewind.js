@@ -39,7 +39,7 @@ function recordFrame(force = false) {
   // of the coins which may be out of view when this sample is restored.
   const collected = [],
     counts = new Map()
-  for (const c of tokens) {
+  for (const c of coinList()) {
     if (c.collected) collected.push(c)
     if (c.line) counts.set(c.line, c.line.count)
   }
@@ -142,7 +142,7 @@ function restoreFrame(f) {
   line = f.route
   hazards = f.hazards
   restoreCoins(f.tokens)
-  for (const c of tokens) c.collected = false
+  for (const c of coinList()) c.collected = false
   for (const c of f.collected) c.collected = true
   for (const [line, n] of f.counts) line.count = n
   restoreParticles(f.particles)
