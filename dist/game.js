@@ -3,8 +3,7 @@ let score = 0,
   muted = false,
   best = 0,
   speed = 0,
-  elapsed = 0,
-  combo = 0
+  elapsed = 0
 const bestKey = () => (expedition ? 'frontier' : 'best')
 best = +savedValue(bestKey()) || 0
 muted = savedValue('mute') === '1'
@@ -217,7 +216,7 @@ function resetRunState() {
   runResult = null
   practice = null
   runState.D = startD
-  time = elapsed = score = combo = speed = through = runState.noteTime = 0
+  time = elapsed = score = runState.combo = speed = through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
 }
@@ -429,7 +428,7 @@ function pickupBurst(o, ring) {
     s = o.s,
     h = pickupY(o) + (section(s).id === 9 ? boreLevel(x, runState.D - s) : 0)
   const n = ring ? 22 : o.boost ? 16 : 5,
-    offset = 2.41 * combo + s
+    offset = 2.41 * runState.combo + s
   for (let j = 0; j < n; j++) {
     const a = offset + (j * TAU) / n,
       dx = cos(a),
@@ -520,13 +519,13 @@ function detect(pose = posture(runState.D)) {
       pickupBurst(o, false)
     } else {
       takeCoin()
-      combo = elapsed - runState.lastCoin < comboWindow ? combo + 1 : 0
+      runState.combo = elapsed - runState.lastCoin < comboWindow ? runState.combo + 1 : 0
       runState.lastCoin = elapsed
       if (o.line && ++o.line.count === transferLineCoins) {
         score += transferLineBonus
         notifyGame(`+${transferLineBonus} COINS`)
-        audio.fx('finishLine', combo, o.l)
-      } else audio.fx('coin', combo, o.l)
+        audio.fx('finishLine', runState.combo, o.l)
+      } else audio.fx('coin', runState.combo, o.l)
       pickupBurst(o, false)
     }
   }

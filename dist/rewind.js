@@ -49,7 +49,7 @@ function recordFrame(force = false) {
     speed,
     elapsed,
     score,
-    combo,
+    combo: runState.combo,
     lastCoin: runState.lastCoin,
     note: runState.note,
     noteTime: runState.noteTime,
@@ -130,7 +130,7 @@ function restoreFrame(f) {
   elapsed = f.elapsed
   speed = f.speed
   score = f.score
-  combo = f.combo
+  runState.combo = f.combo
   runState.lastCoin = f.lastCoin
   through = f.through
   runState.note = f.note

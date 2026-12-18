@@ -91,9 +91,9 @@ function airCoins(k, p, l, before) {
     if (abs(y - (1.04 + 1.97 * p.jump + l.kickY)) > 1.13) continue
     c.collected = true
     takeCoin()
-    combo = elapsed - runState.lastCoin < comboWindow ? combo + 1 : 0
+    runState.combo = elapsed - runState.lastCoin < comboWindow ? runState.combo + 1 : 0
     runState.lastCoin = elapsed
-    audio.fx('coin', combo, k.l)
+    audio.fx('coin', runState.combo, k.l)
     puff(p.x, y, c.s, yellow, 4, 0.67)
     if (k.coins.every(q => q.collected)) link('BIG AIR', bigAirPoints)
   }
