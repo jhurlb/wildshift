@@ -1,9 +1,10 @@
 'use strict'
+import { gl, program } from './render.js'
 // Bake four seamless, full-resolution material fields on the GPU. Each
 // channel has 4096 x 4096 independent samples. One trilinear lookup fetches
 // the whole set, including the appropriate mip level for distant surfaces.
 const materialResolution = 4096
-function bakeMaterials() {
+export function bakeMaterials() {
   const size = materialResolution
   if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < size) return null
   const texture = gl.createTexture(),
