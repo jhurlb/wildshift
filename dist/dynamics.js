@@ -212,6 +212,9 @@ function bindWash(depthOnly = false) {
   }
 }
 const jets = [[], []]
+function jetTrail(a) {
+  return jets[(a + 1) / 2]
+}
 function resetTrails() {
   entities.tracks = []
   entities.vortices = []
@@ -221,7 +224,7 @@ function resetTrails() {
 // behind during a lane change never swivel with the shoulders.
 function nozzleTrace() {
   for (const a of signs) {
-    const trail = jets[(a + 1) / 2]
+    const trail = jetTrail(a)
     if (trail.at(-1)?.t === time) continue
     const pos = i => M[i + 3] + M[i] * a * 0.628 - M[i + 1] * 0.117
     trail.push({ x: pos(0), y: pos(4) + trackY, s: D - pos(8), t: time })
@@ -236,7 +239,7 @@ function scooterWash() {
     fade = occlusion
   layer = 2
   for (const a of signs) {
-    const trail = jets[(a + 1) / 2]
+    const trail = jetTrail(a)
     while (trail.length && (D - trail[0].s > 8 || time - trail[0].t > 0.32)) trail.shift()
     if (!trail.length) continue
     // Spread emissions by distance, including at frame rates below 60 Hz.
