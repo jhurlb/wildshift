@@ -54,8 +54,7 @@ export function pierRail(x, y, z, w, axis, posts) {
     box(0, 0.608, 0, w, 0.067, 0.086, 0x64615d, 6.29)
   })
 }
-// The outer brackets put the light above the walkway. At an entrance
-// move the post to a jamb, keeping the entire ramp clear for guests.
+// At an entrance move the post to a jamb, keeping the entire ramp clear for guests.
 function pierLamp(x, z, a, reach = 0) {
   const base = z + reach
   cyl(x, 2.348, base, 0.153, 4.798, ink, 0.75, 8, 6.29)
@@ -121,8 +120,7 @@ function pierWing(a, width, rise) {
   box(a * (5.208 + width), -0.481, 0, 0.223, 0.723, 10, 0x705138, 3.04)
   pierRail(a * (5.074 + width), -0.008, 0, 10, half, 4)
 }
-// A transverse deck supported by rows of joists. The centre opening
-// lines up with the gap cut into the skating lane's rail.
+// The centre opening lines up with the gap cut into the skating lane's rail.
 function pierLanding(x1, width) {
   const x0 = 5.265,
     w = x1 - x0,
@@ -151,8 +149,7 @@ function pierLanding(x1, width) {
   pierRail(x1, -0.004, 0, width, half, Math.ceil(width / 2.4))
 }
 const pierCoats = [0xc95324, 0xe8ddc7, 0xb78955, 0x11615c, 0xb73e53, 0x334869, 0x8370a4, 0x317490]
-// The small bystanders share articulated limbs and a coat, with a fixed
-// ground plane. Some point to the wheel or take photos; none enter a lane.
+// Some point to the wheel or take photos; none enter a lane.
 export function sightseer(x, y, z, yaw, id, wave = 0) {
   const stepBack = abs(M[11] + M[8] * x + M[10] * z) / (0.636 + 0.364 * geomDetail)
   if (stepBack > 95) return
@@ -218,7 +215,6 @@ function fairKiosk(x, z, color, title) {
       box(a * 1.506, 1.901, 1.198, 0.069, 1.41, 0.056, 0xffd79c, 3.94)
       for (let i = 0; i < 3; i++) cyl(a * (0.519 + 0.315 * i), 1.354, 1.11, 0.163, 0.284, 0x9f6244, 0.849, 6, 4.13)
     }
-    // Seller inside the window, with counter hiding the lower body.
     draw(fanTorso, 0, 1.064, 0.56, 1.047, 1, 1.061, 0x284950, 3.63)
     draw(fleck, 0, 1.799, 0.614, 0.314, 0.362, 0.334, 0xad6241, 3.575)
     draw(fleck, 0, 1.915, 0.664, 0.382, 0.184, 0.457, color, 3.62)
@@ -276,7 +272,6 @@ function wheel() {
 export function fairground(s, sec) {
   pierLanding(36.8, 24)
   wheel()
-  // Three risers from the ticket queue to the boarding deck.
   at(fairX, 0, 0, 0, fairYaw, 0, () => {
     for (let i = 0; i < 3; i++) {
       box(0, 0.062 * (i + 1), 4.421 - i * 0.573, 5.943, 0.124 * (i + 1), 0.581, 0xbd9361, 3.03)
@@ -296,8 +291,6 @@ export function fairground(s, sec) {
   for (const a of signs)
     for (let i = 0; i < 4; i++) sightseer(13.262 + i * 3.091, 0, a * 9.58, PI * (a < 0), s + i + a, 0.23)
 }
-// Three shopfront types alternate with open viewing terraces. The side
-// facing along the pier carries the projecting sign or a glazed corner.
 const pierPaint = [0x9e3848, 0x2b655e, 0x255470, 0xb45f39, 0x445567]
 const pierTrim = [0xe87f62, 0x63c6be, 0xe4aa5b, 0xff9264, 0x72afbd]
 function pierShop(n, corner) {
@@ -348,7 +341,6 @@ function pierShop(n, corner) {
     box(0, 1.448, 0.316, 1.457, 2.929, 0.216, 0x24272a, 6.29)
     box(0, 1.564, 0.437, 1.243, 2.422, 0.058, 0x773e26, 3.87)
     if (near) box(-0.504, 1.016, 0.516, 0.062, 0.558 * near, 0.118, 0xffb256, 6.51)
-    // Ribbed canopy with an unbroken strip lighting its front edge.
     if (style === 1 || style === 4) {
       at(0, 3.415, 1.152, 0.203, 0, 0, () => {
         for (let i = -5; i <= 5; i++) box(i * 0.839, 0, 0, 0.839, 0.184, 2.281, i % 2 ? cream : c, 3.64)
@@ -435,8 +427,6 @@ function pierMarket(s, sec) {
     }
   }
 }
-// A viewing end with paired binoculars bolted through the deck, looking
-// out over the water. The larger breakwater also has a staffed kiosk.
 function pierJetty(s, sec) {
   const big = sec.u === breakwaterStation,
     x = big ? 21.679 : 14.779 + 1.564 * sin(s)
@@ -474,8 +464,8 @@ export function promenadePier(s, sec) {
     )
   }
 }
-// The Arcade climbs away from the water. Side canopies have a shaded
-// interior and open skylights, preserving the view of the sea between bays.
+// Side canopies have a shaded interior and open skylights, preserving
+// the view of the sea between bays.
 export function pierArcade(s, sec, a) {
   const k = floor(sec.u / 10),
     x = a * 6.2,
@@ -556,8 +546,8 @@ export function lightShow(sec, f) {
     })
   }
 }
-// Cast sunrise marquee at the only landward entrance. The radius of the
-// disc clears the sign face and all of the lettering is solid geometry.
+// The radius of the disc clears the sign face and all of the lettering
+// is solid geometry.
 function pierEntry() {
   at(0, 0, 3.544, 0, 0, 0, () => {
     const enamel = 0x1e4246,
@@ -593,7 +583,6 @@ function pierEntry() {
     text3('SUNSET PIER', 0, 6.343, 0.364, 0.839, 0xf7d7a1, 0, 0, 3.93, 0.068)
   })
 }
-// A tensioned saddle of canvas, pulled up at two opposing corners.
 // Vertices on both skins and the edge binding share a single profile.
 function sunSailMesh() {
   const data = [],
