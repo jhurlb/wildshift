@@ -1,7 +1,14 @@
 'use strict'
+import { releaseGas } from './volumes.js'
+import { at, cam, draw, gem, max, min, step } from './render.js'
+import { softPuff } from './models.js'
+import { lanes, signs } from './route.js'
+import { iceSlab } from './frontierScenes.js'
+import { projectiles } from './propDeflection.js'
+import { impactLocal, pieceCenter } from './deflection.js'
 // The probes are planted in the piste. They bend from the foot while
 // the material between them breaks loose and slides downhill.
-function pisteDeflection(q, t, cast) {
+export function pisteDeflection(q, t, cast) {
   if (t > 0.719) return
   const { side: a, kind: k } = q
   const { flight, fade, hop, span, snap, toss } = projectiles(q, t, cast, 0.932)
@@ -167,7 +174,7 @@ function pisteDeflection(q, t, cast) {
 
 // Dense stone stays low, glacial plates pitch apart and slide,
 // and salt crumbles in a trailing veil of dust. No lens overlay.
-function mineralDeflection(q, t, cast) {
+export function mineralDeflection(q, t, cast) {
   if (t > 0.687) return
   const ice = q.kind === 'ice',
     heat = q.kind === 'basalt'
