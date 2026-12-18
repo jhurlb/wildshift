@@ -7,8 +7,6 @@ import { mount } from './motion.js'
 import { runner } from './rider.js'
 import { boostSeconds } from './boost.js'
 import { boreLevel } from './surf.js'
-// Load the controls on the opening surge, then settle into a speed
-// stance. Weight comes off before the release, duck or aerial catch.
 function waterBoostContact(o) {
   const ride =
     o.id === 3 ? o.jet : o.id === 5 ? o.swim : o.id === 9 ? o.surf : o.id === 8 ? o.atv : o.id === 4 ? o.skate : 0
@@ -22,17 +20,13 @@ export function waterBoostPose(m, p, o) {
   const load = (m.waterLoad = power * (1 + 0.321 * step(0.053, 0.211, t) * step(0.667, 0.253, t)))
   const cycle = sin(t * 8.76 + 0.23)
   if (o.id === 3) {
-    // Keep a firm seat. The hands stay on the bars as the chest comes
-    // forward over them, with a second response when the hull lands.
     m.lean -= load * (0.147 + 0.051 * m.r.impact)
     m.roll -= load * 0.046 * m.r.bank
   } else if (o.id === 5) {
-    // One hard scissor kick into the surge, then streamline both fins.
     m.finDrive = 1 + power * mix(0.409, -0.544, step(0.253, 0.971, t))
     m.lean -= 0.084 * load
     m.roll += 0.065 * power * sin(t * 4.38)
   } else if (o.id === 8) {
-    // Take some weight on the pegs without detaching from the saddle.
     m.hips += load * (0.024 + 0.009 * cycle)
     m.lean -= load * (0.173 + 0.046 * m.r.impact)
     m.shoulder -= 0.058 * power * m.r.steer
@@ -50,8 +44,6 @@ export function waterBoostPose(m, p, o) {
 export function waterBoostArms(m, o, a, hand, elbow) {
   const w = m.waterLoad
   if (o.id === 4) {
-    // The low front arm covers the forward knee, the rear arm tucks
-    // into the slipstream. Open up to counter a lane change.
     const k = clamp(w * (0.873 - 0.327 * m.effort))
     hand[0] = mix(hand[0], a * (a > 0 ? 0.519 : 0.431), k)
     hand[1] = mix(hand[1], a > 0 ? 0.243 : 0.159, k)
@@ -143,8 +135,7 @@ export function waterBoostWake(o) {
   layer = oldLayer
   return true
 }
-// A steel-blue central thrust jet and two thinner curtains off the
-// chine. On the bore, only the weighted rail lifts the tall spray.
+// On the bore, only the weighted rail lifts the tall spray.
 function planingBoost(a, x, z, d, k, t, q, v, bank, surf) {
   const cut = clamp(-a * bank),
     load = surf ? 0.49 + 1.17 * cut : 0.76 + 0.39 * cut
@@ -199,8 +190,7 @@ function planingBoost(a, x, z, d, k, t, q, v, bank, surf) {
     draw(gem, x0, fy + thrust + 0.19 * q * d, z + 0.493, 0.031, 0.057, 0.188, 0xdeffff, 8.042)
   }
 }
-// Bubbles counter-rotate about each nozzle, then shear out behind the
-// fins. Older bubbles rise clear of the blade tips instead of swivelling
+// Older bubbles rise clear of the blade tips instead of swivelling
 // with the pilot. Never draw a trail above the waterline.
 function propellerBoost(a, x, y, z, d, k, t, q, v) {
   const phase = a * (d * 2.688 - time * 8.42 + 0.156 * sin(t)),
@@ -228,8 +218,6 @@ function propellerBoost(a, x, y, z, d, k, t, q, v) {
     draw(fleck, x + a * 0.086 * d, y + 0.071 * d, z, 0.279 + 0.122 * d, 0.253 + 0.116 * d, 0.742, 0x69cbee, 8.32)
   }
 }
-// Sand leaves the rear tread in short, dense fans. Coarse clumps drop
-// first, with just a little suspended grit close to the tyre.
 function tyreBoost(a, x, z, d, k, t, q, v, bank) {
   const cut = clamp(-a * bank),
     spread = 0.218 + 0.204 * cut
@@ -249,8 +237,6 @@ function tyreBoost(a, x, z, d, k, t, q, v, bank) {
     draw(gem, side + a * d * 0.129, 0.126 + 0.311 * d - 0.068 * d * d, z, 0.047, 0.078, 0.184, 0xb58054, 7.12)
   }
 }
-// Low under-truck lights sweep past the board seams. Short reflections
-// break into droplets on a wet deck and kicked grit on a dry one.
 function wheelBoost(a, x, y, z, d, k, q, v, prev) {
   const side = x + a * 0.034 * d,
     wet = skyState.wet > 0.24
@@ -280,7 +266,6 @@ function wheelBoost(a, x, y, z, d, k, q, v, prev) {
   }
   return point
 }
-// The illuminated wheel cores show through the urethane at their rims.
 // Match the actual deck yaw and the small independent truck deflection.
 function wheelLamps(power) {
   const p = runner,
