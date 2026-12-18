@@ -994,6 +994,119 @@ const gaps={
   }
  }
 };
+const windowSource=`(()=>{
+ const p=runner,v=Math.max(speed,1),now=timeAt(D),out={mode,D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
+ if(mode!=='play')return out;
+ const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
+ for(const h of hazards){
+  const n=obstacleS(h);
+  if(n<D-12||n>D+v*3.4+30)continue;
+  const back=obstacleDepth(h);
+  const front=h.id===9?(h.activity==='paddler'||!h.type?1.25:Math.min(.9,back)):h.id===8?(h.type?1.19:1.73):h.id===3&&!h.type?2.05:h.id===6&&!h.type?1.38:h.id===1?airFront(h):h.id===5?1:.43;
+  const solve=off=>{let lo=D,hi=D+v*4+40;if(obstacleS(h,lo)+off<=lo)return lo;for(let j=0;j<48;j++){const m=(lo+hi)/2;if(obstacleS(h,m)+off>m)lo=m;else hi=m}return hi};
+  const a=solve(-front),b=solve(back);
+  if(b<=D&&!h.hit)continue;
+  out.hz.push({key:h.s+':'+h.l+':'+h.type,hit:!!h.hit,l:Math.round(actorX(h,a)/LANE),t0:timeAt(a)-now,t1:timeAt(b)-now,kind:contactModel(h,a)})
+ }
+ return out
+})()`
+const wetKinds=['boat','floats','surfer','porpoise'];
+const lateSpraySource=`(()=>{
+ if(mode!=='fall')return false;
+ const sprays={boat:[[.565,7],[.521,4],[.442,4],[.507,4]],floats:[[.567,4],[.493,4]],surfer:[[.594,7],[.473,4]],porpoise:[[.62,7]]};
+ const lands={boat:.565,floats:.567,surfer:.594,porpoise:.62};
+ for(const q of line.impacts){
+  const land=lands[q.kind],t=contactAge(q);
+  if(land===undefined||t<0||t>=contactLife)continue;
+  const reach=1-Math.exp(-11.5*t),ahead=t*(25.2-22.72*t)+Math.max(0,q.d-q.nose+.36)*reach,travel=D-q.d,age=Math.max(0,t-land);
+  const s=q.nose+travel+mix(ahead,2.38,step(land-.231,land,t))-travel*age*age/((age+.032)*Math.max(.01,t));
+  if(Math.max(step(.826,1.147,t),step(cam.z-4.063,cam.z-1.883,D-s))>=1)continue;
+  for(const [splash,n] of sprays[q.kind]){
+   const a=t-splash+.051;
+   if(a<=.394)continue;
+   for(const b of [-1,1])for(let j=0;j<n;j++){
+    const seed=13.376*j+b*3.441+splash*173.7,u=(a-.026*(1+Math.cos(seed)))/(.301+.061*Math.sin(seed*1.334));
+    if(u>0&&u<1)return true
+   }
+  }
+ }
+ return false
+})()`
+
+// Spends an Aura on an obstacle A timed so that its recovery ends between
+// a floating obstacle B and an obstacle C in the next lane of the same
+// row: B is deflected, then a late swerve into C ends the run. The fall
+// stops the course clock while B's reaction plays on in view.
+function splasher(seed,ride,lead){
+ const drive=pilot({seed,tricks:.01,boost:0});
+ const held=new Set();
+ let plan=null,cooldown=0;
+ const policy=(game,frame,i,s)=>{
+  const own=drive(game,frame,i,s),ups=own.filter(e=>e.type==='keyup'&&held.delete(e.code));
+  const pass=()=>{for(const e of own)if(e.type==='keydown')held.add(e.code);else if(e.type==='keyup')held.delete(e.code);return own};
+  policy.fine=false;
+  if(game.read(lateSpraySource))policy.late=true;
+  if(policy.late)return ups;
+  if(policy.fell){policy.fine=game.read('line.impacts.some(q=>contactAge(q)>.75&&contactAge(q)<1)');return ups}
+  const p=game.read(windowSource);
+  if(p.mode==='fall'){policy.fell=true;return ups}
+  if(p.mode!=='play'||p.ride!==ride){plan=null;return pass()}
+  const find=k=>p.hz.find(o=>o.key===k);
+  if(!plan){
+   if(!p.shield)return pass();
+   const clear=(l,from,to,not)=>!p.hz.some(o=>!o.hit&&o.l===l&&o.t1>from&&o.t0<to&&!not.includes(o.key));
+   for(const B of p.hz.filter(o=>!o.hit&&wetKinds.includes(o.kind)&&Math.abs(o.l)<=1&&o.t0>1.9))
+    for(const C of p.hz.filter(o=>!o.hit&&Math.abs(o.l-B.l)===1&&Math.abs(o.l)<=1&&o.t1>B.t0+.03&&o.t0<B.t1)){
+     const A=p.hz.find(o=>!o.hit&&o!==B&&o!==C&&Math.abs(o.l)<=1&&o.t0>.5&&o.t0+1.65>B.t0+.004&&o.t0+1.65<C.t1-.006&&
+      clear(o.l,o.t0-.45,o.t0,[o.key]));
+     if(A){plan={A:A.key,B:B.key,C:C.key,step:0};policy.plans++;break}
+    }
+   if(!plan)return pass()
+  }
+  const A=find(plan.A),B=find(plan.B),C=find(plan.C);
+  if(!B||!C||plan.step===0&&(!A||!A.hit&&A.t1<0)){plan=null;return pass()}
+  if(plan.step===0&&A.hit)plan.step=1;
+  if(plan.step===0&&!p.shield||plan.step===1&&(p.shield||B.t1<0&&!B.hit)){plan=null;return pass()}
+  if(plan.step===1&&B.t0<.5)policy.fine=true;
+  if(plan.step===1&&C.t1<=lead){plan.step=2;return [...ups,...key(C.l<B.l?'ArrowLeft':'ArrowRight')]}
+  if(plan.step===0&&A.t0>.25+.35*Math.abs(A.l-p.target))return pass();
+  if(cooldown>0){cooldown--;return ups}
+  // Obstacles met on the way to B are deflected by the spent Aura.
+  const lane=plan.step===0?A.l:plan.step===1?B.l:p.target,next=p.target+Math.sign(lane-p.target);
+  if(lane!==p.target&&(plan.step>0||!p.hz.some(o=>!o.hit&&o!==A&&o.l===next&&o.t1>-.05&&o.t0<.4))){cooldown=6;return [...ups,...key(lane<p.target?'ArrowLeft':'ArrowRight')]}
+  return ups
+ };
+ policy.plans=0;policy.late=false;policy.fell=false;policy.fine=false;
+ return policy
+}
+function splashScenario(id,{tour,ride,seed,lead,seconds,about}){
+ return {
+  about,
+  make(file){
+   const b=new Builder(id,{seed});
+   b.seconds(1);devmode(b).seconds(.4);
+   if(tour==='frontier')b.press('ArrowRight').seconds(.3);
+   b.press('Enter').seconds(.6).click('Practice '+ride).wait(1);
+   const sp=splasher(seed,ride,lead),w=watch(sp);
+   let k=0;const policy=(g,frame)=>w.policy(g,frame,k++);
+   const game=record(file,b,policy,{frames:0});
+   // Tenth-frame steps time the swerve and catch the late spray.
+   for(let n=0;n<seconds*60&&!sp.late;n++){
+    proceed(game,b,policy,1,sp.fine?b.interval/10:b.interval);
+    if(sp.fell&&game.read('mode')!=='fall')break
+   }
+   if(sp.late)proceed(game,b,policy,30);
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,sp.late,'a late landing spray in view during a fall ('+sp.plans+' plans)',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+}
+// The swerve lead was found by trial: .17 s misses the pier and .18 s
+// leaves the float's lane before the float is reached.
+gaps['splash-spillway']=splashScenario('splash-spillway',{tour:'frontier',ride:'SPILLWAY',seed:89,lead:.175,seconds:60,
+ about:'Practice SPILLWAY: an Aura spent on a pier so its recovery ends between a deflected float and the pier beside it, then a late swerve into that pier; the fall stops the course while the float splashes down in view.'});
 Object.assign(scenarios,gaps);
 
 module.exports={scenarios,driver,pilot,observeSource,pilotSource}
