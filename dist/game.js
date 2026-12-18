@@ -1023,6 +1023,10 @@ function sharedKey(e, cmd) {
   }
 }
 const screenKeys = {
+  scores(e, cmd) {
+    if (['Escape', 'KeyP', 'Enter', 'Space'].includes(e.code)) choose('scoreBack')
+    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontierScores' : 'coastScores')
+  },
   dev(e, cmd) {
     if (e.code === 'Escape' || e.code === 'KeyP') ready()
     else if (e.code === 'Enter' || e.code === 'Space') choose('rides')
@@ -1069,10 +1073,7 @@ window.addEventListener('keydown', e => {
     else queueRecovery(cmd)
   } else if (mode === 'home' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight'))
     choose(e.code === 'ArrowRight' ? 'frontier' : 'coast')
-  else if (mode === 'scores') {
-    if (['Escape', 'KeyP', 'Enter', 'Space'].includes(e.code)) choose('scoreBack')
-    else if (cmd === 'left' || cmd === 'right') choose(cmd === 'right' ? 'frontierScores' : 'coastScores')
-  } else (screenKeys[mode] ?? sharedKey)(e, cmd)
+  else (screenKeys[mode] ?? sharedKey)(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
