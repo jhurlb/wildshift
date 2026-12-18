@@ -1,5 +1,5 @@
 // Extruded type contours and topology derived from Noto Sans Black (SIL OFL 1.1)
-const glyphs = {
+export const glyphs = {
   'A': [
     726,
     [
