@@ -96,7 +96,6 @@ export function snowman(variant = 0) {
     ball(a * 0.165, 2.363, 0.462, 0.117, 0.135, 0.091, coal, 3.18)
     ball(a * 0.165 - 0.017, 2.384, 0.503, 0.026, 0.026, 0.014, cream)
   }
-  // A crooked carrot and a crescent of embedded charcoal chips.
   rod([0, 2.268, 0.438], [0.077 * lean, 2.29, 0.914], 0.175, 0xff6721, 0.063, 14, 3.02)
   for (let j = -2; j <= 2; j++) {
     const x = j * 0.094,
@@ -109,7 +108,6 @@ export function snowman(variant = 0) {
     draw(snowWrap, 0, 0.023, 0, 1.018, 0.155, 1.018, stripe, 3.65)
   })
   at(0.295 * lean, 1.897, 0.353, -0.341, 0, 0.29 * lean, () => {
-    // The tail follows the curved chest, with loose wool tassels.
     const knot = [0, 0, 0],
       fold = [0, -0.251, 0.035],
       tail = [0.045 * lean, -0.622, -0.041]
@@ -166,7 +164,6 @@ export function yetiClearing(sec, s, side, approach = 10) {
   const visitor = line?.forks.get(sec.start)?.yeti
   return (visitor?.side === side && visitor.s - s < approach && s - visitor.s < 10) || slideClearing(sec, s, side, 4)
 }
-// Shaggy upper coat with long, swept locks overlapping the shoulders.
 const yetiCoat = loft(
   [
     [-0.17, 0.13],
@@ -217,7 +214,6 @@ function yetiHead(open, t, breath) {
   const dark = 0x1b1d2d
   draw(pelt, 0, 0.075, -0.071, 1.369, 1.434, 1.254, fur, 5.64)
   ball(0, -0.003, 0.273, 1.012, 1.071, 0.72, yetiSkin, 3.18)
-  // The muzzle lifts and the hinged lower jaw drops with the bellow.
   const jaw = -0.325 - 0.24 * open
   ball(0, jaw + 0.121 * open, 0.596, 0.625, 0.112 + 0.367 * open, 0.267, 0x260f21)
   ball(0, jaw, 0.632, 0.683, 0.227, 0.311, yetiSkin, 3.18)
@@ -397,8 +393,6 @@ export function slideClearing(sec, s, a = 0, margin = 0) {
   for (const q of slides) if ((!a || a === q.a) && s >= q.from - margin && s <= q.to + margin) return true
   return false
 }
-// All pieces share the same folded crown. The exposed blue face is
-// initially buried by the moving slab, down to the matching fracture.
 const chuteBank = (() => {
   const bed = [],
     flank = [],
@@ -459,7 +453,6 @@ const chuteBank = (() => {
       if (!j) quad(plate, a.a, a.e, a.c, a.b)
       if (j === 5) quad(plate, b.b, b.c, b.e, b.a)
       quad(seam, a.h, a.i, b.i, b.h)
-      // The crack branches across the weaker layer beneath the crown.
       const fissure = (v, s) => {
         const x = 0.68 * v.c[0] + s * (0.42 + 0.19 * cos(v.c[0] * 3.22))
         return [x, x * 0.814 + 0.066, v.c[2]]
@@ -558,8 +551,6 @@ export function avalancheScene(slides) {
           }
           draw(crag[0], 36, 23.86, 0, 12.3, 14 + 5.63 * sin(j * 1.7), 16.67, 0x7d9ab3, 2.43)
           if (j % 4 === 1) draw(crag[1], 31.69, 20.76, 0, 7.8, 10.43 + 2.1 * cos(j), 10.3, 0x5c7b92, 2.43)
-          // Sheet ice builds up in scoops below the lip, broken by dark
-          // buttresses on either side of the runout and teeth of exposed rock.
           const edge = j === 0 || j === q.count - 1,
             cap = j ? -1 : 1
           if (edge) {
@@ -588,7 +579,6 @@ export function avalancheScene(slides) {
               )
             })
           }
-          // Chunks of wind-packed snow remain attached to the upper lip.
           for (let i = 0; i < 3; i++) {
             const v = i * 2.71 + j * 6.81,
               r = crown + 2.304 + 1.279 * cos(v * 1.3)
@@ -602,7 +592,6 @@ export function avalancheScene(slides) {
             x = crown - lip,
             y = (x - 6) * 0.814
           const momentum = step(0.04, 0.88, u)
-          // Fault blocks separate into a tumbling lead, chips and settled snow.
           for (let i = 0; i < 9; i++) {
             const theta = 7.23 * j + i * 3.477,
               wave = sin(theta),
