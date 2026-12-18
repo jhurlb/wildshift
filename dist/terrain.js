@@ -25,8 +25,8 @@ import {
 } from './render.js'
 import { drawLOD, geomLevel, loft, refinements, softPuff, surface } from './models.js'
 import { courseAt, height, mod, pine, plumb, signs } from './route.js'
-// Profile the peaks with folded ridges. The same creases survive across detail
-// levels since each resolution samples the same angular height field.
+// The same creases survive across detail levels since each resolution
+// samples the same angular height field.
 function massif(n, variant, parent) {
   return surface(
     n * 2,
@@ -44,8 +44,6 @@ function massif(n, variant, parent) {
   )
 }
 export const ranges = Array.from({ length: 4 }, (_, i) => refinements((n, p) => massif(n, i, p), 8))
-// A long wall of folded marine rock. The seaward faces recede in steps
-// and the gullies taper toward the summit. Both ends dive into the water.
 function coastRange(phase) {
   const out = [],
     points = []
@@ -62,7 +60,6 @@ function coastRange(phase) {
       const z = 0.51 - 0.51 * h + fold * (1.04 - 0.58 * h) + 0.015 * sin(q * 14 + h * 15) + 0.008 * cos(13 * q - h * 11)
       row.push([x + 0.043 * h * sin(3 * q) + 0.0033 * sin(j * 4 + q), top * h + 0.014 * sin(4 * j - q * 21), z])
     }
-    // A shallower lee slope closes the ridge behind its crest.
     row.push([x, top * 0.56, -0.166 + fold * 0.39], [x, -0.04, -0.341 + fold * 0.33], [x, -0.075, 0.118])
     points.push(row)
   }
@@ -117,8 +114,8 @@ export const broadCourseTile = (() => {
     }
   return mesh(o)
 })()
-// A continuous valley far below the flight path. The meandering river is
-// exposed where the displaced ground falls below water level.
+// The meandering river is exposed where the displaced ground falls below
+// water level.
 function valleyMesh(cols, rows, fine = false) {
   const vs = []
   for (let i = 0; i <= rows; i++) {
@@ -145,7 +142,6 @@ function valleyMesh(cols, rows, fine = false) {
         tri(data, grid[k], grid[k + stride], grid[k + 1])
         tri(data, grid[k + stride], grid[k + stride + 1], grid[k + 1])
       }
-    // Close the underside and exposed edges at the valley floor.
     const foot = v => [v[0], -0.074, v[2]]
     const skirt = (a, b) => quad(data, a, b, foot(b), foot(a))
     for (let j = 0; j < cols; j++) {
@@ -162,7 +158,6 @@ function valleyMesh(cols, rows, fine = false) {
     quad(data, foot(grid[0]), foot(grid[cols]), foot(grid.at(-1)), foot(grid.at(-stride)))
     return data
   }
-  // Collapse the meander and the elevation to the same coarse diagonal.
   const parent = fine
     ? vs.map(([x, y, z], i) => {
         const k = ((i % (cols + 1)) % 2) - (cols + 1) * (floor(i / (cols + 1)) % 2)
@@ -172,9 +167,7 @@ function valleyMesh(cols, rows, fine = false) {
   return mesh(shell(vs), parent && shell(parent))
 }
 export const basin = [valleyMesh(38, 30), valleyMesh(76, 60, true)]
-// Cross sections of a limestone rib in the Lens. Each station gives the
-// inner and outer edge in metres and the half-depth. Carry the same skin
-// up one flank, across the opening and down the other to the valley floor.
+// Each station gives the inner and outer edge in metres and the half-depth.
 function lensStone(arch) {
   const rings = [
     [58, -145, 58, -145, 0],
@@ -255,7 +248,6 @@ export function lensPass(s, sec) {
         0x677471,
         2.41
       )
-      // A broken fin on the high shoulder continues down into the same bed.
       draw(lensSpur, 5.14 * side, 8.4, 4.65, -side, 129, 0.77, 0x677471, 2.41)
     } else {
       const side = i % 4 ? -1 : 1,
@@ -327,8 +319,6 @@ function cumulus(x, y, z, r) {
 export function cloud(x, y, z, r) {
   cloudBank(x, y, z, r, false)
 }
-// A weathered shoulder connects the trees to the narrowing summit.
-// Thin cascades spill from the lip and spread as they fall into mist.
 const shoulder = loft(
   [
     [-32, 0],
