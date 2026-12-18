@@ -1,9 +1,16 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { at, box, max, min, round } from './render.js'
+import { cream, runState, signs } from './route.js'
+import { fitText, hit, hot, hudInk, plate, playButton, text3, white } from './interface.js'
+import { saveValue, savedValue } from './lines.js'
+import { dev, seaGlassUI } from './ledger.js'
+import { distance } from './game.js'
 // Coins, distance and skill have separate values. Skill
 // awards add points to the run without feeding back into Boost or Kite.
 const coinPoints = 5
 const pointValue = (metres, coins, style) => metres + coinPoints * coins + style
-const pointsNow = () => pointValue(distance(), runState.score, line.style)
+export const pointsNow = () => pointValue(distance(), runState.score, line.style)
 const rowPoints = r => pointValue(r.metres, r.coins, r.style)
 const runKey = tour => (tour ? 'runs.frontier' : 'runs.coast')
 function rankRuns(rows) {
@@ -26,14 +33,14 @@ function readRuns(tour) {
 }
 const bestRuns = [readRuns(false), readRuns(true)]
 const runsFor = tour => bestRuns[Number(tour)]
-const topPoints = tour => (runsFor(tour).length ? rowPoints(runsFor(tour)[0]) : 0)
+export const topPoints = tour => (runsFor(tour).length ? rowPoints(runsFor(tour)[0]) : 0)
 let viewTour = false,
   boardOrigin = 'home'
 function storeRuns(tour, rows) {
   bestRuns[Number(tour)] = rows
   saveValue(runKey(tour), JSON.stringify(rows))
 }
-function finishScore() {
+export function finishScore() {
   if (runState.practice || runResult) return
   const row = { metres: distance(), coins: runState.score, style: line.style, peak: line.peak }
   if (!rowPoints(row)) return
@@ -54,7 +61,7 @@ function postScore(tour, row) {
       .catch?.(() => {})
   } catch {}
 }
-function reopenScore() {
+export function reopenScore() {
   if (runResult?.rank) storeRuns(runResult.tour, runResult.previous)
   runResult = null
 }
@@ -62,13 +69,13 @@ const chainStepPoints = 25,
   chainStepCap = 5,
   perfectBonus = 100,
   challengeBonus = 150
-function stylePoints(name, n) {
+export function stylePoints(name, n) {
   const move = chainStepPoints * min(n, chainStepCap)
   if (name.startsWith('PERFECT ')) return move + perfectBonus
   if (name === 'KITE BEATEN' || name === 'BRASS COMPASS' || name === 'CLEAN ESCAPE') return move + challengeBonus
   return move
 }
-function scoreControl(id) {
+export function scoreControl(id) {
   if (id === 'scores' && (uiState.mode === 'home' || uiState.mode === 'over') && !runState.practice) {
     boardOrigin = uiState.mode
     viewTour = runState.expedition
@@ -81,7 +88,7 @@ function scoreControl(id) {
   if (id === 'coastScores' || id === 'frontierScores') viewTour = id === 'frontierScores'
   return true
 }
-function scorePage(w, h) {
+export function scorePage(w, h) {
   const rows = runsFor(viewTour),
     narrow = w / h < 1.46
   // Split the ten ranks into two columns on a short landscape phone.
@@ -190,7 +197,7 @@ function scorePage(w, h) {
   )
   playButton('scoreBack', boardOrigin === 'over' ? 'RESULTS' : 'BACK', 0, (39 - tall) * s, 0.83 * s)
 }
-function resultDetails() {
+export function resultDetails() {
   const rank = runResult?.rank,
     reference = runResult?.previous[0]
   let caption = 'FIRST RUN'
