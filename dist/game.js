@@ -228,20 +228,21 @@ function resetRunState() {
   lastCoin = -10
   record = false
 }
-function ready(slot = null) {
-  resetRunState()
+function enterPractice(slot) {
   // Enter on the clear run-up to the actual transfer, using the same clock
   // and row seed as a full run. Never generate the entire tour on a seek.
-  if (slot !== null) {
-    const edge = courseAt(0).edges[slot]
-    if (slot) {
-      time = elapsed = timeAt(edge) - 1.79
-      D = positionAt(elapsed)
-      through = section(D).start
-      speed = speedAt(D)
-    }
-    practice = { slot, start: D }
+  const edge = courseAt(0).edges[slot]
+  if (slot) {
+    time = elapsed = timeAt(edge) - 1.79
+    D = positionAt(elapsed)
+    through = section(D).start
+    speed = speedAt(D)
   }
+  practice = { slot, start: D }
+}
+function ready(slot = null) {
+  resetRunState()
+  if (slot !== null) enterPractice(slot)
   particles = []
   hazards = []
   tokens = []
