@@ -1,8 +1,31 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { PI, TAU, abs, clamp, floor, max, min, mix, sin, sqrt, step } from './render.js'
+import { isCityScenario } from './cityAudio.js'
+import { createAmbience } from './ambience.js'
+import {
+  scoreChords,
+  scoreHarmony,
+  scoreLengths,
+  scorePart,
+  scoreStep,
+  scoreTempo,
+  synthSample
+} from './fallbackMusic.js'
+import { createPerformance, introBeats, recordChanges, recordChords, recordSet, recordings } from './recordings.js'
+import { fallDuration, fallSample } from './impacts.js'
+import { createTrickAudio, trickClips, trickSample } from './trickAudio.js'
+import { createDriveAudio, driveRate, driveSample } from './boostAudio.js'
+import { LANE, courseAt, height, lanes, mod, runState, section, skyState, startSpeed } from './route.js'
+import { posture, runner } from './rider.js'
+import { actorX, closingSpeed, obstacleS, occupiesLane, passDoppler, signalFor, warningRange } from './traffic.js'
+import { boostSeconds } from './boost.js'
+import { reel, rewindDuration } from './rewind.js'
+import { hazardList, muted } from './game.js'
 // Both tours, recorded music and in-world cues share one clock.
 // The title worker can make all of these before the first gesture.
 // Defining sounds as PCM keeps the worker independent of Web Audio.
-const warningLengths = {
+export const warningLengths = {
   fog: 1.37,
   gull: 0.69,
   prop: 1.02,
@@ -16,7 +39,7 @@ const warningLengths = {
   surfer: 0.736
 }
 const instrumentLengths = { brush: 0.108, glass: 0.87, chime: 0.51, pearls: 0.47, slap: 0.433 }
-const cueBank = new Map(),
+export const cueBank = new Map(),
   cueSpecs = {}
 for (const [key, seconds] of Object.entries(scoreLengths)) cueSpecs[key] = [32000, seconds]
 for (const [key, seconds] of Object.entries(instrumentLengths)) cueSpecs[key] = [22050, seconds]
@@ -33,7 +56,7 @@ cueSpecs.surge = [22050, 3.29]
 for (let i = 0; i < 22; i++) cueSpecs['drive' + i] = [driveRate, cueSpecs.surge[1]]
 for (let j = 0; j < 22; j++) cueSpecs['fall' + j] = [22050, fallDuration]
 for (const [key, duration] of Object.entries(trickClips)) cueSpecs['move' + key] = [22050, duration]
-function cueSample(name, rate, duration) {
+export function cueSample(name, rate, duration) {
   if (name.startsWith('drive')) return driveSample(+name.slice(5), rate, duration)
   if (name.startsWith('move')) return trickSample(name.slice(4), rate, duration)
   if (name.startsWith('fall')) return fallSample(name, rate, duration)
@@ -530,7 +553,7 @@ function cueSample(name, rate, duration) {
   return data
 }
 
-const audio = (() => {
+export const audio = (() => {
   let ambience,
     fieldLevel,
     ctx,
