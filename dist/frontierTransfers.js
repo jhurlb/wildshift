@@ -92,9 +92,6 @@ export const frontierTransfer = (() => {
     occlusion = old
   }
 
-  // The harbour opens on a freighter moored alongside the final quay.
-  // Its hull sits in the basin. Solid rubber fenders protect the jetty
-  // and each spring line runs from a fairlead to the nearest bollard.
   const carrier = hullMesh(
     [
       [-24, 0, 0, 2.2],
@@ -241,9 +238,8 @@ export const frontierTransfer = (() => {
     return true
   }
 
-  // The outer crane slews the last ship's launch into the pocket of
-  // open water between the quay and the moored bow. All four slings
-  // share their endpoints with the hull, even while the jib turns.
+  // All four slings share their endpoints with the hull, even while the
+  // jib turns.
   function launchCrane(clock) {
     const turn = step(-3.148, 0.101, clock)
     const lift = step(-3.786, -2.193, clock),
@@ -289,8 +285,7 @@ export const frontierTransfer = (() => {
     })
   }
 
-  // The maintenance road lowers into a broad, ribbed launch slip. Keep
-  // every joint at or below the height of the existing expansion strip.
+  // Keep every joint at or below the height of the existing expansion strip.
   const gripDeck = row(19, k => [0, 0.02, k * 0.497 - 4.471, 8.762, 0.014, 0.093])
   const kerbInset = row(8, k => [0, 0.023, k * 1.175 - 4.089, 0.244, 0.008, 0.553])
   function slipway(d) {
@@ -305,8 +300,8 @@ export const frontierTransfer = (() => {
     draw(gripDeck, 0, 0, 0, 1, 1, 1, d === -5 ? 0x687478 : 0x757b79, 6.29)
   }
 
-  // The mill uses a separate gravity-fed leat. Sampling the same head
-  // at adjacent bays keeps the trough unbroken above the falling river.
+  // Sampling the same head at adjacent bays keeps the trough unbroken
+  // above the falling river.
   function millRace(s, d, near) {
     const x = 15.846
     const head = 8.734 + 0.018 * (23.394 - d) + height(s - d) - 0.5 * (height(s + 5) + height(s - 5))
@@ -370,7 +365,6 @@ export const frontierTransfer = (() => {
     if (d > -47) draw(riverReeds, -6.378, -0.134, 1.127, 1.529, 1.242, 6.081, 0x739043, 3.51)
   }
 
-  // A working overshot mill behind the first few houses of the estuary.
   const rim = lathe(
     [
       [-0.5, 0.416],
@@ -456,8 +450,6 @@ export const frontierTransfer = (() => {
       )
     return true
   }
-  // The old stone quay becomes a timber landing. Its last section has
-  // lost a few planks and has reeds growing up between the piles.
   const boardwalk = row(21, k => [0, 0.047, k * 0.46 - 4.616, 2.357, 0.136, 0.441])
   const trapSlats = row(7, k => [-0.403 + 0.133 * k, 0.191, 0, 0.092, 0.462, 0.924])
   function marshJetty(d, near) {
@@ -480,8 +472,6 @@ export const frontierTransfer = (() => {
     }
   }
 
-  // A wind pump feeds the last evaporation pools from the estuary.
-  // Pistons run from the crank down to a fixed sleeve as the rotor turns.
   const millSails = (() => {
     const out = []
     const p = (a, r, z) => [r * cos(a), r * sin(a), z]
@@ -527,8 +517,7 @@ export const frontierTransfer = (() => {
     })
   }
 
-  // Ibises lift out of the tidal shallows on broad, asynchronous strokes.
-  // The legs trail after liftoff. No bird flies down a playable lane.
+  // No bird flies down a playable lane.
   function ibis(t, seed) {
     const wings = step(0.001, 0.194, t),
       red = seed % 3 ? 0xde482e : 0xffac6c
@@ -618,8 +607,8 @@ export const frontierTransfer = (() => {
     return true
   }
 
-  // Brine concentrates as it descends the scalloped terraces. The raised
-  // lips and submerged ledges share the same contour as the coloured pools.
+  // The raised lips and submerged ledges share the same contour as the
+  // coloured pools.
   const poolPoint = (a, r, y) => {
     const scallop = r * (1 + 0.083 * sin(4 * a) + 0.063 * cos(6 * a))
     return [scallop * sin(a), y, scallop * cos(a)]
@@ -632,8 +621,8 @@ export const frontierTransfer = (() => {
     )
   )
   const brine = surface(13, 1, (j, a) => poolPoint(a, 0.921 * (1 - j), 0.916))
-  // An inflated parafoil, including the lower skin. Each suspension line
-  // uses the same wing-tip coordinates as the outer rib.
+  // Each suspension line uses the same wing-tip coordinates as the outer
+  // rib.
   const foil = surface(10, 14, (j, t) => {
     const u = j / 7 - 1,
       v = 1 - u * u
@@ -806,8 +795,7 @@ export const frontierTransfer = (() => {
     return true
   }
 
-  // Hot fissures lift columns of steam over the sunward face. The
-  // columns spread away from the flight corridor as they cool.
+  // The columns spread away from the flight corridor as they cool.
   function thermalLip(s, d, clock) {
     const t = step(-2.177, -0.139, clock) * step(1.383, 0.164, clock)
     for (const a of signs)
@@ -884,8 +872,8 @@ export const frontierTransfer = (() => {
     girder([10.591, 8.286, -3.874], [14.011, 3.982, -3.874], 0.379, 0.468, 0x495360, 6.29)
   }
 
-  // Chunks break loose above a side basin. A low gust spreads over the
-  // drift at the foot, leaving the clear ice between the markers intact.
+  // A low gust spreads over the drift at the foot, leaving the clear ice
+  // between the markers intact.
   function shearIce(s, d, a) {
     const clock = (D - s + d) / speedAt(s - d)
     draw(serac, 12.183, -0.898, 0, 4.223, 11.634, 4.673, 0x458ca6, 2.64)
@@ -920,8 +908,6 @@ export const frontierTransfer = (() => {
     occlusion = prev
   }
 
-  // An eroded span at the lip of the launch. The arch is part of the two
-  // walls at either end, with a tilted seam of light stone under the crown.
   const stoneSpan = surface(14, 30, (i, t) => {
     const u = (i * PI) / 30,
       b = sin(u),
@@ -945,7 +931,6 @@ export const frontierTransfer = (() => {
     }
   }
 
-  // A ridge-to-ridge tramway emerges from the avalanche shelters.
   // Sample the trolley on the same sagging rope we draw, including each
   // join between spans. The cabin is free to rock below its hanger.
   const colonnade = row(6, j => [0, 0, j * 1.427 - 3.567, 0.264, 1, 0.142])
@@ -1003,8 +988,6 @@ export const frontierTransfer = (() => {
       )
   }
 
-  // A hanging glacier fractures into fluted blue columns, then opens
-  // out onto the fjord. The upper ring swells into an overhanging lip.
   const serac = surface(9, 5, (j, t) => {
     const r = [1.141, 0.753, 0.844, 1, 0.821, 0.001][j]
     const y = [-0.263, 0.167, 0.427, 0.84, 0.995, 0.991][j]
@@ -1052,8 +1035,7 @@ export const frontierTransfer = (() => {
     return true
   }
 
-  // A ribbon of thaw water follows the shaded bank. Successive bays
-  // meet at identical points. Hoofprints lead from the reeds to the ice.
+  // Successive bays meet at identical points.
   const thawWater = surface(8, 12, (j, t) => {
     const f = (TAU * j) / 12
     const x = 5.914 + 0.273 * sin(f) + 0.074 * sin(3 * f)
@@ -1076,8 +1058,8 @@ export const frontierTransfer = (() => {
     }
   }
 
-  // Orchard terraces sit above the retaining wall. The last crates
-  // share the fruit colours and slatted fronts of the stalls below.
+  // The last crates share the fruit colours and slatted fronts of the
+  // stalls below.
   function orchard(s, d, near) {
     const y = 0.144 + step(88, 0, -d) * 1.692
     for (const a of signs)
@@ -1131,8 +1113,8 @@ export const frontierTransfer = (() => {
       )
   }
 
-  // Hand trolley wheels ride on the raised apron. Phase comes from
-  // travel so that the boots plant even as the worker slows to park.
+  // Phase comes from travel so that the boots plant even as the worker
+  // slows to park.
   function shipment(clock, near) {
     const travel = 5.031 * step(-2.411, 0.183, clock)
     at(7.494, 0.194, travel - 3.33, 0, 0, 0, () => {
@@ -1202,9 +1184,8 @@ export const frontierTransfer = (() => {
     }
   }
 
-  // The thaw opens onto a herd browsing at the tree line. Each animal
-  // turns at its own approach distance. Only the neck and head animate,
-  // so the short winter hooves never skate against the ice.
+  // Only the neck and head animate, so the short winter hooves never
+  // skate against the ice.
   const flankFur = hullMesh(
     [
       [-0.849, 0.014, 0.037, 1.161],
@@ -1341,9 +1322,7 @@ export const frontierTransfer = (() => {
     return true
   }
 
-  // Retractable market shades run in pairs of steel tracks. At the
-  // restraints the fabric is taut, between them the folds deepen as
-  // their spacing shortens. Drips fall outboard of the riding surface.
+  // Drips fall outboard of the riding surface.
   const canvas = surface(6, 16, (i, t) => {
     const u = i / 16
     const fold = 0.138 * sin(i * half)
@@ -1428,8 +1407,8 @@ export const frontierTransfer = (() => {
     return true
   }
 
-  // A reach stacker makes the last lift of the shift. The pivot and
-  // two hydraulic cylinders share the same articulated head as the load.
+  // The pivot and two hydraulic cylinders share the same articulated
+  // head as the load.
   function reachStacker(clock, near, fine) {
     const lift = step(-1.642, -0.343, clock)
     const x = 7.651 + 0.351 * lift,
@@ -1474,7 +1453,6 @@ export const frontierTransfer = (() => {
         box(a * 1.848, 1.928, 0.266, 0.039, 0.119, 4.269, 0xffb14a, 1.84)
         box(a * 1.486, 2.186, -2.766, 0.387, 0.269, 0.247, 0xffd05b, 3.93)
       }
-      // Fork-side cab, offset from the boom for a clear view of the corners.
       box(-1.124, 2.468, -0.841, 1.322, 0.619, 2.406, graphite, 6.29)
       box(-1.132, 4.142, -0.864, 1.392, 0.197, 2.548, paint, 6.19)
       box(-1.115, 3.337, 0.236, 1.204, 1.597, 0.139, 0x314959, 6.33)
