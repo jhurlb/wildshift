@@ -25,15 +25,19 @@ function scheduleApproach(h, sec, next) {
 // the player. Negative ones are being overtaken. Neighbouring swimmers and
 // walkers each get less than half the gap, even when going opposite ways.
 const liveries = [0xa84027, 0x117777, 0x27466f, 0xcf8f18, 0x446c4a, 0x912f49, 0x597c92, 0x5f435c]
-const plainActors = { move: () => 0 }
+const rivalSignal = h => (!h.type && h.race ? 'rival' : undefined)
+const roadSignal = h => (!h.type && h.drive ? 'horn' : rivalSignal(h))
+const plainActors = { move: () => 0, signal: rivalSignal }
 const rideActors = [
   {
     livery: true,
+    signal: roadSignal,
     move(h, sec, next, index) {
       if (index % 4 !== 2) scheduleApproach(h, sec, next)
     }
   },
   {
+    signal: h => (!h.type ? rivalSignal(h) : h.type === 2 ? 'prop' : h.type === 1 ? 'gull' : undefined),
     move(h, sec, next, index, variant) {
       const type = h.type
       let v = 0
@@ -48,6 +52,7 @@ const rideActors = [
   plainActors,
   {
     livery: true,
+    signal: h => (!h.type ? 'fog' : h.type === 2 ? 'gull' : undefined),
     move(h, sec, next, index, variant) {
       const type = h.type
       let v = 0
@@ -59,6 +64,7 @@ const rideActors = [
   plainActors,
   {
     open: true,
+    signal: h => (!h.type && h.race ? 'rival' : ['plume', 'paddle', 'glide'][h.type]),
     move(h, sec, next, index, variant) {
       const cruise = [0.48, 2.32, 5.16][h.type] * (0.86 + 0.05 * variant)
       return index % 2 ? cruise : -cruise
@@ -66,6 +72,7 @@ const rideActors = [
   },
   {
     livery: true,
+    signal: rivalSignal,
     move(h, sec, next, index) {
       if (h.type) return 0
       const { s, l } = h
@@ -83,12 +90,14 @@ const rideActors = [
   },
   {
     livery: true,
+    signal: roadSignal,
     move(h, sec, next) {
       scheduleApproach(h, sec, next)
     }
   },
   {
     open: true,
+    signal: h => (!h.type ? 'shout' : undefined),
     move(h, sec, next, index, variant) {
       if (h.type) return 0
       const l = h.l
@@ -105,6 +114,10 @@ const rideActors = [
   },
   {
     open: true,
+    signal(h) {
+      if (h.activity === 'paddler' || h.activity === 'lineup') return 'surfer'
+      if (h.activity === 'gull' || h.activity === 'porpoise') return h.activity
+    },
     move(h, sec, next, index, variant) {
       const type = h.type
       let v = 0
@@ -173,21 +186,8 @@ function signalFor(h) {
   if (isCityScenario(h)) return citySignal(h)
   if (h.activity === 'glider') return 'wingsail'
   if (h.activity === 'flock' || (h.chapter === 7 && h.type === 1)) return 'raptor'
-  if (h.id === 9) {
-    if (h.activity === 'paddler' || h.activity === 'lineup') return 'surfer'
-    if (h.activity === 'gull' || h.activity === 'porpoise') return h.activity
-    return
-  }
   if (h.chapter !== undefined && (h.id === 8 || h.id === 6 || (!h.type && h.chapter !== 3 && h.id === 3))) return
-  if (!h.type) {
-    if ((h.id === 0 || h.id === 7) && h.drive) return 'horn'
-    if (h.id === 8) return 'shout'
-    if (h.id === 3) return 'fog'
-    if (h.race) return 'rival'
-  }
-  if (h.id === 5) return ['plume', 'paddle', 'glide'][h.type]
-  if (h.id === 1 && h.type === 2) return 'prop'
-  if ((h.id === 1 && h.type === 1) || (h.id === 3 && h.type === 2)) return 'gull'
+  return (rideActors[h.id] ?? plainActors).signal(h)
 }
 // A distant lamp can span less than a pixel. Give its lens a small
 // volume of light in the mist at speed, fixed to the vehicle nose.
