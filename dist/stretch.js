@@ -2,7 +2,7 @@
 // Match the four sixteenths of one recorded beat at 32 kHz. Move only
 // the decays. Start, end and both stereo channels share one clock.
 // Output size is the clock's exact frame budget for this beat.
-function stretchBeat(left, right, start, n, outL, outR, work = {}) {
+export function stretchBeat(left, right, start, n, outL, outR, work = {}) {
   const m = outL.length,
     diff = n - m,
     radius = 18,
