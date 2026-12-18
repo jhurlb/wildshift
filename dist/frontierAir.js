@@ -1,8 +1,10 @@
 'use strict'
+import { clamp, mix, step, transform } from './render.js'
+import { tilt } from './route.js'
 // The jump clock is also the replay clock. Each stroke and steering
 // correction can be evaluated in either direction without accumulating
 // a second set of angles on the ride.
-function frontierTrickFrame(p, o, k) {
+export function frontierTrickFrame(p, o, k) {
   if (!o.wild) return false
   const { a, u, force, shape, push, open } = k
   const lift = step(0.021, 0.293, u) * step(0.649, 0.363, u) * force
@@ -66,7 +68,7 @@ function frontierTrickFrame(p, o, k) {
 // The gear builders use this pose's steering and grip transforms. A
 // shortened jump retracts the blade, trims the sail and centres the skis
 // on the same interval as the airframe, before releasing the trick.
-function frontierAirPose(m, p, o) {
+export function frontierAirPose(m, p, o) {
   const k = m.air,
     { a, u, force, shape: w, open } = k
   const r = o.index
