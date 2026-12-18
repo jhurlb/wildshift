@@ -105,7 +105,7 @@ function markImpact() {
   }
 }
 function canRewind() {
-  return (mode === 'over' || mode === 'fall') && reel.left > 0 && reel.stop >= 0
+  return (uiState.mode === 'over' || uiState.mode === 'fall') && reel.left > 0 && reel.stop >= 0
 }
 function rewindRun() {
   if (!canRewind()) return
@@ -118,11 +118,11 @@ function rewindRun() {
   reel.index = v.length - 1
   reel.queued.length = 0
   uiState.swipe = null
-  mode = 'rewind'
+  uiState.mode = 'rewind'
   audio.fx('reverse')
 }
 function rewindPower() {
-  return mode === 'rewind' ? step(0, 0.22, reel.age) * step(rewindDuration, rewindDuration - 0.23, reel.age) : 0
+  return uiState.mode === 'rewind' ? step(0, 0.22, reel.age) * step(rewindDuration, rewindDuration - 0.23, reel.age) : 0
 }
 function restoreFrame(f) {
   D = f.D
@@ -198,7 +198,7 @@ function rewindTick(dt) {
   runner.fall = 0
   record = false
   reel.settle = 0.42
-  mode = 'play'
+  uiState.mode = 'play'
   weather(D)
   audio.setLive(true)
   audio.fx('rejoin')
@@ -284,7 +284,7 @@ function rewindButton(x, y, s) {
 }
 function rewindHud(w, h) {
   const { k, bottom } = runLayout(w, h)
-  const visible = mode === 'rewind'
+  const visible = uiState.mode === 'rewind'
   if (!visible) {
     if (canRewind()) rewindButton(0, (bottom + 9) * k, min(k * 1.08, w / 285))
     return

@@ -70,15 +70,15 @@ function stylePoints(name, n) {
   return move
 }
 function scoreControl(id) {
-  if (id === 'scores' && (mode === 'home' || mode === 'over') && !practice) {
-    boardOrigin = mode
+  if (id === 'scores' && (uiState.mode === 'home' || uiState.mode === 'over') && !practice) {
+    boardOrigin = uiState.mode
     viewTour = expedition
-    mode = 'scores'
+    uiState.mode = 'scores'
     dev.prefix = ''
     return true
   }
-  if (mode !== 'scores') return false
-  if (id === 'scoreBack') mode = boardOrigin
+  if (uiState.mode !== 'scores') return false
+  if (id === 'scoreBack') uiState.mode = boardOrigin
   if (id === 'coastScores' || id === 'frontierScores') viewTour = id === 'frontierScores'
   return true
 }

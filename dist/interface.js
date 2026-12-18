@@ -158,7 +158,7 @@ const arrowhead = prism(
   ]
 )
 function playButton(id, title, x, y, s) {
-  const q = mode === 'play' ? 1 : hit(id, title, x, y, 230 * s, 62 * s)
+  const q = uiState.mode === 'play' ? 1 : hit(id, title, x, y, 230 * s, 62 * s)
   const label = expedition ? hudInk : white,
     play = id === 'play'
   at(
@@ -213,8 +213,8 @@ function homeTours(layout, slide) {
       accent = wild ? seaGlassUI : 0xff8647
     const xx = a * (x + (stacked ? 0 : slide * (W / 2 - x + 165 * card)))
     const yy = y - drop
-    const zoom = mode === 'home' ? hit(id, title, xx, yy, 244 * card, 90 * card) : 1
-    if (mode === 'home') hot.get(id).setAttribute('aria-pressed', String(selected))
+    const zoom = uiState.mode === 'home' ? hit(id, title, xx, yy, 244 * card, 90 * card) : 1
+    if (uiState.mode === 'home') hot.get(id).setAttribute('aria-pressed', String(selected))
     at(
       xx,
       yy,
@@ -396,8 +396,8 @@ function drawHud(W, H) {
     disc(first, -x - r - 64 * k, y, r)
   }
   // Only dismiss the title once. Retry and early rewind go straight back to play.
-  const menu = mode === 'home',
-    enter = uiState.titleVisible && mode === 'play' && elapsed < 0.56
+  const menu = uiState.mode === 'home',
+    enter = uiState.titleVisible && uiState.mode === 'play' && elapsed < 0.56
   uiState.titleVisible = menu || enter
   let fpsY = -H * 0.5 + margin + 15 * k
   if (menu || enter) {
@@ -416,17 +416,17 @@ function drawHud(W, H) {
   if (menu) {
     titleTools(x, y, k, menuTools(W, margin, k))
     topButtons('help')
-  } else if (mode === 'play' || mode === 'fall' || mode === 'rewind') {
+  } else if (uiState.mode === 'play' || uiState.mode === 'fall' || uiState.mode === 'rewind') {
     runHud(W, H)
-    if (mode !== 'play') rewindHud(W, H)
-  } else if (mode === 'scores') scorePage(W, H)
-  else if (mode === 'log') journalPage(W, H)
-  else if (mode === 'rides') ridePicker(W, H)
-  else if (mode === 'dev') developerPanel(W, H)
-  else if (mode === 'shields') shieldPanel(W, H)
-  else if (mode === 'help') helpPanel(W, H)
+    if (uiState.mode !== 'play') rewindHud(W, H)
+  } else if (uiState.mode === 'scores') scorePage(W, H)
+  else if (uiState.mode === 'log') journalPage(W, H)
+  else if (uiState.mode === 'rides') ridePicker(W, H)
+  else if (uiState.mode === 'dev') developerPanel(W, H)
+  else if (uiState.mode === 'shields') shieldPanel(W, H)
+  else if (uiState.mode === 'help') helpPanel(W, H)
   else {
-    const dead = mode === 'over',
+    const dead = uiState.mode === 'over',
       s = min(W / 434, H / 480, 1.33)
     at(
       0,

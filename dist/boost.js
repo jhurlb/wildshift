@@ -7,7 +7,7 @@ const boostCost = 50,
   spareBoostCoins = 15,
   surgeCoinBonus = 1
 function chargeBoost(n) {
-  if (mode !== 'play' || line.surge > 0 || line.charge >= boostCost) return
+  if (uiState.mode !== 'play' || line.surge > 0 || line.charge >= boostCost) return
   line.charge = min(boostCost, line.charge + n)
   if (line.charge === boostCost) audio.fx('charged')
 }
@@ -29,7 +29,7 @@ function takeCoin() {
   chargeBoost(1)
 }
 function fireBoost() {
-  if (mode !== 'play' || line.charge !== boostCost || line.surge > 0) return
+  if (uiState.mode !== 'play' || line.charge !== boostCost || line.surge > 0) return
   line.charge = line.reserve
   line.reserve = 0
   line.surge = boostSeconds
@@ -181,7 +181,7 @@ function traceBoost(o) {
 function boostWake(o) {
   exhaustLight.power = 0
   const intensity = line.thrust
-  if (intensity < 0.002 || mode === 'shields' || mode === 'over' || mode === 'fall') return
+  if (intensity < 0.002 || uiState.mode === 'shields' || uiState.mode === 'over' || uiState.mode === 'fall') return
   if (o.wild) return frontierBoostWake(o)
   const oldLayer = layer,
     saved = occlusion

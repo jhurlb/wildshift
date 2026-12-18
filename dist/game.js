@@ -1,6 +1,5 @@
 'use strict'
-let mode = 'home',
-  score = 0,
+let score = 0,
   record = false,
   muted = false,
   best = 0,
@@ -298,35 +297,35 @@ function ready(slot = null) {
   resetRider()
   cam.x = 0
   cam.roll = 0
-  mode = 'home'
+  uiState.mode = 'home'
   if (practice) {
     runner.age = step(0, 0.42, elapsed)
     weather(D)
   }
 }
 function play() {
-  if (mode !== 'home') ready(practice?.slot)
-  mode = 'play'
+  if (uiState.mode !== 'home') ready(practice?.slot)
+  uiState.mode = 'play'
   speed = speedAt(D)
   audio.setLive(true, true)
   audio.fx('begin')
 }
 function pause() {
-  if (mode === 'play') {
-    mode = 'pause'
+  if (uiState.mode === 'play') {
+    uiState.mode = 'pause'
     audio.setLive(false)
   }
-  if (mode === 'rewind') {
+  if (uiState.mode === 'rewind') {
     reel.hold = true
     audio.setLive(false)
   }
 }
 function unpause() {
-  if (mode === 'pause') {
-    mode = 'play'
+  if (uiState.mode === 'pause') {
+    uiState.mode = 'play'
     audio.setLive(true)
   }
-  if (mode === 'rewind' && reel.hold) {
+  if (uiState.mode === 'rewind' && reel.hold) {
     reel.hold = false
     audio.fx('reverse', reel.age)
   }
@@ -344,33 +343,33 @@ function choose(id) {
     saveValue('mute', muted ? '1' : '0')
     if (!muted) audio.fx('coin')
   } else if (id === 'boost') action('boost')
-  else if (id === 'log') mode = 'log'
-  else if (id === 'dev' && mode === 'rides') mode = 'dev'
-  else if (id === 'frames' && mode === 'dev') uiState.showFPS = !uiState.showFPS
-  else if (id === 'rides' && (mode === 'dev' || practice)) {
+  else if (id === 'log') uiState.mode = 'log'
+  else if (id === 'dev' && uiState.mode === 'rides') uiState.mode = 'dev'
+  else if (id === 'frames' && uiState.mode === 'dev') uiState.showFPS = !uiState.showFPS
+  else if (id === 'rides' && (uiState.mode === 'dev' || practice)) {
     uiState.rideCursor = practice?.slot ?? 0
     ready()
-    mode = 'rides'
-  } else if (mode === 'rides' && /^ride[0-9]+$/.test(id)) {
+    uiState.mode = 'rides'
+  } else if (uiState.mode === 'rides' && /^ride[0-9]+$/.test(id)) {
     const slot = Number(id.slice(4))
     if (slot < rideList().length) {
       ready(slot)
       play()
     }
   } else if (id === 'coast' || id === 'frontier') {
-    const source = mode,
+    const source = uiState.mode,
       clock = time
     expedition = id === 'frontier'
     best = +savedValue(bestKey()) || 0
     ready()
-    mode = source === 'dev' ? 'dev' : source === 'home' ? 'home' : 'log'
-    if (mode === 'home' || mode === 'dev') time = clock
+    uiState.mode = source === 'dev' ? 'dev' : source === 'home' ? 'home' : 'log'
+    if (uiState.mode === 'home' || uiState.mode === 'dev') time = clock
   } else if (id.startsWith('dye') && +id.slice(3) < unlocked()) {
     journal.coat = +id.slice(3)
     storeJournal()
   } else if (id === 'play' || id === 'retry') play()
   else if (id === 'pause') pause()
-  else if (id === 'help') mode = 'help'
+  else if (id === 'help') uiState.mode = 'help'
   else if (id === 'home' || id === 'close') {
     audio.setLive(false)
     ready()
@@ -378,7 +377,7 @@ function choose(id) {
 }
 function action(a) {
   let p = runner
-  if (mode !== 'play') return
+  if (uiState.mode !== 'play') return
   usedControls = true
   if (a === 'boost') {
     fireBoost()
@@ -468,8 +467,8 @@ function movingEffects(dt, pose) {
     b.s -= b.vz * dt
     return b.life > 0 && D - b.s < 9
   })
-  if (p.shield && mode === 'play') shieldTrail(p, pose, dt)
-  if (p.jump > 0.06 || pose.hop > 0.12 || mode !== 'play') return
+  if (p.shield && uiState.mode === 'play') shieldTrail(p, pose, dt)
+  if (p.jump > 0.06 || pose.hop > 0.12 || uiState.mode !== 'play') return
   trailTick(pose, dt)
   if (pose.id === 0 && p.low > 0.66 && Math.random() < dt * 39) {
     // Fine gravel at the planted glove and heel.
@@ -493,7 +492,7 @@ function finish() {
   cutBoost()
   finishScore()
   if (!practice) saveRecord()
-  mode = 'fall'
+  uiState.mode = 'fall'
   runner.fall = 0
   record = !practice && distance() > best
   if (record) {
@@ -568,25 +567,25 @@ function detect(pose = posture(D)) {
   }
 }
 function tick(dt) {
-  if (mode === 'rewind') {
+  if (uiState.mode === 'rewind') {
     rewindTick(dt)
     return
   }
-  if (mode === 'shields') {
+  if (uiState.mode === 'shields') {
     shieldTime += dt
     return
   }
-  if (mode === 'home') {
+  if (uiState.mode === 'home') {
     time += dt
     return
   }
-  if (mode === 'fall') {
+  if (uiState.mode === 'fall') {
     runner.fall = clamp(runner.fall + dt / fallDuration)
     movingEffects(dt, posture(D))
-    if (runner.fall === 1) mode = 'over'
+    if (runner.fall === 1) uiState.mode = 'over'
     return
   }
-  if (mode !== 'play') return
+  if (uiState.mode !== 'play') return
   recordFrame()
   if (reel.settle > 0) {
     reel.settle = max(0, reel.settle - dt)
@@ -824,7 +823,7 @@ function camera(pose) {
   }
   boostCamera(boundary, slope, portrait)
   impactCamera(slope)
-  if (mode === 'rewind') {
+  if (uiState.mode === 'rewind') {
     const w = rewindPower()
     cam.z += 1.81 * w
     cam.y += w * (0.847 - 1.81 * slope)
@@ -894,7 +893,7 @@ function frame(dt) {
         // The camera can leave the side of a coach before its tail goes
         // by. Never bring the side back into view during the same pass.
         if (h.lens) hide = max(hide, h.lens)
-        if (hide && mode === 'play') h.lens = hide
+        if (hide && uiState.mode === 'play') h.lens = hide
       }
       // Clear the stationary contact from the tumble, then bring it
       // back with the first frames of a rewind.
@@ -916,7 +915,7 @@ function frame(dt) {
   drawKickers(horizon)
   stageScene()
   avatar(runner, pose)
-  if (mode === 'rewind') rewindWake()
+  if (uiState.mode === 'rewind') rewindWake()
   boostWake(pose)
   sealShadows()
   drawTrails()
@@ -993,12 +992,12 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId)
 })
 canvas.addEventListener('pointermove', e => {
-  if (!uiState.swipe || !e.isPrimary || (mode !== 'play' && mode !== 'rewind')) return
+  if (!uiState.swipe || !e.isPrimary || (uiState.mode !== 'play' && uiState.mode !== 'rewind')) return
   let dx = e.clientX - uiState.swipe[0],
     dy = e.clientY - uiState.swipe[1]
   if (max(abs(dx), abs(dy)) > clamp(W * 0.047, 19, 45)) {
     const cmd = abs(dx) > abs(dy) ? (dx > 0 ? 'right' : 'left') : dy < 0 ? 'up' : 'down'
-    if (mode === 'rewind') queueRecovery(cmd)
+    if (uiState.mode === 'rewind') queueRecovery(cmd)
     else action(cmd)
     uiState.swipe = null
   }
@@ -1021,13 +1020,13 @@ const keyCommands = {
 }
 function sharedKey(e, cmd) {
   if (e.code === 'Escape' || e.code === 'KeyP') {
-    if (mode === 'pause') unpause()
-    else if (mode === 'help' || mode === 'log') ready()
+    if (uiState.mode === 'pause') unpause()
+    else if (uiState.mode === 'help' || uiState.mode === 'log') ready()
     else pause()
-  } else if (mode === 'play' && cmd) action(cmd)
+  } else if (uiState.mode === 'play' && cmd) action(cmd)
   else if (e.code === 'Space' || e.code === 'Enter') {
-    if (mode === 'over' || mode === 'home') play()
-    else if (mode === 'help' || mode === 'log') ready()
+    if (uiState.mode === 'over' || uiState.mode === 'home') play()
+    else if (uiState.mode === 'help' || uiState.mode === 'log') ready()
     else unpause()
   }
 }
@@ -1035,7 +1034,7 @@ const screenKeys = {
   fall(e, cmd) {
     if ((e.code === 'Enter' || e.code === 'Space') && runner.fall > 0.21) {
       runner.fall = 1
-      mode = 'over'
+      uiState.mode = 'over'
       audio.setLive(false)
     } else sharedKey(e, cmd)
   },
@@ -1088,7 +1087,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyF') uiState.showFPS = !uiState.showFPS
   else if (e.code === 'KeyM') choose('audio')
   else if (e.code === 'KeyR') rewindRun()
-  else (screenKeys[mode] ?? sharedKey)(e, cmd)
+  else (screenKeys[uiState.mode] ?? sharedKey)(e, cmd)
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()

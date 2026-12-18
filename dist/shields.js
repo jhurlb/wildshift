@@ -13,22 +13,22 @@ let shieldStyle = preferredShield()
 let shieldOrigin = 'log',
   shieldDraft = 0,
   shieldTime = 0
-const shieldIndex = () => (mode === 'shields' ? shieldDraft : shieldStyle)
+const shieldIndex = () => (uiState.mode === 'shields' ? shieldDraft : shieldStyle)
 function shieldControl(id) {
   if (id === 'shields') {
-    shieldOrigin = mode
+    shieldOrigin = uiState.mode
     shieldDraft = shieldStyle
     shieldTime = time
-    mode = 'shields'
+    uiState.mode = 'shields'
     return true
   }
-  if (mode !== 'shields' || id === 'audio') return false
+  if (uiState.mode !== 'shields' || id === 'audio') return false
   if (id === 'shieldApply' || id === 'shieldCancel') {
     if (id === 'shieldApply') {
       shieldStyle = shieldDraft
       saveValue(shieldPreference, shieldStyle)
     }
-    mode = shieldOrigin
+    uiState.mode = shieldOrigin
   } else if (id === 'shieldNext' || id === 'shieldPrev') {
     shieldDraft = mod(shieldDraft + (id === 'shieldNext' ? 1 : -1), shieldNames.length)
   }

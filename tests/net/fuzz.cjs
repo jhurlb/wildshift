@@ -147,7 +147,7 @@ class Director{
  hold(f,frames){this.busy=Math.max(this.busy,f+frames)}
  tap(frame,code,hold=this.r.int(1,6),extra={}){this.at(frame,{type:'keydown',code,...extra});this.at(frame+hold,{type:'keyup',code})}
  click(re){return game=>{const l=game.host.labelsInUI().filter(x=>re.test(x));return l.length?{type:'click',label:this.r.pick(l)}:null}}
- when(mode,fn){return game=>game.read('mode')===mode?fn(game):null}
+ when(mode,fn){return game=>game.read('uiState.mode')===mode?fn(game):null}
  point(){
   const {width,height}=this.size;
   return [Math.round(width*this.r.range(.15,.85)),Math.round(height*this.r.range(.3,.85))]
@@ -338,7 +338,7 @@ class Director{
  }
 
  step(game,f,clock){
-  const r=this.r,mode=game.read('mode'),out=[];
+  const r=this.r,mode=game.read('uiState.mode'),out=[];
   if(mode!==this.mode){this.mode=mode;this.since=f;this.dwell=r.int(...(mode==='play'?[0,0]:mode==='fall'?[20,90]:[8,this.style==='menus'?160:80]));this.coverage.modes.add(mode)}
   if(mode==='play'){
    const p=game.eval("practice&&[expedition?'F':'C',practice.slot,practice.start]"),key=p&&p.join(':');
@@ -393,7 +393,7 @@ function generate(build,seed,{seconds=20}={}){
  }
  const c=director.coverage;
  const coverage={style:director.style,modes:[...c.modes].sort(),rides:[...c.rides].sort(),practice:c.practice,actions:c.actions,errors:game.host.errors.length,
-  end:game.read('mode'),score:game.read('score')};
+  end:game.read('uiState.mode'),score:game.read('score')};
  return {replay,coverage}
 }
 

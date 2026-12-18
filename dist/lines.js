@@ -116,7 +116,7 @@ const flowChain = 3,
   flowExtension = 1.65,
   flowMultiplier = 2
 function link(name, points, plain = false) {
-  if (mode !== 'play' || runner.inv > 0) return
+  if (uiState.mode !== 'play' || runner.inv > 0) return
   const l = line,
     active = l.flow > 0
   // Three simple spins can start Flow. Sustain it with a timed landing,
@@ -270,7 +270,7 @@ const slipstreamPoints = 5,
   nearMissMargin = 0.64,
   passCooldown = 0.24
 function closePass(h, nose, front, back) {
-  if (h.hit || h.paid || runner.inv > 0 || mode !== 'play') return
+  if (h.hit || h.paid || runner.inv > 0 || uiState.mode !== 'play') return
   // Hold the wheel in the rival's wake through the approach. A glancing
   // lane crossing, or leaving before the pack closes, earns no draft.
   if (h.race && nose > D) {

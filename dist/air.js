@@ -38,7 +38,13 @@ function diveTrick(t, p, dt) {
 }
 function trickMotion(p, o) {
   const t = line?.roll
-  if (!t || p !== runner || o.studio || (mode !== 'play' && mode !== 'pause' && mode !== 'rewind')) return null
+  if (
+    !t ||
+    p !== runner ||
+    o.studio ||
+    (uiState.mode !== 'play' && uiState.mode !== 'pause' && uiState.mode !== 'rewind')
+  )
+    return null
   const u = trickClock(t),
     v = trickPhase(t),
     a = t.direction

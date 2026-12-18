@@ -7,7 +7,7 @@ const scenes=[
 for(const [tour,wild,count] of [['coast',false,10],['frontier',true,12]])
  for(let slot=0;slot<count;slot++)scenes.push({
   name:`${tour}-ride-${String(slot).padStart(2,'0')}`,
-  setup:([wild,slot])=>{expedition=wild;ready();mode='rides';choose('ride'+slot)},
+  setup:([wild,slot])=>{expedition=wild;ready();uiState.mode='rides';choose('ride'+slot)},
   args:[wild,slot],skip:140,render:2,expect:'play'
  })
 for(const [tour,wild,crash] of [['coast',false,184],['frontier',true,164]])scenes.push(

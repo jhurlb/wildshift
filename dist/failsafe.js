@@ -11,6 +11,7 @@ const uiState = {
   measureInsets: true,
   rideCursor: 0,
   rideColumns: 2,
+  mode: 'home',
   swipe: null
 }
 function showFailure(text) {

@@ -306,7 +306,7 @@ function shieldShape(p, o) {
 }
 function fieldEffect(p, o) {
   const { y, w, h, d, ski } = shieldShape(p, o)
-  const preview = mode === 'shields',
+  const preview = uiState.mode === 'shields',
     full = preview || p.shield,
     life = full ? 1 : step(0, 0.47, p.inv)
   const clock = preview ? shieldTime : time,

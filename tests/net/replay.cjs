@@ -100,7 +100,7 @@ function record(file,builder,policy,{frames,interval=builder.interval,opts={}}={
  return game
 }
 
-function outcome(game){return ['mode','D','elapsed','score'].map(k=>k+' '+game.read(k)).join(', ')+', rng '+game.host.rngCalls()}
+function outcome(game){return Object.entries({mode:'uiState.mode',D:'D',elapsed:'elapsed',score:'score'}).map(([k,e])=>k+' '+game.read(e)).join(', ')+', rng '+game.host.rngCalls()}
 function verify(file,replay,expected){
  const game=new Game(file,replay.env,{projection:{hooks:{},project:()=>null}});
  game.load();

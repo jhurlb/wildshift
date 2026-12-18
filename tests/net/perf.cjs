@@ -93,8 +93,8 @@ function makeWorkload(build,spec,seed){
  const start=b.frame,warm=start+WARMUP_S*60,end=warm+MEASURE_S*60;
  const drive=driver({seed});
  let ok=true;
- const game=replays.record(build,b,(g,frame,i)=>{if(i&&g.read('mode')!=='play')ok=false;return drive(g,frame)},{frames:end-start});
- if(!ok||game.read('mode')!=='play')return null;
+ const game=replays.record(build,b,(g,frame,i)=>{if(i&&g.read('uiState.mode')!=='play')ok=false;return drive(g,frame)},{frames:end-start});
+ if(!ok||game.read('uiState.mode')!=='play')return null;
  const ride=rideName(game);
  if(ride!==spec.ride)throw Error(spec.name+': practice slot '+spec.slot+' rides '+ride+', expected '+spec.ride);
  return {...b.toJSON(),ride,window:[warm,end],outcome:replays.outcome(game)}

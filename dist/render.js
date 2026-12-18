@@ -1641,12 +1641,13 @@ function qualityControl(ms) {
   frameSum += ms
   totalFrames++
   // Only menus and pauses may raise the interval: a slow frame in play counts against the GPU.
-  if (ms < refreshMs || mode !== 'play') refreshMs = clamp(mix(refreshMs, ms, ms < refreshMs ? 0.2 : 0.02), 16.7, 35)
+  if (ms < refreshMs || uiState.mode !== 'play')
+    refreshMs = clamp(mix(refreshMs, ms, ms < refreshMs ? 0.2 : 0.02), 16.7, 35)
   if (frameSum > 600) {
     displayFPS = Math.round((totalFrames * 1000) / frameSum)
     frameSum = totalFrames = 0
   }
-  if (mode !== 'play') return
+  if (uiState.mode !== 'play') return
   geomDetail = damp(geomDetail, detail, 4.1, min(ms, 50) * 0.001)
   // One late callback (a first impact, GC or a tab switch) should
   // not resize the canvas and shadows for the next several seconds.
@@ -2334,7 +2335,7 @@ function flush(ui = false) {
     gl.useProgram(used)
     if (pass !== 2) bindWash(pass === 1)
     if (pass === 0) {
-      uniform('fieldTime', mode === 'shields' ? shieldTime : time)
+      uniform('fieldTime', uiState.mode === 'shields' ? shieldTime : time)
       uniform('backspin', [rewindPower(), reel.age, 0])
     }
     uniform('mirrorMap', 3)
@@ -2389,7 +2390,7 @@ function flush(ui = false) {
     uniform('riderContact', [
       runner.x,
       fall ? fall.weight : 1 - clamp(runner.jump + pose.hop + pose.air),
-      runner.shield || mode === 'shields' ? 1 : 0.3 * step(0, 0.36, runner.inv)
+      runner.shield || uiState.mode === 'shields' ? 1 : 0.3 * step(0, 0.36, runner.inv)
     ])
     uniform('sky', rgb(pal.sky))
     uniform('haze', rgb(pal.haze))

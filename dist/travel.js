@@ -503,7 +503,7 @@ function wildGear(p, o, m) {
       : 0
   m.solo = solo * step(0, 0.55, p.jump)
   const unlock = step(0.009, 0.282, o.cross)
-  if (o.index === 10 && p === runner && !o.studio && mode === 'play' && !p.fall) gear.traceIce = true
+  if (o.index === 10 && p === runner && !o.studio && uiState.mode === 'play' && !p.fall) gear.traceIce = true
   for (const next of [false, true]) {
     const w = next ? o.other : o.wild,
       i = frontier.indexOf(w)

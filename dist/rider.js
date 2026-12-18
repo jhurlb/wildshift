@@ -673,7 +673,7 @@ function avatar(p, pose) {
     rampFrame(p, pose)
     trickFrame(p, pose)
   }
-  if (!pose.studio && p === runner && shieldIndex() === 4 && (mode === 'shields' || p.shield || p.inv > 0))
+  if (!pose.studio && p === runner && shieldIndex() === 4 && (uiState.mode === 'shields' || p.shield || p.inv > 0))
     suitLight = 32
   renderRider(p, pose)
   suitLight = 0
@@ -1100,6 +1100,6 @@ function renderRider(p, source) {
     )
     M = track
     suitLight = 0
-    if (p.shield || p.inv > 0 || (mode === 'shields' && p === runner)) fieldEffect(p, pose)
+    if (p.shield || p.inv > 0 || (uiState.mode === 'shields' && p === runner)) fieldEffect(p, pose)
   })
 }

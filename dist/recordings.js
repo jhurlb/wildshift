@@ -143,7 +143,7 @@ const recordings = (() => {
     return pending
   }
   function warm(part) {
-    if (mode !== 'home' || !ready.has(recordSet[part][0])) return
+    if (uiState.mode !== 'home' || !ready.has(recordSet[part][0])) return
     // Mix the opening beat while the title is visible. Leave the three
     // decoded slots free for the two starts and the next take in play.
     const sec = part ? { wild: true, index: 0 } : { id: 0 }

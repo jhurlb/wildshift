@@ -2,8 +2,8 @@
 const {Builder,record,outcome}=require('./replay.cjs')
 
 const observeSource=`(()=>{
- const out={mode,D,speed,target:runner.target,x:runner.x,jump:runner.jump,low:runner.low,lane:LANE,hz:[]};
- if(mode!=='play')return out;
+ const out={mode:uiState.mode,D,speed,target:runner.target,x:runner.x,jump:runner.jump,low:runner.low,lane:LANE,hz:[]};
+ if(uiState.mode!=='play')return out;
  for(const h of hazards){
   if(h.hit)continue;
   const n=obstacleS(h);
@@ -65,8 +65,8 @@ function driver({seed=7,jumpEvery=[1.4,3.2],swipeShare=.25,dodge=()=>true,lazy=0
 }
 
 const pilotSource=`(()=>{
- const p=runner,out={mode,D,speed,target:p.target,x:p.x,jump:p.jump,low:p.low,air:p.airTime,crouch:p.crouch,shield:p.shield,inv:p.inv,rewinds:reel.left,lane:LANE,hz:[],rows:[],goals:[]};
- if(mode!=='play')return out;
+ const p=runner,out={mode:uiState.mode,D,speed,target:p.target,x:p.x,jump:p.jump,low:p.low,air:p.airTime,crouch:p.crouch,shield:p.shield,inv:p.inv,rewinds:reel.left,lane:LANE,hz:[],rows:[],goals:[]};
+ if(uiState.mode!=='play')return out;
  const sec=section(D),f=line.forks.get(sec.start),v=Math.max(speed,1);
  out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  out.end=sec.end/speedAt(sec.finish);out.u=sec.u;out.len=sec.len;out.key=transferKey(sec.id);out.locked=line.transfer===sec.finish;
@@ -208,9 +208,9 @@ const frontierRides=['BREAKBULK','AZURE COAST','SPILLWAY','OLD ESTUARY','ROOT SO
 const frontierSeconds=[33,33,34,34,34,33,33,33,33,33,33,33];
 
 const watchSource=`(()=>{
- const live=mode==='play'||mode==='fall'||mode==='rewind'||mode==='pause'||mode==='over';
+ const live=uiState.mode==='play'||uiState.mode==='fall'||uiState.mode==='rewind'||uiState.mode==='pause'||uiState.mode==='over';
  const sec=live?section(D):null,f=sec&&line.forks.get(sec.start);
- return {mode,quality,expedition,practice:practice?practice.slot:null,left:reel.left,record,best,showFPS:uiState.showFPS,muted,shieldStyle,coat:journal.coat,
+ return {mode:uiState.mode,quality,expedition,practice:practice?practice.slot:null,left:reel.left,record,best,showFPS:uiState.showFPS,muted,shieldStyle,coat:journal.coat,
   ride:sec?(sec.wild?sec.wild.name:routes[sec.id].name)+(sec.round?' #'+(sec.round+1):''):null,
   fork:f?{choice:f.choice,stamp:f.stamp,bonus:!!f.bonus,won:f.won,gates:f.event.length,trial:f.trial}:null,
   flow:line.flow>0,save:runner.inv>0,perfect:line.perfect,wins:line.wins,surge:line.surge>0,personal:line.personal,rank:runResult?runResult.rank:null,
@@ -401,7 +401,7 @@ const scenarios={
    const drive=driver({seed:5,dodge:()=>phase!=='crash'});
    const game=record(file,b,(game,frame,i)=>{
     const events=drive(game,frame);
-    const mode=game.read('mode');
+    const mode=game.read('uiState.mode');
     if(phase==='drive'&&i>=60*7)phase='crash';
     if(phase==='crash'&&mode==='fall'){phase='fallen';since=i}
     if(phase==='fallen'&&i-since===50){
@@ -834,7 +834,7 @@ function crashTour(tour,prefer,aura,seed){
     [1,'over',k<names.length-1?tap('Change practice ride'):null]
    ]).concat([
     [0,null,tap('Rewind two seconds, 2 remaining')],
-    [0,(s,g)=>g.read('mode==="rewind"&&reel.age>=rewindDuration-.25'),[...key('ArrowLeft'),...key('ArrowUp'),...key('ArrowRight')]],
+    [0,(s,g)=>g.read('uiState.mode==="rewind"&&reel.age>=rewindDuration-.25'),[...key('ArrowLeft'),...key('ArrowUp'),...key('ArrowRight')]],
     [1,'play',key('KeyP')]
    ]);
    // Runs until a second after the last step rather than for a fixed time.
@@ -861,8 +861,8 @@ const crashes={
 Object.assign(scenarios,crashes);
 
 const huntSource=pred=>`(()=>{
- const p=runner,v=Math.max(speed,1),out={mode,D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
- if(mode!=='play')return out;
+ const p=runner,v=Math.max(speed,1),out={mode:uiState.mode,D,target:p.target,shield:p.shield,inv:p.inv,hz:[]};
+ if(uiState.mode!=='play')return out;
  const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  for(const h of hazards){
   const n=obstacleS(h);
@@ -995,8 +995,8 @@ const gaps={
  }
 };
 const windowSource=`(()=>{
- const p=runner,v=Math.max(speed,1),now=timeAt(D),out={mode,D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
- if(mode!=='play')return out;
+ const p=runner,v=Math.max(speed,1),now=timeAt(D),out={mode:uiState.mode,D,target:p.target,shield:p.shield,inv:p.inv,x:p.x/LANE,hz:[]};
+ if(uiState.mode!=='play')return out;
  const sec=section(D);out.ride=sec.wild?sec.wild.name:routes[sec.id].name;
  for(const h of hazards){
   const n=obstacleS(h);
@@ -1012,7 +1012,7 @@ const windowSource=`(()=>{
 })()`
 const wetKinds=['boat','floats','surfer','porpoise'];
 const lateSpraySource=`(()=>{
- if(mode!=='fall')return false;
+ if(uiState.mode!=='fall')return false;
  const sprays={boat:[[.565,7],[.521,4],[.442,4],[.507,4]],floats:[[.567,4],[.493,4]],surfer:[[.594,7],[.473,4]],porpoise:[[.62,7]]};
  const lands={boat:.565,floats:.567,surfer:.594,porpoise:.62};
  for(const q of line.impacts){
@@ -1093,7 +1093,7 @@ function splashScenario(id,{tour,ride,seed,lead,seconds,about}){
    // Tenth-frame steps time the swerve and catch the late spray.
    for(let n=0;n<seconds*60&&!sp.late;n++){
     proceed(game,b,policy,1,sp.fine?b.interval/10:b.interval);
-    if(sp.fell&&game.read('mode')!=='fall')break
+    if(sp.fell&&game.read('uiState.mode')!=='fall')break
    }
    if(sp.late)proceed(game,b,policy,30);
    const seen=w.seen;

@@ -6,7 +6,7 @@ const rideList = () => (expedition ? frontierOrder : order)
 // A wrong key or an elapsed five seconds requires a new leading D.
 const dev = { prefix: '', first: 0 }
 function devSequence(e) {
-  if ((mode !== 'home' && mode !== 'dev') || e.repeat) return false
+  if ((uiState.mode !== 'home' && uiState.mode !== 'dev') || e.repeat) return false
   const name = 'DEVMODE',
     key = (e.key || e.code.replace(/^Key/, '')).toUpperCase()
   const now = e.timeStamp ?? performance.now()
@@ -16,7 +16,7 @@ function devSequence(e) {
   dev.prefix += key
   if (dev.prefix === name) {
     dev.prefix = ''
-    mode = mode === 'dev' ? 'home' : 'dev'
+    uiState.mode = uiState.mode === 'dev' ? 'home' : 'dev'
     audio.open()
   }
   return true
@@ -256,7 +256,7 @@ function runHud(w, h) {
     },
     k
   )
-  if (mode === 'play') {
+  if (uiState.mode === 'play') {
     disc('audio', (edge - r) * k, y * k, r * k)
     disc('pause', (edge - 3 * r - 10) * k, y * k, r * k)
   }
@@ -310,7 +310,7 @@ function runHud(w, h) {
     },
     k
   )
-  if (elapsed < 0.56 || mode !== 'play') return
+  if (elapsed < 0.56 || uiState.mode !== 'play') return
   flowMeter(layout)
   boostMeter(layout)
   if (noteTime > 0) {

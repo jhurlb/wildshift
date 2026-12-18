@@ -1588,7 +1588,7 @@ const audio = (() => {
       if (held.length) when = ctx.currentTime + 0.016
       musicBus.gain.setTargetAtTime(1, ctx.currentTime, 0.013)
     }
-    mixBus.gain.setTargetAtTime(muted || mode === 'pause' ? 0 : active ? 0.5 : 0.31, ctx.currentTime, 0.027)
+    mixBus.gain.setTargetAtTime(muted || uiState.mode === 'pause' ? 0 : active ? 0.5 : 0.31, ctx.currentTime, 0.027)
   }
   return { prime, open, fx, setLive, volume, update }
 })()

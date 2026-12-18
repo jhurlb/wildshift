@@ -381,7 +381,7 @@ function pushWake(g, skate) {
     path = line.stream
   if (!h[-1] || !h[1]) return
   const last = path.at(-1)
-  if (mode === 'play' && line.surge && (!last || D - last.s > 0.079)) {
+  if (uiState.mode === 'play' && line.surge && (!last || D - last.s > 0.079)) {
     path.push({ s: D, [-1]: drivePrint(g, -1, skate), 1: drivePrint(g, 1, skate) })
     // Keep a bracketing pair even at 30 Hz on a fast later lap.
     while (path.length > 43 || (path.length > 2 && D - path[1].s > 6.2)) path.shift()

@@ -60,7 +60,7 @@ const openingSources=samples,AudioDevice=global.AudioContext;
 global.AudioContext=class {constructor(){throw Error('Audio device not ready')}};
 for(let [,s] of fs.readFileSync(require('node:path').join(__dirname,'../Wildshift.html'),'utf8').matchAll(/<script>([\s\S]+?)<\/script>/g))if(!s.includes('OpenGameClient'))run(s)
 assert.equal(run('muted'),true)
-assert.equal(run("choose('play');audio.update();mode"),'play')
+assert.equal(run("choose('play');audio.update();uiState.mode"),'play')
 assert.equal(samples,openingSources)
 global.AudioContext=AudioDevice;
 run("audio.fx('surge');elapsed=.5;line.surge=boostSeconds-elapsed")
@@ -153,7 +153,7 @@ run(`{
    const x=parseFloat(left),y=parseFloat(top),w=parseFloat(width),h=parseFloat(height);
    controls.push(rect(x+(w-W)/2,(H-h)/2-y,w,h,id))
   }
-  const fail=(kind,a,b='')=>{throw Error(mode+' '+W+'x'+H+' '+kind+' '+a+' / '+b)};
+  const fail=(kind,a,b='')=>{throw Error(uiState.mode+' '+W+'x'+H+' '+kind+' '+a+' / '+b)};
   for(const group of [labels,controls,panels]){
    for(let i=0;i<group.length;i++){
     const a=group[i];
@@ -163,7 +163,7 @@ run(`{
   }
   for(const label of labels){
    for(const p of panels)if(intersects(label,p)&&!inside(label,p))fail('clipped',label,p);
-   if(mode==='play')for(const p of rects)if(intersects(label,p))fail('over meter',label,p)
+   if(uiState.mode==='play')for(const p of rects)if(intersects(label,p))fail('over meter',label,p)
   }
  };
  const widths=[280,320,360,375,390,414,430,480,518,620,768,844,912,980,1024,1218,1366,1920,2560,3440];
@@ -176,7 +176,7 @@ run(`{
  Object.assign(f,{trial:1,goal:27});
  for(const w of widths)for(const h of heights){
   if(w/h>3.5||w/h<.34)continue;
-  W=w;H=h;mode='play';
+  W=w;H=h;uiState.mode='play';
   uiState.showFPS=true;l.flow=8;l.charge=boostCost;frameCheck();
   l.roll={land:true,section:section(D)};runner.buffer='down';frameCheck();
   l.roll={};runner.buffer=null;
@@ -189,7 +189,7 @@ run(`{
   l.thrust=0;speed=cruise;practice=null;
   reel.stop=0;reel.left=2;
   for(const name of ['fall','rewind','home','pause','over','scores','log','shields','help','dev','rides']){
-   mode=name;frameCheck()
+   uiState.mode=name;frameCheck()
   }
  }
  // Follow the same text meshes as the stacked cards move off-screen.
@@ -203,8 +203,8 @@ run(`{
   }
   elapsed=.6;drawHud(w,h);
   for(const screen of ['rewind','over']){
-   mode=screen;drawHud(w,h);
-   mode='play';elapsed=.03;labels=[];drawHud(w,h);
+   uiState.mode=screen;drawHud(w,h);
+   uiState.mode='play';elapsed=.03;labels=[];drawHud(w,h);
    if(labels.some(q=>q[4]==='PLAY'))throw Error('Title returned after '+screen)
   }
  }
@@ -326,33 +326,33 @@ function expectMaterials(){
  console.log("Verified 4096 material allocation and",levels.length,"continuous mesh families.")
 }
 let now=0,frame=()=>{queue.shift()(now+=16.667)},key=code=>event.keydown({code,target:{tagName:'BODY'},preventDefault(){}}),click=n=>pressed[n].onclick({stopPropagation(){}}),expect=(s,n)=>assert.equal(run(s),n,s),advance=t=>run('for(let n=0;n<'+t+'*120;n++)tick(1/120)')
-frame();expect('mode','home');
+frame();expect('uiState.mode','home');
 for(const id of ['coast','frontier','log','play'])assert(run('hot.has("'+id+'")'));
 assert(!run('hot.has("rides")'));
-key('ArrowRight');frame();expect('expedition',true);expect('mode','home');
-click('COAST RUN');frame();expect('expedition',false);expect('mode','home');
+key('ArrowRight');frame();expect('expedition',true);expect('uiState.mode','home');
+click('COAST RUN');frame();expect('expedition',false);expect('uiState.mode','home');
 const typeDev=(word,gap)=>[...word].forEach((c,i)=>event.keydown({
  code:'Key'+c,key:c.toLowerCase(),timeStamp:i*gap,target:{tagName:'BODY'},preventDefault(){}}))
-typeDev('DEVMODE',834);expect('mode','home');expect('muted',false);
-typeDev('DEVXMODE',333);expect('mode','home');
+typeDev('DEVMODE',834);expect('uiState.mode','home');expect('muted',false);
+typeDev('DEVXMODE',333);expect('uiState.mode','home');
 const muteBefore=run('muted');
-typeDev('DEVMODE',833);frame();expect('mode','dev');expect('muted',muteBefore);
-click('BROWSE RIDES');frame();expect('mode','rides');key('Escape');expect('mode','dev');
-typeDev('DEVMODE',500);frame();expect('mode','home');
+typeDev('DEVMODE',833);frame();expect('uiState.mode','dev');expect('muted',muteBefore);
+click('BROWSE RIDES');frame();expect('uiState.mode','rides');key('Escape');expect('uiState.mode','dev');
+typeDev('DEVMODE',500);frame();expect('uiState.mode','home');
 if(run('muted'))key('KeyM');
-key("KeyF");expect("uiState.showFPS",true);click("How to play");frame();expect("mode","help");click("GOT IT");frame()
-expect("mode","home");click("Mute");frame();expect("muted",true);click("Unmute");frame()
+key("KeyF");expect("uiState.showFPS",true);click("How to play");frame();expect("uiState.mode","help");click("GOT IT");frame()
+expect("uiState.mode","home");click("Mute");frame();expect("muted",true);click("Unmute");frame()
 advance(1.25);let t=run('time')
-click("PLAY");frame();assert(run('time')>t);expect('mode','play')
+click("PLAY");frame();assert(run('time')>t);expect('uiState.mode','play')
 key("ArrowRight");advance(.26);expect('runner.x',2.85);key("KeyA");advance(.26);expect('runner.x',0)
 event.pointerdown({isPrimary:true,pointerId:1,clientX:60,clientY:50});event.pointermove({isPrimary:true,clientX:120,clientY:50});advance(.26);expect('runner.x',2.85)
 key("ArrowLeft");advance(.26);expect("runner.x",0);key("ArrowUp");advance(.3);assert(run('runner.jump')>.65);key("ArrowDown");advance(.33);assert(run('runner.low')>.8)
-frame();click("Pause");frame();let d=run('D');advance(1);expect('D',d);expect("mode","pause");click("RESUME");frame();expect("mode","play")
-advance(5);frame();expect("mode","over");assert(Number(storage["wildshift.best"])>50);click("TRY AGAIN");frame();expect('score',0);expect("mode","play");event.blur();frame();expect("mode","pause");click("Main menu");frame();expect("mode","home")
-key("Space");advance(1);expect("mode","play");key("Escape");frame();expect("mode","pause");key("Escape");expect("mode","play")
-run('runner.shield=true');advance(4);expect('runner.shield',false);expect("mode","play");frame()
+frame();click("Pause");frame();let d=run('D');advance(1);expect('D',d);expect("uiState.mode","pause");click("RESUME");frame();expect("uiState.mode","play")
+advance(5);frame();expect("uiState.mode","over");assert(Number(storage["wildshift.best"])>50);click("TRY AGAIN");frame();expect('score',0);expect("uiState.mode","play");event.blur();frame();expect("uiState.mode","pause");click("Main menu");frame();expect("uiState.mode","home")
+key("Space");advance(1);expect("uiState.mode","play");key("Escape");frame();expect("uiState.mode","pause");key("Escape");expect("uiState.mode","play")
+run('runner.shield=true');advance(4);expect('runner.shield',false);expect("uiState.mode","play");frame()
 for(let i of run('courseAt(0).edges.slice(1,-1).map(s=>s+175)')){run('D='+i+';extend()');frame()}
-for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("mode","play")}
+for(let line of ['play();hazards=[{s:34,l:0,id:0,type:2}];runner.low=.7;detect()','play();hazards=[{s:34,l:0,id:0,type:1}];runner.jump=.9;detect()']){run(line);expect("uiState.mode","play")}
 console.log('Offline HTML loaded. Keyboard, pointer swipe, guidance, mute, play, pause/resume, jump and low clearance, shield, collision, retry and best storage passed.',samples,'audio sources started.')
 
 // The running slide plants one foot even while the stride clock advances.
@@ -409,7 +409,7 @@ run(`{
    finish();
    for(const dt of [.084,.32,.41,.42,.239]){
     tick(dt);frame(1/60);
-    if(mode!=='fall'||D!==origin||time!==clock||M!==identity||
+    if(uiState.mode!=='fall'||D!==origin||time!==clock||M!==identity||
        !Object.values(tumbleContact).every(Number.isFinite))throw Error('Impact state');
    }
    if(!s.wild&&s.id===2&&tumbleContact.z> -1.85)throw Error('Snowman left its shadow');
@@ -422,7 +422,7 @@ run(`{
   seen.add(Buffer.from(pcm.buffer).toString('base64'))
   if(i%3===0)run('rewindRun();tick(.084);frame(1/60)')
   else if(i%3===1)run('choose("audio")')
-  else{key('Space');expect('mode','over')}
+  else{key('Space');expect('uiState.mode','over')}
   assert(take.stopped)
  }
  assert.equal(seen.size,22)
@@ -434,27 +434,27 @@ console.log('Checked 22 wipeouts, contact shadows, distinct clips and mid-impact
 // of the same stretch must be worth exactly the same number of coins.
 {
  const timer=()=>run('[elapsed,score,D]');
- run("ready();play()");advance(3.15);expect('mode','fall');frame();
+ run("ready();play()");advance(3.15);expect('uiState.mode','fall');frame();
  const [end,points,stop]=timer();
  assert(points>0);assert(run("hot.has('rewind')"));
- key("KeyR");expect('mode','rewind');expect('reel.left',1);
+ key("KeyR");expect('uiState.mode','rewind');expect('reel.left',1);
  advance(.336);frame();const r=timer();assert(r[2]<stop);
  event.blur();advance(.35);assert.deepEqual(timer(),r);
  const bank=run('cam.roll');
  for(let i=0;i<4;i++)frame();
  assert.equal(run('cam.roll'),bank,'Camera turning during a paused rewind');
  key("KeyP");
- advance(.94);frame();expect('mode','play');
+ advance(.94);frame();expect('uiState.mode','play');
  assert(run('score')<points&&Math.abs(run('elapsed')-end+2)<.12);
- advance(4);frame();expect('mode','over');expect('score',points);
- click('Rewind two seconds, 1 remaining');expect('mode','rewind');
- advance(1.32);expect('mode','play');expect('reel.left',0);
- advance(4);frame();expect('mode','over');expect('score',points);
- key("KeyR");expect('mode','over');assert(!run("hot.has('rewind')"));
+ advance(4);frame();expect('uiState.mode','over');expect('score',points);
+ click('Rewind two seconds, 1 remaining');expect('uiState.mode','rewind');
+ advance(1.32);expect('uiState.mode','play');expect('reel.left',0);
+ advance(4);frame();expect('uiState.mode','over');expect('score',points);
+ key("KeyR");expect('uiState.mode','over');assert(!run("hot.has('rewind')"));
  click("TRY AGAIN");expect('reel.left',2);advance(3.1);key("KeyR");
  advance(1.02);key("ArrowRight");advance(.64);
  expect('runner.target',1);expect('runner.x',2.85);
- advance(1.98);expect('mode','play');run('ready()')
+ advance(1.98);expect('uiState.mode','play');run('ready()')
 }
 run(`{
  const steps=n=>{for(let j=0;j<n;j++)tick(1/120)};
@@ -474,10 +474,10 @@ run(`{
    tick(.45);frame(1/60);
    if(!(D<past&&D>start&&rewindPower()>.05))throw Error('Rewind did not travel');
    tick(.5);
-   if(mode!=='play'||D!==start||!runner.ride||reel.left!==1||score!==points||
+   if(uiState.mode!=='play'||D!==start||!runner.ride||reel.left!==1||score!==points||
       line.surge!==gain||gain<=0||line.flow<=0||practice.slot!==i||
       Math.abs(through-q.through)>.001||i&&D>=boundary)throw Error('Partial restore '+i);
-   steps(290);if(mode!=='play'||i&&D<=boundary)throw Error('Cannot resume transfer '+i)
+   steps(290);if(uiState.mode!=='play'||i&&D<=boundary)throw Error('Cannot resume transfer '+i)
   }
  }
  expedition=false;ready();play();
@@ -511,15 +511,15 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  const records=[storage['wildshift.best'],storage['wildshift.frontier']];
  run(`{
   for(const wild of [false,true]){
-   mode='dev';choose(wild?'frontier':'coast');
+   uiState.mode='dev';choose(wild?'frontier':'coast');
    for(let slot=0;slot<rideList().length;slot++){
-    if(mode!=='rides')choose('rides');choose('ride'+slot);
+    if(uiState.mode!=='rides')choose('rides');choose('ride'+slot);
     const start=D,origin=best,course=courseAt(0),edge=course.edges[slot];
-    if(mode!=='play'||slot!==practice?.slot||distance()||start>edge&&slot)throw Error('Wrong practice entry');
+    if(uiState.mode!=='play'||slot!==practice?.slot||distance()||start>edge&&slot)throw Error('Wrong practice entry');
     if(!line.forks.has(edge))throw Error('Practice route missing on entry');
     if(slot&&abs(timeAt(edge)-timeAt(start)-1.79)>1e-6)throw Error('Missing approach');
-    while(D<edge+8&&mode==='play')tick(1/120);
-    if(mode!=='play'||section(D).start!==edge)throw Error('Practice handoff');
+    while(D<edge+8&&uiState.mode==='play')tick(1/120);
+    if(uiState.mode!=='play'||section(D).start!==edge)throw Error('Practice handoff');
     const sec=section(D),f=line.forks.get(edge);
     f.trial=1;f.goal=2;line.trialScore=5;
     f.choice=1;D=f.mid.s;runner.jump=.9;runner.x=f.mid.l*LANE;
@@ -528,11 +528,11 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
     finish();tick(2);play();
     if(!practice||D!==start||record||best!==origin||distance()||line.stamp)throw Error('Wrong practice retry');
     pause();choose('rides');
-    if(mode!=='rides'||uiState.rideCursor!==slot)throw Error('Picker navigation');
+    if(uiState.mode!=='rides'||uiState.rideCursor!==slot)throw Error('Picker navigation');
    }
   }
   choose('coast');choose('close');
-  if(practice||mode!=='home')throw Error('Stuck in practice mode')
+  if(practice||uiState.mode!=='home')throw Error('Stuck in practice mode')
  }`)
  assert.equal(prior,run('JSON.stringify(journal)'))
  assert.equal(storage['wildshift.log'],saved)
@@ -564,7 +564,7 @@ console.log('Verified limited saves, pause, touch, keyboard, buffered recovery, 
  }
  assert(Math.abs(distances[1]-distances[0])<.003)
  run("play();line.charge=boostCost;action('boost');hazards=[{s:D,l:0,type:0,id:0}];detect()")
- expect("mode","fall");expect("line.surge",0)
+ expect("uiState.mode","fall");expect("line.surge",0)
  run("play()");expect("line.charge",0)
  console.log('Boost timing, extra distance, pause, collision, charge, touch button and Shift passed.')
 }
@@ -1523,7 +1523,7 @@ run(`{
      if(bypass)action('down');
      let crest=0;
      while(D<k.s+.49*speedAt(k.s)){
-      if(mode!=='play')throw Error('Lost on ramp');
+      if(uiState.mode!=='play')throw Error('Lost on ramp');
       tick(1/90);
       crest=max(crest,runner.jump);
      }
@@ -1552,16 +1552,16 @@ run(`{
   choose('shieldNext')
  }
  choose('shieldPrev');choose('shieldApply');
- if(mode!=='log'||shieldStyle!==4||savedValue(shieldPreference)!=='4')throw Error('Preview did not save');
+ if(uiState.mode!=='log'||shieldStyle!==4||savedValue(shieldPreference)!=='4')throw Error('Preview did not save');
  choose('close');play();pause();choose('shields');choose('shieldNext');tick(.07);frame(0);
  choose('shieldCancel');
- if(mode!=='pause'||shieldStyle!==4||runner.shield||savedValue(shieldPreference)!=='4')throw Error('Preview cancel');
+ if(uiState.mode!=='pause'||shieldStyle!==4||runner.shield||savedValue(shieldPreference)!=='4')throw Error('Preview cancel');
  choose('shields');choose('shieldNext');choose('shieldApply');unpause();
- if(mode!=='play'||shieldStyle!==0||preferredShield()!==0)throw Error('Explicit Classic choice lost');
+ if(uiState.mode!=='play'||shieldStyle!==0||preferredShield()!==0)throw Error('Explicit Classic choice lost');
  for(let j=0;j<5;j++){
   shieldStyle=j;runner.shield=true;runner.inv=0;hazards=[];tokens=[];
   put(D,0,0,0,0);detect();frame(.01);
-  if(runner.shield||runner.inv<=0||!hazards[0].hit||mode!=='play')throw Error('Shield failed '+j)
+  if(runner.shield||runner.inv<=0||!hazards[0].hit||uiState.mode!=='play')throw Error('Shield failed '+j)
  }
  shieldStyle=4;ready()
 }`)
@@ -1725,15 +1725,15 @@ run(`{
   const at=elapsed;
   time=elapsed=at-.49;D=positionAt(elapsed);recordFrame(true);
   time=elapsed=at;D=positionAt(elapsed);detect();tick(.232);
-  check(mode==='fall'&&runner.collision?.kind===(id===2?'snowman':'bird'),'crash tag');
+  check(uiState.mode==='fall'&&runner.collision?.kind===(id===2?'snowman':'bird'),'crash tag');
   check(visual()>0&&!line.impacts.length,'wipeout spray');
   tick(.688);check(!visual(),'stale wipeout');
   const collision=runner.collision;
   rewindRun();tick(.13);
-  check(mode==='rewind'&&runner.fall>0&&elapsed<at&&runner.collision===collision&&visual()>0,'early cut on rewind');
+  check(uiState.mode==='rewind'&&runner.fall>0&&elapsed<at&&runner.collision===collision&&visual()>0,'early cut on rewind');
   tick(.04);
   check(!runner.fall&&!runner.collision&&!visual(),'stale rewind');
-  tick(rewindDuration);check(mode==='play'&&!runner.collision&&!visual(),'stale resume');
+  tick(rewindDuration);check(uiState.mode==='play'&&!runner.collision&&!visual(),'stale resume');
   ready();check(!runner.collision&&!visual(),'stale restart')
  }
  audio.fx=fx;ready()
@@ -1864,7 +1864,7 @@ run(`{
   time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
   hazards=[{s:D,l:0,id:1,type:1,activity:'flock'}];tokens=[];heard.length=0;
   detect();
-  if(mode!=='fall'||!heard.includes('fall1')||heard.filter(k=>k.startsWith('move')).join()!=='movebuffet')
+  if(uiState.mode!=='fall'||!heard.includes('fall1')||heard.filter(k=>k.startsWith('move')).join()!=='movebuffet')
    throw Error('Unprotected flock '+heard);
   // A lane change may trigger the warning and collision between two
   // updates of the mixer. Only that actor's call replaces the yelp.
@@ -2148,7 +2148,7 @@ run(`{
    if(h.id===0)train=drawModel;else traffic=drawModel;
    if(Math.abs(z-(D-obstacleS(h)))>.00001)throw Error('Vehicle hitbox drift');
    D=h.s+obstacleDepth(h)-.21;detect();
-   if(mode!=='play')throw Error('Invisible tail');
+   if(uiState.mode!=='play')throw Error('Invisible tail');
    D=h.s;runner.shield=true;runner.inv=0;detect();
    if(runner.shield||!h.hit||runner.inv<=0)throw Error('Vehicle missed meeting point');
   }
@@ -2458,10 +2458,10 @@ expect('quality',3)
 expect('displayFPS',60)
 run(`{
  for(const ms of [20,1000/30]){
-  mode='home';for(let i=0;i<400;i++)qualityControl(ms);
+  uiState.mode='home';for(let i=0;i<400;i++)qualityControl(ms);
   play();for(let i=0;i<900;i++)qualityControl(ms);
   if(quality!==3)throw Error('Display pace '+ms+' lowered quality');
-  mode='home';for(let i=0;i<60;i++)qualityControl(1000/60);
+  uiState.mode='home';for(let i=0;i<60;i++)qualityControl(1000/60);
  }
  if(refreshMs>17)throw Error('Display pace stuck at '+refreshMs);
  play();for(let i=0;i<210;i++)qualityControl(31);
@@ -2535,7 +2535,7 @@ run(`{
 }`)
 for(let [type,jump,low,expected] of [[0,1,0,'fall'],[0,0,1,'fall'],[1,.8,0,'play'],[2,0,.9,'play'],[2,0,0,'fall']]){
  run('play();D=courseAt(0).beach+130;hazards=[{id:8,l:0,s:D,type:'+type+'}];runner.jump='+jump+';runner.low='+low+';detect()')
- expect('mode',expected)
+ expect('uiState.mode',expected)
 }
 console.log("Knee alignment, both lead heels and beach collisions passed.")
 
@@ -3037,7 +3037,7 @@ const stats=run(`(()=>{
   let before=section(D);
   runner.shield=false;
   tick(1/120);
-  if(mode!=='play')throw Error('Lost the clear path at '+D);
+  if(uiState.mode!=='play')throw Error('Lost the clear path at '+D);
   if(speed>=20&&first20===null)first20=elapsed;
   if((j+1)%36000===0){
    const minutes=(j+1)/7200;
@@ -3277,7 +3277,7 @@ run(`{
  const before=score;
  money(D,0);detect();detect();must(score===before+2,'Pickup multiplier');
  put(D,0,0,0,0);runner.shield=true;detect();
- must(mode==='play'&&!line.flow&&!line.chain,'Shield retained chain');
+ must(uiState.mode==='play'&&!line.flow&&!line.chain,'Shield retained chain');
  play();hazards=[];tokens=[];
  action('trick');advance(31);
  const angle=trickPhase(line.roll);
@@ -3314,7 +3314,7 @@ run(`{
  hazards=[];tokens=[];action('up');advance(42);
  must(line.perfect===1&&line.chain===1,'Missed transfer bonus');
  ready();choose('log');choose('frontier');choose('close');
- must(expedition&&mode==='home'&&posture(D).index===0,'Tour selection');
+ must(expedition&&uiState.mode==='home'&&posture(D).index===0,'Tour selection');
  play();advance(13);pause();const t=elapsed;advance(75);
  must(elapsed===t,'Clock ran on pause');unpause();
  for(const boosted of [false,true])for(const alt of [true,false]){
@@ -3345,7 +3345,7 @@ run(`{
    if(D>f.event.at(-1).s+3)must(f.won===3,'Unreachable event '+f.incident);
    runner.shield=false;
    tick(1/120);
-   must(mode==='play','No open path on '+f.title);
+   must(uiState.mode==='play','No open path on '+f.title);
    if(elapsedFrames++%31===0)weather(D);
    if(elapsedFrames%491===0)frame(1/60);
    must(elapsedFrames<60000,'Tour did not finish')
@@ -3524,11 +3524,11 @@ console.log('Verified cold pickup, interrupted reward phrases, Flow, steady musi
    D=f.yeti.s;
    for(const choice of [-1,1])for(const a of lanes){
     f.choice=choice;runner.x=a*LANE;detect();
-    if(mode!=='play'||!yetiClearing(section(D),D,f.yeti.side))throw Error('Blocked by yeti')
+    if(uiState.mode!=='play'||!yetiClearing(section(D),D,f.yeti.side))throw Error('Blocked by yeti')
    }
    D=blocks[0].s;runner.x=blocks[0].l*LANE;runner.shield=false;
    runner.jump=1;detect();
-   if(mode!=='fall')throw Error('Snowman should require a lane change')
+   if(uiState.mode!=='fall')throw Error('Snowman should require a lane change')
   }finally{Math.random=random;pine=oldPine;snowman=oldSnowman;ready()}
  }`)
  for(const side of [-1,1]){
@@ -3989,10 +3989,10 @@ run(`{
   finish();finishScore();
   if(JSON.stringify(openGameScores)!==JSON.stringify([['coast',n,{combo:line.peak}]]))throw Error('OpenGame coast score');
   if(runResult.rank!==1||topPoints(false)!==n||readRuns(false).length!==10||readRuns(true).length)throw Error('Rank');
-  mode='over';choose('scores');choose('frontierScores');
+  uiState.mode='over';choose('scores');choose('frontierScores');
   if(!viewTour||expedition)throw Error('Board changed active tour');
   choose('scoreBack');rewindRun();
-  if(mode!=='rewind'||JSON.stringify(readRuns(false))!==JSON.stringify(seed))throw Error('Lost last place');
+  if(uiState.mode!=='rewind'||JSON.stringify(readRuns(false))!==JSON.stringify(seed))throw Error('Lost last place');
   for(let i=0;i<160;i++)tick(1/120);
   if(line.style||pointsNow()>=n||runResult)throw Error('Leaked score');
   ready(0);play();score=5000;finish();
@@ -4002,7 +4002,7 @@ run(`{
   if(openGameScores.length!==2||openGameScores[1][0]!=='frontier'||openGameScores[1][1]!==340)throw Error('OpenGame boards');
   saveValue(runKey(true),'[{"metres":2},{"coins":"3"},null]');
   if(readRuns(true).length)throw Error('Invalid records accepted');
-  storeRuns(true,seed);viewTour=true;mode='scores';
+  storeRuns(true,seed);viewTour=true;uiState.mode='scores';
   frame(1/60)
  }finally{
   storeRuns(false,old[0]);storeRuns(true,old[1]);expedition=false;ready()

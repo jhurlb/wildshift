@@ -419,7 +419,7 @@ function pacedRider(f) {
   laneSubject = subject
 }
 function stageScene() {
-  if (mode === 'home' || mode === 'help' || mode === 'log') return
+  if (uiState.mode === 'home' || uiState.mode === 'help' || uiState.mode === 'log') return
   const sec = section(D),
     f = line.forks.get(sec.start)
   if (!f) return

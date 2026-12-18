@@ -3,6 +3,7 @@ const fs=require('fs'),path=require('path'),crypto=require('crypto')
 const {chromium}=require('playwright')
 const scenes=require('./scenes.cjs')
 const {encode,diff}=require('./png.cjs')
+const {bridge,prelude}=require('../net/moved.cjs')
 
 const usage=`Usage: node tests/browser/check.cjs [--baseline <html>] --candidate <html> [options]
 
@@ -83,15 +84,17 @@ async function renderBuild(browser,file,label,list){
  for(const s of list){
   scene=s.name
   const t=Date.now()
-  const result=await page.evaluate(async({seed,setup,args,skip,render})=>{
+  const result=await page.evaluate(async({seed,setup,args,skip,render,bridge,prelude})=>{
    const net=window.__safetyNet
    net.seed(seed)
-   ;(0,eval)('('+setup+')')(args)
+   const state=(0,eval)(bridge)
+   const scoped=code=>(0,eval)('(__state)=>{'+prelude+'return '+code+'}')(state)
+   scoped('('+setup+')')(args)
    net.skip(skip)
    const shots=[]
    for(let i=0;i<render;i++)shots.push(net.render(1))
-   return {shots,mode:typeof mode==='string'?mode:String(typeof mode)}
-  },{seed:s.seed,setup:s.setup.toString(),args:s.args,skip:s.skip,render:s.render}).catch(e=>({error:e.message}))
+   return {shots,mode:scoped('typeof uiState.mode==="string"?uiState.mode:String(typeof uiState.mode)')}
+  },{seed:s.seed,setup:s.setup.toString(),args:s.args,skip:s.skip,render:s.render,bridge,prelude}).catch(e=>({error:e.message}))
   if(result.error){problem('scene failed: '+result.error);continue}
   if(s.expect&&result.mode!==s.expect)problem(`expected mode '${s.expect}', got '${result.mode}'`)
   result.shots.forEach((shot,i)=>{
