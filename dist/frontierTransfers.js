@@ -1,8 +1,70 @@
 'use strict'
+import { frontierOrder } from './frontier.js'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  ease,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  lathe,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rod,
+  sin,
+  sqrt,
+  step
+} from './render.js'
+import { pebble, softPuff, surface } from './models.js'
+import { cableCab, gullArm, gullBody, gullHand, hull, hullMesh, wing } from './worldModels.js'
+import { cream, height, ice, ink, mod, palm, plumb, signs, skyState, speedAt, yellow } from './route.js'
+import { runnel } from './terrain.js'
+import { stacks } from './shoreline.js'
+import { bendJoint, mount } from './motion.js'
+import { tire } from './vehicles.js'
+import { limestone } from './coast.js'
+import { guestArm, guestFoot, guestHead, linen, shirt, shortsWaist } from './strand.js'
+import { alloy, girder, graphite, oxide } from './crossings.js'
+import {
+  basaltColumns,
+  broadLeaves,
+  coastalBasin,
+  coastalRoad,
+  fittings,
+  frontierRail,
+  harbourHouse,
+  loadingLocks,
+  mangroveRoots,
+  marketCanopy,
+  marketShop,
+  onlooker,
+  pitchedRoof,
+  pressureRidge,
+  railDeck,
+  riverReeds,
+  saltHeap,
+  slopeFir,
+  snowMarker,
+  vergeGable,
+  yardContainer
+} from './frontierScenes.js'
+import { tender } from './travel.js'
 // The last stretch of each ride and the first stretch of the next share
 // a site. Each moving part has a fixed station on the course. The time to
 // the handoff controls a single action there, even on a very fast lap.
-const frontierTransfer = (() => {
+export const frontierTransfer = (() => {
   const pulse = t => 4 * t * (1 - t)
   const row = (n, part) => fittings(Array.from({ length: n }, (_, j) => part(j)))
   function apron(x, w, h, depth = 3) {
