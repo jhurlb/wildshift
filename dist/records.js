@@ -91,7 +91,6 @@ export function scoreControl(id) {
 export function scorePage(w, h) {
   const rows = runsFor(viewTour),
     narrow = w / h < 1.46
-  // Split the ten ranks into two columns on a short landscape phone.
   const columns = narrow ? 1 : 2,
     half = narrow ? 216 : 426,
     tall = narrow ? 302 : 207
@@ -217,7 +216,6 @@ export function resultDetails() {
     fitText(value, x, 12, 15, 15, 111, tint, 0.034)
     text3(label, x, -10, 12, 9.4, label === 'NEW BEST' ? seaGlassUI : 0xaec3c9)
   }
-  // The three coloured segments show where this score came from.
   const unit = 338 / max(1, pointsNow())
   let start = -169
   for (const [part, c] of [
