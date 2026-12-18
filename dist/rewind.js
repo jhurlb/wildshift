@@ -1,11 +1,59 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import {
+  TAU,
+  abs,
+  at,
+  box,
+  cam,
+  clamp,
+  cos,
+  draw,
+  floor,
+  gem,
+  geomDetail,
+  max,
+  min,
+  mix,
+  round,
+  sin,
+  step
+} from './render.js'
+import { audio } from './sound.js'
+import { LANE, height, mod, runState, tilt, weather } from './route.js'
+import {
+  restoreJets,
+  restoreTracks,
+  restoreVortices,
+  snapshotJets,
+  snapshotTracks,
+  snapshotVortices
+} from './dynamics.js'
+import { avatar, posture, runner } from './rider.js'
+import { arrowhead, fitText, hit, hudInk, midInk, text3, white } from './interface.js'
+import { obstacleS, resetTraffic, warningTimes } from './traffic.js'
+import { hitWidth, journal, storeJournal } from './lines.js'
+import { boostGain, boostSeconds } from './boost.js'
+import { runLayout, seaGlassUI } from './ledger.js'
+import { reopenScore } from './records.js'
+import {
+  action,
+  coinList,
+  obstacleDepth,
+  restoreCoins,
+  restoreHazards,
+  restoreParticles,
+  snapshotCoins,
+  snapshotHazards,
+  snapshotParticles
+} from './game.js'
 // A short, rolling history of simulation state. The count belongs to the
 // run, outside the recording, so winding back over a save cannot refund it.
-const rewindLimit = 2,
+export const rewindLimit = 2,
   rewindSpan = 2,
   rewindDuration = 1.22
-const reel = { frames: [], left: rewindLimit, stop: -1, age: 0, queued: [], settle: 0 }
-function resetReel() {
+export const reel = { frames: [], left: rewindLimit, stop: -1, age: 0, queued: [], settle: 0 }
+export function resetReel() {
   reel.left = rewindLimit
   reel.frames.length = 0
   reel.queued.length = 0
@@ -15,7 +63,7 @@ function resetReel() {
 }
 // Positions in the course, the row plan and equipment meshes never change.
 // Copy only the live joints, flags, branch decisions and particle state.
-function recordFrame(force = false) {
+export function recordFrame(force = false) {
   if (!reel.left) return
   const v = reel.frames,
     last = v.at(-1)
@@ -74,7 +122,7 @@ function recordFrame(force = false) {
   v.push(scene)
   while (v.length > 1 && elapsed - v[0].elapsed > rewindSpan + 0.46) v.shift()
 }
-function markImpact() {
+export function markImpact() {
   const v = reel.frames
   reel.stop = -1
   if (!reel.left || !v.length || elapsed - v[0].elapsed < 0.16) return
@@ -104,10 +152,10 @@ function markImpact() {
     }
   }
 }
-function canRewind() {
+export function canRewind() {
   return (uiState.mode === 'over' || uiState.mode === 'fall') && reel.left > 0 && reel.stop >= 0
 }
-function rewindRun() {
+export function rewindRun() {
   if (!canRewind()) return
   reopenScore()
   const v = reel.frames
@@ -121,7 +169,7 @@ function rewindRun() {
   uiState.mode = 'rewind'
   audio.fx('reverse')
 }
-function rewindPower() {
+export function rewindPower() {
   return uiState.mode === 'rewind' ? step(0, 0.22, reel.age) * step(rewindDuration, rewindDuration - 0.23, reel.age) : 0
 }
 function restoreFrame(f) {
@@ -150,7 +198,7 @@ function restoreFrame(f) {
   restoreVortices(f.vortices)
   restoreJets(f.jets)
 }
-function rewindTick(dt) {
+export function rewindTick(dt) {
   if (reel.hold) return
   const v = reel.frames,
     b = v.at(-1),
@@ -207,7 +255,7 @@ function rewindTick(dt) {
   reel.queued.length = 0
 }
 // Accept the next move as time locks back in, once per axis.
-function queueRecovery(cmd) {
+export function queueRecovery(cmd) {
   if (!cmd || reel.age < rewindDuration - 0.32 || reel.hold) return
   const axis = a => a === 'left' || a === 'right'
   if (!['left', 'right', 'up', 'down'].includes(cmd)) return
@@ -217,7 +265,7 @@ function queueRecovery(cmd) {
 }
 // Ghosts occupy the recorded poses at the stations just vacated. The
 // vertex shader bends them with the road exactly like the solid rider.
-function rewindWake() {
+export function rewindWake() {
   const power = rewindPower()
   if (power < 0.002) return
   const old = layer,
@@ -261,7 +309,7 @@ function rewindWake() {
   }
   layer = old
 }
-function rewindButton(x, y, s) {
+export function rewindButton(x, y, s) {
   const q = hit('rewind', 'Rewind two seconds, ' + reel.left + ' remaining', x, y, 178 * s, 54 * s)
   const touch = globalThis.navigator?.maxTouchPoints > 0
   at(
@@ -282,7 +330,7 @@ function rewindButton(x, y, s) {
     s * q
   )
 }
-function rewindHud(w, h) {
+export function rewindHud(w, h) {
   const { k, bottom } = runLayout(w, h)
   const visible = uiState.mode === 'rewind'
   if (!visible) {
