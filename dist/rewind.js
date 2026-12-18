@@ -68,7 +68,7 @@ function recordFrame(force = false) {
     warnings: new Map(warningTimes),
     particles: snapshotParticles(),
     tracks: snapshotTracks(),
-    jets: jets.map(j => j.slice()),
+    jets: snapshotJets(),
     vortices: snapshotVortices()
   }
   v.push(scene)
@@ -148,7 +148,7 @@ function restoreFrame(f) {
   restoreParticles(f.particles)
   restoreTracks(f.tracks)
   restoreVortices(f.vortices)
-  for (let j = 0; j < 2; j++) jets[j] = f.jets[j].slice()
+  restoreJets(f.jets)
 }
 function rewindTick(dt) {
   if (reel.hold) return

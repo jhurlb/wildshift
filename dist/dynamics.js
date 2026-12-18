@@ -212,6 +212,12 @@ function bindWash(depthOnly = false) {
   }
 }
 const jets = [[], []]
+function snapshotJets() {
+  return jets.map(j => j.slice())
+}
+function restoreJets(list) {
+  for (let j = 0; j < 2; j++) jets[j] = list[j].slice()
+}
 function jetTrail(a) {
   return jets[(a + 1) / 2]
 }
