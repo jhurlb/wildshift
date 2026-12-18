@@ -73,8 +73,6 @@ export function trickSample(name, rate, duration) {
     band = 0,
     high = 0,
     prev = 0
-  // A clipped intake and two different vowel shapes. Drive the moving
-  // vocal resonances with a glottal pulse, breath and unstable closure.
   function rider(bright, hoarse) {
     const brief = name === 'yelp',
       tract = bright ? (hoarse ? 0.98 : 1.09) : brief ? 1.04 : hoarse ? 1.055 : 0.954
@@ -117,8 +115,6 @@ export function trickSample(name, rate, duration) {
         strength = 0.84 + 0.24 * random()
         seal = 0.124 + 0.047 * random()
       }
-      // The glottis shuts faster than it opens. A brief register break
-      // lets rough aspiration through the tongue and mouth.
       const open = (hoarse ? 0.444 : 0.386) + 0.04 * drift - 0.066 * jaw
       const pulse =
         phase < open
@@ -166,14 +162,10 @@ export function trickSample(name, rate, duration) {
       const body = low - bass,
         grain = band - low,
         air = high - band
-      // Contact force falls with the compression of the surface. The
-      // initial pitch bend is the fast part of the spring's return.
       const sink = 1 - exp(-98 * t)
       let y
       switch (name) {
         case 'arc': {
-          // A pair of contacts open under load. The current breaks and
-          // re-strikes before the field collapses.
           const slit = ramp(0.068, 0.071, t) * ramp(0.113, 0.092, t)
           const field = sin(60 * a + 1.64 * low + 0.76 * sin(911 * t))
           const snap = exp(-132 * t) + 0.81 * exp(-248 * abs(t - 0.076)) + 0.58 * exp(-217 * abs(t - 0.137))
@@ -186,7 +178,6 @@ export function trickSample(name, rate, duration) {
           break
         }
         case 'cable': {
-          // Turns slap the rim of the drum as the last length pays out.
           const tooth = (0.5 + 0.5 * cos(a * (43 - 36 * t) + 1.38 * sin(33 * t) + 2 * low)) ** 7
           const drag = ramp(0, 0.033, t) * ramp(0.462, 0.17, t)
           y =
@@ -207,7 +198,6 @@ export function trickSample(name, rate, duration) {
           y = exp(-35 * t) * (0.55 * air + 1.21 * grain + 0.44 * sin(638 * a + 2.61 * low))
           break
         case 'pock': {
-          // Thin plastic gives, then the air in the shell pushes back.
           const shell = sin(224 * a + 6.87 * sink) + 0.44 * sin(381 * a + 9.67 * sink + 1.61 * low)
           y =
             exp(-34 * t) * (0.59 * shell + 0.43 * body) +
@@ -222,8 +212,7 @@ export function trickSample(name, rate, duration) {
           break
         }
         case 'buck': {
-          // A short pressure front in the underframe, followed by a
-          // hollow return. Keep enough upper body for a phone speaker.
+          // Keep enough upper body for a phone speaker.
           const chamber =
             sin(56 * a + 2.87 * (1 - exp(-41 * t))) + 0.49 * sin(a * 117 + 1.7 * low) + 0.24 * sin(a * 171 + 4.1 * bass)
           const burst = ramp(0, 0.006, t) * exp(-11.42 * t)
@@ -242,8 +231,6 @@ export function trickSample(name, rate, duration) {
           break
         }
         case 'carriage': {
-          // Front and rear wheelsets break contact. The shell shudders
-          // around the coupling as the displaced air rolls past.
           const truck =
             exp(-34 * t) +
             0.88 * exp(-55 * abs(t - 0.042)) +
@@ -260,14 +247,12 @@ export function trickSample(name, rate, duration) {
           break
         }
         case 'rigging': {
-          // Two lashings part, with a splinter of wicker in the return.
           const crack = exp(-136 * t) + 0.84 * ramp(0.035, 0.037, t) * exp(-119 * max(0, t - 0.037))
           const line = exp(-19 * t) * sin(247 * a + 18.2 * (1 - exp(-192 * t)) + 3.18 * body)
           y = crack * (1.64 * grain + 1.5 * air + 0.44 * sin(a * 1456)) + 0.27 * line + 0.24 * (data[i - 257] || 0)
           break
         }
         case 'skid': {
-          // A loaded tyre chatters and unloads. Engine races under it.
           const rev = a * 117 - 24.41 * (1 - exp(-17 * t))
           const tyre = sin(a * (774 - 481 * t) + 5.1 * sin(119 * t) + 3.7 * body)
           y =
@@ -280,13 +265,11 @@ export function trickSample(name, rate, duration) {
           break
         }
         case 'buffet': {
-          // A rapid pair of wing strokes as a flock scatters.
           const wing = exp(-22 * abs(t - 0.052)) + 0.81 * exp(-21 * abs(t - 0.178)) + 0.44 * exp(-19 * abs(t - 0.309))
           y = wing * (0.97 * body + 0.44 * grain + 0.28 * air) * (0.73 + 0.32 * cos(a * 56 + 2.38 * low))
           break
         }
         case 'plunge': {
-          // Displaced water closes over a pocket of trapped air.
           const lip = ramp(0, 0.021, t) * exp(-15 * t)
           y =
             lip * (1.76 * body + 0.72 * grain + 0.35 * sin(121 * a + 4.1 * sink)) +
@@ -294,7 +277,6 @@ export function trickSample(name, rate, duration) {
           break
         }
         case 'aura': {
-          // A taut skin unloads, then the air rolls back over the rim.
           const fold = ramp(0, 0.009, t) * exp(-22 * t),
             snap = exp(-89 * t)
           const pressure = sin(94 * a + 8.9 * (1 - exp(-92 * t)) + 2.3 * low)
@@ -316,7 +298,6 @@ export function trickSample(name, rate, duration) {
               exp(-7 * t) *
               (brake ? 1.62 * grain + 0.73 * air : 1.13 * body + 0.731 * grain) *
               (0.72 + 0.28 * chatter)
-          // Spring-back of the panel trails the initial strike.
           if (!brake && t > 0.082) y += 0.27 * exp(-27 * (t - 0.082)) * (flex + grain) * ramp(0.082, 0.087, t)
           y += 0.32 * (data[i - (brake ? 303 : 168)] || 0)
           break
@@ -357,7 +338,6 @@ export function trickSample(name, rate, duration) {
             (0.73 * grain + 0.29 * air) * exp(-67 * t)
           break
         case 'wheels': {
-          // Hard urethane chatters on the surface before it rolls freely.
           const phase = a * 29 + 3.87 * (1 - exp(-43 * t))
           const chatter = (0.5 + 0.5 * cos(phase + 0.24 * sin(a * 13))) ** 6
           y =
@@ -368,7 +348,6 @@ export function trickSample(name, rate, duration) {
           break
         }
         case 'hub': {
-          // The pawls slow slightly as the wheel coasts under no load.
           const tooth = (0.5 + 0.5 * cos(a * (51 - 14 * t) + 0.28 * sin(11.41 * a))) ** 12
           y = (0.32 + 0.69 * tooth) * (0.27 * grain + 0.23 * air) + tooth * (0.38 * grain + 0.134 * sin(a * 2067))
           y *= ramp(0, 0.017, t) * ramp(duration, 0.139, t)
@@ -464,8 +443,6 @@ export function trickSample(name, rate, duration) {
       }
       data[i] = y
     }
-  // Irregular clumps break away from the contact. Higher, smaller
-  // fragments ring for less time. Fruit gives with a damp, soft thud.
   const chips = {
     shards: [31, 2371, 0.042],
     sear: [15, 1278, 0.023],
@@ -492,7 +469,6 @@ export function trickSample(name, rate, duration) {
     }
   }
   if (name === 'wash' || name === 'eddy' || name === 'paddle' || name === 'plunge') {
-    // Cavitation sheds small pressure pulses at irregular intervals.
     const deep = name !== 'paddle'
     for (let i = 0; i < (name === 'wash' ? 82 : 13); i++) {
       const r = 0.5 + 0.5 * random(),
@@ -536,7 +512,6 @@ export function trickRev() {
   const t = line.roll
   if (!t || t.abort) return 1
   const u = trickClock(t)
-  // Free spin, throttle lift, then power on as the wheels line up.
   return 1 + 0.097 * step(0, 0.16, u) - 0.261 * step(0.23, 0.67, u) + 0.197 * step(0.71, 0.99, u)
 }
 export function createTrickAudio(ctx, output, clip) {
@@ -758,14 +733,11 @@ export function createTrickAudio(ctx, output, clip) {
     const cue = land ? kit.contact : kit.push
     if (cue) voice(cue[0], cue[1] * (land ? 0.918 : 0.874), pitch * cue[2], side)
   }
-  // A single front tyre meets the road. Only suspended forks compress.
   function wheelDown(i) {
     const side = clamp(0.1 * runner.x, -0.31, 0.31)
     voice('tyre', i === 8 ? 0.119 : 0.139, i === 0 ? 1.23 : i === 6 ? 0.78 : 0.96, side)
     if (i !== 0) voice('strut', 0.082, i === 6 ? 0.91 : 1.38, side, 0.018)
   }
-  // At a transfer the new ride is already rolling. The shoe loads
-  // the deck or pedal first, then the trucks or freehub take the weight.
   function mount(id, perfect) {
     const level = perfect ? 1.153 : 1.338
     if (id === 4 || id === 21) {
@@ -792,8 +764,6 @@ export function createTrickAudio(ctx, output, clip) {
       if (id === 14) voice('hull', 0.133 * level, 0.814, -0.15, 0.03)
     }
   }
-  // The pressure pulse stays with the rider. Follow the object with
-  // the quieter material layer as it leaves the lane.
   const debris = {
     train: ['brake', 0.201, 0.92, 'strut', 0.098, 0.81],
     metal: ['metal', 0.204, 1.04],
@@ -808,8 +778,6 @@ export function createTrickAudio(ctx, output, clip) {
     splash: ['foam', 0.221, 1.18, 'paddle', 0.143, 1.07],
     underwater: ['eddy', 0.209, 0.9, 'paddle', 0.127, 0.71]
   }
-  // Release, flight and secondary contacts. The last two entries in a
-  // layer are the playback rate and the direction of the moving part.
   const breakup = {
     feeder: [
       ['arc', 0.055, 0.247, 1, -0.61],
@@ -929,8 +897,6 @@ export function createTrickAudio(ctx, output, clip) {
     ]
   }
   function deflect(material, sign, kind, place = D, called = false, shoulder = sign) {
-    // Keep the first pressure pulse local. Send the moving object's
-    // response to the side where its parts actually land.
     const sub = material === 'underwater',
       pace = clamp(speed / 132),
       pan = Math.sign(sign) || 0
@@ -939,7 +905,6 @@ export function createTrickAudio(ctx, output, clip) {
     const now = ctx.currentTime,
       weight = gain * 1.066
     voice('aura', gain * (sub ? 0.309 : 0.334), pitch * (sub ? 0.78 : 1), -0.096 * pan, 0, 0, now)
-    // Start at the point of contact, then follow the moving part.
     // The audio clock keeps secondary beats separate even on a slow frame.
     // Paired parts have their own release order. The skid always
     // follows the vehicle that threw them.
@@ -960,8 +925,6 @@ export function createTrickAudio(ctx, output, clip) {
       v.source.playbackRate.setTargetAtTime(rate * (1 - drop), at + turn, 0.077 + 0.389 * turn)
     }
     if (kind === 'balloon') {
-      // The canopy lifts against the falling basket. Each rider catches
-      // a breath separately, then both recede as the basket drops away.
       // The row position is stable across frame rates and rewind.
       // These are still the left and right faces, in animation order.
       const pair = floor(place / 7),
@@ -1138,8 +1101,6 @@ export function createTrickAudio(ctx, output, clip) {
     const v = trickPhase(t),
       lobe = sin(PI * v),
       turn = sin(TAU * v)
-    // A yawing chassis reverses direction over the lip. The canopy
-    // and rider instead expose their full area in one longer sweep.
     const force = a.whip ? lobe * (1 - 0.48 * turn * turn) : lobe * (0.704 + 0.296 * lobe)
     const { source, gain, side } = a.sweep
     gain.gain.setTargetAtTime(p.rush * 1.346 * a.scale * force, now, 0.029)
