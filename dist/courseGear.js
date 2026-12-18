@@ -1,7 +1,33 @@
 'use strict'
+import {
+  abs,
+  at,
+  beam,
+  box,
+  cos,
+  cyl,
+  draw,
+  floor,
+  geomDetail,
+  mesh,
+  min,
+  mix,
+  quad,
+  rod,
+  round,
+  sin,
+  step
+} from './render.js'
+import { drawLOD, geomLevel, softPuff } from './models.js'
+import { packedSnow } from './frostline.js'
+import { boulder, cream, height, ice, lanes, signs, skyState, yellow } from './route.js'
+import { carbon } from './coast.js'
+import { alloy, graphite } from './crossings.js'
+import { fittings } from './frontierScenes.js'
+import { modelPart } from './deflection.js'
 // The obstruction sits on the same ten-metre chord as its rail or piste.
 // Use both endpoints, including where the optional station dips away.
-function courseObstacle(h, x, s) {
+export function courseObstacle(h, x, s) {
   const tile = 10 * floor(s / 10),
     a = height(tile),
     b = height(tile + 10),
