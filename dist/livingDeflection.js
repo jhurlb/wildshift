@@ -124,7 +124,6 @@ function beachDeflection(q, t, s, sweep, reach) {
   const phase = 15.1 * t + 0.486 * j,
     flail = step(0.008, 0.147, t)
   if (kind === 'rescue') {
-    // Both guards let go, then lean away from the hand straps.
     const cast = step(0.028, 0.734, t),
       spin = TAU * cast
     rescueCrew(j, 0, {
@@ -155,8 +154,6 @@ function beachDeflection(q, t, s, sweep, reach) {
     return
   }
   if (kind === 'parasol') {
-    // The bather sits bolt upright on the flying towel. The open canopy
-    // catches the updraft on the other side and spins like a top.
     const kick = tossArc(t, 1.083),
       jump = step(0.027, 0.27, t)
     at(
@@ -236,8 +233,6 @@ function beachDeflection(q, t, s, sweep, reach) {
   )
 }
 
-// An impact throws a torn sheet out of each face of the wake, then
-// breaks up into smaller droplets. Root the fans at the waterline.
 export function landingSpray(t, land, x, y, z, r) {
   const age = t - land + 0.051
   if (age <= 0 || age > 0.394) return
@@ -297,8 +292,6 @@ function waterDeflection(q, t, s, sweep, reach, land) {
   // rebounds inboard over the open water instead of crossing a quay.
   const dir = outer ? -a : a
   if (kind === 'floats') {
-    // Bay marker drums, paired estuary nets and the three brass floats
-    // share the same snap. Each keeps its own ribs, bands and fittings.
     const snap = 0.045,
       age = t - snap
     const dip = 0.119 * step(0, snap, t) * step(0.147, snap, t)
@@ -336,7 +329,6 @@ function waterDeflection(q, t, s, sweep, reach, land) {
     }
     if (h.chapter !== undefined) wildHazard({ ...h, fling: scatter }, s)
     else bayBoom(q.x, s, scatter)
-    // The two loose ends of the snapped hawser whip back independently.
     if (t < 0.31)
       for (const b of signs) {
         const u = step(snap, 0.31, t),
@@ -374,7 +366,6 @@ function waterDeflection(q, t, s, sweep, reach, land) {
     const u = step(0.017, 0.521, t),
       rip = step(0.012, 0.222, t)
     if (open) {
-      // The life ring springs off the bow and spins past the wheelhouse.
       const bx = -dir * (outer ? 1.121 * rip : 1.623 * rip + 1.434 * u),
         bz = 1.899 - 0.88 * u
       const by = water(bx, bz) + 0.389 + (1 - u) * 0.898 + 3.447 * tossArc(t, 0.521)
@@ -382,7 +373,6 @@ function waterDeflection(q, t, s, sweep, reach, land) {
       landingSpray(t, 0.521, bx, water(bx, bz), bz, 0.54)
     } else
       for (const b of signs) {
-        // The closed cabin boats have two hanging orange fenders instead.
         const bx = b * 1.045 + (outer && a === b ? 0.156 : 1.223) * b * rip
         const bz = 0.65 + 1.581 * rip,
           y = water(bx, bz),
@@ -434,8 +424,6 @@ function waterDeflection(q, t, s, sweep, reach, land) {
     landingSpray(t, land, x, y, 0, 1.165)
     return
   }
-  // On the bore the rider goes over the crest, the deck skips the other
-  // way. A standing rider hangs onto the paddle for the whole rotation.
   const v = h.variant,
     paddle = h.activity === 'paddler',
     sup = !paddle && v % 4 === 2
@@ -522,8 +510,6 @@ function reefDeflection(q, t, s, sweep, reach) {
     pivot = jelly ? 1.827 : ray ? 2.316 : 0.941
   const squeeze = step(0, 0.114, t) * step(0.271, 0.114, t)
   const jet = step(0.082, 0.302, t) * step(0.836, 0.389, t)
-  // Compress around the rim before a fast intake and upward jet.
-  // The whole membrane and all nine tentacles share one deformation.
   if (jelly) {
     const stretch = 1 - 0.491 * squeeze + 0.157 * jet,
       r = 1 / sqrt(stretch)
@@ -542,8 +528,6 @@ function reefDeflection(q, t, s, sweep, reach) {
       r
     )
   } else {
-    // A ray shows its entire belly on a banking roll. The turtle spins
-    // shell-first, with both pairs of flippers still swimming.
     const y = ray ? 1.456 * hop : 2.516 * hop
     at(
       x,
@@ -557,8 +541,6 @@ function reefDeflection(q, t, s, sweep, reach) {
       }
     )
   }
-  // The jet blows a hollow bubble ring. Rays trail two curved rows
-  // off the tips and the turtle leaves a helix above the sand.
   const old = occlusion
   animalPass = 0
   for (let j = 0; j < (jelly ? 22 : 18); j++) {
@@ -596,8 +578,6 @@ function flightDeflection(q, t, s, sweep, reach) {
     const v = h.variant & 1,
       accel = flap + 2.547 * t - 0.971 * t * t
     if (flock) {
-      // The low pair peel away on opposite headings, missing the large
-      // kite that flares and turns back towards the mountains.
       const lean = 0.131 * sin(flap * 2.014),
         low = 1.195 + 0.072 * sin(flap * 2.711)
       at(
@@ -653,7 +633,6 @@ function flightDeflection(q, t, s, sweep, reach) {
         0.98
       )
     }
-    // Lightweight primaries cartwheel down after the startled flock.
     const old = occlusion
     for (let j = 0; j < (flock ? 11 : 7); j++) {
       const b = j % 2 ? 1 : -1,
@@ -675,9 +654,7 @@ function flightDeflection(q, t, s, sweep, reach) {
     occlusion = old
     return
   }
-  // A full loop for the speed wing. The prop plane pulls up, rolls out
-  // inverted, then flies away from the player. Sample each trailing edge
-  // in its own rotating frame to draw curved smoke and sewn streamers.
+  // Sample each trailing edge in its own rotating frame to draw curved smoke and sewn streamers.
   const pilot = q.kind === 'pilot',
     wild = h.chapter !== undefined
   const old = occlusion,
