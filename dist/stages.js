@@ -132,7 +132,7 @@ function planBoost(sec, f) {
   if (!cell) return
   cell.boost = true
   cell.y = cruisingHeight(sec.id) + 0.194
-  const gap = max(2.7, speedAt(row.s) * 0.079)
+  const gap = coinGap(row.s)
   tokens = tokens.filter(o => o === cell || o.line || o.ring || o.l !== row.l || abs(o.s - row.s) > 1.5 * gap)
 }
 function stageAt(s) {
