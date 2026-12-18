@@ -387,7 +387,6 @@ export const beachBreakers = (() => {
     box(0, 7.916, 25.495, 4.557, 6.278, 4.318, 0xae4728, 6.18)
     box(0, 11.209, 25.521, 4.566, 0.611, 4.359, graphite, 6.29)
     for (const a of signs) cyl(a * 1.031, 12.174, 25.681, 1.281, 1.846, 0x33373b, 1, 8, 6.29)
-    // A forward cargo derrick and the supported boom over the first hold.
     cyl(0, 11.464, -23.814, 0.968, 12.713, 0xe1bc66, 0.71, 10, 6.18)
     rod([0, 9.531, -23.814], [0, 14.113, -15.062], 0.632, 0xd9a843, 0.67, 7, 6.18)
     rod([0, 17.762, -23.814], [0, 14.113, -15.062], 0.092, graphite, 1, 5)
@@ -400,7 +399,6 @@ export const beachBreakers = (() => {
     ball(2.727, 14.689, -6.537, 2.116, 2.156, 2.116, 0xe4e8df, 6.18)
     box(0, 6.141, 0.526, 6.621, 5.086, 4.096, 0x1c414f, 6.29)
     for (const a of signs) cyl(a * 1.764, 9.123, 0.612, 1.206, 2.464, ink, 0.639, 8, 6.29)
-    // Aft A-frame for lowering the instrument package.
     for (const a of signs) {
       const foot = [4.183 * a, 3.704, 17.473],
         top = [2.874 * a, 13.946, 20.471]
