@@ -1,28 +1,32 @@
-'use strict';
+'use strict'
 // Bake four seamless, full-resolution material fields on the GPU. Each
 // channel has 4096 x 4096 independent samples. One trilinear lookup fetches
 // the whole set, including the appropriate mip level for distant surfaces.
-const materialResolution=4096;
-function bakeMaterials(){
- const size=materialResolution;
- if(gl.getParameter(gl.MAX_TEXTURE_SIZE)<size)return null;
- const texture=gl.createTexture(),target=gl.TEXTURE_2D;
- const temp=gl.createFramebuffer();
- gl.activeTexture(gl.TEXTURE1);
- gl.bindTexture(target,texture);
- gl.texStorage2D(target,13,gl.RGBA8,size,size);
- gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
- gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
- gl.texParameteri(target,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.REPEAT);
- gl.bindFramebuffer(gl.FRAMEBUFFER,temp);
- gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,target,texture,0);
- const complete=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
- if(complete){
-  const bake=program(`#version 300 es
+const materialResolution = 4096
+function bakeMaterials() {
+  const size = materialResolution
+  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < size) return null
+  const texture = gl.createTexture(),
+    target = gl.TEXTURE_2D
+  const temp = gl.createFramebuffer()
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(target, texture)
+  gl.texStorage2D(target, 13, gl.RGBA8, size, size)
+  gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.REPEAT)
+  gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.REPEAT)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, temp)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, target, texture, 0)
+  const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
+  if (complete) {
+    const bake = program(
+      `#version 300 es
   void main(){
    vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
    gl_Position=vec4(v*2.-1.,0.,1.);
-  }`,`#version 300 es
+  }`,
+      `#version 300 es
   precision highp float;
   out vec4 fields;
   float grain(vec2 q){
@@ -60,14 +64,20 @@ function bakeMaterials(){
    float mineral=.36*dust+.32*pore+.21*grit+.11*strata;
    mineral+=.318*smoothstep(.69,.88,pore)-.291*(1.-smoothstep(.12,.32,pore));
    fields=vec4(strata+.066*(dust-.5),twill,.56*split+.278*rings+.106*grainLine+.162*dust,mineral);
-  }`);
-  gl.viewport(0,0,size,size);
-  gl.useProgram(bake);gl.drawArraysInstanced(gl.TRIANGLES,0,3,1);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.generateMipmap(target);
-  gl.useProgram(null);gl.deleteProgram(bake)
- }else{
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteTexture(texture)
- }
- gl.deleteFramebuffer(temp);gl.activeTexture(gl.TEXTURE0);
- return complete?texture:null
+  }`
+    )
+    gl.viewport(0, 0, size, size)
+    gl.useProgram(bake)
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, 1)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.generateMipmap(target)
+    gl.useProgram(null)
+    gl.deleteProgram(bake)
+  } else {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.deleteTexture(texture)
+  }
+  gl.deleteFramebuffer(temp)
+  gl.activeTexture(gl.TEXTURE0)
+  return complete ? texture : null
 }
