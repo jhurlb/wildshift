@@ -187,7 +187,6 @@ export const recordings = (() => {
 })()
 const stretchWork = {}
 export function createPerformance(ctx, cache = recordings, opening) {
-  // Size the shared work buffers for the longest source beat (108 BPM).
   const size = Math.ceil((recordRate * 60) / min(...recordGrid.map(q => q.bpm))),
     tail = 144
   const left = new Float32Array(size + tail),
