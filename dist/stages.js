@@ -1,4 +1,78 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import {
+  PI,
+  abs,
+  at,
+  ball,
+  beam,
+  box,
+  clamp,
+  cos,
+  cyl,
+  damp,
+  draw,
+  floor,
+  gem,
+  half,
+  max,
+  min,
+  mix,
+  rnd,
+  rod,
+  round,
+  sin,
+  sqrt,
+  step
+} from './render.js'
+import { crag, softPuff, trailFir } from './models.js'
+import { audio } from './sound.js'
+import { avalanchePlan, avalancheScene, chooseYeti, drawYeti, yetiClearing } from './frostline.js'
+import { lightShow, pierArcade } from './sunset.js'
+import {
+  LANE,
+  bayLevel,
+  berry,
+  boulder,
+  bush,
+  cream,
+  flag,
+  height,
+  ice,
+  ink,
+  mod,
+  orange,
+  palm,
+  plumb,
+  runState,
+  section,
+  signs,
+  speedAt,
+  startD,
+  tilt,
+  timeAt,
+  turq,
+  yellow
+} from './route.js'
+import { lensPass, runnel } from './terrain.js'
+import { stacks } from './shoreline.js'
+import { waveY } from './dynamics.js'
+import { coastSpring, newRide } from './handling.js'
+import { avatar, posture, runner } from './rider.js'
+import { vermilion } from './coast.js'
+import { duneTrack } from './strand.js'
+import { baitBall, lostHull } from './reeflife.js'
+import { pitRoad, skyWalk } from './port.js'
+import { tower } from './districts.js'
+import { alloy, girder, graphite } from './crossings.js'
+import { callout, journal, link, storeJournal, unlocked } from './lines.js'
+import { planKickers } from './jumps.js'
+import { passingExpress } from './cliff.js'
+import { estuaryBank } from './estuary.js'
+import { boreLevel } from './surf.js'
+import { whaleCrossing } from './reefPassages.js'
+import { frontierEvent } from './frontierEvents.js'
+import { coinGap, coinList, cruisingHeight, keepCoins, notifyGame, puff, sightRange } from './game.js'
 // Each stage has an optional line, a challenge and a single stamped
 // brass compass. All lanes, including bonus gates, use obstacle row data.
 const linesByRide = [
@@ -31,14 +105,14 @@ const featureMoves = [
   { jump: 'LAUNCH' }
 ]
 // A handling family can share a jump without sharing a contact surface.
-function featureMove({ id, wild, index }) {
+export function featureMove({ id, wild, index }) {
   const moves = featureMoves[id] ?? featureMoves[0]
   if (moves.jump) return moves.jump
   if (wild?.cycle) return index === 1 ? 'TUCK' : 'WHEELIE'
   if (wild && index === 10) return 'GLIDE'
   return moves.contact
 }
-function stagePlan(sec, rows, move, skill) {
+export function stagePlan(sec, rows, move, skill) {
   const { start, id, len } = sec
   const gate = rows[floor(rows.length * 0.245)],
     mid = rows[floor(rows.length * 0.568)]
@@ -135,12 +209,12 @@ function planBoost(sec, f) {
   const gap = coinGap(row.s)
   keepCoins(o => o === cell || o.line || o.ring || o.l !== row.l || abs(o.s - row.s) > 1.5 * gap)
 }
-function stageAt(s) {
+export function stageAt(s) {
   const sec = section(s),
     f = line?.forks.get(sec.start)
   return f?.choice === 1 && s >= f.from && s < f.to ? f : null
 }
-function branchHeight(s, sec) {
+export function branchHeight(s, sec) {
   const f = line?.forks.get(sec.start)
   if (f?.choice !== 1 || s <= f.from || s >= f.to) return 0
   return f.rise * step(f.from, f.from + f.ramp, s) * step(f.to, f.to - f.ramp, s)
@@ -215,7 +289,7 @@ function checkpoint(s, l, y, kind, ring = false) {
 const overtakePoints = 10
 // Count a pass only once our rear bumper is clear. Making contact with
 // a rival under Aura costs that place, but keeps the run alive.
-function scoreOvertake(h) {
+export function scoreOvertake(h) {
   const f = line.forks.get(h.race.start)
   if (!f?.starters || f.finished) return
   h.settled = true
@@ -244,7 +318,7 @@ function circuitTick(f, sec) {
     audio.fx('raceFinish', f.place)
   }
 }
-function stageTick(sec, dt) {
+export function stageTick(sec, dt) {
   const l = line,
     f = l.forks.get(sec.start),
     p = runner
@@ -424,7 +498,7 @@ function pacedRider(f) {
   layer = depth
   laneSubject = subject
 }
-function stageScene() {
+export function stageScene() {
   if (uiState.mode === 'home' || uiState.mode === 'help' || uiState.mode === 'log') return
   const sec = section(D),
     f = line.forks.get(sec.start)
@@ -441,7 +515,7 @@ function stageScene() {
 }
 // The fork rises or descends along an eased grade. Keep the same rail,
 // piste or channel surface on both sides of the join.
-function sideRoute(s, sec) {
+export function sideRoute(s, sec) {
   const { id, u } = sec,
     alt = sec.wild?.branch ?? id
   if (!sec.wild && alt === 1) return lensPass(s, sec)
@@ -523,7 +597,7 @@ function sideRoute(s, sec) {
     }
   }
 }
-const sqJS = x => x * x
+export const sqJS = x => x * x
 function incidentScene(sec, f) {
   if (sec.wild) return frontierEvent.draw(sec, f)
   const k = sec.id
