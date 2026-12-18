@@ -1,10 +1,53 @@
 'use strict'
-const seaGlassUI = 0x77e5d6
-const rideList = () => (runState.expedition ? frontierOrder : order)
+import { uiState } from './failsafe.js'
+import { frontier, frontierOrder } from './frontier.js'
+import { H, at, box, clamp, draw, fade, floor, max, min, round, step } from './render.js'
+import { audio } from './sound.js'
+import { cream, ink, order, routes, runState, section, signs, speedAt, turq } from './route.js'
+import { coin } from './pickups.js'
+import { bolt, runner } from './rider.js'
+import {
+  arrowhead,
+  disc,
+  fitText,
+  fpsBadge,
+  hit,
+  hot,
+  hudInk,
+  hudScale,
+  midInk,
+  plate,
+  playButton,
+  signal,
+  text3,
+  textWidth,
+  white
+} from './interface.js'
+import { obstacleS } from './traffic.js'
+import { trickTitle } from './air.js'
+import { coastLate } from './coastAir.js'
+import {
+  finishes,
+  journal,
+  landingWindow,
+  launchLane,
+  stampCount,
+  transferClose,
+  transferKey,
+  transferOpen,
+  unlocked
+} from './lines.js'
+import { boostGain, boostMeter } from './boost.js'
+import { pointsNow, topPoints } from './records.js'
+import { shieldButton } from './shields.js'
+import { reel, rewindLimit } from './rewind.js'
+import { best, distance, hazardList, obstacleDepth } from './game.js'
+export const seaGlassUI = 0x77e5d6
+export const rideList = () => (runState.expedition ? frontierOrder : order)
 // The seven-key sequence is intentionally local to a single title visit.
 // A wrong key or an elapsed five seconds requires a new leading D.
-const dev = { prefix: '', first: 0 }
-function devSequence(e) {
+export const dev = { prefix: '', first: 0 }
+export function devSequence(e) {
   if ((uiState.mode !== 'home' && uiState.mode !== 'dev') || e.repeat) return false
   const name = 'DEVMODE',
     key = (e.key || e.code.replace(/^Key/, '')).toUpperCase()
@@ -20,7 +63,7 @@ function devSequence(e) {
   }
   return true
 }
-function developerPanel(w, h) {
+export function developerPanel(w, h) {
   const scale = min(w / 432, h / 414, 1.29)
   at(
     0,
@@ -77,7 +120,7 @@ function developerPanel(w, h) {
   )
   playButton('rides', 'BROWSE RIDES', 0, -14 * scale, 0.984 * scale)
 }
-function journalPage(W, H) {
+export function journalPage(W, H) {
   // On short screens keep the jacket swatches and aura controls
   // beside the tour log so both remain easy to tap.
   const wide = W / H > 1.31 && H < 640
@@ -162,7 +205,7 @@ function journalPage(W, H) {
   )
   playButton('close', 'DONE', 0, (wide ? -143 : -227) * s, 0.83 * s)
 }
-function ridePicker(W, H) {
+export function ridePicker(W, H) {
   const rides = rideList()
   const columns = (uiState.rideColumns = W > 1.645 * H && H < 716 ? (runState.expedition ? 4 : 5) : 2)
   const rows = rides.length / columns,
@@ -212,7 +255,7 @@ function ridePicker(W, H) {
 // The running display has three independent columns. No animated notice
 // can enter the score, the controls or their two meter tracks. Coordinates
 // below are in local units until the hit or drawing boundary.
-function runLayout(w, h) {
+export function runLayout(w, h) {
   const k = min(hudScale(w, h), w / 470, h / 412)
   const gutter = clamp(12 + (w / k - 470) * 0.04, 12, 24)
   const edge = w / (2 * k) - gutter,
@@ -229,7 +272,7 @@ function runLayout(w, h) {
   const bottom = -top + 21
   return { k, edge, r, chip, mid, y, strip, lower, bottom }
 }
-function runHud(w, h) {
+export function runHud(w, h) {
   const layout = runLayout(w, h)
   const { k, edge, r, chip, mid, y, strip, lower, bottom } = layout
   const t = section(D),
