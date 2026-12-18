@@ -15,7 +15,7 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,10 +41,12 @@ jobs:
           ref=$(cat tests/baseline.ref)
           echo "html=$(node tests/browser/build-ref.cjs "$ref" "$RUNNER_TEMP/baseline.html")" >> "$GITHUB_OUTPUT"
 
+      # SwiftShader renders each scene about 25 times slower on GitHub's runners than locally, so CI checks a
+      # representative subset and the local gate (tests/gate.sh) checks every scene before a push.
       - name: Check the browser build
         env:
           BASELINE: ${{ steps.baseline.outputs.html }}
-        run: node tests/browser/check.cjs --baseline "$BASELINE" --candidate Wildshift.html
+        run: node tests/browser/check.cjs --baseline "$BASELINE" --candidate Wildshift.html --scene '^(title-|coast-ride-0[05]$|frontier-ride-(00|11)$|coast-(crash|over|rewind|resume))'
 
       - name: Upload mismatch images
         if: failure()
