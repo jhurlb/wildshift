@@ -1,27 +1,54 @@
 'use strict'
+import {
+  at,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  fade,
+  geomDetail,
+  half,
+  max,
+  mix,
+  rod,
+  round,
+  sin,
+  sqrt,
+  step,
+  transform
+} from './render.js'
+import { form } from './models.js'
+import { cream, signs } from './route.js'
+import { mixPoint } from './motion.js'
+import { navy } from './rider.js'
+import { inlineWheels } from './vehicles.js'
+import { graphite } from './crossings.js'
+import { surfFootYaw } from './surf.js'
+import { iceBlade } from './travel.js'
 // Build rigid attachment frames in course space. A board or vehicle can
 // scale during a transfer, but the boot and its ankle joint keep their size.
-function jointFrame(parent, x, y, z, rx = 0, ry = 0, rz = 0) {
+export function jointFrame(parent, x, y, z, rx = 0, ry = 0, rz = 0) {
   const old = M
   M = parent
   const frame = transform(x, y, z, rx, ry, rz)
   M = old
   return frame
 }
-function axisOf(frame, i) {
+export function axisOf(frame, i) {
   return [frame[i], frame[i + 4], frame[i + 8]]
 }
-function dot3(a, b) {
+export function dot3(a, b) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
-function cross3(a, b) {
+export function cross3(a, b) {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
-function unit3(v) {
+export function unit3(v) {
   const k = 1 / max(0.00000001, sqrt(dot3(v, v)))
   return [k * v[0], k * v[1], k * v[2]]
 }
-function frameAxes(X, Y, Z, P) {
+export function frameAxes(X, Y, Z, P) {
   return [X[0], Y[0], Z[0], P[0], X[1], Y[1], Z[1], P[1], X[2], Y[2], Z[2], P[2]]
 }
 // A swing about the shortest arc from the old up axis to the shin.
@@ -37,14 +64,14 @@ function cuffFrame(sole, knee) {
   const X = side.map((x, i) => x - k * (old[i] + up[i]))
   return frameAxes(X, up, cross3(X, up), pos)
 }
-function inlineAngles(m, a) {
+export function inlineAngles(m, a) {
   const u = m.glide || 0,
     p = u ? m.blades[a > 0 ? 1 : 0] : null
   const yaw = p ? mix(0.145, p[4], u) : 0.145
   const edge = p ? p[5] * u * (1 - 0.797 * m.effort) : 0
   return [m.r.yaw - a * yaw * (1 - m.duck), a * edge - 0.195 * m.turn]
 }
-function soleFrame(m, o, a, B, C, angle, binding, seated, quad) {
+export function soleFrame(m, o, a, B, C, angle, binding, seated, quad) {
   const g = m.gear,
     air = o.swim + o.fly * (1 - binding)
   const yaw = 0.057 * m.turn + a * 0.03 - m.sprint * (0.36 * m.drive + 0.115 * m.push)
@@ -86,17 +113,17 @@ function soleFrame(m, o, a, B, C, angle, binding, seated, quad) {
   const sole = frameAxes(X, Y, Z, pos)
   return { sole, cuff: cuffFrame(sole, pointInFrame(M, B)) }
 }
-function pointInFrame(frame, p) {
+export function pointInFrame(frame, p) {
   return [0, 4, 8].map(i => frame[i + 3] + frame[i] * p[0] + frame[i + 1] * p[1] + frame[i + 2] * p[2])
 }
-const pedalPitch = 0.374,
+export const pedalPitch = 0.374,
   shoeHeight = 0.091
-function bindingYaw(a, snow) {
+export function bindingYaw(a, snow) {
   return half + (snow ? 0.045 + a * 0.14 : 0.146 + a * 0.214)
 }
 // Local +Y follows the knee. Only the lower, load-bearing shoe follows
 // the contact plane. Instep and padded tongue overlap at the pivot.
-function footwear(m, a, shoe) {
+export function footwear(m, a, shoe) {
   const old = M
   const wet = step(0.08, 0.91, m.swim),
     leather = fade(0xa44423, 0x16363e, wet)
@@ -186,12 +213,12 @@ function swimFin(a, t) {
   })
   occlusion = old
 }
-function kickPhase(a) {
+export function kickPhase(a) {
   return 6 * time + a * half
 }
 // The contact point is the middle of the grip. Curl the fingers around
 // its axis and let the wrist enter from the elbow side.
-function closedGrip(Q, E, a, m) {
+export function closedGrip(Q, E, a, m) {
   const g = m.gear,
     grip = g.control
   if (!grip) return
@@ -226,12 +253,12 @@ function closedGrip(Q, E, a, m) {
   M = old
 }
 
-function kartContact(o) {
+export function kartContact(o) {
   return step(0.3, 5.9, o.f) * step(-5.3, -9, o.street)
 }
-function jetContact(o) {
+export function jetContact(o) {
   return step(2, 8.7, o.c) * step(-3.8, -6, o.dive)
 }
-function quadContact(o) {
+export function quadContact(o) {
   return step(2.5, 8, o.shore) * step(-5, -9, o.e)
 }
