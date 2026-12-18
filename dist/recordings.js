@@ -1,4 +1,9 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { abs, clamp, floor, min, mix, step } from './render.js'
+import { scorePart, scoreTempo } from './fallbackMusic.js'
+import { stretchBeat } from './stretch.js'
+import { acceleration, startSpeed } from './route.js'
 // The band plays a 104-bar set. Eight-bar chunks bound decode cost.
 // Each file holds the rhythm pair (kit + percussion / bass), then the
 // stereo guitar and the stereo synth. Every split has 60 ms of pre-roll.
@@ -12,14 +17,14 @@ const recordGrid = [
 const recordVolume = take => min(2, floor(take / 4))
 // Let Vol. 1 lead into and out of Vol. 2 on F and C. Vol. 3 and
 // Vol. 2 are a semitone apart and never cut directly to one another.
-const introBeats = 8
+export const introBeats = 8
 const recordOrder = [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 6, 7]
 function healthyTake(id, bad) {
   for (let i = 0; i < recordOrder.length && bad.has(id); i++)
     id = recordOrder[(recordOrder.indexOf(id) + 1) % recordOrder.length]
   return id
 }
-const recordChords = [
+export const recordChords = [
   [47, 54, 59, 62, 66], // B minor
   [43, 50, 55, 59, 62], // G
   [40, 47, 52, 55, 59], // E minor
@@ -32,7 +37,7 @@ const recordChords = [
   [41, 48, 53, 55, 60] // F suspended
 ]
 // Anchor pickups to the roots, fifths and shared tones of each passage.
-const recordChanges = [
+export const recordChanges = [
   '00001111',
   '22110000',
   '00001111',
@@ -59,7 +64,7 @@ const recordTrim = [
 const recordPassage = take => min(4, take >> 1)
 // The first column is an opening take for a fresh run or practice.
 // A ride change moves the faders without interrupting a guitar line.
-const recordSet = [
+export const recordSet = [
   [7, 1, 1, 1.16, 0.85],
   [4, 0.94, 0.92, 0.93, 1.14],
   [2, 1.02, 1, 1.12, 0.91],
@@ -83,7 +88,7 @@ const recordSet = [
   [6, 0.92, 0.98, 0.86, 1.12],
   [8, 1.01, 1.04, 1.06, 1.02]
 ]
-const recordings = (() => {
+export const recordings = (() => {
   // At most three decoded takes, usually the playing take, its neighbour
   // and the next one. The compact source works offline, even on file URLs.
   let decoder,
@@ -181,7 +186,7 @@ const recordings = (() => {
   }
 })()
 const stretchWork = {}
-function createPerformance(ctx, cache = recordings, opening) {
+export function createPerformance(ctx, cache = recordings, opening) {
   // Size the shared work buffers for the longest source beat (108 BPM).
   const size = Math.ceil((recordRate * 60) / min(...recordGrid.map(q => q.bpm))),
     tail = 144
