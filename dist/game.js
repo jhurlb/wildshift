@@ -22,6 +22,9 @@ function newestCoin() {
 function dropPassedCoins() {
   tokens = tokens.filter(c => c.s > D - 10)
 }
+function clearCoins() {
+  tokens = []
+}
 function spawnParticle(b) {
   particles.push(b)
 }
@@ -251,7 +254,7 @@ function enterPractice(slot) {
 function clearWorld() {
   clearParticles()
   hazards = []
-  tokens = []
+  clearCoins()
   runState.usedControls = false
   resetTrails()
   resetTraffic()
