@@ -10,7 +10,7 @@ let hazards = [],
   tokens = [],
   particles = []
 const distance = () => max(0, floor(D - (runState.practice?.start ?? startD)))
-function put(s, l, type, id, color) {
+function spawnHazard(s, l, type, id, color) {
   hazards.push({ s, l, type, id, color, hit: false })
 }
 function spawnCoin(s, l, y = 1.04, ring = false, line = null) {
@@ -127,7 +127,7 @@ function generate(sec) {
     row = 0
   if (!base && sec.wild) u = 87
   if (!base && !sec.wild) {
-    put(38.4, -1, 0, 0, 0xb45522)
+    spawnHazard(38.4, -1, 0, 0, 0xb45522)
     hazards.at(-1).coach = true
     for (let j = 0; j < 5; j++) spawnCoin(36.37 + j * 2.067, 1, 0.719)
     for (let s = 49; s < 84; s += 2.8) spawnCoin(s, 0)
@@ -186,11 +186,11 @@ function generate(sec) {
     if (id === 8 && row % 4 < (sec.wild ? 2 : 3)) type = 0
     if (circuit) type = 0
     let color = dice() > 0.39 ? 0xf33a25 : 0x0eb6d0
-    put(base + u, block, type, id, color)
+    spawnHazard(base + u, block, type, id, color)
     if (pair) {
       const second = circuit ? 0 : (type + 1 + floor(dice() * 2)) % 3
       const stagger = circuit ? 0.093 * speedAt(base + u) : 0
-      put(base + u + stagger, alt, !sec.wild && id === 8 && row % 3 === 1 ? 0 : second, id, color)
+      spawnHazard(base + u + stagger, alt, !sec.wild && id === 8 && row % 3 === 1 ? 0 : second, id, color)
     }
     const blockRow = hazards.slice(pair ? -2 : -1)
     if (!sec.wild && id === 7) {

@@ -1560,7 +1560,7 @@ run(`{
  if(uiState.mode!=='play'||shieldStyle!==0||preferredShield()!==0)throw Error('Explicit Classic choice lost');
  for(let j=0;j<5;j++){
   shieldStyle=j;runner.shield=true;runner.inv=0;hazards=[];tokens=[];
-  put(D,0,0,0,0);detect();frame(.01);
+  spawnHazard(D,0,0,0,0);detect();frame(.01);
   if(runner.shield||runner.inv<=0||!hazards[0].hit||uiState.mode!=='play')throw Error('Shield failed '+j)
  }
  shieldStyle=4;ready()
@@ -1678,7 +1678,7 @@ run(`{
  }
  check(sounds.size===12&&kinds.size===57,'incomplete coverage');
  runState.expedition=false;ready();play();hazards=[];tokens=[];runner.shield=true;
- put(D,0,0,0,0);put(D,1,1,0,0);
+ spawnHazard(D,0,0,0,0);spawnHazard(D,1,1,0,0);
  const before=events.length;recordFrame(true);detect();recordFrame(true);
  const a=line.impacts[0];check(a.side===-1,'wrong exit');
  runner.x=LANE;runner.shield=true;detect();
@@ -1702,7 +1702,7 @@ run(`{
  // Check the entire hub, then recheck with an immediate reserve boost.
  ready(0);play();hazards=[];tokens=[];
  D=34*5+.85;time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
- put(D,-1,1,0,0);put(D,0,0,0,0);put(D+20,0,1,0,0);
+ spawnHazard(D,-1,1,0,0);spawnHazard(D,0,0,0,0);spawnHazard(D+20,0,1,0,0);
  runner.x=-LANE;runner.shield=true;detect();
  const reels=line.impacts[0];
  check(reels.kind==='reels'&&reels.rightBusy&&!reels.leftBusy&&reels.clearance===20,'rail clearance');
@@ -1721,7 +1721,7 @@ run(`{
   ready(id);play();hazards=[];tokens=[];
   const edge=courseAt(0).edges[id];
   D=edge+183;time=elapsed=timeAt(D);trackY=height(D);weather(D);
-  put(D,0,id===2?0:1,id,0);hazards[0].variant=0;
+  spawnHazard(D,0,id===2?0:1,id,0);hazards[0].variant=0;
   const at=elapsed;
   time=elapsed=at-.49;D=positionAt(elapsed);recordFrame(true);
   time=elapsed=at;D=positionAt(elapsed);detect();tick(.232);
@@ -1929,7 +1929,7 @@ run(`{
   const f=line.forks.get(0),s=[92,f.from+43,f.to-5.5][site],covered=site>0;
   f.choice=covered?1:-1;
   D=s;time=elapsed=timeAt(D);speed=speedAt(D);trackY=height(D);
-  hazards=[];tokens=[];put(s,0,0,0,vermilion);runner.shield=true;
+  hazards=[];tokens=[];spawnHazard(s,0,0,0,vermilion);runner.shield=true;
   detect();
   const q=line.impacts[0];
   if(q.burst!==covered||!q.parts[carriage.cab].some(p=>p.mesh===cabGlass)||
@@ -3276,7 +3276,7 @@ run(`{
  must(line.flow&&line.peak===3,'Chain did not start Flow');
  const before=runState.score;
  spawnCoin(D,0);detect();detect();must(runState.score===before+2,'Pickup multiplier');
- put(D,0,0,0,0);runner.shield=true;detect();
+ spawnHazard(D,0,0,0,0);runner.shield=true;detect();
  must(uiState.mode==='play'&&!line.flow&&!line.chain,'Shield retained chain');
  play();hazards=[];tokens=[];
  action('trick');advance(31);
@@ -3303,7 +3303,7 @@ run(`{
   must(!runner.airTime&&!runner.crouch&&!runner.buffer,'Landing fired twice')
  }
  play();hazards=[];tokens=[];
- put(D+1,1,0,0,0);const h=hazards[0];
+ spawnHazard(D+1,1,0,0,0);const h=hazards[0];
  runner.x=1.21;D=h.s;detect();
  must(!runState.score&&h.pass,'Close pass paid at the nose');
  D=h.s+obstacleDepth(h)+.15;detect();detect();
