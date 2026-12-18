@@ -177,6 +177,9 @@ function touchdown() {
     link('PERFECT ' + title, perfectTrickPoints)
   } else link(title, trickPoints, true)
 }
+const waveLaunchPoints = 5,
+  perfectTransferPoints = 10,
+  driftPoints = 3
 const landingWindow = 0.559,
   transferOpen = 0.59,
   transferClose = 0.11
@@ -213,7 +216,7 @@ function lineInput(a) {
       l.lift = 0.59
       l.wake = { at: D, l: lane, speed, height: 1.97 + l.lift, end: s + 4 * coinGap(s) + 0.01 }
       f.bonus = true
-      link('WAVE LAUNCH', 5)
+      link('WAVE LAUNCH', waveLaunchPoints)
     }
   }
   // The first late Down sticks the trick. A fresh input can prepare
@@ -304,7 +307,7 @@ function lineTick(dt, o, last) {
   if (s.start !== last.start && l.pass && l.transfer === s.start) {
     l.pass = 0
     l.perfect++
-    link('PERFECT TRANSFER', 10)
+    link('PERFECT TRANSFER', perfectTransferPoints)
   }
   if (l.transfer < D) l.pass = 0
   // The grip change is bounded and tapers to zero at the lane centre.
@@ -319,7 +322,7 @@ function lineTick(dt, o, last) {
   else if (p.shift === 1 || p.low < 0.14) {
     if (!l.slidePaid && l.drift > 1.51 && elapsed - l.cut > 0.42) {
       l.slidePaid = true
-      link(o.surf ? 'RAIL CUT' : o.kart ? 'POWER SLIDE' : o.snow ? 'DEEP CARVE' : 'DRIFT', 3)
+      link(o.surf ? 'RAIL CUT' : o.kart ? 'POWER SLIDE' : o.snow ? 'DEEP CARVE' : 'DRIFT', driftPoints)
       l.cut = elapsed
     }
     l.drift = 0
