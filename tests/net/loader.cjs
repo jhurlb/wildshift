@@ -5,6 +5,7 @@ const vm=require('node:vm')
 const crypto=require('node:crypto')
 const {Host,STREAMS}=require('./host.cjs')
 const {Sink,Walker,Memo}=require('./hash.cjs')
+const {bridge,prelude}=require('./moved.cjs')
 
 // Node reports a rejection nobody handled only after the synchronous run
 // returns, so it cannot be placed in a frame. It is counted, not hashed,
@@ -79,8 +80,19 @@ class Game{
  }
  getter(expr){
   let g=this.getters.get(expr);
-  if(!g){g=vm.runInContext('()=>('+expr+')',this.host.ctx);this.getters.set(expr,g)}
+  if(!g){g=this.compile('()=>('+expr+')');this.getters.set(expr,g)}
   return g
+ }
+ bridged(){
+  if(this.moved===undefined){
+   const state=vm.runInContext(bridge,this.host.ctx);
+   this.moved=state.native?null:{state,evaluate:vm.runInContext('(__state,__code)=>{'+prelude+'return eval(__code)}',this.host.ctx)}
+  }
+  return this.moved
+ }
+ compile(source){
+  const m=this.bridged();
+  return m?vm.runInContext('(__state)=>{'+prelude+'return '+source+'}',this.host.ctx)(m.state):vm.runInContext(source,this.host.ctx)
  }
 
  load(){
@@ -173,7 +185,10 @@ class Game{
  }
 
  read(expr){return this.getter(expr)()}
- eval(code){return vm.runInContext(code,this.host.ctx)}
+ eval(code){
+  const m=this.bridged();
+  return m?m.evaluate(m.state,code):vm.runInContext(code,this.host.ctx)
+ }
 }
 
 module.exports={Game,readBuild,loadProjection,unhandled}

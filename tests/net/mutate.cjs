@@ -14,7 +14,7 @@ const TIER2=['air','coastAir','frontierAir','handling','ledger','shields','front
 // stemBank.js is 11 MB of sample data and the harness never runs the OpenGame
 // SDK, so neither is mutated unless named explicitly.
 const NEVER_BY_DEFAULT=['stemBank.js','opengame.js']
-const HARNESS=['host','hash','dom','webgl','audio','loader','replay','compare'].map(n=>n+'.cjs')
+const HARNESS=['host','hash','dom','webgl','audio','loader','moved','replay','compare'].map(n=>n+'.cjs')
 
 const help=`Wildshift mutation testing for the no-gameplay-change net.
 

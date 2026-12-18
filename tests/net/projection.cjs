@@ -1,23 +1,25 @@
 'use strict'
 const hooks={tick:'tick',fx:'audio.fx'}
 
-const run=['mode','D','time','elapsed','speed','score','record','best','combo','lastCoin','note','noteTime','through','usedControls','failureTip',
- 'muted','expedition','practice','prevTime','trackY','seed']
-const world=['hazards','tokens','particles','line','runner','cam','pal','skyState','courses','frontierLaps','warningTimes','tracks','vortices','jets',
- 'exhaustLight','railHeat','tumbleContact','bendSample','rewardTraffic','animalContact','buildingBay','fractureFrames']
-const progress=['journal','bestRuns','runResult','viewTour','boardOrigin','shieldStyle','shieldOrigin','shieldDraft','shieldTime']
-const interfaceState=['swipe','titleVisible','seen','hover','down','uiScale','insetX','insetY','measureInsets','rideCursor','rideColumns','dev','hot','failureShown']
-const display=['W','H','ss','quality','detail','geomDetail','frameCost','frameCount','fastFrames','refreshMs','showFPS','displayFPS','frameSum','totalFrames',
- 'qualityDwell','occlusion','layer','animalPass','suitLight','laneSubject','viewStamp']
+const run={mode:'mode',D:'D',time:'time',elapsed:'elapsed',speed:'speed',score:'score',record:'record',best:'best',combo:'combo',lastCoin:'lastCoin',note:'note',noteTime:'noteTime',through:'through',usedControls:'usedControls',failureTip:'failureTip',
+ muted:'muted',expedition:'expedition',practice:'practice',prevTime:'prevTime',trackY:'trackY',seed:'seed'}
+const world={hazards:'hazards',tokens:'tokens',particles:'particles',line:'line',runner:'runner',cam:'cam',pal:'pal',skyState:'skyState',courses:'courses',frontierLaps:'frontierLaps',warningTimes:'warningTimes',tracks:'tracks',vortices:'vortices',jets:'jets',
+ exhaustLight:'exhaustLight',railHeat:'railHeat',tumbleContact:'tumbleContact',bendSample:'bendSample',rewardTraffic:'rewardTraffic',animalContact:'animalContact',buildingBay:'buildingBay',fractureFrames:'fractureFrames'}
+const progress={journal:'journal',bestRuns:'bestRuns',runResult:'runResult',viewTour:'viewTour',boardOrigin:'boardOrigin',shieldStyle:'shieldStyle',shieldOrigin:'shieldOrigin',shieldDraft:'shieldDraft',shieldTime:'shieldTime'}
+const interfaceState={swipe:'swipe',titleVisible:'titleVisible',seen:'seen',hover:'hover',down:'down',uiScale:'uiScale',insetX:'insetX',insetY:'insetY',measureInsets:'measureInsets',rideCursor:'rideCursor',rideColumns:'rideColumns',dev:'dev',hot:'hot',failureShown:'failureShown'}
+const display={W:'W',H:'H',ss:'ss',quality:'quality',detail:'detail',geomDetail:'geomDetail',frameCost:'frameCost',frameCount:'frameCount',fastFrames:'fastFrames',refreshMs:'refreshMs',showFPS:'showFPS',displayFPS:'displayFPS',frameSum:'frameSum',totalFrames:'totalFrames',
+ qualityDwell:'qualityDwell',occlusion:'occlusion',layer:'layer',animalPass:'animalPass',suitLight:'suitLight',laneSubject:'laneSubject',viewStamp:'viewStamp'}
+
+const fields=Object.entries({...run,...world,...progress,...interfaceState,...display})
 
 // Rewind frames are snapshots: each one is hashed once, when it is first
 // seen, instead of on every tick for the 2.5 s it stays in the reel.
 function project(env){
  const out={};
- for(const name of [...run,...world,...progress,...interfaceState,...display])out[name]=env.get(name);
+ for(const [name,expr] of fields)out[name]=env.get(expr);
  const reel=env.get('reel');
  out.reel={...reel,frames:env.memo(reel.frames)};
  return out
 }
 
-module.exports={hooks,project,names:{run,world,progress,interfaceState,display,snapshots:['reel']}}
+module.exports={hooks,project,names:{run:Object.keys(run),world:Object.keys(world),progress:Object.keys(progress),interfaceState:Object.keys(interfaceState),display:Object.keys(display),snapshots:['reel']}}
