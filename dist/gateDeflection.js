@@ -53,8 +53,6 @@ export function gateDeflection(q, t, cast) {
     return
   }
   if (stage) {
-    // The warning board folds out on its top hinge. The deck and side
-    // braces stay bolted down while the cargo goes through the back.
     part(1, { fade: leave, py: 2.228, pz: 0.192, rx: -1.58 * brace })
     for (const a of signs)
       fly(a < 0 ? 2 : 3, 15.5 + a, {
@@ -116,8 +114,8 @@ export function gateDeflection(q, t, cast) {
     return
   }
   if (kind === 'work') {
-    // The stripe cartwheels off its short legs. Keep trench feet and
-    // cradles in place. The real load determines what rolls off them.
+    // Keep trench feet and cradles in place. The real load determines what
+    // rolls off them.
     fly(1, 13.61, { py: 0.568, pz: 0.256, y: 1.974 * lift, rx: 10.28 * t, rz: side * 0.298 * lift })
     for (const a of signs)
       fly(a < 0 ? 2 : 3, 14.63 + 0.23 * a, {
@@ -163,7 +161,6 @@ export function gateDeflection(q, t, cast) {
           rz: -a * 21.41 * t
         })
     } else if (job === 2) {
-      // The centre drum bounds over its neighbours. Each lid keeps spinning.
       for (let j = -1; j <= 1; j++) {
         const px = 0.764 * j,
           pz = -0.44
@@ -217,8 +214,6 @@ export function gateDeflection(q, t, cast) {
     return
   }
   if (rail) {
-    // The rolling skates coast on the rails. The bridge, work lights,
-    // winch or tool cases leave in three separate layers.
     const style = floor(h.s / 34) % 3
     part(1, rolling)
     const flip = max(0, t - 0.134)
@@ -235,7 +230,6 @@ export function gateDeflection(q, t, cast) {
         rate = j ? 18.551 : 20.852
       fly(3 + j, rate, { px, py, pz, x, y, rz: spool ? 31.5 * t : a * 7.85 * flip, rx: spool ? 0 : -9.94 * flip })
       if (spool && t > 0.014) {
-        // A live coil unwinds sideways from the original axle.
         const old = occlusion
         occlusion = fade
         impactLocal(q, move(rate), () => {
@@ -248,8 +242,6 @@ export function gateDeflection(q, t, cast) {
     return
   }
   if (kind === 'sign') {
-    // Weighted feet alternately catch the tarmac. The whole chevron
-    // waddles away, each shoe gaining half a stride on the other.
     const w = t * 27.45,
       rock = 0.179 * sin(w),
       pace = 0.224 * abs(sin(w))
@@ -274,7 +266,6 @@ export function gateDeflection(q, t, cast) {
       const px = v % 2 ? -1.275 : 1.275
       fly(1, 17.7, { py: 1.998, y: 0.731 * lift, rx: -6.23 * turn })
       fly(2, 22.2, { py: 2.147, y: 1.546 * lift, ry: 7.58 * turn })
-      // The anemometer takes off like a rotor. Individual dials follow it.
       fly(3, 16.347, { px, py: 2.559, x: -px * 0.441 * lift, y: 2.309 * lift, ry: 49.5 * t, rz: side * 0.38 * lift })
       for (let j = -2; j <= 2; j++)
         fly(j + 6, 13.79 + 0.674 * j, {
@@ -311,8 +302,8 @@ export function gateDeflection(q, t, cast) {
       rz: 0.171 * side * lift
     })
     fly(2, 24.186, { py: pier ? 2.424 : 2.209, pz: pier ? 0.041 : -0.441, y: 1.968 * lift, ry: -3.17 * turn * side })
-    // The entire striped roof peels off from one edge. Keep the hem,
-    // hanging ties and scallops travelling with their matching panel.
+    // Keep the hem, hanging ties and scallops travelling with their matching
+    // panel.
     for (let j = -4; j <= 4; j++) {
       const u = max(0, t - 0.016 * (4 + j * side)),
         bend = 1 - exp(-8 * u)
@@ -331,8 +322,6 @@ export function gateDeflection(q, t, cast) {
   }
   if (kind === 'snowGate') {
     if (h.chapter === undefined) {
-      // The sewn centre gives way first. Both fabric halves lift like
-      // sails, following opposite folds while the poles stay planted.
       for (const a of signs)
         fly(a < 0 ? 1 : 2, 16.71 + side * a * 1.62, {
           px: 0.613 * a,
@@ -357,8 +346,6 @@ export function gateDeflection(q, t, cast) {
   }
   if (kind === 'timber') {
     if (h.chapter === undefined) {
-      // A zipper of boards pops out from the bottom up. The metal badge
-      // and the snow crest continue on their own flatter trajectories.
       for (let j = 0; j < 4; j++) {
         const u = max(0, t - 0.031 * j)
         fly(1 + j, 14.93 + 2.694 * j, {
@@ -381,8 +368,7 @@ export function gateDeflection(q, t, cast) {
           rz: a * 13.146 * t
         })
     } else {
-      // A trunk rolls out of its fork, shedding both collars and clumps
-      // of moss. Delay the end-over-end turn until the branches clear.
+      // Delay the end-over-end turn until the branches clear.
       fly(1, 17.908, { py: 2.13, pz: 0.128, y: 0.879 * lift, rx: 12 * t, ry: side * 4.03 * step(0.118, 0.571, t) })
       for (const a of signs) {
         fly(a < 0 ? 2 : 3, 22.517 + 1.01 * a, {
@@ -406,8 +392,7 @@ export function gateDeflection(q, t, cast) {
     }
     return
   }
-  // Ice samples ride the raised shortcut. On the open ice the drying
-  // rail snaps at the centre and the individual catches take flight.
+  // Ice samples ride the raised shortcut.
   if (q.parts[12]?.length) {
     for (let j = 0; j < 2; j++)
       fly(1 + j, 19.4 + j * 2.92, {
