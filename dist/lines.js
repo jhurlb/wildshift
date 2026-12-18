@@ -183,7 +183,8 @@ function touchdown() {
 }
 const waveLaunchPoints = 5,
   perfectTransferPoints = 10,
-  driftPoints = 3
+  driftPoints = 3,
+  driftCooldown = 0.42
 const landingWindow = 0.559,
   transferOpen = 0.59,
   transferClose = 0.11
@@ -257,7 +258,8 @@ function lineInput(a) {
 const hitWidth = h => (h.id === 0 && !h.type ? 1.39 : 1.17)
 const slipstreamPoints = 5,
   nearMissPoints = 4,
-  clearPassPoints = 2
+  clearPassPoints = 2,
+  passCooldown = 0.24
 function closePass(h, nose, front, back) {
   if (h.hit || h.paid || runner.inv > 0 || mode !== 'play') return
   // Hold the wheel in the rival's wake through the approach. A glancing
@@ -282,7 +284,7 @@ function closePass(h, nose, front, back) {
   // cancels the close call even if its nose was dodged successfully.
   if (z > back && h.pass) {
     h.paid = true
-    if (elapsed - line.cut > 0.24) {
+    if (elapsed - line.cut > passCooldown) {
       link(
         h.pass,
         h.pass === 'SLIPSTREAM' ? slipstreamPoints : h.pass === 'NEAR MISS' ? nearMissPoints : clearPassPoints
@@ -324,7 +326,7 @@ function lineTick(dt, o, last) {
   // One continuous slide pays once, even if it crosses multiple lanes.
   if (slide) l.drift += abs(p.lineV) * dt
   else if (p.shift === 1 || p.low < 0.14) {
-    if (!l.slidePaid && l.drift > 1.51 && elapsed - l.cut > 0.42) {
+    if (!l.slidePaid && l.drift > 1.51 && elapsed - l.cut > driftCooldown) {
       l.slidePaid = true
       link(o.surf ? 'RAIL CUT' : o.kart ? 'POWER SLIDE' : o.snow ? 'DEEP CARVE' : 'DRIFT', driftPoints)
       l.cut = elapsed
