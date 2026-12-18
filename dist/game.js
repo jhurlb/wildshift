@@ -455,8 +455,7 @@ function pickupBurst(o, ring) {
     })
   }
 }
-function movingEffects(dt, pose) {
-  let p = runner
+function moveParticles(dt) {
   particles = particles.filter(b => {
     if (b.powder || b.landing) b.age += dt
     b.life -= dt
@@ -466,6 +465,10 @@ function movingEffects(dt, pose) {
     b.s -= b.vz * dt
     return b.life > 0 && runState.D - b.s < 9
   })
+}
+function movingEffects(dt, pose) {
+  let p = runner
+  moveParticles(dt)
   if (p.shield && uiState.mode === 'play') shieldTrail(p, pose, dt)
   if (p.jump > 0.06 || pose.hop > 0.12 || uiState.mode !== 'play') return
   trailTick(pose, dt)
