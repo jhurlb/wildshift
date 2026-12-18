@@ -260,6 +260,7 @@ const hitWidth = h => (h.id === 0 && !h.type ? 1.39 : 1.17)
 const slipstreamPoints = 5,
   nearMissPoints = 4,
   clearPassPoints = 2,
+  nearMissMargin = 0.64,
   passCooldown = 0.24
 function closePass(h, nose, front, back) {
   if (h.hit || h.paid || runner.inv > 0 || mode !== 'play') return
@@ -279,7 +280,7 @@ function closePass(h, nose, front, back) {
     if (x <= 0) {
       if ((h.type === 1 && runner.jump > 0.44) || (h.type === 2 && runner.low > 0.48))
         h.pass = h.type === 1 ? 'CLEARANCE' : 'UNDERCUT'
-    } else if (x < 0.64 && h.pass !== 'SLIPSTREAM') h.pass = 'NEAR MISS'
+    } else if (x < nearMissMargin && h.pass !== 'SLIPSTREAM') h.pass = 'NEAR MISS'
   }
   // Only settle on the far side. A shield hit on a train's tail
   // cancels the close call even if its nose was dodged successfully.
