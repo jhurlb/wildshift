@@ -79,6 +79,7 @@ function planKickers(sec, f) {
 const kickProfile = u => u * u
 const kickGrade = k => (height(k.s) - height(k.from)) / k.len
 const kickBoost = 0.203
+const bigAirPoints = 4
 function airCoinY(k, c) {
   const u = c.u / 0.865
   return 1.04 + (1.97 + kickBoost) * 4 * u * (1 - u) + k.h * (1 - u)
@@ -94,7 +95,7 @@ function airCoins(k, p, l, before) {
     lastCoin = elapsed
     audio.fx('coin', combo, k.l)
     puff(p.x, y, c.s, yellow, 4, 0.67)
-    if (k.coins.every(q => q.collected)) link('BIG AIR', 4)
+    if (k.coins.every(q => q.collected)) link('BIG AIR', bigAirPoints)
   }
 }
 function tickKickers(p, pose, before, dt) {
