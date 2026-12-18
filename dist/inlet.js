@@ -1,8 +1,39 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  box,
+  clamp,
+  cos,
+  cyl,
+  draw,
+  gem,
+  geomDetail,
+  half,
+  max,
+  mesh,
+  mix,
+  quad,
+  rod,
+  sceneryBays,
+  sin,
+  step,
+  tri
+} from './render.js'
+import { pebble, softPuff, surface } from './models.js'
+import { gullArm, gullBody, gullHand, hull, hullMesh, wing } from './worldModels.js'
+import { mod, palm, signs, skyState } from './route.js'
+import { carbon } from './coast.js'
+import { beachGuest, linen } from './strand.js'
+import { alloy, girder, graphite } from './crossings.js'
+import { boatGable, boreBrush, boreEgret, fishHull, pileWood, spartina, tidalMud, wharfWorker } from './estuary.js'
+import { boreLevel, riverGrid } from './surf.js'
 // A curved sand spit on the south bank, tidal flats under the station
 // and a low saddle where the wash runs up across the wheel tracks.
 // Coordinates here are relative to the strand, +z back upriver.
-const inletWater = riverGrid(8, true)
+export const inletWater = riverGrid(8, true)
 const inletWash = (() => {
   const o = [],
     p = (x, z) => [x, 0.5 - 0.37 * step(1, 5, -z), z]
@@ -93,15 +124,15 @@ const inletStrip = (() => {
     return mesh(a)
   })
 })()
-function inletSand(z) {
+export function inletSand(z) {
   const shelf = inletStrip[(z + 5) / 10]
   draw(shelf, 0, 0, 0, 1, 1, 1, 0xe2bd87, z < 16 ? 7.104 : 7.11)
 }
-function inletSurface() {
+export function inletSurface() {
   inletSand(-5)
   draw(inletWash, 0, -0.5, 0, 1, 1, 1, 0x147f80, 2.2)
 }
-function inletBank(s, sec, i, a) {
+export function inletBank(s, sec, i, a) {
   const z = sec.end
   if ((a < 0 && z < 32) || (a > 0 && z < 41)) return
   const x = a < 0 ? -13.98 + 0.77 * cos(0.24 * z) : inletSpit(z)
@@ -154,12 +185,12 @@ function inletBank(s, sec, i, a) {
 const inletDeck = sceneryBays(),
   raftRed = 0xbe3821,
   wharfBlue = 0x185159
-const inletRing = surface(24, 8, (j, t) => {
+export const inletRing = surface(24, 8, (j, t) => {
   const a = (TAU * j) / 8,
     r = 0.377 + 0.087 * cos(a)
   return [r * cos(t), r * sin(t), 0.084 * sin(a)]
 })
-function lifeBuoy(x, y, z) {
+export function lifeBuoy(x, y, z) {
   draw(inletRing, x, y, z, 1, 1, 1, 0xd63c1c, 3.63)
   for (let a of signs)
     for (let b of signs)
@@ -510,7 +541,7 @@ function inletFlock(t) {
     occlusion = alpha
   }
 }
-function shoreLaunch(t) {
+export function shoreLaunch(t) {
   const saved = seed
   seed = 477991
   inletDeck(0, 0, () => {
