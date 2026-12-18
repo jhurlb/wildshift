@@ -234,7 +234,7 @@ function coastWakePath(path, key, spacing, margin, emit) {
 function wingMist(h) {
   for (const a of signs) {
     const side = a < 0 ? 'left' : 'right',
-      tip = vortices.at(-1)?.[side]
+      tip = newestVortex()?.[side]
     if (!tip || tip.t !== time) continue
     let prev = [tip.x, tip.y - trackY, D - tip.s],
       size = 0.081

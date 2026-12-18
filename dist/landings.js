@@ -112,7 +112,7 @@ function arrival(o) {
   for (const a of signs) {
     const load = clamp(-a * (snow && !o.wild ? p.edge : r.bank))
     const side = power * (1 + 0.29 * load)
-    const wing = air && !o.wild ? vortices.at(-1)?.[a > 0 ? 'right' : 'left'] : null
+    const wing = air && !o.wild ? newestVortex()?.[a > 0 ? 'right' : 'left'] : null
     const useTip = wing && abs(wing.t - time) < 0.064
     for (let j = 0; j < n + (b.perfect ? 3 : 0); j++) {
       const shine = j >= n,

@@ -151,6 +151,12 @@ function newestTrack() {
 function addTrack(mark) {
   tracks.push(mark)
 }
+function newestVortex() {
+  return vortices.at(-1)
+}
+function addVortex(pair) {
+  vortices.push(pair)
+}
 function snapshotTracks() {
   return tracks.slice()
 }
@@ -290,9 +296,9 @@ function wingTip(a, Q) {
   const s = D - pos(8)
   let v = { x: pos(0), y: pos(4) + trackY, s, t: time }
   if (a === -1) {
-    if (vortices.length && vortices.at(-1).t === time) return
-    vortices.push({ t: time, left: v })
-  } else if (vortices.length) vortices.at(-1).right = v
+    if (vortices.length && newestVortex().t === time) return
+    addVortex({ t: time, left: v })
+  } else if (vortices.length) newestVortex().right = v
 }
 // Refractive-looking shell and a pair of counter-rotating currents. All
 // sparks and their trailing fragments are world-space, depth-tested meshes.
