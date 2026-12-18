@@ -3,7 +3,8 @@
 // boost and keeps the progress already earned, even during a sprint.
 const boostCost = 50,
   boostSeconds = 3,
-  boostGain = 0.25
+  boostGain = 0.25,
+  spareBoostCoins = 15
 function chargeBoost(n) {
   if (mode !== 'play' || line.surge > 0 || line.charge >= boostCost) return
   line.charge = min(boostCost, line.charge + n)
@@ -12,8 +13,8 @@ function chargeBoost(n) {
 const boostNotice = { ready: 'BOOST READY', pair: '2 BOOSTS READY', queued: 'BOOST BANKED' }
 function bankBoost() {
   if (line.reserve === boostCost) {
-    score += 15
-    notifyGame('+15 COINS')
+    score += spareBoostCoins
+    notifyGame(`+${spareBoostCoins} COINS`)
   } else {
     line.reserve = line.charge
     line.charge = boostCost
