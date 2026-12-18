@@ -7,8 +7,8 @@ import { farWater, seaSurface, waveY } from './dynamics.js'
 import { branchHeight, stageAt } from './stages.js'
 import { frontierGuides, frontierHandoff, frontierScene, gliderShelf, inlandWater } from './frontierScenes.js'
 import { sightRange } from './game.js'
-// A second itinerary. Adjacent chapters share water, snow or terrain
-// at each transfer. 'id' selects a handling and audio family only.
+// Adjacent chapters share water, snow or terrain at each transfer.
+// 'id' selects a handling and audio family only.
 export const frontier = [
   // name, ride, family, rig, sky, fog, surface, grade, route, event, move, branch, incident
   ['BREAKBULK', 'BMX', 8, 'atv', 0x7695ac, 0xbdced1, 0x777779, 0, 'BONDED SHED', 'YARD LIGHTS', 'TABLETOP', 6, 6],
@@ -145,7 +145,6 @@ export const frontierOrder = [0, 1, 4, 3, 2, 5, 6, 7, 9, 10, 8, 11]
 const frontierLaps = []
 export function frontierGrade(w, u, len) {
   if (w !== frontier[7]) return w.grade * (curveInt(u, 60) - curveInt(u - len + 60, 60))
-  // Descend along the canyon river, then catch a long ridge updraft.
   // Integrate eased changes of slope to keep both end tangents horizontal.
   const shoulder = min(238, 0.22 * len),
     lift = 0.202
@@ -281,7 +280,6 @@ export function wildWeather(s) {
   w.region[2] = mix(+wild.water, +after.water, t)
   w.airData[1] = 0.47 * w.region[2]
   w.submerged = 0
-  // The night market has a pair of street lamps on every other bay.
   // The coast viaduct and the frozen inlet share handling with the city,
   // but neither of them has the city's paired sodium lights.
   if (index === 11) w.lamps = [w.lamps[0], 20, 5.61]
@@ -321,7 +319,6 @@ function wildTrack(s, sec, reach = 166) {
   if (i === 8 && u < 196) ground = fade(w.ground, 0xb8d7dc, step(196, 0, u))
   if (i === 9 || i === 10) ground = w.ground
   if (i === 9 && end < 105) ground = fade(w.ground, 0xabc7d4, step(105, 0, end))
-  // The lee of the volcano accumulates windblown ash on the salt.
   // These gradients are sampled continuously within each ten-metre bay.
   if (i === 5 && end < 84) ground = fade(frontier[6].ground, w.ground, end / 84)
   if (i === 6) ground = fade(u < 38 ? fade(0x554049, w.ground, u / 38) : w.ground, 0x9d5733, step(77, 0, end))
@@ -351,7 +348,6 @@ function wildTrack(s, sec, reach = 166) {
       }
     }
   } else if (!flight) {
-    // Support the settlement and the two lips of the ravine down to the valley floor.
     if (i === 11) {
       const y = branchHeight(s, sec)
       // Shops and towers stay rooted in the street below the raised deck.
