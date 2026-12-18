@@ -227,9 +227,10 @@ function occupiesLane(h) {
   return abs(runner.x - actorX(h)) <= hitWidth(h)
 }
 const hornRange = 18,
-  shoutRange = 12
+  shoutRange = 12,
+  rivalRange = 10
 function warningRange(sound) {
-  return sound === 'shout' || sound === 'surfer' ? shoutRange : sound === 'rival' ? 10 : hornRange
+  return sound === 'shout' || sound === 'surfer' ? shoutRange : sound === 'rival' ? rivalRange : hornRange
 }
 function trafficTick() {
   for (const h of hazards) {
