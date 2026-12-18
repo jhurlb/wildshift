@@ -1,18 +1,4 @@
 'use strict'
-function fish(x, y, z, phase, c, r) {
-  at(
-    x,
-    y,
-    z,
-    0.052 * sin(phase),
-    half + 0.21 * sin(phase),
-    0.073 * cos(phase),
-    () => {
-      reefFish(phase, c)
-    },
-    r
-  )
-}
 function turtle(r, t = time, shell = 0x926636) {
   at(0, 0, 0, 0, 0, 0, () => seaTurtle(t, shell), r)
 }
