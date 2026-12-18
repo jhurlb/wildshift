@@ -1,4 +1,34 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  ball,
+  box,
+  cos,
+  cyl,
+  draw,
+  fade,
+  gem,
+  half,
+  max,
+  mesh,
+  min,
+  mix,
+  quad,
+  rod,
+  sin,
+  sqrt,
+  step
+} from './render.js'
+import { softPuff, surface } from './models.js'
+import { LANE, bird, boulder, courseAt, height, ice, lanes, mod, pine, signs, yellow } from './route.js'
+import { cloud, summitMesh } from './terrain.js'
+import { stacks } from './shoreline.js'
+import { vermilion } from './coast.js'
+import { alloy, concrete, girder, graphite, oxide } from './crossings.js'
+import { fittings } from './frontierScenes.js'
 // The last bay of the reservoir railway is an inspection walk between
 // the spillways. Wheel scotches sit over each rail, outside the three
 // footpaths. Both faces of the walk bear on the same cross beams.
@@ -22,7 +52,7 @@ const grateRow = (() => {
   }
   return [plates, perforations, stripe, bolts].map(fittings)
 })()
-function terminalBay(s, sec) {
+export function terminalBay(s, sec) {
   const near = step(71, 39, abs(s - D)),
     edge = sec.end === 5
   box(0, -0.254, 0, 10.21, 0.464, 10, 0x2e3b3e, 6.29)
@@ -49,7 +79,7 @@ function terminalBay(s, sec) {
 }
 // Cast chocks against each rail head. The piston and seat attach to a
 // tie spanning two sleepers. Red lenses mark the end, aimed up the line.
-function railEnds() {
+export function railEnds() {
   for (const l of lanes)
     for (const a of signs) {
       const x = l * LANE + 0.799 * a
@@ -108,7 +138,7 @@ function sluiceTower(a, t) {
     }
   })
 }
-function cliffGantry(t) {
+export function cliffGantry(t) {
   // This section also appears in the studio with the origin at the lip.
   for (const a of signs) {
     sluiceTower(a, t)
@@ -416,7 +446,7 @@ function driftSpray(rim, offset) {
   layer = group
   occlusion = old
 }
-function reservoirEdge() {
+export function reservoirEdge() {
   const { cliff } = courseAt(D),
     offset = D - cliff
   if (offset < -215 || offset > 154) return
