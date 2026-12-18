@@ -1,4 +1,31 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  abs,
+  at,
+  atan2,
+  clamp,
+  cos,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  sin,
+  step
+} from './render.js'
+import { drawLOD, softPuff, surface } from './models.js'
+import { cetacean, reefFish } from './worldModels.js'
+import { bayBank } from './alpine.js'
+import { courseAt, height, mod, palm, signs, skyState, timeAt } from './route.js'
+import { waveY } from './dynamics.js'
+import { pointInFrame } from './attachments.js'
+import { reefSeed } from './reeflife.js'
+import { boreBrush, boreMesa, tidalShale } from './estuary.js'
+import { boreLevel, riverDolphin } from './surf.js'
 // Remnants of a broken caldera stand above the entrance to the reef.
 // Folded strata, abraded feet and a much narrower cliff crown share
 // vertices between the distant silhouette and its nearest refinement.
@@ -64,7 +91,7 @@ const calderaSpurs = [
   [47, 22, 21, 54, 27, 31],
   [50, 24, 28, 61, 27, 19]
 ]
-function reefPassage(s, sec) {
+export function reefPassage(s, sec) {
   const inlet = sec.u < sec.end,
     local = inlet ? sec.u : sec.end
   const i = floor(local / 10)
@@ -142,7 +169,7 @@ function reefPassage(s, sec) {
 // The submerged cone continues offshore as two low arcs of basalt.
 // Keep a deep central channel open for the travelling whale. The far
 // end of the crescent follows the shelf length on faster laps.
-function outerCaldera(s, sec) {
+export function outerCaldera(s, sec) {
   const u = sec.u - 130,
     span = 68 + 28 / sec.track.inletRate
   if (u < 0 || u >= span || skyState.submerged >= 0.98) return
@@ -251,14 +278,14 @@ function breachWash(x, z, t, r, h, sea) {
 // A lateral breach on the far side of the channel. Stage the roll
 // before the rider is alongside so the pale throat clears the boats.
 // All distances, including the cut in the bank, share one world station.
-function crossingStation(f) {
+export function crossingStation(f) {
   return (f.event[1] || f.event[0]).s + 43
 }
-function crossingAge(f) {
+export function crossingAge(f) {
   const s = crossingStation(f)
   return timeAt(D) - timeAt(s - 66)
 }
-function whaleCrossing(f) {
+export function whaleCrossing(f) {
   const s = crossingStation(f),
     ahead = s - D
   if (ahead > 153 || ahead < -16) return
@@ -298,7 +325,7 @@ function whaleCrossing(f) {
   occlusion = alpha
 }
 
-function diveScene(t) {
+export function diveScene(t) {
   const { dive } = courseAt(D)
   const sea = height(dive - 5) - height(dive)
   // A second member of the pod sounds at the flooded pass. The back
@@ -330,7 +357,7 @@ function diveScene(t) {
   breachWash(9.252, -2.115, t + 0.37, 2.568, 1.554, sea)
   reefSplash(9.542, -2.047, t + 0.378, 3.34, 3.07, sea)
 }
-function boreMouth(t) {
+export function boreMouth(t) {
   const { bore } = courseAt(D),
     start = M[11]
   // A small school climbs the rock wall into the light. Cool silver,
@@ -422,7 +449,7 @@ function blowhole(t, seaY) {
 // The existing scooter trace records the true position of each nozzle
 // after turning, jumping and trim. When a trace touches air, the two
 // fans separate from the impeller instead of sticking to the rider.
-function surfaceFan(a, s, x, y, age, level, weight) {
+export function surfaceFan(a, s, x, y, age, level, weight) {
   const surface = level + waveY(x, s, time)
   const depth = surface - y
   const w = weight * step(-0.41, 0.04, depth) * step(0.98, 0.154, depth) * step(0.61, 0.077, skyState.submerged)
