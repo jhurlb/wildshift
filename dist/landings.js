@@ -153,7 +153,7 @@ function arrival(o) {
             ? 0.052 + 0.054 * v
             : (water ? 0.044 : loose ? 0.036 : 0.024) * (0.649 + 0.883 * h)
       const c = shine ? (j === n ? 0xf5ffed : 0x59efeb) : air ? 0xcbebfa : pack
-      particles.push({
+      spawnParticle({
         x,
         s,
         y: h0 + y,
@@ -219,7 +219,7 @@ function flowLift() {
     for (let j = 0; j < 6; j++) {
       const q = j / 5,
         h = 0.5 + 0.5 * cos(j * 4.78 + a)
-      particles.push({
+      spawnParticle({
         x: p.x + a * (0.68 + 0.15 * q),
         s: runState.D - 0.544,
         y: y + 0.397 * q,
