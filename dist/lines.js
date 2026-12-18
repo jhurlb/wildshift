@@ -1,13 +1,27 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import { abs, clamp, damp, floor, max, min, sin, step } from './render.js'
+import { audio } from './sound.js'
+import { LANE, mod, runState, section, skyState, speedAt } from './route.js'
+import { runner } from './rider.js'
+import { actorX, closingSpeed, occupiesLane } from './traffic.js'
+import { releaseTrick, trickTitle } from './air.js'
+import { jumpHeight } from './coastAir.js'
+import { arrival, flowLift } from './landings.js'
+import { stageTick } from './stages.js'
+import { chargeBoost } from './boost.js'
+import { pointsNow, stylePoints, topPoints } from './records.js'
+import { contactLife } from './deflection.js'
+import { action, coinGap, spawnParticle } from './game.js'
 // Distance and the soundtrack use one uninterrupted clock. All timing
 // windows here are measured in seconds, including on much faster laps.
 // Import each old save once, leaving the original available to older builds.
-function saveValue(key, value) {
+export function saveValue(key, value) {
   try {
     localStorage.setItem('wildshift.' + key, String(value))
   } catch {}
 }
-function savedValue(key) {
+export function savedValue(key) {
   try {
     const value = localStorage.getItem('wildshift.' + key)
     if (value != null) return value
@@ -18,15 +32,15 @@ function savedValue(key) {
     return null
   }
 }
-const journal = { stamps: 0, coat: 0, duels: 0, flow: 0 }
+export const journal = { stamps: 0, coat: 0, duels: 0, flow: 0 }
 try {
   const old = JSON.parse(savedValue('log') || '{}')
   for (const key of Object.keys(journal)) journal[key] = clamp(floor(+old[key] || 0), 0, 2147483647)
 } catch {}
-function storeJournal() {
+export function storeJournal() {
   saveValue('log', JSON.stringify(journal))
 }
-const finishes = [
+export const finishes = [
   ['AMBER', 0xd29127, 0],
   ['JADE', 0x17a397, 1],
   ['VERMILION', 0xe14527, 3],
@@ -35,10 +49,10 @@ const finishes = [
   ['ORCHID', 0xbf527f, 15],
   ['TITANIUM', 0x66717b, 21]
 ]
-const stampCount = () => journal.stamps.toString(2).split('1').length - 1
-const unlocked = () => finishes.filter(f => f[2] <= stampCount()).length
+export const stampCount = () => journal.stamps.toString(2).split('1').length - 1
+export const unlocked = () => finishes.filter(f => f[2] <= stampCount()).length
 journal.coat = mod(journal.coat, unlocked())
-const moves = [
+export const moves = [
   'VAULT SPIN',
   'BARREL ROLL',
   'CORK 360',
@@ -50,7 +64,7 @@ const moves = [
   'SAND SCRUB',
   'AIR REVERSE'
 ]
-function resetLine() {
+export function resetLine() {
   line = {
     style: 0,
     personal: false,
@@ -93,11 +107,11 @@ function resetLine() {
     lift: 0
   }
 }
-function callout(label, duration = 1.12) {
+export function callout(label, duration = 1.12) {
   line.label = label
   line.flash = duration
 }
-function loseLine() {
+export function loseLine() {
   line.basic = line.chain = line.flow = line.until = line.drift = 0
   line.roll = null
   line.pass = 0
@@ -108,12 +122,12 @@ const plainLinkCharge = 2,
   linkChargeMin = 3,
   linkChargeMax = 7,
   kiteLinkScore = 2
-const flowChain = 3,
+export const flowChain = 3,
   flowSeconds = 7,
   flowMaxSeconds = 9,
   flowExtension = 1.65,
   flowMultiplier = 2
-function link(name, points, plain = false) {
+export function link(name, points, plain = false) {
   if (uiState.mode !== 'play' || runner.inv > 0) return
   const l = line,
     active = l.flow > 0
@@ -167,7 +181,7 @@ const perfectTrickPoints = 6,
   trickWindow = 0.44,
   kartTrickWindow = 0.396,
   earlyTrickWindow = 0.31
-function touchdown() {
+export function touchdown() {
   const t = line.roll
   line.roll = null
   if (!t) return
@@ -188,22 +202,22 @@ const waveLaunchPoints = 5,
   driftPoints = 3,
   driftDistance = 1.51,
   driftCooldown = 0.42
-const landingWindow = 0.559,
+export const landingWindow = 0.559,
   transferOpen = 0.59,
   transferClose = 0.11
-const transferKey = id => (id === 1 || id === 3 || id === 5 ? 'down' : 'up')
-const launchLane = q => abs(runner.x - q.l * LANE) < 1.06
+export const transferKey = id => (id === 1 || id === 3 || id === 5 ? 'down' : 'up')
+export const launchLane = q => abs(runner.x - q.l * LANE) < 1.06
 // When a rider catches the wake, carry this row of pickups into the arc.
 // Use distance from takeoff so a mid-air Boost cannot outrun the trail.
 // The immutable launch record rewinds with the player and the row.
-function pickupY(o) {
+export function pickupY(o) {
   const w = line.wake
   if (!w || o.l !== w.l || o.s < w.at || o.s > w.end) return o.y
   const t = clamp((o.s - w.at) / (0.865 * w.speed))
   const rise = clamp((0.85 * (o.s - w.at)) / w.speed, 0.069, 0.314)
   return o.y + w.height * 4 * t * (1 - t) * step(w.at, w.at + rise * w.speed, D)
 }
-function lineInput(a) {
+export function lineInput(a) {
   const p = runner,
     l = line,
     s = section(D),
@@ -258,7 +272,7 @@ function lineInput(a) {
   }
   return false
 }
-const hitWidth = h => (h.id === 0 && !h.type ? 1.39 : 1.17)
+export const hitWidth = h => (h.id === 0 && !h.type ? 1.39 : 1.17)
 const slipstreamPoints = 5,
   slipstreamReach = 1.14,
   slipstreamGap = 0.365,
@@ -267,7 +281,7 @@ const slipstreamPoints = 5,
   clearPassPoints = 2,
   nearMissMargin = 0.64,
   passCooldown = 0.24
-function closePass(h, nose, front, back) {
+export function closePass(h, nose, front, back) {
   if (h.hit || h.paid || runner.inv > 0 || uiState.mode !== 'play') return
   // Hold the wheel in the rival's wake through the approach. A glancing
   // lane crossing, or leaving before the pack closes, earns no draft.
@@ -300,7 +314,7 @@ function closePass(h, nose, front, back) {
     }
   }
 }
-function lineTick(dt, o, last) {
+export function lineTick(dt, o, last) {
   const p = runner,
     l = line,
     s = section(D)
@@ -365,7 +379,7 @@ function lineTick(dt, o, last) {
     audio.fx('style', l.chain, 0, 'PERSONAL BEST')
   }
 }
-function saveRecord() {
+export function saveRecord() {
   journal.flow = max(journal.flow, line.peak)
   storeJournal()
 }
