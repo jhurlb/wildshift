@@ -1599,7 +1599,6 @@ const materialTexture = bakeMaterials(),
   vapourTexture = makeVapour()
 const mainShader = program(vertex, fragment),
   depthShader = program(vertex, '#version 300 es\nprecision highp float;void main(){}')
-let used
 const locations = new Map()
 function uniform(name, v) {
   let cache = locations.get(used)
