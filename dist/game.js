@@ -25,6 +25,12 @@ function dropPassedCoins() {
 function clearCoins() {
   tokens = []
 }
+function coinList() {
+  return tokens
+}
+function keepCoins(test) {
+  tokens = tokens.filter(test)
+}
 function snapshotCoins() {
   return tokens.slice()
 }
@@ -526,7 +532,7 @@ function finish() {
 const auraSaveGrace = 1.65
 function detect(pose = posture(D)) {
   let p = runner
-  for (let o of tokens) {
+  for (let o of coinList()) {
     if (o.collected || abs(o.s - D) > 1.06 || abs(p.x - o.l * LANE) > 1.08) continue
     let y = o.line ? o.y : cruisingHeight(section(o.s).id)
     if (!o.ring && abs(pickupY(o) - (y + jumpHeight(pose, 1.8) * p.jump - 0.41 * p.low)) > 1.13) continue
@@ -975,7 +981,7 @@ function frame(dt) {
   // Let the pickup line enter the same atmospheric path as the
   // obstacles it guides us around. A boost never moves this boundary.
   laneSubject = horizon > 96 ? 2 : 0
-  for (let o of tokens)
+  for (let o of coinList())
     if (!o.collected && o.s > D - 3 && o.s < D + horizon + 41) {
       occlusion = max(step(horizon, horizon + 41, o.s - D), step(0, 0.123, runner.fall) * step(9, 4, o.s - D))
       // A rival may cross a future reward line before we catch it.
