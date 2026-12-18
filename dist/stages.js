@@ -18,14 +18,25 @@ const sideRoutePoints = 4,
   kitePoints = 12,
   escapePoints = 15,
   featureMovePoints = 4
+const featureMoves = [
+  { contact: 'SLIDE' },
+  { jump: 'SKIM' },
+  { contact: 'GRIND' },
+  { jump: 'LAUNCH' },
+  { contact: 'GRIND' },
+  { jump: 'SKIM' },
+  { contact: 'TUCK' },
+  { contact: 'GRIND' },
+  { contact: 'TUCK' },
+  { jump: 'LAUNCH' }
+]
 // A handling family can share a jump without sharing a contact surface.
 function featureMove({ id, wild, index }) {
-  if (id === 3 || id === 9) return 'LAUNCH'
-  if (id === 1 || id === 5) return 'SKIM'
+  const moves = featureMoves[id] ?? featureMoves[0]
+  if (moves.jump) return moves.jump
   if (wild?.cycle) return index === 1 ? 'TUCK' : 'WHEELIE'
   if (wild && index === 10) return 'GLIDE'
-  if (!id) return 'SLIDE'
-  return id === 2 || id === 4 || id === 7 ? 'GRIND' : 'TUCK'
+  return moves.contact
 }
 function stagePlan(sec, rows, move, skill) {
   const { start, id, len } = sec
