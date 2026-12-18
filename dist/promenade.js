@@ -113,7 +113,6 @@ export const strandWalk = (() => {
         for (const y of [0.539, 0.997]) box(-14.76, deck + y, a * 4.912, 7.12, 0.085, 0.101, trim, 3.02)
       }
     if (!access && i % 2 === 1) {
-      // Recessed cafe awnings sit behind the pedestrian and cycle traffic.
       const c = resort[mod((i - 1) / 2, 6)]
       for (let j = -3; j <= 3; j++) {
         const col = j % 2 ? c : linen
@@ -124,8 +123,6 @@ export const strandWalk = (() => {
         girder([-18.435, deck + 1.951, a * 1.975], [-17.111, deck + 2.454, a * 1.975], 0.062, 0.063, alloy, 6.28)
     }
   }
-  // A small step-through commuter. Wheels roll with distance, the outside
-  // heel follows the crank, and both hands meet the swept handlebar.
   function bicycle(j, path, k) {
     const col = resort[mod(j * 5, 6)],
       skin = beachSkins[mod(1 + j, 6)],
@@ -210,8 +207,6 @@ export const strandWalk = (() => {
   return { bays, traffic }
 })()
 
-// Faint, uneven trails cross the previous wheel ruts. Each step has a
-// compacted sole, toe marks and a raised crescent of displaced sand.
 const sandStep = (() => {
   const heel = [],
     lip = []
@@ -256,7 +251,6 @@ export function footprints(i, s) {
   }
 }
 function tideFort(c, withFlag) {
-  // Castle with a bucket, sun-baked courses and a trench.
   const sand = 0xd59f64,
     cap = 0xf0c486
   draw(pebble, 0, 0.02, 0, 1.934, 0.24, 1.29, 0xcf995f, 7.12)
@@ -447,8 +441,6 @@ export function rescueCrew(j, release = 0, fling) {
         guestArm(arm, elbow, hand, 0xd3351e, skin, k)
       }
     })
-  // Hands remain within reach. The board and all its grab loops lift
-  // free of both carriers together when the Aura waves it overhead.
   at(...(fling ? fling.board : [0, 0.819 * release, -0.496 * release, 0, 0.36 * release, 0.163 * release]), () => {
     if (fling) M = transform(0, -2.169, 0)
     at(0, 2.169 + lift, 0, 0, half, half, () => {
