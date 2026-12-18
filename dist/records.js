@@ -59,8 +59,10 @@ function reopenScore() {
   if (runResult?.rank) storeRuns(runResult.tour, runResult.previous)
   runResult = null
 }
+const chainStepPoints = 25,
+  chainStepCap = 5
 function stylePoints(name, n) {
-  const move = 25 * min(n, 5)
+  const move = chainStepPoints * min(n, chainStepCap)
   if (name.startsWith('PERFECT ')) return move + 100
   if (name === 'KITE BEATEN' || name === 'BRASS COMPASS' || name === 'CLEAN ESCAPE') return move + 150
   return move
@@ -174,7 +176,7 @@ function scorePage(w, h) {
         cream
       )
       fitText(
-        '25 PTS X CHAIN UP TO 5  /  PERFECT +100  /  CHALLENGE +150',
+        `${chainStepPoints} PTS X CHAIN UP TO ${chainStepCap}  /  PERFECT +100  /  CHALLENGE +150`,
         0,
         -tall + 79,
         11,
