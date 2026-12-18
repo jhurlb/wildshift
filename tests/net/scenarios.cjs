@@ -271,6 +271,7 @@ function steps(list,drive,hz=60){
 const key=code=>[{type:'keydown',code},{type:'keyup',code}];
 const tap=label=>({type:'click',label});
 const devmode=b=>{for(const c of 'DEVMODE')b.keydown('Key'+c).wait(2).keyup('Key'+c).wait(2);return b};
+const devKeys=()=>[...'DEVMODE'].map(c=>({type:'keydown',code:'Key'+c}));
 const columns=(vp,wild)=>vp.width>1.645*vp.height&&vp.height<716?(wild?4:5):2;
 const slug=n=>n.toLowerCase().replace(/ /g,'-');
 
@@ -572,5 +573,110 @@ const recovery={
  }
 };
 Object.assign(scenarios,recovery);
+
+const menus={
+ 'title-menus':{
+  about:'Title screen with three compasses and stored runs, by keyboard and mouse: tour selection, mute, FPS, help, Field Log with both tours, jackets and all five aura previews (apply and cancel), Best Runs for both tours, ignored modified, repeated and button-targeted keys, then Play and Main Menu.',
+  make(file){
+   const id='title-menus';
+   const log=JSON.stringify({stamps:7,coat:1,duels:2,flow:5});
+   const b=new Builder(id,{seed:31,storage:{'wildshift.log':log,'wildshift.runs.coast':highCoast,'wildshift.runs.frontier':lowCoast,'wildshift.best':'9000','wildshift.frontier':'150'}});
+   const w=watch(steps([
+    [1,null,key('ArrowRight')],[.5,null,key('ArrowLeft')],[.5,null,tap('FRONTIER')],[.5,null,tap('COAST RUN')],
+    [.4,null,key('KeyM')],[.4,null,tap('Unmute')],[.4,null,tap('Mute')],[.4,null,key('KeyM')],[.3,null,key('KeyF')],
+    [.4,null,{type:'keydown',code:'Space',ctrl:true}],[.2,null,{type:'keydown',code:'KeyP',repeat:true}],[.2,null,{type:'keydown',code:'Enter',target:{label:'PLAY'}}],
+    [.4,null,tap('How to play')],[.8,'help',key('Escape')],[.4,'home',tap('How to play')],[.8,'help',tap('GOT IT')],[.4,'home',tap('How to play')],[.8,'help',key('Enter')],
+    [.5,'home',tap('Gear and field log')],[.8,'log',tap('FRONTIER')],[.5,null,tap('COAST RUN')],[.5,null,tap('VERMILION jacket')],[.4,null,tap('AMBER jacket')],
+    [.5,null,tap('Preview aura styles')],[.8,'shields',tap('Next aura')],[.6,null,tap('Next aura')],[.6,null,tap('Next aura')],[.6,null,tap('Next aura')],[.6,null,key('ArrowLeft')],[.6,null,key('ArrowRight')],[.5,null,key('Enter')],
+    [.5,'log',tap('Preview aura styles')],[.6,'shields',tap('Previous aura')],[.5,null,tap('Cancel aura selection')],
+    [.5,'log',tap('Preview aura styles')],[.6,'shields',tap('Previous aura')],[.4,null,key('Escape')],
+    [.5,'log',tap('Preview aura styles')],[.6,'shields',tap('USE AURA')],
+    [.5,'log',key('Escape')],[.5,'home',tap('Gear and field log')],[.6,'log',key('Space')],[.5,'home',tap('Gear and field log')],[.6,'log',tap('DONE')],
+    [.5,'home',tap('Best runs')],[.8,'scores',tap('FRONTIER scores')],[.6,null,key('ArrowLeft')],[.6,null,key('ArrowRight')],[.6,null,key('Enter')],
+    [.5,'home',tap('Best runs')],[.6,'scores',{type:'pointerdown',x:0,y:0,target:{label:'BACK'}}],[.2,null,[{type:'pointerup',x:0,y:0,target:{label:'BACK'}},tap('BACK')]],
+    [.5,'home',key('KeyF')],[.5,null,key('Space')],[3,'play',key('Escape')],[.6,'pause',tap('Main menu')],[1,'home',key('ArrowRight')],[.5,null,tap('PLAY')],[2,'play',key('KeyP')],[.5,'pause',tap('Main menu')]
+   ],pilot({seed:31})));
+   b.seconds(.2);
+   const game=record(file,b,w.policy,{frames:60*40});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'home','help','home','help','home','help','home','log','shields','log','shields','log','shields','log','shields','log','home','log','home','log','home','scores','home','scores','home','play','pause','home','play','pause','home'),'every title menu',seen);
+   need(id,seen.flags.has('muted')&&seen.flags.has('showFPS')&&seen.last.coat===0&&seen.last.shieldStyle===3&&seen.last.expedition,'mute, FPS, a jacket, the Orbit aura and the Frontier run',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'pause-menus':{
+  about:'Frontier at 1280x800: pause and resume with P, Escape, Space, Enter and the buttons, by window blur and a hidden tab, mute and FPS in play, the Glass aura chosen from the pause screen, Main Menu, then a Coast Run crash and Main Menu from the results.',
+  make(file){
+   const id='pause-menus',vp={width:1280,height:800,dpr:1};
+   const b=new Builder(id,{seed:37,viewport:vp});
+   b.seconds(1).click('FRONTIER').seconds(.4).click('PLAY');
+   const drive=pilot({seed:37});
+   const w=watch(steps([
+    [3,'play',key('KeyP')],[.8,'pause',key('KeyP')],[1.5,'play',key('Escape')],[.8,'pause',key('Space')],[1.5,'play',tap('Pause')],[.8,'pause',tap('RESUME')],
+    [1.5,'play',{type:'blur'}],[.8,'pause',{type:'focus'}],[.3,null,key('Enter')],[1.5,'play',{type:'visibilitychange',hidden:true}],[.5,null,{type:'visibilitychange',hidden:false}],
+    [.3,'pause',key('Escape')],[1,'play',key('KeyM')],[.5,null,key('KeyF')],[.5,null,tap('Unmute')],[1,'play',tap('Pause')],[.6,'pause',tap('Preview aura styles')],
+    [.8,'shields',key('ArrowRight')],[.5,null,key('ArrowRight')],[.5,null,key('ArrowRight')],[.5,null,tap('USE AURA')],[.6,'pause',key('Escape')],[3,'play',key('KeyP')],[.6,'pause',tap('Main menu')],
+    [.8,'home',key('ArrowLeft')],[.4,null,key('Enter')],[2,'play',()=>{drive.crash(true);return []}],[0,'fall',null],[3,'over',tap('Main menu')]
+   ],drive));
+   const game=record(file,b,w.policy,{frames:60*40});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'play','pause','play','pause','play','pause','play','pause','play','pause','play','pause','shields','pause','play','pause','home','play','fall','over','home'),'every pause path',seen);
+   need(id,seen.flags.has('muted')&&seen.flags.has('showFPS')&&seen.last.shieldStyle===2,'mute and FPS in play and the Glass aura',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'devmode-panel':{
+  about:'Developer panel on a landscape phone (844x390): a broken and a timed-out DEVMODE, FPS toggle, tours by click and arrows, leaving by Escape, by DEVMODE and by button, the ride browser in five and four columns with every arrow key, a practice ride, Change Practice Ride from pause and from the results.',
+  make(file){
+   const id='devmode-panel',vp={width:844,height:390,dpr:3};
+   const b=new Builder(id,{seed:41,viewport:vp,maxTouchPoints:5});
+   b.seconds(1);
+   for(const c of 'DEX')b.press('Key'+c).wait(3);
+   for(const c of 'DEV')b.press('Key'+c).wait(3);
+   b.seconds(5.5);
+   devmode(b).seconds(.6);
+   const drive=pilot({seed:41});
+   const w=watch(steps([
+    [0,'dev',tap('Toggle frame rate')],[.5,null,tap('Toggle frame rate')],[.4,null,key('KeyF')],[.4,null,key('ArrowRight')],[.5,null,tap('COAST RUN')],[.5,null,tap('FRONTIER')],[.5,null,key('Escape')],
+    [.6,'home',devKeys()],[.6,'dev',devKeys()],[.6,'home',devKeys()],[.6,'dev',tap('Exit development mode')],[.6,'home',devKeys()],
+    [.6,'dev',tap('BROWSE RIDES')],[.8,'rides',key('ArrowDown')],[.3,null,key('ArrowRight')],[.3,null,key('ArrowUp')],[.3,null,key('ArrowLeft')],[.3,null,key('ArrowLeft')],[.4,null,key('Escape')],
+    [.6,'dev',key('ArrowLeft')],[.4,null,key('Space')],[.8,'rides',tap('BACK')],[.6,'dev',key('Enter')],[.8,'rides',key('ArrowDown')],[.3,null,key('Enter')],
+    [4,'play',key('KeyP')],[.6,'pause',tap('Change practice ride')],[.8,'rides',tap('Practice HIGH STREET')],
+    [3,'play',()=>{drive.crash(true);return []}],[0,'fall',null],[3,'over',tap('Change practice ride')],[.8,'rides',key('KeyP')],[.6,'dev',key('KeyP')]
+   ],drive));
+   const game=record(file,b,w.policy,{frames:60*34});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'dev','home','dev','home','dev','home','dev','rides','dev','rides','dev','rides','play','pause','rides','play','fall','over','rides','dev','home'),'the developer panel paths',seen);
+   need(id,seen.rides.includes('TIDAL BORE')&&seen.rides.includes('HIGH STREET'),'practice from the browser and a switch',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ },
+ 'touch-portrait':{
+  about:'Smallest phone portrait (320x568, dpr 2) on a fresh device: stacked title, tours and Play by tap, the swipe tutorial, swiped play with Boost by tap, pause and resume by tap, a crash rewound by tap, a resize to landscape, a crash to the results and the narrow Best Runs page.',
+  make(file){
+   const id='touch-portrait',vp={width:320,height:568,dpr:2};
+   const b=new Builder(id,{seed:67,viewport:vp,maxTouchPoints:5});
+   b.seconds(1.5).click('FRONTIER').seconds(.5).click('COAST RUN').seconds(.5).click('PLAY');
+   const drive=pilot({seed:67,touch:true});
+   drive.swipeAt.x=160;drive.swipeAt.y=360;
+   let idle=true;
+   const crash=on=>()=>{drive.crash(on);return []};
+   const w=watch(steps([
+    [0,(s,g)=>g.read('movePrompt(section(D)).cue').startsWith('SWIPE'),null],[.4,null,()=>{idle=false;return []}],[4,'play',tap('Pause')],[.8,'pause',tap('RESUME')],
+    [5,'play',crash(true)],[.5,'fall',tap('Rewind two seconds, 2 remaining')],[0,'play',crash(false)],
+    [2,null,{type:'resize',width:568,height:320}],[4,'play',crash(true)],[0,'fall',null],[3,'over',tap('Best runs')],[1,'scores',tap('RESULTS')]
+   ],(g,frame,i,s)=>idle?[]:drive(g,frame,i,s)));
+   const game=record(file,b,w.policy,{frames:60*28});
+   const seen=w.seen;
+   finish(id,game,seen);
+   need(id,visits(seen,'home','play','pause','play','fall','rewind','play','fall','over','scores','over'),'tap play, pause, rewind, results and Best Runs',seen);
+   return {replay:b.toJSON(),outcome:outcome(game)}
+  }
+ }
+};
+Object.assign(scenarios,menus);
 
 module.exports={scenarios,driver,pilot,observeSource,pilotSource}
