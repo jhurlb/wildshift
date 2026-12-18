@@ -13,6 +13,11 @@ const linesByRide = [
   ['GREEN CUT', null],
   ['OYSTER CUT', 'CROSS SWELL']
 ]
+const sideRoutePoints = 4,
+  compassPoints = 20,
+  kitePoints = 12,
+  escapePoints = 15,
+  featureMovePoints = 4
 // A handling family can share a jump without sharing a contact surface.
 function featureMove({ id, wild, index }) {
   if (id === 3 || id === 9) return 'LAUNCH'
@@ -240,7 +245,7 @@ function stageTick(sec, dt) {
     const v = abs(p.x - f.gate.l * LANE) < 1.03 && p.jump > 0.35
     f.choice = v ? 1 : -1
     if (v) {
-      link('SIDE ROUTE', 4)
+      link('SIDE ROUTE', sideRoutePoints)
       notifyGame(f.title)
     }
   }
@@ -254,7 +259,7 @@ function stageTick(sec, dt) {
     }
     l.stamp++
     f.stamp = true
-    link('BRASS COMPASS', 20)
+    link('BRASS COMPASS', compassPoints)
     audio.fx('ring')
     notifyGame(
       practice ? 'COMPASS BONUS' : prior < unlocked() ? 'NEW JACKET' : newOne ? 'COMPASS FOUND' : 'COMPASS BONUS'
@@ -292,7 +297,7 @@ function stageTick(sec, dt) {
           journal.duels++
           storeJournal()
         }
-        link('KITE BEATEN', 12)
+        link('KITE BEATEN', kitePoints)
       }
       f.trial = 2
     }
@@ -319,7 +324,7 @@ function stageTick(sec, dt) {
       if (abs(p.x - mark.l * LANE) < 1.13 && !p.inv) {
         f.won++
         audio.fx('style', f.won)
-        if (f.won === f.event.length) link('CLEAN ESCAPE', 15)
+        if (f.won === f.event.length) link('CLEAN ESCAPE', escapePoints)
       }
     }
   }
@@ -550,7 +555,7 @@ function rideFeature(f, dt) {
   ) {
     f.contact += dt
     if (f.contact > 0.185) {
-      link(f.move, 4)
+      link(f.move, featureMovePoints)
       f.bonus = true
     }
   }
