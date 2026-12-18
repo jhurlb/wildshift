@@ -240,15 +240,18 @@ function enterPractice(slot) {
   }
   practice = { slot, start: D }
 }
-function ready(slot = null) {
-  resetRunState()
-  if (slot !== null) enterPractice(slot)
+function clearWorld() {
   particles = []
   hazards = []
   tokens = []
   usedControls = false
   resetTrails()
   resetTraffic()
+}
+function ready(slot = null) {
+  resetRunState()
+  if (slot !== null) enterPractice(slot)
+  clearWorld()
   extend()
   Object.assign(runner, {
     ride: newRide(),
