@@ -1,7 +1,19 @@
 'use strict'
+import { PI, TAU, abs, at, ball, box, clamp, cos, cyl, draw, gem, half, mesh, quad, rod, sin, step } from './render.js'
+import { pebble, softPuff } from './models.js'
+import { fallContact, fallFrame } from './impacts.js'
+import { cream, ink, orange, signs, tilt } from './route.js'
+import { axisOf, cross3, dot3, frameAxes, pointInFrame, unit3 } from './attachments.js'
+import { mixPoint, mount, rigPose } from './motion.js'
+import { renderRider } from './rider.js'
+import { vermilion } from './coast.js'
+import { linen } from './strand.js'
+import { alloy, graphite } from './crossings.js'
+import { broadLeaves, iceSlab, vergeGable } from './frontierScenes.js'
+import { wildGear } from './travel.js'
 // A fall uses only normalized impact time. No simulation state, clocks or
 // random streams advance while the player is looking at the last frame.
-const frontierFall = (() => {
+export const frontierFall = (() => {
   const arch = t => 4 * t * (1 - t)
   const thump = (u, start, period) => (u < start ? 0 : sin(((u - start) * TAU) / period) * Math.exp(-9 * (u - start)))
   function local(p, draw) {
