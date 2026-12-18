@@ -185,6 +185,7 @@ function touchdown() {
   } else link(title, trickPoints, true)
 }
 const waveLaunchPoints = 5,
+  waveLaunchWindow = 0.36,
   perfectTransferPoints = 10,
   driftPoints = 3,
   driftDistance = 1.51,
@@ -220,7 +221,7 @@ function lineInput(a) {
   }
   if (a === 'up' && !p.airTime) {
     const f = l.forks.get(s.start)
-    if (f?.move === 'LAUNCH' && launchLane(f.skill) && abs(f.skill.s - D) / speed < 0.36 && !f.bonus) {
+    if (f?.move === 'LAUNCH' && launchLane(f.skill) && abs(f.skill.s - D) / speed < waveLaunchWindow && !f.bonus) {
       const { s, l: lane } = f.skill
       l.lift = 0.59
       l.wake = { at: D, l: lane, speed, height: 1.97 + l.lift, end: s + 4 * coinGap(s) + 0.01 }
