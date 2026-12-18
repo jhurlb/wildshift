@@ -200,8 +200,6 @@ export const frontierFall = (() => {
     )
   }
   function hitchhiker(u, a) {
-    // Brake noise startles a gull. It folds its wings and plants both feet
-    // on the stalled bicycle's handlebar as the skid comes to a stop.
     const f = step(0.136, 0.754, u),
       rest = step(0.636, 0.812, u)
     if (!f) return
@@ -249,7 +247,6 @@ export const frontierFall = (() => {
       local(q, () => hitchhiker(u, a))
     })
     local(q, () => {
-      // A tyre mark unfurls behind the panicked skid.
       for (let j = 0; j < 19; j++) {
         const t = (skid * (j + 0.5)) / 19
         const angle = 2.351 * a * t
@@ -403,7 +400,6 @@ export const frontierFall = (() => {
       local(q, () => {
         const s = step(0.217, 0.429, u)
         if (s) {
-          // Reeds caught on the fan cage and one last amphibious stowaway.
           for (let j = 0; j < 9; j++) {
             const t = 2.41 * j,
               b = 0.676 * sin(t),
@@ -441,8 +437,6 @@ export const frontierFall = (() => {
     })
   }
   function gust(q, o, u, a) {
-    // Pivot on the leeward wheels. The sail almost tips, catches a
-    // second gust and rights itself, with one smaller rebound.
     const t = step(0, 0.638, u),
       gust = arch(t),
       land = thump(u, 0.556, 0.26)
@@ -472,8 +466,6 @@ export const frontierFall = (() => {
     })
   }
   function pressure(q, o, u, a) {
-    // A burst from the vent lifts the front wheel. The swingarm takes
-    // the second landing while the newly cooled stones bounce clear.
     const wheel = 1.141 * arch(step(0.011, 0.471, u)),
       bounce = thump(u, 0.547, 0.24)
     const gust = arch(step(0.121, 0.581, u)),
@@ -523,8 +515,7 @@ export const frontierFall = (() => {
       }
     })
   }
-  // Paired silk gores make one vented, scalloped canopy. The lines run
-  // from the actual grip locations to the seams that take their tension.
+  // The lines run from the actual grip locations to the seams that take their tension.
   const gore = (() => {
     const out = []
     function point(i, j) {
