@@ -17,7 +17,8 @@ const root=path.join(__dirname,'..')
 const git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8',maxBuffer:1<<28})
 const files=only.length?only:git('diff','--name-only',ref,'--','dist/*.js').split('\n').filter(Boolean)
 
-const tree=code=>strip(acorn.parse(code,{ecmaVersion:'latest',sourceType:'script'}))
+const {erase}=require('./net/erase.cjs')
+const tree=code=>strip(acorn.parse(erase(code,'a game script'),{ecmaVersion:'latest',sourceType:'script'}))
 function strip(node){
  // A lone semicolon in a statement list is a no-op; formatting without semicolons adds them before ( and [.
  if(Array.isArray(node))return node.filter(n=>n?.type!=='EmptyStatement').map(strip)

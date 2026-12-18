@@ -5,6 +5,7 @@ const path=require('node:path')
 const zlib=require('node:zlib')
 const crypto=require('node:crypto')
 const {fork}=require('node:child_process')
+const {erase}=require('./erase.cjs')
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
 
 const root=path.resolve(__dirname,'../..')
@@ -423,7 +424,7 @@ function loadSources(o){
  const dist=path.resolve(o.dist||path.join(root,'dist'));
  const names=fs.readdirSync(dist).filter(n=>n.endsWith('.js')).sort();
  const files=new Map();
- for(const name of names)files.set(name,{name,text:fs.readFileSync(path.join(dist,name),'utf8')});
+ for(const name of names)files.set(name,{name,text:erase(fs.readFileSync(path.join(dist,name),'utf8'),name)});
  return {dist,names,files}
 }
 function parseFiles(src,names){
