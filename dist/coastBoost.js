@@ -1,7 +1,36 @@
 'use strict'
+import { uiState } from './failsafe.js'
+import {
+  abs,
+  at,
+  cam,
+  clamp,
+  cos,
+  draw,
+  fade,
+  floor,
+  gem,
+  geomDetail,
+  half,
+  max,
+  min,
+  mix,
+  rod,
+  sin,
+  sqrt,
+  step
+} from './render.js'
+import { softPuff } from './models.js'
+import { kartSpits } from './boostAudio.js'
+import { fleck, hullMesh } from './worldModels.js'
+import { height, mod, section, signs, skyState } from './route.js'
+import { newestTrack, newestVortex, trackList, vortexList } from './dynamics.js'
+import { axisOf, dot3, pointInFrame } from './attachments.js'
+import { boostSeconds } from './boost.js'
+import { kartOutlet } from './karts.js'
 // Only the live rider gets a set of thrust contacts. This short-lived
 // reference stays on this frame's pose, never on an echo or a rewind save.
-function coastBoostPose(m, p, o) {
+export function coastBoostPose(m, p, o) {
   if (o.studio || o.neutral || p.fall) return
   if (o.id !== 6) return coastDrivePose(m, p, o)
   const ride = o.kart
@@ -19,7 +48,7 @@ function coastBoostPose(m, p, o) {
   m.shoulder -= 0.038 * m.r.steer * load
   m.neckLift = 0.066 * load
 }
-function coastBoostWake(o) {
+export function coastBoostWake(o) {
   const gear = o.boostGear
   if (!gear?.boost) return
   if (o.id === 6) {
@@ -33,7 +62,7 @@ function coastBoostWake(o) {
 
 // Pressure pulses share the five attacks in the engine sound.
 // The two outlets are also the sources of the warm local light.
-const exhaustLight = { power: 0, left: [0, 0, 0], right: [0, 0, 0] }
+export const exhaustLight = { power: 0, left: [0, 0, 0], right: [0, 0, 0] }
 const exhaustPlume = hullMesh(
   [
     [0, 0, 0],
@@ -171,7 +200,7 @@ function coastDrivePose(m, p, o) {
     m.neckLift = (m.neckLift || 0) + 0.093 * load
   }
 }
-function coastDriveArms(m, o, a, hand, elbow) {
+export function coastDriveArms(m, o, a, hand, elbow) {
   const w = m.coastDrive
   if (o.id === 0) {
     const front = step(0.243, -0.363, hand[2])
