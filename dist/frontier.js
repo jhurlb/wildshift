@@ -1,182 +1,369 @@
-'use strict';
+'use strict'
 // A second itinerary. Adjacent chapters share water, snow or terrain
 // at each transfer. 'id' selects a handling and audio family only.
-const frontier=[
- // name, ride, family, rig, sky, fog, surface, grade, route, event, move, branch, incident
- ['BREAKBULK','BMX',8,'atv',0x7695ac,0xbdced1,0x777779,0,'BONDED SHED','YARD LIGHTS','TABLETOP',6,6],
- ['AZURE COAST','ROAD BIKE',7,'atv',0x507fa9,0xd8dece,0x585760,-.062,'HIGH ROAD','AIR SHOW','CROSS UP',7,1],
- ['ROOT SOUND','AIRBOAT',3,'jet',0x88a89c,0xa7c3b1,0x157d81,0,'CANOPY','SQUALL','FAN TURN',8,8],
- ['OLD ESTUARY','KAYAK',3,'kart',0x577f8d,0xb3cbd0,0x2f9094,0,'ARCHES','WHALE SONG','BOOF',1,3],
- ['SPILLWAY','RAFT',3,'kart',0x6c8694,0xc4d4d5,0x3b757d,-.073,'OUTLET','WHITEWATER','REBOUND',3,2],
- ['SALT MIRROR','LAND YACHT',6,'kart',0x669bd4,0xe6e2df,0xdacfc2,0,'WIND GATES','DUST FRONT','SAIL TRIM',4,8],
- ['CINDER CONE','MOTOCROSS',8,'atv',0x947674,0xcca995,0x55403a,.093,'LAVA TUBE','ASH FALL','MOTO WHIP',1,8],
- ['RED NARROWS','HANG GLIDER',1,'fly',0x518caa,0xe5b391,0x9d5733,-.153,'SLOT CANYON','AIRLIFT','WINGOVER',1,1],
- ['FIR LINE','DOWNHILL MTB',8,'atv',0x6592ac,0xc5d8d1,0x755642,-.138,'OLD GROWTH','ROCKFALL','X UP',2,2],
- ['NORTH PASS','SNOWMOBILE',8,'atv',0x5e7794,0xccd6e8,0xc8e1ef,-.081,'BLUE ICE','WHITEOUT','SLED WHIP',2,2],
- ['STILL FJORD','ICE SKATES',7,'inline',0x537f9f,0xc7deeb,0x88b9c8,0,'ICE PALACE','POLAR LIGHTS','SPLIT LEAP',1,4],
- ['RAIN STEPS','LONGBOARD',4,'skate',0x56657d,0x92a7b8,0x3e4c57,-.105,'UPPER DECK','POWER CUT','360 SHUVIT',7,7]
-].map(([name,ride,id,rig,sky,fog,ground,grade,path,event,trick,branch,incident],i)=>({
- name,ride,id,rig,sky,fog,ground,grade,path,event,trick,branch,incident,
- cycle:[0,1,6,8].includes(i),water:i>=2&&i<=4,rise:[2,6,0,0,0,0,5,-6,-4,-3,0,7][i]
-}));
+const frontier = [
+  // name, ride, family, rig, sky, fog, surface, grade, route, event, move, branch, incident
+  ['BREAKBULK', 'BMX', 8, 'atv', 0x7695ac, 0xbdced1, 0x777779, 0, 'BONDED SHED', 'YARD LIGHTS', 'TABLETOP', 6, 6],
+  [
+    'AZURE COAST',
+    'ROAD BIKE',
+    7,
+    'atv',
+    0x507fa9,
+    0xd8dece,
+    0x585760,
+    -0.062,
+    'HIGH ROAD',
+    'AIR SHOW',
+    'CROSS UP',
+    7,
+    1
+  ],
+  ['ROOT SOUND', 'AIRBOAT', 3, 'jet', 0x88a89c, 0xa7c3b1, 0x157d81, 0, 'CANOPY', 'SQUALL', 'FAN TURN', 8, 8],
+  ['OLD ESTUARY', 'KAYAK', 3, 'kart', 0x577f8d, 0xb3cbd0, 0x2f9094, 0, 'ARCHES', 'WHALE SONG', 'BOOF', 1, 3],
+  ['SPILLWAY', 'RAFT', 3, 'kart', 0x6c8694, 0xc4d4d5, 0x3b757d, -0.073, 'OUTLET', 'WHITEWATER', 'REBOUND', 3, 2],
+  [
+    'SALT MIRROR',
+    'LAND YACHT',
+    6,
+    'kart',
+    0x669bd4,
+    0xe6e2df,
+    0xdacfc2,
+    0,
+    'WIND GATES',
+    'DUST FRONT',
+    'SAIL TRIM',
+    4,
+    8
+  ],
+  [
+    'CINDER CONE',
+    'MOTOCROSS',
+    8,
+    'atv',
+    0x947674,
+    0xcca995,
+    0x55403a,
+    0.093,
+    'LAVA TUBE',
+    'ASH FALL',
+    'MOTO WHIP',
+    1,
+    8
+  ],
+  [
+    'RED NARROWS',
+    'HANG GLIDER',
+    1,
+    'fly',
+    0x518caa,
+    0xe5b391,
+    0x9d5733,
+    -0.153,
+    'SLOT CANYON',
+    'AIRLIFT',
+    'WINGOVER',
+    1,
+    1
+  ],
+  ['FIR LINE', 'DOWNHILL MTB', 8, 'atv', 0x6592ac, 0xc5d8d1, 0x755642, -0.138, 'OLD GROWTH', 'ROCKFALL', 'X UP', 2, 2],
+  [
+    'NORTH PASS',
+    'SNOWMOBILE',
+    8,
+    'atv',
+    0x5e7794,
+    0xccd6e8,
+    0xc8e1ef,
+    -0.081,
+    'BLUE ICE',
+    'WHITEOUT',
+    'SLED WHIP',
+    2,
+    2
+  ],
+  [
+    'STILL FJORD',
+    'ICE SKATES',
+    7,
+    'inline',
+    0x537f9f,
+    0xc7deeb,
+    0x88b9c8,
+    0,
+    'ICE PALACE',
+    'POLAR LIGHTS',
+    'SPLIT LEAP',
+    1,
+    4
+  ],
+  [
+    'RAIN STEPS',
+    'LONGBOARD',
+    4,
+    'skate',
+    0x56657d,
+    0x92a7b8,
+    0x3e4c57,
+    -0.105,
+    'UPPER DECK',
+    'POWER CUT',
+    '360 SHUVIT',
+    7,
+    7
+  ]
+].map(([name, ride, id, rig, sky, fog, ground, grade, path, event, trick, branch, incident], i) => ({
+  name,
+  ride,
+  id,
+  rig,
+  sky,
+  fog,
+  ground,
+  grade,
+  path,
+  event,
+  trick,
+  branch,
+  incident,
+  cycle: [0, 1, 6, 8].includes(i),
+  water: i >= 2 && i <= 4,
+  rise: [2, 6, 0, 0, 0, 0, 5, -6, -4, -3, 0, 7][i]
+}))
 // The itinerary can change without renumbering ride IDs, stamps, vehicle
 // rigs, challenge records, or audio. Only the slot indexes the lap edges.
-const frontierOrder=[0,1,4,3,2,5,6,7,9,10,8,11];
-const frontierLaps=[];
-function frontierGrade(w,u,len){
- if(w!==frontier[7])return w.grade*(curveInt(u,60)-curveInt(u-len+60,60));
- // Descend along the canyon river, then catch a long ridge updraft.
- // Integrate eased changes of slope to keep both end tangents horizontal.
- const shoulder=min(238,.22*len),lift=.202;
- return w.grade*curveInt(u,60)+(lift-w.grade)*curveInt(u-.374*len+shoulder*.5,shoulder)
-        -lift*curveInt(u-len+108,108)
+const frontierOrder = [0, 1, 4, 3, 2, 5, 6, 7, 9, 10, 8, 11]
+const frontierLaps = []
+function frontierGrade(w, u, len) {
+  if (w !== frontier[7]) return w.grade * (curveInt(u, 60) - curveInt(u - len + 60, 60))
+  // Descend along the canyon river, then catch a long ridge updraft.
+  // Integrate eased changes of slope to keep both end tangents horizontal.
+  const shoulder = min(238, 0.22 * len),
+    lift = 0.202
+  return (
+    w.grade * curveInt(u, 60) +
+    (lift - w.grade) * curveInt(u - 0.374 * len + shoulder * 0.5, shoulder) -
+    lift * curveInt(u - len + 108, 108)
+  )
 }
-function frontierCourse(d){
- while(!frontierLaps.length||d>=frontierLaps.at(-1).finish){
-  const prev=frontierLaps.at(-1),base=prev?.finish||0,edges=[base],heights=[prev?.heights.at(-1)||0];
-  let until=prev?.until||0;
-  for(const index of frontierOrder){
-   const ride=frontier[index];
-   until+=ride.water?34:33;
-   const end=Math.round(positionAt(until)/20)*20;
-   const len=end-edges.at(-1);
-   heights.push(heights.at(-1)+frontierGrade(ride,len,len));edges.push(end)
+function frontierCourse(d) {
+  while (!frontierLaps.length || d >= frontierLaps.at(-1).finish) {
+    const prev = frontierLaps.at(-1),
+      base = prev?.finish || 0,
+      edges = [base],
+      heights = [prev?.heights.at(-1) || 0]
+    let until = prev?.until || 0
+    for (const index of frontierOrder) {
+      const ride = frontier[index]
+      until += ride.water ? 34 : 33
+      const end = Math.round(positionAt(until) / 20) * 20
+      const len = end - edges.at(-1)
+      heights.push(heights.at(-1) + frontierGrade(ride, len, len))
+      edges.push(end)
+    }
+    const finish = edges.at(-1)
+    frontierLaps.push({
+      base,
+      finish,
+      edges,
+      until,
+      heights,
+      round: frontierLaps.length,
+      cliff: edges[7],
+      summit: edges[8],
+      lake: edges[10],
+      pier: finish + 300,
+      circuit: finish + 500,
+      dive: finish + 800,
+      bore: finish + 850,
+      beach: finish + 900,
+      city: edges[11]
+    })
   }
-  const finish=edges.at(-1);
-  frontierLaps.push({base,finish,edges,until,heights,round:frontierLaps.length,
-   cliff:edges[7],summit:edges[8],lake:edges[10],pier:finish+300,circuit:finish+500,
-   dive:finish+800,bore:finish+850,beach:finish+900,city:edges[11]})
- }
- let i=frontierLaps.length-1;
- while(i&&d<frontierLaps[i].base)i--;
- return frontierLaps[i]
+  let i = frontierLaps.length - 1
+  while (i && d < frontierLaps[i].base) i--
+  return frontierLaps[i]
 }
-function frontierSection(d){
- const track=frontierCourse(d),e=track.edges;
- let slot=0;
- while(d>=e[slot+1])slot++;
- const index=frontierOrder[slot],wild=frontier[index],start=e[slot],finish=e[slot+1];
- const prev=frontier[frontierOrder[mod(slot-1,frontierOrder.length)]];
- const after=frontier[frontierOrder[(slot+1)%frontierOrder.length]];
- return {start,finish,u:d-start,end:finish-d,len:finish-start,track,index,slot,wild,prev,after,
-         id:wild.id,next:after.id,round:track.round}
-}
-function wildHeight(d){
- const sec=frontierSection(d),{slot,track,u,len,wild}=sec;
- return track.heights[slot]+frontierGrade(wild,u,len)+branchHeight(d,sec)
-}
-function wildPose(s){
- const sec=section(s),{index,wild,id}=sec;
- const dt=sec.u<sec.end?sec.u/speedAt(sec.start):-sec.end/speedAt(sec.finish);
- const other=dt>=0?sec.prev:sec.after;
- const cross=sec.start||dt<0?step(.54,-.54,abs(dt)):0;
- const hop=sec.start||dt<0?step(.66,0,abs(dt))*(wild.water&&other.water?.56:1.08):0;
- const o={s,id,wild,index,other,cross,dt,hop,fly:0,inline:0,run:0,snow:0,jet:0,skate:0,swim:0,surf:0,atv:0,kart:0,
-  a:70,b:50,c:45,dive:-45,bore:-45,shore:45,e:40,f:-40,street:-40,end:-40};
- o[wild.rig]=1-cross;o[other.rig]+=cross;o.air=o.fly;
- return o
-}
-function wildWeather(s){
- const {index,wild,after,end,u,track}=section(s);
- const t=step(100,0,end);
- const local=(i,j)=>+(i===j)*step(0,66,u)*step(0,71,end);
- const w=skyState;
- const glacier=step(track.summit-312,track.summit-31,s);
- const thaw=step(track.lake+169,track.lake-33,s);
- w.region[0]=local(index,7)*(1-.71*glacier);
- w.region[1]=glacier*thaw*(1-.47*local(index,10));
- if(index===7)w.airData[0]=mod(height(s)-track.heights[7]+51.7,103.4)-51.7;
- w.region[2]=mix(+wild.water,+after.water,t);
- w.airData[1]=.47*w.region[2];
- w.submerged=0;
- // The night market has a pair of street lamps on every other bay.
- // The coast viaduct and the frozen inlet share handling with the city,
- // but neither of them has the city's paired sodium lights.
- if(index===11)w.lamps=[w.lamps[0],20,5.61];
- else if(index===1||index===10)w.lamps[0]=0;
- const day=.24+.76*w.day;
- const blend=index===7?max(t,glacier):t;
- pal.sky=fade(pal.sky,fade(wild.sky,after.sky,blend),day*.73);
- pal.haze=fade(pal.haze,fade(wild.fog,after.fog,blend),day*.71)
-}
-function frontierWorld(close){
- const first=max(5,Math.ceil((D-27)/10)*10+5);
- // Keep the physical surface under late-lap traffic and rewards.
- // Far bays share the existing meshes and grade, without building
- // distant streets, spectators, trees, lane guides or moving props.
- const reach=close?61:max(166,sightRange()+48);
- for(let s=first;s<D+reach;s+=10){
-  if(!close&&s-D<61)continue;
-  const sec=section(s),d=s-D;
-  if(d>=166&&sec.index===7&&min(sec.u,sec.end)>110)continue;
-  occlusion=step(118,166,d);
-  if(d<166)seed=(s+97)*41761;
-  here(s,()=>{
-   wildTrack(s,sec,reach);
-   if(d<166)frontierScene(s,sec,stageAt(s))
-  })
- }
- occlusion=0
-}
-function wildTrack(s,sec,reach=166){
- const {index:i,wild:w,u,end}=sec,flight=i===7;
- const mat=[6.06,3.32,2.16,2.16,2.16,2.628,2.674,0,2.671,2.6,2.644,3.32][i];
- const adjacent=u<end?sec.prev:sec.after;
- const overlap=step(72,0,min(u,end))*.5;
- let ground=fade(w.ground,adjacent.ground,overlap);
- if(i===8&&u<196)ground=fade(w.ground,0xb8d7dc,step(196,0,u));
- if(i===9||i===10)ground=w.ground;
- if(i===9&&end<105)ground=fade(w.ground,0xabc7d4,step(105,0,end));
- // The lee of the volcano accumulates windblown ash on the salt.
- // These gradients are sampled continuously within each ten-metre bay.
- if(i===5&&end<84)ground=fade(frontier[6].ground,w.ground,end/84);
- if(i===6)ground=fade(u<38?fade(0x554049,w.ground,u/38):w.ground,
-                  0x9d5733,step(77,0,end));
- if(i===10)ground=fade(w.ground,0xe2eff3,step(53,0,min(u,end)));
- if(i===5&&u<83)ground=fade(w.ground,0x94b8b8,step(83,0,u));
- const fadeOut=occlusion;
- if(reach>166)occlusion=step(reach-48,reach,s-D);
- const beforeSubject=laneSubject;
- if(speed>103&&s-D>21)laneSubject=-2;
- if(w.water){
-  const surface=fadeOut===1?farWater[quality?1:0]:quality?inlandWater:seaSurface[0];
-  draw(surface,0,-.62,0,42,1.24,10,ground,2.16)
- }else if(!flight){
-  const span=i===1||i===11?11.6:i===0?96:82;
-  draw(span>30?broadCourseTile:cube,0,-1.2,0,span,2.4,10,ground,mat);
- }
- if(flight)gliderShelf(s,sec,fadeOut);
- laneSubject=beforeSubject;
- occlusion=fadeOut;
- if(fadeOut===1)return;
- if(w.water){
-  for(let a of signs){
-   box(a*38,-.564,0,34,1,10,0x266281,2.105);
-   if(u%20===15){
-    const z=i===4?2.117:0; // Moor downstream of the face of each outlet.
-    at(4.98*a,waveY(a*4.98,s-z,time),z,0,0,.12*cos(s+time),buoy,.75)
-   }
+function frontierSection(d) {
+  const track = frontierCourse(d),
+    e = track.edges
+  let slot = 0
+  while (d >= e[slot + 1]) slot++
+  const index = frontierOrder[slot],
+    wild = frontier[index],
+    start = e[slot],
+    finish = e[slot + 1]
+  const prev = frontier[frontierOrder[mod(slot - 1, frontierOrder.length)]]
+  const after = frontier[frontierOrder[(slot + 1) % frontierOrder.length]]
+  return {
+    start,
+    finish,
+    u: d - start,
+    end: finish - d,
+    len: finish - start,
+    track,
+    index,
+    slot,
+    wild,
+    prev,
+    after,
+    id: wild.id,
+    next: after.id,
+    round: track.round
   }
- }else if(!flight){
-  // Support the settlement and the two lips of the ravine down to the valley floor.
-  if(i===11){
-   const y=branchHeight(s,sec);
-   // Shops and towers stay rooted in the street below the raised deck.
-   box(0,-9.25-y,0,81,18.24,10,0x53545a,3.32);
-   if(y>2.16)for(const a of signs){
-    box(a*3.772,-.5*(y+2.166),0,1.237,y-1.81,2.761,0x736e64,6.07);
-    box(a*3.736,-2.471,0,3.071,.731,3.446,0x534d44,6.09)
-   }
+}
+function wildHeight(d) {
+  const sec = frontierSection(d),
+    { slot, track, u, len, wild } = sec
+  return track.heights[slot] + frontierGrade(wild, u, len) + branchHeight(d, sec)
+}
+function wildPose(s) {
+  const sec = section(s),
+    { index, wild, id } = sec
+  const dt = sec.u < sec.end ? sec.u / speedAt(sec.start) : -sec.end / speedAt(sec.finish)
+  const other = dt >= 0 ? sec.prev : sec.after
+  const cross = sec.start || dt < 0 ? step(0.54, -0.54, abs(dt)) : 0
+  const hop = sec.start || dt < 0 ? step(0.66, 0, abs(dt)) * (wild.water && other.water ? 0.56 : 1.08) : 0
+  const o = {
+    s,
+    id,
+    wild,
+    index,
+    other,
+    cross,
+    dt,
+    hop,
+    fly: 0,
+    inline: 0,
+    run: 0,
+    snow: 0,
+    jet: 0,
+    skate: 0,
+    swim: 0,
+    surf: 0,
+    atv: 0,
+    kart: 0,
+    a: 70,
+    b: 50,
+    c: 45,
+    dive: -45,
+    bore: -45,
+    shore: 45,
+    e: 40,
+    f: -40,
+    street: -40,
+    end: -40
   }
-  if(i===9&&u<110||i===6&&end<110)box(0,-24,0,81.94,46,10,i===9?0x69747a:0x79533c,3.45)
- }
- frontierGuides(s,sec);
- frontierHandoff(s,sec)
+  o[wild.rig] = 1 - cross
+  o[other.rig] += cross
+  o.air = o.fly
+  return o
+}
+function wildWeather(s) {
+  const { index, wild, after, end, u, track } = section(s)
+  const t = step(100, 0, end)
+  const local = (i, j) => +(i === j) * step(0, 66, u) * step(0, 71, end)
+  const w = skyState
+  const glacier = step(track.summit - 312, track.summit - 31, s)
+  const thaw = step(track.lake + 169, track.lake - 33, s)
+  w.region[0] = local(index, 7) * (1 - 0.71 * glacier)
+  w.region[1] = glacier * thaw * (1 - 0.47 * local(index, 10))
+  if (index === 7) w.airData[0] = mod(height(s) - track.heights[7] + 51.7, 103.4) - 51.7
+  w.region[2] = mix(+wild.water, +after.water, t)
+  w.airData[1] = 0.47 * w.region[2]
+  w.submerged = 0
+  // The night market has a pair of street lamps on every other bay.
+  // The coast viaduct and the frozen inlet share handling with the city,
+  // but neither of them has the city's paired sodium lights.
+  if (index === 11) w.lamps = [w.lamps[0], 20, 5.61]
+  else if (index === 1 || index === 10) w.lamps[0] = 0
+  const day = 0.24 + 0.76 * w.day
+  const blend = index === 7 ? max(t, glacier) : t
+  pal.sky = fade(pal.sky, fade(wild.sky, after.sky, blend), day * 0.73)
+  pal.haze = fade(pal.haze, fade(wild.fog, after.fog, blend), day * 0.71)
+}
+function frontierWorld(close) {
+  const first = max(5, Math.ceil((D - 27) / 10) * 10 + 5)
+  // Keep the physical surface under late-lap traffic and rewards.
+  // Far bays share the existing meshes and grade, without building
+  // distant streets, spectators, trees, lane guides or moving props.
+  const reach = close ? 61 : max(166, sightRange() + 48)
+  for (let s = first; s < D + reach; s += 10) {
+    if (!close && s - D < 61) continue
+    const sec = section(s),
+      d = s - D
+    if (d >= 166 && sec.index === 7 && min(sec.u, sec.end) > 110) continue
+    occlusion = step(118, 166, d)
+    if (d < 166) seed = (s + 97) * 41761
+    here(s, () => {
+      wildTrack(s, sec, reach)
+      if (d < 166) frontierScene(s, sec, stageAt(s))
+    })
+  }
+  occlusion = 0
+}
+function wildTrack(s, sec, reach = 166) {
+  const { index: i, wild: w, u, end } = sec,
+    flight = i === 7
+  const mat = [6.06, 3.32, 2.16, 2.16, 2.16, 2.628, 2.674, 0, 2.671, 2.6, 2.644, 3.32][i]
+  const adjacent = u < end ? sec.prev : sec.after
+  const overlap = step(72, 0, min(u, end)) * 0.5
+  let ground = fade(w.ground, adjacent.ground, overlap)
+  if (i === 8 && u < 196) ground = fade(w.ground, 0xb8d7dc, step(196, 0, u))
+  if (i === 9 || i === 10) ground = w.ground
+  if (i === 9 && end < 105) ground = fade(w.ground, 0xabc7d4, step(105, 0, end))
+  // The lee of the volcano accumulates windblown ash on the salt.
+  // These gradients are sampled continuously within each ten-metre bay.
+  if (i === 5 && end < 84) ground = fade(frontier[6].ground, w.ground, end / 84)
+  if (i === 6) ground = fade(u < 38 ? fade(0x554049, w.ground, u / 38) : w.ground, 0x9d5733, step(77, 0, end))
+  if (i === 10) ground = fade(w.ground, 0xe2eff3, step(53, 0, min(u, end)))
+  if (i === 5 && u < 83) ground = fade(w.ground, 0x94b8b8, step(83, 0, u))
+  const fadeOut = occlusion
+  if (reach > 166) occlusion = step(reach - 48, reach, s - D)
+  const beforeSubject = laneSubject
+  if (speed > 103 && s - D > 21) laneSubject = -2
+  if (w.water) {
+    const surface = fadeOut === 1 ? farWater[quality ? 1 : 0] : quality ? inlandWater : seaSurface[0]
+    draw(surface, 0, -0.62, 0, 42, 1.24, 10, ground, 2.16)
+  } else if (!flight) {
+    const span = i === 1 || i === 11 ? 11.6 : i === 0 ? 96 : 82
+    draw(span > 30 ? broadCourseTile : cube, 0, -1.2, 0, span, 2.4, 10, ground, mat)
+  }
+  if (flight) gliderShelf(s, sec, fadeOut)
+  laneSubject = beforeSubject
+  occlusion = fadeOut
+  if (fadeOut === 1) return
+  if (w.water) {
+    for (let a of signs) {
+      box(a * 38, -0.564, 0, 34, 1, 10, 0x266281, 2.105)
+      if (u % 20 === 15) {
+        const z = i === 4 ? 2.117 : 0 // Moor downstream of the face of each outlet.
+        at(4.98 * a, waveY(a * 4.98, s - z, time), z, 0, 0, 0.12 * cos(s + time), buoy, 0.75)
+      }
+    }
+  } else if (!flight) {
+    // Support the settlement and the two lips of the ravine down to the valley floor.
+    if (i === 11) {
+      const y = branchHeight(s, sec)
+      // Shops and towers stay rooted in the street below the raised deck.
+      box(0, -9.25 - y, 0, 81, 18.24, 10, 0x53545a, 3.32)
+      if (y > 2.16)
+        for (const a of signs) {
+          box(a * 3.772, -0.5 * (y + 2.166), 0, 1.237, y - 1.81, 2.761, 0x736e64, 6.07)
+          box(a * 3.736, -2.471, 0, 3.071, 0.731, 3.446, 0x534d44, 6.09)
+        }
+    }
+    if ((i === 9 && u < 110) || (i === 6 && end < 110))
+      box(0, -24, 0, 81.94, 46, 10, i === 9 ? 0x69747a : 0x79533c, 3.45)
+  }
+  frontierGuides(s, sec)
+  frontierHandoff(s, sec)
 }
 
 // Stable course coordinates let the glints move with the eye without the
 // fractures swimming underneath. Both surfaces use the same optional mirror.
-const frontierSurface=`
+const frontierSurface = `
  // A negative lane mask identifies the supporting road or water.
  // Retain more haze here than on the actors, and merge the shoulders
  // with the horizon before the detailed banks and guardrails end.
@@ -336,4 +523,4 @@ const frontierSurface=`
    c+=vec3(.087,.104,.015)*tips;
    emission+=c*(.062+.21*max(0.,-ndl)+.104*sq(1.-ndv))*sunlight;
  }
-`;
+`
