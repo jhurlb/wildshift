@@ -152,7 +152,8 @@ function mountainCrossing(s, sec) {
   for (const a of signs) {
     gorgePortal(a, s, snow)
     for (let i = 0; i < 4; i++) {
-      const x = mod(time * (a < 0 ? 15.31 : 12.93) + i * 28.2 + 3 * sin(s + i * 2.981) + a * 6.117, 112.8) - 56.4
+      const x =
+        mod(runState.time * (a < 0 ? 15.31 : 12.93) + i * 28.2 + 3 * sin(s + i * 2.981) + a * 6.117, 112.8) - 56.4
       if (abs(x) > 53.93) continue
       const bus = a < 0 && i === 2
       at(a * x, deckHeight, a * 1.621, 0, a * half, 0, () => overpassVehicle(liveries[mod(s + 2 * i + a, 8)], bus))
@@ -184,7 +185,7 @@ function skyMarkers(s, sec) {
   for (const a of signs)
     for (let i = -1; i <= 1; i++) {
       const z = i * 3.323,
-        sway = 0.032 * sin(time * 1.434 + 0.718 * (s - z) + a)
+        sway = 0.032 * sin(runState.time * 1.434 + 0.718 * (s - z) + a)
       occlusion = 1 - (1 - saved) * (0.52 + 0.182 * cos(0.72 * (s - z)))
       draw(softPuff, a * LANE * 0.5 + sway, -0.059 + 0.051 * cos(s - z), z, 0.105, 0.079, 2.331, 0xc5ebfa, 8.31)
     }
@@ -193,7 +194,7 @@ function skyMarkers(s, sec) {
   if (sec.u % 40 !== 5 || sec.end <= 28 || sec.u <= 20 || bridgeApproach(sec.u) < 10) return
   M = identity
   for (const a of signs) {
-    const wind = sin(s * 0.767 + time * 1.61 + a),
+    const wind = sin(s * 0.767 + runState.time * 1.61 + a),
       x = (5.76 + 0.123 * wind) * a,
       y = height(s) - runState.trackY,
       z = runState.D - s
@@ -211,9 +212,9 @@ function skyMarkers(s, sec) {
     for (let j = 1; j <= 5; j++) {
       const q = j * 0.2,
         next = [
-          x + a * (0.057 * sin(2.13 * time - j) * q),
+          x + a * (0.057 * sin(2.13 * runState.time - j) * q),
           top - 0.77 - 1.65 * q,
-          z + 0.42 * q + 0.212 * sin(3.241 * time - j) * q
+          z + 0.42 * q + 0.212 * sin(3.241 * runState.time - j) * q
         ]
       beam(p, next, (1.22 - q) * 0.227, j % 2 ? linen : color, cube, 0.038, 3.62)
       p = next

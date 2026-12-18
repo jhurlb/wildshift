@@ -18,7 +18,7 @@ function shieldControl(id) {
   if (id === 'shields') {
     shieldOrigin = uiState.mode
     shieldDraft = shieldStyle
-    shieldTime = time
+    shieldTime = runState.time
     uiState.mode = 'shields'
     return true
   }

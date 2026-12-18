@@ -101,7 +101,7 @@ function driftDeflection(q, t, cast) {
     return
   }
   const water = (s, x, z = 0) =>
-    tide ? boreLevel(q.x + x, runState.D - q.nose - s + z) : waveY(q.x + x, q.nose + s - z, time)
+    tide ? boreLevel(q.x + x, runState.D - q.nose - s + z) : waveY(q.x + x, q.nose + s - z, runState.time)
   function skip(n, b, edge, free, v, land, lift, rim, twist, splash = 0) {
     const [px, py, pz] = pieceCenter(q.parts[n][0])
     const end = 0.482,

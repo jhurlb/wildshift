@@ -1082,14 +1082,14 @@ function renderRider(p, source) {
                 -lean * 0.57 + 0.37 * (fly + pose.swim) - 0.117 * m.tuck - 0.273 * m.slide - brace + (m.neckLift || 0),
                 (m.look || 0) -
                   0.58 * board +
-                  0.106 * sin(time * 1.3) * (1 - p.age) +
+                  0.106 * sin(runState.time * 1.3) * (1 - p.age) +
                   0.36 * (1 - p.age) +
                   0.18 * m.swing * walking -
                   0.23 * m.cut -
                   0.22 * p.chest,
                 0.094 * turn + 0.034 * m.swing * walking,
                 () => {
-                  head(time, step(0.28, 0.92, max(pose.atv, pose.kart)), !pose.wild)
+                  head(runState.time, step(0.28, 0.92, max(pose.atv, pose.kart)), !pose.wild)
                   if (pose.swim > 0.05) diveMask(pose.swim)
                 },
                 0.792

@@ -45,7 +45,7 @@ function recordFrame(force = false) {
   }
   const scene = {
     D: runState.D,
-    time,
+    time: runState.time,
     speed: runState.speed,
     elapsed: runState.elapsed,
     score: runState.score,
@@ -126,7 +126,7 @@ function rewindPower() {
 }
 function restoreFrame(f) {
   runState.D = f.D
-  time = f.time
+  runState.time = f.time
   runState.elapsed = f.elapsed
   runState.speed = f.speed
   runState.score = f.score
@@ -170,7 +170,7 @@ function rewindTick(dt) {
   if (reel.age < rewindDuration) {
     // The camera follows a continuous path even on 144 Hz displays.
     const u = clamp((clock - f.elapsed) / max(1e-7, g.elapsed - f.elapsed))
-    time = mix(f.time, g.time, u)
+    runState.time = mix(f.time, g.time, u)
     runState.elapsed = clock
     runState.D = mix(f.D, g.D, u)
     runState.speed = mix(f.speed, g.speed, u)

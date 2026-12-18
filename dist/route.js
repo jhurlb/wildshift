@@ -247,7 +247,7 @@ function heavens() {
   // The last trace of the arc and the stars is already transparent.
   if (skyState.deck?.[2] === 0) return
   if (skyState.aurora > 0) {
-    at(0, -8, 0, 0, 0.052 * sin(time * 0.058), 0, () => draw(polarLights, 0, 0, 0, 1, 1, 1, 0xffffff, -3))
+    at(0, -8, 0, 0, 0.052 * sin(runState.time * 0.058), 0, () => draw(polarLights, 0, 0, 0, 1, 1, 1, 0xffffff, -3))
   }
   if (day < 0.62) {
     seed = 19327
@@ -257,7 +257,7 @@ function heavens() {
       const x = 144 * sin(az) * cos(elev),
         y = 144 * sin(elev),
         z = -144 * cos(az) * cos(elev)
-      let size = (0.09 + rnd() * 0.5) * (0.81 + 0.18 * sin(i + time * 2.1))
+      let size = (0.09 + rnd() * 0.5) * (0.81 + 0.18 * sin(i + runState.time * 2.1))
       draw(gem, x, y, z, size, size, size, fade(pal.sky, 0xe6fbff, (1 - day / 0.62) * (0.46 + 0.5 * rnd()) * br), -1.42)
     }
   }
@@ -272,6 +272,7 @@ const ink = 0x202a30,
   berry = 0xad452e
 const runState = {
   D: 0,
+  time: 0,
   trackY: 0,
   expedition: false,
   practice: null,
@@ -287,7 +288,6 @@ const runState = {
   usedControls: false,
   failureTip: ''
 }
-let time = 0
 // Match the straight chords between the ends of the ten-metre bays.
 // A tangent at one end can leave the other end well above the track.
 function bayLevel(s) {
@@ -469,11 +469,19 @@ function surf(s, sec) {
     for (let a of signs) box(a * 41.52, -0.559, 0, 41.1, 1, 10, 0x079cc8, 2.105)
     for (let a of signs) {
       for (let z of [-3, 0, 3])
-        draw(gem, a * LANE * 0.5, 0.027 + waveY(a * LANE * 0.5, s - z, time), z, 0.068, 0.033, 1.56, ice)
+        draw(gem, a * LANE * 0.5, 0.027 + waveY(a * LANE * 0.5, s - z, runState.time), z, 0.068, 0.033, 1.56, ice)
       if (u > (a > 0 ? 30 : 20))
-        at(a * 5.2, waveY(a * 5.2, s, time), 0, 0.058 * cos(s + time * 3), 0, 0.072 * sin(time * 2 + s), () => {
-          buoy()
-        })
+        at(
+          a * 5.2,
+          waveY(a * 5.2, s, runState.time),
+          0,
+          0.058 * cos(s + runState.time * 3),
+          0,
+          0.072 * sin(runState.time * 2 + s),
+          () => {
+            buoy()
+          }
+        )
     }
   }
   if (id === 4) pierSurface(s, sec)
@@ -510,7 +518,7 @@ function backdrop(s, sec, near) {
   }
 }
 function sailboat(x, y, z) {
-  at(x, y + 0.12 * sin(time + x), z, 0, 0.2, 0.068 * sin(time * 1.4 + z), () => {
+  at(x, y + 0.12 * sin(runState.time + x), z, 0, 0.2, 0.068 * sin(runState.time * 1.4 + z), () => {
     sloop()
   })
 }
@@ -529,7 +537,7 @@ const zeppelin = hullMesh(
   3
 )
 function airship(x, y, z) {
-  at(x, y + 0.48 * sin(time * 0.54), z, 0.037 * sin(time * 0.52), 0.56 * Math.sign(x), 0, () => {
+  at(x, y + 0.48 * sin(runState.time * 0.54), z, 0.037 * sin(runState.time * 0.52), 0.56 * Math.sign(x), 0, () => {
     hull(zeppelin, limestone, 6.53)
     at(0, 0, 0, half, 0, 0, () => draw(zeppelin, 0, 0, 0, 1.011, 0.995, 0.877, vermilion, 6.216))
     for (const side of signs) rod([0, 0, side * 6.74], [0, 0, side * 6.95], side < 0 ? 3.41 : 2.32, graphite, 0.914, 24)
@@ -539,7 +547,7 @@ function airship(x, y, z) {
       at(0, 0, 6.258, 0, 0, 0.79 * a, () => round(0, 0, 0, 0.221, 7.32, 2.181, 0.109, vermilion, 6.216))
       rod([0.56 * a, -2.41, 0.8], [1.473 * a, -2.389, 0.8], 0.123, alloy)
       rod([1.469 * a, -2.39, 0.51], [1.469 * a, -2.39, 1.15], 0.368, carbon, 0.56)
-      at(1.469 * a, -2.39, 1.12, 0, 0, time * 19, () => box(0, 0, 0, 0.136, 1.434, 0.095, graphite))
+      at(1.469 * a, -2.39, 1.12, 0, 0, runState.time * 19, () => box(0, 0, 0, 0.136, 1.434, 0.095, graphite))
     }
     ball(0, 0, 7.751, 0.174, 0.179, 0.182, 0xff6748, 3.94)
   })
@@ -558,7 +566,7 @@ function valleyEncounter(u, len, range = 0) {
   return 0
 }
 function rescuePosition() {
-  const t = time * 0.73
+  const t = runState.time * 0.73
   return [13.3 + 0.54 * sin(t), 3.93 + 0.531 * cos(t), 0.86 * cos(0.8 * t)]
 }
 function valleyTraffic(s, u, end) {
@@ -570,7 +578,7 @@ function valleyTraffic(s, u, end) {
     balloon(16.68, 3.19, 6.46, 1.23)
   }
   if (flyby === 4) {
-    const t = time * 0.73
+    const t = runState.time * 0.73
     at(...rescuePosition(), 0.043 * cos(t), -0.683 + 0.124 * sin(t * 0.63), -0.046 * sin(t), alpineRescue)
   }
 }
@@ -742,11 +750,11 @@ function boat(o, s, crewed = false, loose = false) {
   const c = o.color || orange
   at(
     0,
-    0.28 + waveY(o.l * LANE, s, time),
+    0.28 + waveY(o.l * LANE, s, runState.time),
     0,
-    -0.064 * power + 0.032 * sin(3 * time + o.s),
+    -0.064 * power + 0.032 * sin(3 * runState.time + o.s),
     0,
-    0.043 * sin(2.6 * time + o.s),
+    0.043 * sin(2.6 * runState.time + o.s),
     () => {
       at(0, 0, 0, half, 0, 0, () => draw(launchHull, 0, 0, 0, 1, 1, 1, linen, 3.16))
       at(0, 0.184, 0, half, 0, 0, () => draw(launchHull, 0, 0, 0, 1.016, 1.009, 0.688, c, 3.13))
@@ -773,7 +781,9 @@ function boat(o, s, crewed = false, loose = false) {
         box(a * 0.484, 0.364, -2.159, 0.342, 0.091, 0.042, c)
         rod([a * 0.484, 0.151, -2], [a * 0.484, -0.404, -2.119], 0.228, graphite, 0.63)
         rod([a * 0.484, -0.384, -2.069], [a * 0.484, -0.384, -2.262], 0.139, carbon)
-        at(a * 0.484, -0.384, -2.23, 0, 0, a * time * power * 9, () => ball(0, 0, 0, 0.342, 0.059, 0.047, alloy))
+        at(a * 0.484, -0.384, -2.23, 0, 0, a * runState.time * power * 9, () =>
+          ball(0, 0, 0, 0.342, 0.059, 0.047, alloy)
+        )
       }
       box(0, 1.443, 0.783, 0.049, 0.582, 0.07, cream)
       round(0, 1.761, -0.224, 1.854, 0.151, 2.21, 0.062, linen)
@@ -790,7 +800,7 @@ function hazard(o, s = obstacleS(o)) {
     x = actorX(o, s),
     offset = runState.D - s
   if (type && o.chapter === undefined && (id === 0 || id === 2)) return courseObstacle(o, x, s)
-  const phase = time + o.s
+  const phase = runState.time + o.s
   const rails = id === 0 && o.chapter === undefined ? trainFrame(s) : null
   at(x, (rails?.y ?? height(s)) - runState.trackY, offset, rails?.pitch ?? tilt(s), 0, 0, () => {
     if (o.chapter !== undefined) return wildHazard(o, s)
@@ -864,7 +874,7 @@ function beacon(x, level) {
       night = 1 - skyState.day
     if (night > 0)
       for (const a of signs) {
-        at(0, 13.013, 0, 0.041, 0.767 * time + (a < 0 ? PI : 0), 0, () => {
+        at(0, 13.013, 0, 0.041, 0.767 * runState.time + (a < 0 ? PI : 0), 0, () => {
           cyl(0, 0, 0.942, 0.446, 0.91, cream, 1, 12, 3.94)
           for (let j = 0; j < 3; j++) {
             const d = [3.84, 10.58, 22.83][j],

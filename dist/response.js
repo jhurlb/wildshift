@@ -29,7 +29,7 @@ const cityResponse = (() => {
     for (const a of signs) {
       const blue = patrol && a > 0
       // Low-frequency rotating reflectors, with a continuously lit lens.
-      const pulse = step(-0.76, 0.859, a * sin(9.74 * time + t))
+      const pulse = step(-0.76, 0.859, a * sin(9.74 * runState.time + t))
       const lens = blue ? fade(0x1a44ec, 0x68caff, pulse) : fade(0xb61517, 0xff4429, pulse)
       round(x + a * w * 0.294, y + 0.089, z, w * 0.398, 0.125, 0.223, 0.051, lens, 3.93)
       box(x + a * w * 0.27, y + 0.103, z, w * 0.361, 0.053, 0.228, fade(lens, 0xffedd3, pulse * 0.76), 3.94)
@@ -63,7 +63,7 @@ const cityResponse = (() => {
   function chase(o, travel, detail) {
     // Both vehicles stay entirely inside the lane. The pursuer takes
     // the opposite side of the same line to look past the lead car.
-    const lean = 0.161 * sin(o.s + time * 1.57)
+    const lean = 0.161 * sin(o.s + runState.time * 1.57)
     if (!o.patrolOnly)
       at(lean, 0, 0, 0, 0, 0, () => {
         const colour = [0xe14a22, 0xf6a012, 0x9e2360, 0x2ba48a][(o.variant + floor(o.s / 600)) % 4]
@@ -80,7 +80,7 @@ const cityResponse = (() => {
   }
   function officer(o, detail) {
     const skin = beachSkins[o.variant % 6],
-      sway = sin(time * 3 + o.s),
+      sway = sin(runState.time * 3 + o.s),
       duck = o.startle || 0
     for (const a of signs) {
       const x = a * 0.109,
@@ -196,7 +196,7 @@ const cityResponse = (() => {
       for (const b of signs) box(rx, 2.918, -4.923 + b * 1.749, 0.607, 0.152, 0.139, iron, 4.12)
       if (!(o.spill >= (a < 0 ? 0.04 : 0.11))) at(rx, 3.019, -4.923, 0, 0, 0, ladder)
       // Front marker lamps, equipment hooks and reflective chevrons.
-      const lit = 0.37 + 0.63 * step(-0.31, 0.941, a * sin(time * 9.74 + o.s))
+      const lit = 0.37 + 0.63 * step(-0.31, 0.941, a * sin(runState.time * 9.74 + o.s))
       round(a * 0.884, 0.992, -0.103, 0.498, 0.51, 0.118, 0.056, iron, 4.13)
       for (let b of signs) {
         round(a * 0.881 + 0.094 * b, 0.906, -0.035, 0.164, 0.153, 0.041, 0.02, vanilla, 3.93)
@@ -223,7 +223,7 @@ const cityResponse = (() => {
           2.241,
           -0.475,
           0,
-          0.101 * cos(time + a),
+          0.101 * cos(runState.time + a),
           0,
           () => guestHead(0, 0, beachSkins[(o.variant + 1 + a) % 6], 0x352316, 0, k, true),
           0.924
@@ -277,7 +277,7 @@ const cityResponse = (() => {
   function buildingFire(o, z, k) {
     // Fire rolls across two adjacent window bays above the shop.
     const x = 9.367 - LANE,
-      t = time + 0.126 * o.s
+      t = runState.time + 0.126 * o.s
     for (const a of signs) {
       const c = z + a * 0.843
       round(x, 8.141, c, 0.052, 2.357, 1.489, 0.025, 0xb33111, 1.87)
@@ -366,7 +366,7 @@ const cityResponse = (() => {
   // The feed belongs to the tender. Its latch comes off the branch
   // pipe, leaving a live line that whips from the pump's rear outlet.
   function supply(o, t = 0, advance = 0) {
-    const { hip, heading, barrel } = branchPose(o, time - t)
+    const { hip, heading, barrel } = branchPose(o, runState.time - t)
     const socket = transform(hip[0], 0, hip[2], 0, heading, 0)
     const b = mount(socket, ...barrel(-0.396)),
       c = mount(socket, ...barrel(-0.257))
@@ -431,7 +431,7 @@ const cityResponse = (() => {
     }
   }
   function brigade(o, k) {
-    const { z, tx, ty, tz, hip, heading, barrel } = branchPose(o, time)
+    const { z, tx, ty, tz, hip, heading, barrel } = branchPose(o, runState.time)
     at(0, -3.104, 0, 0, 0, 0, () => buildingFire(o, z, k))
     // One knee planted on the road. Both hands follow the swivelling
     // branch pipe and the feed line curls back to the delivery outlet.
@@ -479,7 +479,7 @@ const cityResponse = (() => {
     for (let j = 0; j < 12; j++) rod(aim(j / 12), aim((j + 1) / 12), 0.087 + (0.064 * j) / 12, 0xb3e4fb, 1.02, 6, 1.807)
     const mist = occlusion
     for (let j = 0; j < 31; j++) {
-      const u = mod(j * 0.7095 + time * 1.986, 1),
+      const u = mod(j * 0.7095 + runState.time * 1.986, 1),
         p = aim(u)
       const r = 0.039 + 0.181 * u * u
       const offset = [r * sin(j), r * cos(j * 1.17), r * cos(j)]
@@ -495,7 +495,7 @@ const cityResponse = (() => {
       )
     }
     for (let j = 0; j < 12; j++) {
-      const u = mod(j * 0.72 + time * 1.437, 1),
+      const u = mod(j * 0.72 + runState.time * 1.437, 1),
         r = 0.356 + u * 0.55
       occlusion = 1 - (1 - mist) * step(1, 0.157, u) * 0.708
       draw(

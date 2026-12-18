@@ -214,7 +214,7 @@ function tram(o, detail) {
         2.216,
         4.656,
         0,
-        0.104 * sin(time * 2.03),
+        0.104 * sin(runState.time * 2.03),
         0,
         () => guestHead(0, 0, beachSkins[o.variant % 4], ink, o.lostCap ? 0 : navy, detail),
         0.831
@@ -450,7 +450,7 @@ function streetWorks(o, s, detail) {
   worksBoard(0.568, 0.256, false)
 }
 function amberLight(o, a) {
-  return fade(0xb44816, 0xffcb55, step(0.01, 0.659, a * sin(time * 7.4 + o.s)))
+  return fade(0xb44816, 0xffcb55, step(0.01, 0.659, a * sin(runState.time * 7.4 + o.s)))
 }
 
 // Occupy only the sidewalk on the closed side of the roadworks. Keep
@@ -503,7 +503,7 @@ function streetCrew(o, s, detail) {
       0,
       a * 1.177,
       0,
-      () => pedestrian(19 + v, 0.205 + 0.176 * sin(2 * time + v), null, true, 14),
+      () => pedestrian(19 + v, 0.205 + 0.176 * sin(2 * runState.time + v), null, true, 14),
       0.962
     )
   })

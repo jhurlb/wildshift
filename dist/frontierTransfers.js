@@ -12,7 +12,7 @@ const frontierTransfer = (() => {
   function spray(x, y, z, scale, warm = false) {
     const old = occlusion
     for (let j = 0; j < 4; j++) {
-      const t = mod(time * (warm ? 0.61 : 1.177) + j * 0.25, 1),
+      const t = mod(runState.time * (warm ? 0.61 : 1.177) + j * 0.25, 1),
         w = scale * (0.71 + 1.117 * t)
       occlusion = 1 - (1 - old) * pulse(t) * (warm ? 0.136 : 0.257)
       draw(
@@ -84,7 +84,7 @@ const frontierTransfer = (() => {
       draw(bridgeWindows, 0, 15.43, -11.872, 1, 1, 1, 0x344858, 6.33)
       for (let j = 0; j < 3; j++) box(-3.869, 8.19 + 1.79 * j, -15.77, 0.17, 0.673, 5.719, 0x41575b, 1.57)
       cyl(0, 19.147, -14.266, 0.239, 5.021, cream, 0.687, 8, 6.18)
-      at(0, 21.634, -14.266, 0, time * 1.157, 0, () => box(0, 0, 0, 2.89, 0.372, 0.297, limestone, 6.18))
+      at(0, 21.634, -14.266, 0, runState.time * 1.157, 0, () => box(0, 0, 0, 2.89, 0.372, 0.297, limestone, 6.18))
       for (const j of signs) {
         const z = 16.751 * j
         cyl(-4.873, 6.079, z, 0.317, 1.391, graphite, 0.974, 8, 6.29)
@@ -333,7 +333,7 @@ const frontierTransfer = (() => {
     }
     box(10.421, 7.539, 0.543, 8.427, 0.371, 0.451, 0x653c29, 3.03)
     box(10.421, 7.331, 0.689, 8.161, 0.101, 0.16, 0xe8a456, 3.92)
-    at(9.118, 3.091, 1.878, 0, 0, -time * 0.737, () => {
+    at(9.118, 3.091, 1.878, 0, 0, -runState.time * 0.737, () => {
       for (const a of signs)
         at(0, 0, a * 0.759, half, 0, 0, () => draw(rim, 0, 0, 0, 6.239, 0.199, 6.239, 0xe99c49, 3.03))
       for (let j = 0; j < 14; j++)
@@ -449,7 +449,7 @@ const frontierTransfer = (() => {
       box(0, h - 0.647, 0, 1.413, 0.358, 1.187, 0x494949, 6.29)
       box(0, h - 0.238, 0, 1.029, 0.818, 1.707, 0xa8442a, 6.18)
       rod([0, h, -0.619], [0, h, 1.986], 0.28, graphite, 1, 8, 6.29)
-      const turn = 1.846 * time + 0.142 * d
+      const turn = 1.846 * runState.time + 0.142 * d
       at(0, h, 1.916, 0, 0, turn, () => {
         draw(millSails, 0, 0, 0, 1, 1, 1, 0xded9bd, 6.19)
         rod([0, 0, -0.148], [0, 0, 0.243], 1.629, oxide, 0.663, 12, 6.18)
@@ -477,7 +477,7 @@ const frontierTransfer = (() => {
     rod([0, 0.337, 0.944], [0, 0.234, 1.074], 0.058, ink, 0.196, 6)
     for (const a of signs) {
       rod([0.103 * a, 0, 0], [a * 0.109, -0.487 + 0.341 * wings, -0.761 * wings], 0.043, 0x8e3e2a, 0.616, 6)
-      const stroke = 1.277 * (1 - wings) + wings * (0.814 * sin(time * 9.124 + seed) + 0.171)
+      const stroke = 1.277 * (1 - wings) + wings * (0.814 * sin(runState.time * 9.124 + seed) + 0.171)
       at(
         0.083 * a,
         0.011,
@@ -581,18 +581,18 @@ const frontierTransfer = (() => {
   function kite(d, clock, a, tint) {
     const phase = 0.159 * d,
       release = step(-1.489, 0.118, clock)
-    const h = 7.742 + 0.916 * sin(time * 0.937 + phase) + 1.844 * release
+    const h = 7.742 + 0.916 * sin(runState.time * 0.937 + phase) + 1.844 * release
     // Concrete anchor block and twin-power lines, clear of the salt rims.
     box(6.071, 0.287, 0, 0.971, 0.817, 1.367, 0xc8c1ad, 6.08)
     box(6.071, 0.737, 0, 0.661, 0.316, 1.021, graphite, 6.29)
     let wing
     at(
-      10.311 + 0.926 * sin(time * 0.697 + phase),
+      10.311 + 0.926 * sin(runState.time * 0.697 + phase),
       h,
       -1.313,
       0.873 + 0.284 * release,
       0.113 * a,
-      0.422 + 0.283 * sin(1.39 * time + phase),
+      0.422 + 0.283 * sin(1.39 * runState.time + phase),
       () => {
         wing = M
         draw(foil, 0, 0, 0, 1, 1, 1, tint, 3.63)
@@ -694,7 +694,7 @@ const frontierTransfer = (() => {
     draw(lava, 19.449, -0.537, 0, 0.894, 0.991, 0.978, 0xe94c1f, 3.92)
     for (let j = 0; j < 2; j++) spray(18.641, 14.408, 1.22 * sin(j * 2.371), 2.061 + 1.119 * t + j * 0.216, true)
     for (let j = 0; j < 21; j++) {
-      const f = mod(0.638 * time + 0.391 * j, 1),
+      const f = mod(0.638 * runState.time + 0.391 * j, 1),
         angle = j * 2.39
       const spread = f * (3.811 + 1.711 * sin(j * 3.197))
       const y = 15.407 + f * (1 - f) * (9.871 + 13.62 * t) - 2.691 * f
@@ -776,7 +776,7 @@ const frontierTransfer = (() => {
             draw(pebble, 6.824, 1.021, 0, 1.592, 0.293, 1.983, 0xeb5b2f, 3.92)
             const prev = occlusion
             for (let j = 0; j < 5; j++) {
-              const u = mod(0.488 * time + 0.2 * j, 1),
+              const u = mod(0.488 * runState.time + 0.2 * j, 1),
                 r = 1.219 + (3.984 + 1.219 * t) * u
               const x = 6.69 + 3.615 * u + 0.369 * sin(u * 6 + s)
               const z = 0.781 * cos(7 * u + a) + 1.389 * u
@@ -899,7 +899,7 @@ const frontierTransfer = (() => {
       rod(p, q, 0.098, ink, 1, 6, 6.29)
       if (pos >= p[0] && pos < q[0]) {
         const y = mix(p[1], q[1], (pos - p[0]) / (q[0] - p[0]))
-        at(pos, y, 0, 0.029 * sin(time * 2.401), 0, 0.052 * sin(time * 1.843), cableCab, 1.461)
+        at(pos, y, 0, 0.029 * sin(runState.time * 2.401), 0, 0.052 * sin(runState.time * 1.843), cableCab, 1.461)
       }
       p = q
     }
@@ -1181,7 +1181,7 @@ const frontierTransfer = (() => {
       () => {
         hull(flankFur, fur, 3.62)
         draw(pebble, 0, 1.088, -0.731, 0.366, 0.42, 0.216, 0xe3d5b8, 3.62)
-        rod([0, 1.31, -0.721], [0, 1.093, -0.934 + 0.078 * sin(phase + 4 * time)], 0.136, fur, 0.672, 7, 3.62)
+        rod([0, 1.31, -0.721], [0, 1.093, -0.934 + 0.078 * sin(phase + 4 * runState.time)], 0.136, fur, 0.672, 7, 3.62)
         for (const a of signs)
           for (const j of signs) {
             const toe = 0.551 * j + 0.093 * a + 0.079 * sin(j + v)
@@ -1193,44 +1193,52 @@ const frontierTransfer = (() => {
             draw(pebble, foot[0], 0.041, toe + 0.027, 0.12, 0.127, 0.184, ink)
           }
         at(0, 1.159, 0.492, 0, -0.154 * alert, 0, () => {
-          const t = mix(-0.814, buck ? 1.183 : 0.998, alert) + 0.047 * sin(phase + 3 * time)
+          const t = mix(-0.814, buck ? 1.183 : 0.998, alert) + 0.047 * sin(phase + 3 * runState.time)
           const y = 0.796 * sin(t),
             z = 0.796 * cos(t)
           rod([0, 0, 0], [0, y, z], 0.516, buck ? 0x614031 : fur, 0.547, 9, 3.62)
-          at(0, y, z, mix(0.954, 0.358, alert), alert * (-1.31 - turn + 0.143 * sin(phase + 2 * time)), 0, () => {
-            hull(muzzle, fur, 3.62)
-            draw(pebble, 0, -0.053, 0.461, 0.174, 0.141, 0.167, ink)
-            for (const a of signs) {
-              const ear = 0.271 + 0.033 * sin(phase + 6 * time + a)
-              rod([a * 0.107, 0.129, -0.079], [a * ear, 0.278, -0.196], 0.122, fur, 0.121, 6, 3.62)
-              if (near) {
-                draw(pebble, a * 0.128, 0.103, 0.136, 0.066 * near, 0.061, 0.069, ink)
-                draw(pebble, a * 0.259, 0.226, -0.161, 0.059 * near, 0.114, 0.089, linen)
+          at(
+            0,
+            y,
+            z,
+            mix(0.954, 0.358, alert),
+            alert * (-1.31 - turn + 0.143 * sin(phase + 2 * runState.time)),
+            0,
+            () => {
+              hull(muzzle, fur, 3.62)
+              draw(pebble, 0, -0.053, 0.461, 0.174, 0.141, 0.167, ink)
+              for (const a of signs) {
+                const ear = 0.271 + 0.033 * sin(phase + 6 * runState.time + a)
+                rod([a * 0.107, 0.129, -0.079], [a * ear, 0.278, -0.196], 0.122, fur, 0.121, 6, 3.62)
+                if (near) {
+                  draw(pebble, a * 0.128, 0.103, 0.136, 0.066 * near, 0.061, 0.069, ink)
+                  draw(pebble, a * 0.259, 0.226, -0.161, 0.059 * near, 0.114, 0.089, linen)
+                }
+                if (!buck) continue
+                let p = [a * 0.079, 0.152, -0.041]
+                for (let j = 0; j < 4; j++) {
+                  const q = [
+                    a * (0.246 + 0.217 * j - 0.045 * j * j),
+                    0.344 + 0.187 * j,
+                    -0.076 - 0.23 * j + 0.039 * j * j
+                  ]
+                  rod(p, q, 0.073 - 0.011 * j, 0xd3be92, 0.817, 6, 3.03)
+                  if (j) rod(p, [p[0] + 0.114 * a, p[1] + 0.163, p[2] + 0.222], 0.051, 0xd3be92, 0.067, 5, 3.03)
+                  p = q
+                }
               }
-              if (!buck) continue
-              let p = [a * 0.079, 0.152, -0.041]
-              for (let j = 0; j < 4; j++) {
-                const q = [
-                  a * (0.246 + 0.217 * j - 0.045 * j * j),
-                  0.344 + 0.187 * j,
-                  -0.076 - 0.23 * j + 0.039 * j * j
-                ]
-                rod(p, q, 0.073 - 0.011 * j, 0xd3be92, 0.817, 6, 3.03)
-                if (j) rod(p, [p[0] + 0.114 * a, p[1] + 0.163, p[2] + 0.222], 0.051, 0xd3be92, 0.067, 5, 3.03)
-                p = q
+              if (near && alert > 0.91) {
+                const old = occlusion
+                for (let j = 0; j < 3; j++) {
+                  const r = mod(runState.time * 0.861 + phase + 0.194 * j, 1)
+                  occlusion = 1 - (1 - old) * near * pulse(r) * 0.316 * step(0.913, 1, alert)
+                  const w = 0.286 + 0.511 * r
+                  draw(softPuff, 0.073 * r, -0.081 + 0.419 * r * r, 0.731 + r * 0.651, w, w * 0.694, w, 0xddf1fa, 8.31)
+                }
+                occlusion = old
               }
             }
-            if (near && alert > 0.91) {
-              const old = occlusion
-              for (let j = 0; j < 3; j++) {
-                const r = mod(time * 0.861 + phase + 0.194 * j, 1)
-                occlusion = 1 - (1 - old) * near * pulse(r) * 0.316 * step(0.913, 1, alert)
-                const w = 0.286 + 0.511 * r
-                draw(softPuff, 0.073 * r, -0.081 + 0.419 * r * r, 0.731 + r * 0.651, w, w * 0.694, w, 0xddf1fa, 8.31)
-              }
-              occlusion = old
-            }
-          })
+          )
         })
       },
       scale
@@ -1302,7 +1310,7 @@ const frontierTransfer = (() => {
       if (near && skyState.rain > 0.046) {
         for (let i = 0; i < 4; i++) {
           const w = 0.046 * near * sqrt(skyState.rain)
-          const f = mod(1.173 * time + 0.247 * i + v * 0.42, 1)
+          const f = mod(1.173 * runState.time + 0.247 * i + v * 0.42, 1)
           draw(
             gem,
             x - 0.192 + 0.042 * sin(i * 5.19),

@@ -1460,7 +1460,13 @@ const audio = (() => {
         const bank = type === 'shift',
           up = type === 'jump'
         const side = bank ? -Math.sign(runner.target - runner.x / LANE) : 0
-        playNote(t, 'pearls', bank ? 0.089 : 0.152, (up ? 1.04 : bank ? 0.82 : 0.63) + 0.07 * sin(time * 5), side)
+        playNote(
+          t,
+          'pearls',
+          bank ? 0.089 : 0.152,
+          (up ? 1.04 : bank ? 0.82 : 0.63) + 0.07 * sin(runState.time * 5),
+          side
+        )
         if (!bank) tone(t, up ? 109 : 312, 0.47, 0.128, 'sine', up ? 277 : 65, true, 960, 0.063)
         return
       }

@@ -206,7 +206,7 @@ function freightYard(k, a, v, near, fine, branch, end) {
     if (a > 0) {
       box(0, 10.616, 0, 26.82, 1.328, 1.9, orange, 6.19)
       box(0, 9.961, 0, 26.92, 0.227, 2.13, alloy, 6.29)
-      const x = 3.41 * sin(0.217 * time + k)
+      const x = 3.41 * sin(0.217 * runState.time + k)
       box(x, 9.694, 0, 3.47, 0.449, 2.08, graphite, 6.29)
       for (const j of signs) {
         box(x + 1.172 * j, 8.505, 0, 0.056, 2.12, 0.104, ink)
@@ -701,13 +701,13 @@ function mangroveBank(k, v, near, fine, branch, end) {
     for (let j = 0; j < 5; j++) {
       const xx = 6.21 + sin(j * 2.41) * 0.49,
         zz = 2.16 + 0.21 * j
-      const y = waveY(xx * M[0], runState.D - M[11] - zz, time)
+      const y = waveY(xx * M[0], runState.D - M[11] - zz, runState.time)
       draw(pebble, xx, y + 0.047, zz, 0.56 * fine, 0.079, 0.423 * fine, 0x68913e, 3.51)
       if (j === 2) draw(gem, xx, y + 0.121, zz, 0.119 * fine, 0.171, 0.137 * fine, 0xffecd3, 1.87)
     }
   if (near > 0.01 && skyState.day < 1)
     for (let j = 0; j < 5; j++) {
-      const angle = v + 2.41 * j + 0.69 * time
+      const angle = v + 2.41 * j + 0.69 * runState.time
       const r = near * (1 - skyState.day) * (0.051 + 0.046 * sin(2.971 * angle))
       draw(gem, 6.45 + 0.67 * sin(angle), 1.64 + 0.869 * cos(angle * 1.43), 2.6 * sin(j), r, r, r, 0xf8eb82, 3.93)
     }
@@ -788,7 +788,7 @@ function estuaryQuay(s, sec, k, a, v, near, fine, branch) {
     cyl(7.129, 1.472, j * 3.777, 0.349, 0.389, cream, 1, 8, 1.86)
   }
   if (v % 3 === 1) {
-    const lift = waveY(a * 6.177, s, time),
+    const lift = waveY(a * 6.177, s, runState.time),
       h = 0.137 + lift
     at(
       6.177,
@@ -796,7 +796,7 @@ function estuaryQuay(s, sec, k, a, v, near, fine, branch) {
       0,
       0,
       0.061,
-      0.094 * sin(time * 1.42 + k),
+      0.094 * sin(runState.time * 1.42 + k),
       () => {
         hull(tender, v % 2 ? 0xaa4b33 : 0x367274)
         if (v === 7) at(0, 0.321, -0.59, 0, 0, 0, () => spectator(0xcd733b, 3 + (k % 5), 0.869), 0.709, 0.752, 0.597)
@@ -869,7 +869,7 @@ function spillway(s, k, a, v, near, fine, branch, u, end, release) {
         0.109,
         -3.192 + j * 0.768,
         1.987,
-        0.732 + 0.24 * sin(time * 4 + j),
+        0.732 + 0.24 * sin(runState.time * 4 + j),
         2.101,
         0xc0e9ed,
         8.35
@@ -877,7 +877,7 @@ function spillway(s, k, a, v, near, fine, branch, u, end, release) {
     occlusion = old
     if (fine)
       for (let j = 0; j < 10; j++) {
-        const t = mod(j * 0.118 + 0.97 * time, 1)
+        const t = mod(j * 0.118 + 0.97 * runState.time, 1)
         draw(
           gem,
           6.486 - 3.673 * jet - 0.711 * t,
@@ -906,11 +906,11 @@ function spillway(s, k, a, v, near, fine, branch, u, end, release) {
       draw(
         pebble,
         x,
-        waveY(x * a, s - z, time) + 0.008,
+        waveY(x * a, s - z, runState.time) + 0.008,
         z,
         0.252 * near,
         0.043,
-        1.421 + 0.21 * sin(time * 4 + j),
+        1.421 + 0.21 * sin(runState.time * 4 + j),
         0x9fd6df,
         1.805
       )
@@ -944,7 +944,7 @@ function windmill(x, z, h, phase) {
     round(0, 0, 0, 1.249, 0.981, 2.39, 0.318, limestone, 6.19)
     ball(0, 0, 1.614, 1.164, 1.134, 1.421, linen, 6.52)
     for (let j = 0; j < 3; j++)
-      at(0, 0, 1.422, 0, 0, 0.775 * time + phase + (j * TAU) / 3, () => {
+      at(0, 0, 1.422, 0, 0, 0.775 * runState.time + phase + (j * TAU) / 3, () => {
         draw(turbineBlade, 0, 0, 0, 1.694, h * 0.416, 0.143, linen, 6.19)
         box(0, h * 0.375, 0, 0.141, 0.41, 0.168, oxide, 6.18)
       })
@@ -994,7 +994,7 @@ function saltPan(k, a, v, near, branch, u, end) {
         const u = (n + 1) / 14
         const q = [(2 * u - 1) * 5.937, 7.126 - 2.93 * u * (1 - u), 0]
         rod(p, q, 0.041, graphite, 1, 5)
-        const t = 0.28 * sin(time * 3 + n * 0.61)
+        const t = 0.28 * sin(runState.time * 3 + n * 0.61)
         at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.018, t, 0, PI, () => {
           draw(vergeGable, 0, 0, 0, 0.72, 0.68, 0.056, [vermilion, cream, 0x217680][n % 3], 3.63)
         })
@@ -1008,7 +1008,7 @@ function saltPan(k, a, v, near, branch, u, end) {
     let last = p
     for (let j = 0; j < 5; j++) {
       const t = (j + 1) * 0.2
-      const q = [p[0] + 1.51 * t, p[1] - 0.46 * t * t + 0.227 * t * sin(3.11 * time - t * 4 + k), -0.77 * t]
+      const q = [p[0] + 1.51 * t, p[1] - 0.46 * t * t + 0.227 * t * sin(3.11 * runState.time - t * 4 + k), -0.77 * t]
       rod(last, q, 0.431 - 0.057 * j, j % 2 ? cream : vermilion, 0.883, 9, 3.63)
       last = q
     }
@@ -1048,14 +1048,14 @@ function lavaField(k, a, v, near, fine, branch, u, end) {
     if (!near) return
     const prev = occlusion
     for (let j = 0; j < 3; j++) {
-      const f = mod(0.326 * time + 0.331 * j + k * 0.227, 1)
+      const f = mod(0.326 * runState.time + 0.331 * j + k * 0.227, 1)
       occlusion = 1 - (1 - prev) * near * f * (1 - f) * 0.627
       draw(softPuff, x + f * 1.369, 0.918 + f * 4, 0.41 + f, 1.797 + f * 2.15, 2.487 + f, 1.942 + f, 0xc7b7aa, 8.32)
     }
     occlusion = prev
     if (fine)
       for (let j = 0; j < 9; j++) {
-        const t = mod(j * 0.478 + time * 0.649, 1),
+        const t = mod(j * 0.478 + runState.time * 0.649, 1),
           r = 0.063 * fine * (1 - t)
         draw(gem, x + t * sin(j * 2.41), 1.03 + 3.119 * t, 0.28 + t * cos(j), r, r * 2.681, r, 0xff8026, 3.94)
       }
@@ -1506,13 +1506,13 @@ function frontierGuides(s, sec) {
       box(a * 4.51, 0.011, 0, 0.119, 0.021, 10, 0xebaf4f, 3.335)
     } else if (w.water) {
       const z = 0.481 * sin(s * 1.891),
-        y = waveY(x, s - z, time)
-      at(x, y, z, 0, 0, 0.184 * cos(time * 2 + s + a), () => {
+        y = waveY(x, s - z, runState.time)
+      at(x, y, z, 0, 0, 0.184 * cos(runState.time * 2 + s + a), () => {
         draw(slalomFloat, 0, 0, 0, 1, 1, 1, a > 0 ? 0xd25825 : 0x21af86, 1.86)
         cyl(0, 0.091, 0, 0.204, 0.114, 0xffedd0, 0.67, 7, 1.87)
       })
     } else if (i === 7) {
-      const wind = 0.781 * time + 0.347 * s
+      const wind = 0.781 * runState.time + 0.347 * s
       const old = occlusion
       occlusion = 1 - (1 - old) * (0.517 + 0.171 * sin(wind))
       at(x + 0.096 * sin(wind), -0.184 + 0.347 * sin(0.43 * wind), 0.92 * sin(s), 0, 0, a * 0.317 * cos(wind), () => {
@@ -1544,7 +1544,7 @@ function frontierGuides(s, sec) {
           tint = a > 0 ? vermilion : alpine ? 0x216b89 : cream
         cyl(a * 4.95, 0.629, 0, 0.069, 1.418, graphite, 1, 6)
         cyl(a * 4.95, 1.279, 0, 0.101, 0.179, cream, 1, 6, 1.86)
-        at(a * 4.95, 1.091, 0, 0.06 * sin(3 * time + s), 0.17 * sin(time + s), 0, () => {
+        at(a * 4.95, 1.091, 0, 0.06 * sin(3 * runState.time + s), 0.17 * sin(runState.time + s), 0, () => {
           draw(vergeGable, 0.173 * a, 0, 0, 0.427, 0.291, 0.034, tint, 3.63)
         })
       }
@@ -1577,7 +1577,7 @@ function onlooker(x, y, z, id, kind = 'visitor', yaw = half) {
       if (kind === 'rain') {
         const col = [0xb74634, 0x285164, 0xa57d3c, 0x345656, 0x977284][id % 5]
         // The hand sways on the same hip joint as the spectator's shoulders.
-        const shift = 0.062 * sin(id * 2 + time * 1.8)
+        const shift = 0.062 * sin(id * 2 + runState.time * 1.8)
         at(0, 0.914, 0, -0.052, shift, shift, () => {
           rod([0.276, -0.231, -0.063], [0.276, 1.293, -0.063], 0.029, alloy, 1, 6, 6.29)
           rod([0.276, -0.217, -0.063], [0.276, 0.033, -0.063], 0.049, graphite, 1, 7)
@@ -1597,7 +1597,7 @@ function peakRelay(x, y, z) {
   cyl(x, y + 0.311, z, 0.74, 3.461, graphite, 0.793, 8, 6.21)
   cyl(x, y + 4.711, z, 0.219, 6.471, oxide, 0.569, 8, 6.18)
   for (const j of signs) box(x + j * 0.591, y + 4.847, z, 0.819, 0.277, 0.533, limestone, 6.06)
-  const light = step(0.48, 0.971, sin(time * 2.287 + x))
+  const light = step(0.48, 0.971, sin(runState.time * 2.287 + x))
   draw(rock, x, y + 8.113, z, 0.446, 0.514, 0.446, fade(oxide, 0xff481b, light), 3.93)
 }
 
@@ -1702,7 +1702,7 @@ function frontierHandoff(s, sec) {
       const x = a * 6.953
       cyl(x, 1.431, -2.719, 0.114, 3.911, graphite, 0.86, 7, 6.29)
       cyl(x, 0.064, -2.719, 0.57, 0.557, alloy, 0.812, 8, 6.29)
-      at(x, 3.296, -2.719, 0.091 * sin(time * 4 + s), 0.221 * sin(time + s), 0, () => {
+      at(x, 3.296, -2.719, 0.091 * sin(runState.time * 4 + s), 0.221 * sin(runState.time + s), 0, () => {
         draw(windSock, 0, 0, 0, 1, 1, 1, vermilion, 3.63)
         rod([0, 0, -0.043], [0, 0, 0.046], 0.684, cream, 1, 9, 1.86)
       })

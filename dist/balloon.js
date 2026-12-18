@@ -74,7 +74,7 @@ function wickerBasket(v, t, detail) {
   for (const a of signs) rod([a * 0.617, 1.914, -0.18], [a * 0.405, 2.103, -0.159], 0.035, alloy)
   cyl(0, 2.144, -0.151, 0.293, 0.183, alloy, 1.179, 12, 6.52)
   cyl(0, 2.23, -0.151, 0.341, 0.081, graphite, 0.963, 12, 4.19)
-  const burn = (0.311 + 0.082 * cos(19 * time + v) + 0.527 * step(0, 0.063, t)) * step(0.216, 0.126, t)
+  const burn = (0.311 + 0.082 * cos(19 * runState.time + v) + 0.527 * step(0, 0.063, t)) * step(0.216, 0.126, t)
   if (burn) {
     draw(crown, 0, 2.259 + burn * 0.408, -0.118, 0.213, burn, 0.213, orange, 3.93)
     draw(crown, 0, 2.258 + burn * 0.212, -0.064, 0.139, burn * 0.563, 0.159, cream, 3.94)
@@ -83,7 +83,7 @@ function wickerBasket(v, t, detail) {
 function balloonRig(o, detail, t = 0, a = 1) {
   const v = o?.variant ?? 0,
     desert = o?.chapter === 7,
-    phase = time + (o?.s || 0)
+    phase = runState.time + (o?.s || 0)
   // Warm envelopes mark the flight line. Only the high sightseeing
   // baskets use blue. Keep a craft's paint and sway when its rig breaks.
   const colour = desert
@@ -91,7 +91,7 @@ function balloonRig(o, detail, t = 0, a = 1) {
     : o
       ? [0xb84620, 0xcb7719, 0xb82d38, 0xa12e58][v % 4]
       : 0x2d758a
-  const bob = desert ? -0.32 + 0.139 * sin(time * 1.8 + v) : -0.34 + 0.16 * sin(time * 1.8 + v)
+  const bob = desert ? -0.32 + 0.139 * sin(runState.time * 1.8 + v) : -0.34 + 0.16 * sin(runState.time * 1.8 + v)
   const yaw = desert ? 0.164 * sin(0.733 * phase) : 0.101 * cos(0.94 * phase)
   const roll = desert ? 0.036 * sin(phase) : 0.05 * sin(phase)
   const u = max(0, t - 0.093)

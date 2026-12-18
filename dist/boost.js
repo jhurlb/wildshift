@@ -140,7 +140,7 @@ function boostMeter({ edge, strip, k }) {
     0,
     0,
     () => {
-      const glow = ready ? 0.5 + 0.5 * sin(time * 6.78) : 0
+      const glow = ready ? 0.5 + 0.5 * sin(runState.time * 6.78) : 0
       const color = ready ? hudInk : active ? 0xffdd8d : white
       round(0, 0, 0, width, 39, 2, 4, ready ? fade(warm, 0xffdf98, glow * 0.73) : hudInk)
       boostMark(-47 + glow, 3, 7, 11.9 + glow, ready)

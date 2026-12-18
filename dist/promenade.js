@@ -129,7 +129,7 @@ const strandWalk = (() => {
         bike = n < 2
       const spacing = [31.82, 37.79, 16.86, 21.41][n],
         v = [4.187, 4.551, 1.196, 1.382][n]
-      const t = time * v,
+      const t = runState.time * v,
         origin = 13.741 * n + t * a,
         j = Math.round((s - origin) / spacing)
       const station = j * spacing + origin,
@@ -298,7 +298,7 @@ function dayAtBeach(s, sec, access) {
       }
       at(x + 0.407, 0, z + 3.042, 0, PI - 0.231, 0, () => beachGuest(salt + 3, linen))
     } else if (n === 7 || n === 9) {
-      const t = mod(time * 0.586 + j * 0.413, 2),
+      const t = mod(runState.time * 0.586 + j * 0.413, 2),
         p = 1 - abs(1 - t)
       for (const b of signs) {
         const hit = step(0.251, 0, b < 0 ? p : 1 - p)
@@ -356,7 +356,7 @@ const rescueBand = loft(
   0.754
 )
 function rescueCrew(j, release = 0, fling) {
-  const phase = j + time * 1.84,
+  const phase = j + runState.time * 1.84,
     lift = 0.018 * sin(phase) + 0.021 * release
   const alert = step(-25, -5, M[11]),
     vest = j % 3 ? 0xffc225 : 0xfce047

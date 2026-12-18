@@ -99,7 +99,7 @@ function sluiceTower(a, t) {
   for (const b of signs) rod([x + b * 0.433, 3.128, 6.648], [x + b * 0.433, 2.71, 5.145], 0.097, alloy)
   cyl(x, 9.437, 0.739, 0.112, 2.012, alloy)
   cyl(x, 9.139, 0.739, 0.32, 0.312, 0xff8351, 1, 11, 3.93)
-  at(x, 10.38, 0.739, 0, time * 5.81, 0, () => {
+  at(x, 10.38, 0.739, 0, runState.time * 5.81, 0, () => {
     for (let i = 0; i < 3; i++) {
       const u = 0.481 * sin((i * TAU) / 3),
         v = 0.481 * cos((i * TAU) / 3)
@@ -121,7 +121,7 @@ function cliffGantry(t) {
       const visibility = step(-0.17, -5.21, z) * step(41, 25, M[11])
       if (!visibility) continue
       at(x, y, z, 0.141 * cos(u * 3 + i), PI - a * 0.383, -a * (0.208 + 0.21 * sin(u * 1.83 + i)), () =>
-        bird(0, time + i, (0.62 + i * 0.036) * visibility)
+        bird(0, runState.time + i, (0.62 + i * 0.036) * visibility)
       )
     }
   }
@@ -398,7 +398,7 @@ function driftSpray(rim, offset) {
     const near = step(76, 34, -d)
     if (!near) continue
     for (let j = 0; j < 10; j++) {
-      const t = mod(time * (0.51 + 0.081 * cos(j * 3.26)) + 0.131 * j + 0.718 * f, 1)
+      const t = mod(runState.time * (0.51 + 0.081 * cos(j * 3.26)) + 0.131 * j + 0.718 * f, 1)
       const dir = 0.51 + 0.32 * sin(1.491 * j + f)
       const reach = spread * (0.912 + 1.459 * dir) * t
       const off = sin(f + 0.794 * j) * (1.412 + 2.311 * t)

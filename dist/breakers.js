@@ -70,7 +70,9 @@ const beachBreakers = (() => {
   function waterHeight(x, z, s) {
     return x > 25.715
       ? -0.1055
-      : -0.094 + 0.05 * sin(0.59 * (z - s) + 1.44 * time + 1.58 * (x - 11.88)) + 0.013 * cos((z - s) * 1.9 - time)
+      : -0.094 +
+          0.05 * sin(0.59 * (z - s) + 1.44 * runState.time + 1.58 * (x - 11.88)) +
+          0.013 * cos((z - s) * 1.9 - runState.time)
   }
   const board = surface(12, 18, (j, a) => longboardSection(sin(half * (j / 9 - 1)), a))
   function rider(i, rise, lean, arm, seat = false) {
@@ -151,7 +153,7 @@ const beachBreakers = (() => {
       const prior = occlusion
       for (let j = 0; j < 11; j++) {
         const z = -11.67 + j * 2.279 + sin(j * 1.824 + i),
-          p = mod(time * 1.882 + j * 0.631 + i, 1)
+          p = mod(runState.time * 1.882 + j * 0.631 + i, 1)
         const r = 0.196 + 0.171 * sin(PI * p),
           hit = h * rise(z)
         occlusion = 1 - (1 - prior) * detail * step(0.43, 1.14, hit) * sin(PI * p) * 0.836
@@ -212,12 +214,12 @@ const beachBreakers = (() => {
       const bank = atan2(surface(rx + 0.246 * vz, z - 0.246 * vx) - surface(rx - 0.246 * vz, z + 0.246 * vx), 0.492)
       at(rx, y, z, 0, yaw, 0, () =>
         at(0, 0, 0, atan2(front - tail, 1.912), 0, bank + lean * stand * 0.062, () => {
-          rider(i, stand, lean, 5.641 * time + i)
+          rider(i, stand, lean, 5.641 * runState.time + i)
           if (stand && detail) {
             const prior = occlusion
             for (const a of signs)
               for (let j = 0; j < 3; j++) {
-                const v = mod(time * 2.964 + j / 3 + a * 0.183, 1)
+                const v = mod(runState.time * 2.964 + j / 3 + a * 0.183, 1)
                 occlusion = 1 - (1 - prior) * 0.793 * stand * detail * sin(v * PI)
                 draw(
                   softPuff,
@@ -237,15 +239,15 @@ const beachBreakers = (() => {
       )
     }
     if (i % 3 === 1) {
-      const sx = 41.219 + 0.437 * sin(0.848 * time + i)
+      const sx = 41.219 + 0.437 * sin(0.848 * runState.time + i)
       at(
         sx,
-        -0.077 + 0.061 * sin(1.36 * time + i),
+        -0.077 + 0.061 * sin(1.36 * runState.time + i),
         1.924,
-        0.069 * sin(time + i),
-        -1.28 + 0.143 * sin(time * 0.647 + i),
-        0.081 * cos(time + i),
-        () => rider(i + 7, 0, 0.536 * sin(time + i), 0, true)
+        0.069 * sin(runState.time + i),
+        -1.28 + 0.143 * sin(runState.time * 0.647 + i),
+        0.081 * cos(runState.time + i),
+        () => rider(i + 7, 0, 0.536 * sin(runState.time + i), 0, true)
       )
     }
   }
@@ -335,7 +337,7 @@ const beachBreakers = (() => {
     box(0, y + 8.049, z, 10.055, 0.162, 7.145, paint, 6.18)
     cyl(0, y + 11.12, z, 0.469, 6.033, 0xbdc5b9, 0.388, 8, 6.29)
     for (let j = 0; j < 2; j++) box(0, y + 10.513 + 1.784 * j, z, 5.644 - j * 1.692, 0.194, 0.28, linen, 6.18)
-    at(0, y + 12.668, z + 0.081, 0, time * 2.121, 0, () => box(0, 0, 0.48, 3.194, 0.313, 0.23, 0xe0ded1, 6.18))
+    at(0, y + 12.668, z + 0.081, 0, runState.time * 2.121, 0, () => box(0, 0, 0.48, 3.194, 0.313, 0.23, 0xe0ded1, 6.18))
     ball(0, y + 14.291, z, 0.294, 0.277, 0.29, 0xff6a28, 3.93)
     for (const a of signs) rod([a * 3.14, y + 8.116, z], [0, y + 11.8, z], 0.112, linen, 0.856, 5, 6.18)
   }
@@ -407,7 +409,7 @@ const beachBreakers = (() => {
     else feeder(index)
     const z = type ? -18.78 : -27.448
     for (const a of signs) {
-      const p = 0.5 + 0.5 * sin(time * 3.267 + a)
+      const p = 0.5 + 0.5 * sin(runState.time * 3.267 + a)
       rod([a * 3.163, 0.037, z], [a * 6.117, 0.092, z + 8.477], 0.56, 0xdcece9, 1.39, 7, 3.63)
       draw(softPuff, a * 5.141, 0.148, z + 4.433 + p, 2.437, 0.75 + 0.547 * sin(p * PI), 4.419, 0xd0e2db, 3.63)
     }
@@ -423,7 +425,9 @@ const beachBreakers = (() => {
       if (d > 198 || d < -54) continue
       occlusion = max(prior, step(151, 197, d), step(-36, -54, d))
       const x = type ? 72.086 : 84.612
-      at(x, -0.133 + 0.081 * sin(time * 0.943 + j), s - centre, 0, speed < 0 ? PI : 0, 0, () => vessel(type, j))
+      at(x, -0.133 + 0.081 * sin(runState.time * 0.943 + j), s - centre, 0, speed < 0 ? PI : 0, 0, () =>
+        vessel(type, j)
+      )
     }
   }
 

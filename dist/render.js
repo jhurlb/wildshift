@@ -2335,7 +2335,7 @@ function flush(ui = false) {
     gl.useProgram(used)
     if (pass !== 2) bindWash(pass === 1)
     if (pass === 0) {
-      uniform('fieldTime', uiState.mode === 'shields' ? shieldTime : time)
+      uniform('fieldTime', uiState.mode === 'shields' ? shieldTime : runState.time)
       uniform('backspin', [rewindPower(), reel.age, 0])
     }
     uniform('mirrorMap', 3)
@@ -2383,7 +2383,7 @@ function flush(ui = false) {
       uniform('laneVisibility', runState.expedition ? [k, k, -1] : [k, k * step(0, 96, sec.u), sec.end])
     }
     uniform('cloudDeck', skyState.deck || [0, 0, 1])
-    uniform('flow', [runState.D % 64000, time, runState.trackY % 8192])
+    uniform('flow', [runState.D % 64000, runState.time, runState.trackY % 8192])
     const fall = runner.fall ? tumbleContact : null,
       pose = posture(runState.D)
     uniform('contactPoint', fall ? [fall.x, fall.y, fall.z] : [runner.x, 0, 0])

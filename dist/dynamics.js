@@ -26,7 +26,7 @@ function clothStep(p, o, dt) {
     board = o.snow + o.skate
   const air = clamp(runState.speed / 29 + 0.26 * (line?.boost || 0)),
     load = air * air * (1 - 0.28 * p.low),
-    now = time
+    now = runState.time
   const soak = max((skyState.rain || 0) * 0.9, o.swim, o.jet * 0.73, o.snow * 0.17, (o.surf || 0) * 0.86)
   rig.wet = damp(rig.wet, soak, soak > rig.wet ? 1.86 : 0.128, dt)
   const lift = p.jump * jumpHeight(o, 1.9) + o.hop,
@@ -189,9 +189,9 @@ function resetTrails() {
 function nozzleTrace() {
   for (const a of signs) {
     const trail = jets[(a + 1) / 2]
-    if (trail.at(-1)?.t === time) continue
+    if (trail.at(-1)?.t === runState.time) continue
     const pos = i => M[i + 3] + M[i] * a * 0.628 - M[i + 1] * 0.117
-    trail.push({ x: pos(0), y: pos(4) + runState.trackY, s: runState.D - pos(8), t: time })
+    trail.push({ x: pos(0), y: pos(4) + runState.trackY, s: runState.D - pos(8), t: runState.time })
   }
 }
 function scooterWash() {
@@ -204,7 +204,7 @@ function scooterWash() {
   layer = 2
   for (const a of signs) {
     const trail = jets[(a + 1) / 2]
-    while (trail.length && (runState.D - trail[0].s > 8 || time - trail[0].t > 0.32)) trail.shift()
+    while (trail.length && (runState.D - trail[0].s > 8 || runState.time - trail[0].t > 0.32)) trail.shift()
     if (!trail.length) continue
     // Spread emissions by distance, including at frame rates below 60 Hz.
     // An index stays with its bubble for the whole life of the plume.
@@ -219,7 +219,7 @@ function scooterWash() {
       const p = trail[k],
         u = trail[k - 1] || p
       const w = u === p ? 1 : clamp((s - u.s) / max(0.01, p.s - u.s))
-      const age = max(time - mix(u.t, p.t, w), d / runState.speed),
+      const age = max(runState.time - mix(u.t, p.t, w), d / runState.speed),
         f = step(0.01, 0.98, d / 4.6)
       const weight = step(4.5, 1.2, d) * step(0.31, 0.07, age)
       if (weight <= 0) continue
@@ -230,7 +230,7 @@ function scooterWash() {
       const wet = step(-0.076, 0.255, level - y)
       if (wet <= 0) continue
       for (let h = 0; h < 1 + floor(1.25 * geomDetail); h++) {
-        const phase = i * 2.4 + a * 1.27 + time * 6.2 + h * 3.21
+        const phase = i * 2.4 + a * 1.27 + runState.time * 6.2 + h * 3.21
         const variation = 0.5 + 0.5 * sin(i * 12.77 + h * 2.58 + a)
         const radius = (0.087 + 0.093 * variation) * (1 + 1.54 * f)
         const r = (0.027 + 0.05 * variation) * (0.96 + 0.24 * f) * wet
@@ -263,8 +263,8 @@ function scooterWash() {
     for (let i = 0; i < 34 + 92 * geomDetail; i++) {
       const a = i % 2 ? 1 : -1,
         z = mod(runState.D + i * 0.81834, 11) - 6
-      const y = level - mod(i * 7.367 - time * (1.25 + 0.7 * sin(i)), 5.3)
-      const x = runner.x + a * (0.81 + 2.2 * mod(i * 0.8873, 1)) + 0.23 * sin(i + time * 3)
+      const y = level - mod(i * 7.367 - runState.time * (1.25 + 0.7 * sin(i)), 5.3)
+      const x = runner.x + a * (0.81 + 2.2 * mod(i * 0.8873, 1)) + 0.23 * sin(i + runState.time * 3)
       const r = (0.044 + 0.035 * sin(i * 16.17)) * strength
       occlusion = 1 - 0.88 * strength * step(5, 2, z)
       draw(gem, x, y - runState.trackY, z, r * 1.14, r, r * 1.18, 0xeaffff, 8.38)
@@ -276,10 +276,10 @@ function scooterWash() {
 function wingTip(a, Q) {
   const pos = i => M[i] * Q[0] + M[i + 1] * Q[1] + M[i + 2] * Q[2] + M[i + 3]
   const s = runState.D - pos(8)
-  let v = { x: pos(0), y: pos(4) + runState.trackY, s, t: time }
+  let v = { x: pos(0), y: pos(4) + runState.trackY, s, t: runState.time }
   if (a === -1) {
-    if (vortices.length && vortices.at(-1).t === time) return
-    vortices.push({ t: time, left: v })
+    if (vortices.length && vortices.at(-1).t === runState.time) return
+    vortices.push({ t: runState.time, left: v })
   } else if (vortices.length) vortices.at(-1).right = v
 }
 // Refractive-looking shell and a pair of counter-rotating currents. All
@@ -319,7 +319,7 @@ function fieldEffect(p, o) {
   const preview = uiState.mode === 'shields',
     full = preview || p.shield,
     life = full ? 1 : step(0, 0.47, p.inv)
-  const clock = preview ? shieldTime : time,
+  const clock = preview ? shieldTime : runState.time,
     style = shieldIndex()
   const pulse = preview ? 0 : full ? 1 - step(0, 0.49, runState.elapsed - p.charged) : step(1.29, auraSaveGrace, p.inv)
   const r = 1 + mix(0.14, 0.032, ski) * pulse + 0.018 * sin(clock * 5.2)
@@ -384,7 +384,7 @@ function snowTrace(p, dt, turn = null) {
   const s = runState.D - reach * cs * grade,
     x = p.x + reach * sn
   if (!last || s - last.s > 0.154) {
-    const cut = { x, s, t: time, k: 2, edge, slide: load, sled }
+    const cut = { x, s, t: runState.time, k: 2, edge, slide: load, sled }
     if (sled) {
       // Follow the heel of each steering ski. During a turn its arc differs
       // from the centre belt by both the wheelbase and the steering input.
@@ -465,7 +465,7 @@ function cycleTrace(i, p, dt) {
     s = runState.D - rear * cos(r.yaw) * cos(tilt(runState.D))
   if (dirt && load > 0.086) {
     const last = tracks.at(-1)
-    if (!last || s - last.s > 0.154) tracks.push({ x, s, t: time, k: 8, cycle: true, moto, slide: load })
+    if (!last || s - last.s > 0.154) tracks.push({ x, s, t: runState.time, k: 8, cycle: true, moto, slide: load })
   }
   const damp = wet > 0.23
   const force = dirt ? 0.23 + 0.77 * load : wet * (0.51 + 0.49 * load)
@@ -497,8 +497,8 @@ function cycleTrace(i, p, dt) {
 // wash samples the two nozzles. A lifted skate leaves a gap in its track.
 function bladeTrace(a) {
   let mark = tracks.at(-1)
-  if (!mark?.blades || mark.t !== time) {
-    mark = { s: runState.D, t: time, k: 7, blades: true }
+  if (!mark?.blades || mark.t !== runState.time) {
+    mark = { s: runState.D, t: runState.time, k: 7, blades: true }
     tracks.push(mark)
   }
   const [x, y, z] = pointInFrame(M, [0, -0.119, 0.139]),
@@ -608,7 +608,7 @@ function trailTick(o, dt) {
   const slide = clamp(r.load + 0.21 * p.low + 0.32 * impact),
     last = tracks.at(-1)
   if (!skating && (!last || s - last.s > 0.158)) {
-    const mark = { x, s, t: time, k: o.id, slide, turn: r.bank, dx, ds: dz, grade: o.index === 4 }
+    const mark = { x, s, t: runState.time, k: o.id, slide, turn: r.bank, dx, ds: dz, grade: o.index === 4 }
     if (salt) {
       mark.bowX = p.x - 1.04 * sn
       mark.bowS = runState.D + 1.04 * cs
@@ -632,7 +632,7 @@ function trailTick(o, dt) {
           s = ds + 0.9 * v
         const b = {
           x,
-          y: 0.054 + waveY(x, s, time),
+          y: 0.054 + waveY(x, s, runState.time),
           s,
           wash: true,
           vx: p.lineV * 0.46 + a * (2.3 + 5.7 * power * f),
@@ -709,15 +709,19 @@ function trailTick(o, dt) {
 }
 function drawTrails() {
   if (jets[0].length) scooterWash()
-  while (tracks.length && (runState.D - tracks[0].s > 10 || time - tracks[0].t > 0.68)) tracks.shift()
-  while (vortices.length && time - vortices[0].t > 0.29) vortices.shift()
+  while (tracks.length && (runState.D - tracks[0].s > 10 || runState.time - tracks[0].t > 0.68)) tracks.shift()
+  while (vortices.length && runState.time - vortices[0].t > 0.29) vortices.shift()
   for (let i = 1; i < vortices.length; i++) {
     for (let side of ['left', 'right']) {
       let u = vortices[i - 1][side],
         v = vortices[i][side]
       if (!u || !v) continue
-      let point = h => [h.x + 0.049 * sin(21 * h.t), h.y - runState.trackY + 0.47 * (time - h.t), runState.D - h.s]
-      let w = step(0.29, 0.04, time - v.t)
+      let point = h => [
+        h.x + 0.049 * sin(21 * h.t),
+        h.y - runState.trackY + 0.47 * (runState.time - h.t),
+        runState.D - h.s
+      ]
+      let w = step(0.29, 0.04, runState.time - v.t)
       if (w > 0.02) rod(point(u), point(v), 0.021 * w, 0xd6f8ff, 1.045, 5, -1.3)
     }
   }
@@ -763,14 +767,16 @@ function drawTrails() {
       if (jet) {
         // The sheet below handles aerated water. Reserve geometry for spray
         // thrown out of the water, with a stronger lip on the outside of a turn.
-        const age = time - v.t,
+        const age = runState.time - v.t,
           cut = v.slide * max(0, -a * v.turn)
         const x = v.x + a * (v.dx + age * (4.67 + 3.1 * cut) + 0.064 * sin(v.s * 7.74))
         const z = runState.D - v.s - a * v.ds
         const spray = 0.096 + 0.146 * cut + 0.014 * sin(v.s * 2.51)
         // The whitewater reach drops almost a metre across a wake.
         const y =
-          waveY(x, runState.D - z, time) + spray * 0.63 + (v.grade ? height(runState.D - z) - runState.trackY : 0)
+          waveY(x, runState.D - z, runState.time) +
+          spray * 0.63 +
+          (v.grade ? height(runState.D - z) - runState.trackY : 0)
         if (sin(v.s * 16.2 + a) > 0.12) {
           const old = occlusion,
             prev = layer

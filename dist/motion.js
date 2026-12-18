@@ -305,15 +305,15 @@ function rigPose(p, pose) {
   )
   const weight = abs(turn),
     lift = 0.128 * (step(0, -2, a) + step(-4, 0, end))
-  const skim = sin(2.67 * time + 0.73) * 0.034 * (1 - leap)
-  const carve = (0.043 * sin(3.5 * time) + 0.69 * turn) * board
+  const skim = sin(2.67 * runState.time + 0.73) * 0.034 * (1 - leap)
+  const carve = (0.043 * sin(3.5 * runState.time) + 0.69 * turn) * board
   const jump = p.jump * jumpHeight(pose)
   const slide = pose.run * duck * (1 - leap)
   const crouch =
     duck * (0.465 + 0.22 * (fly + swim) - 0.439 * jet - 0.302 * board - 0.443 * kart - 0.437 * atv - 0.278 * inline) +
     0.331 * slide
   const shock = r.shock
-  const bob = walking * (-0.031 * cos(p.stride * 2 - 0.84) - 0.028) + 0.013 * sin(time * 3.63) * (1 - walking)
+  const bob = walking * (-0.031 * cos(p.stride * 2 - 0.84) - 0.028) + 0.013 * sin(runState.time * 3.63) * (1 - walking)
   const hips =
     1.015 +
     bob +
@@ -330,9 +330,9 @@ function rigPose(p, pose) {
     0.078 * atv -
     0.017 * jet -
     0.128 * readyJump * (1 - drive) -
-    0.063 * skate * (0.5 + 0.5 * cos(time * 6.7) + r.load) -
+    0.063 * skate * (0.5 + 0.5 * cos(runState.time * 6.7) + r.load) -
     0.074 * pressure +
-    0.019 * snow * sin(time * 6.38) +
+    0.019 * snow * sin(runState.time * 6.38) +
     jet * (r.heave - 0.028 * r.impact + 0.057 * r.load + 0.044 * leap) +
     0.036 * atv * leap
   const lean =
@@ -833,7 +833,7 @@ function solveLeg(m, o, a, track, p) {
     C,
     [
       a * (0.264 + turn * 0.029 + 0.047 * m.effort),
-      -0.044 + 0.038 * sin(time * 3.1 + a) + 0.088 * a * m.drive,
+      -0.044 + 0.038 * sin(runState.time * 3.1 + a) + 0.088 * a * m.drive,
       0.976 - 0.023 * m.effort
     ],
     o.fly * (1 - binding)
@@ -994,7 +994,7 @@ function solveArm(m, o, a, p) {
   let lead = a === p.lead
   let wrist = [
     a * (0.856 + 0.106 * tuck),
-    0.352 + skim * a + 0.116 * sin(time * 4 + a) + a * turn * 0.182 + (lead ? 0.157 : -0.142) * tuck,
+    0.352 + skim * a + 0.116 * sin(runState.time * 4 + a) + a * turn * 0.182 + (lead ? 0.157 : -0.142) * tuck,
     -0.27 + a * 0.215 - 0.109 * turn
   ]
   let hand = mixPoint(Q, wrist, reach)
@@ -1028,7 +1028,7 @@ function solveArm(m, o, a, p) {
       inside = a * balance
     const reach = [
       a * (0.819 + 0.132 * abs(balance) - 0.13 * duck),
-      0.431 + 0.276 * inside + 0.134 * a + 0.142 * sin(time * 2.3 + a * 1.8) - 0.38 * duck,
+      0.431 + 0.276 * inside + 0.134 * a + 0.142 * sin(runState.time * 2.3 + a * 1.8) - 0.38 * duck,
       -0.198 + 0.21 * a - 0.32 * balance
     ]
     const rail = mount(gear.deck, -a * 0.29, 0.097, -a * 0.589)
@@ -1059,7 +1059,7 @@ function solveArm(m, o, a, p) {
     hand,
     [
       a * 1.045 - 0.098 * m.drive,
-      0.541 + 0.045 * sin(time * 2.88 + a) - 0.16 * duck - 0.11 * a * m.drive,
+      0.541 + 0.045 * sin(runState.time * 2.88 + a) - 0.16 * duck - 0.11 * a * m.drive,
       -0.013 + 0.119 * a * m.drive
     ],
     o.fly

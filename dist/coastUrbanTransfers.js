@@ -124,12 +124,12 @@ const coastUrbanTransfer = (() => {
             rod(k, [0.321 * j, 0.259, 0.011], 0.171, navy, 0.726, 7, 3.63)
             at(0.321 * j, 0.192, 0.019, 0, 0.227 * j, 0, () => guestFoot(0, 0, 0, linen))
           }
-          at(0, hips, -0.062, 0.149 + tuck, 0, 0.116 * sin(time * 4), () => {
+          at(0, hips, -0.062, 0.149 + tuck, 0, 0.116 * sin(runState.time * 4), () => {
             draw(shirt, 0, 0.266, 0, 0.524, 0.697, 0.372, col, 3.63)
             guestHead(0.743, 0.031, skin, 0x38271c, 0, 0)
             draw(guestRound[0], 0, 0.861, 0.031, 0.43, 0.297, 0.461, 0xe8bc39, 4.16)
             for (const j of signs) {
-              const rise = j * (0.261 * sin(time * 4) + 0.172 * air)
+              const rise = j * (0.261 * sin(runState.time * 4) + 0.172 * air)
               const elbow = [j * 0.499, 0.454 + rise, 0.161]
               rod([j * 0.201, 0.467, 0], elbow, 0.147, col, 0.841, 7, 3.63)
               rod(elbow, [j * 0.728, 0.441 + 1.77 * rise, 0.244], 0.104, skin, 0.774, 6)
@@ -174,7 +174,7 @@ const coastUrbanTransfer = (() => {
     let from = [12.923, y, z + span]
     for (let j = 0; j < 6; j++) {
       const u = (j + 1) / 6,
-        phase = time * 2.148 - u * 0.972
+        phase = runState.time * 2.148 - u * 0.972
       const next = [12.923 - u * 3.331, y + u * (0.147 * sin(phase * 2.71) - 0.243), z + span + u * 0.448 * sin(phase)]
       rod(from, next, 0.564 - 0.053 * j, j % 2 ? linen : vermilion, 1 - 0.053 / (0.564 - 0.053 * j), 8, 3.62)
       from = next
@@ -680,7 +680,7 @@ const coastUrbanTransfer = (() => {
     })
   )
   function stationTime() {
-    const hand = (TAU * time) / 33
+    const hand = (TAU * runState.time) / 33
     rod([0, 0, -0.842], [0, 0, 0], 4.016, graphite, 1, 24, 6.29)
     rod([0, 0, 0], [0, 0, 0.052], 3.674, 0xf7d39a, 1, 24, 1.85)
     draw(clockTicks, 0, 0, 0, 1, 1, 1, carbon, 6.29)
@@ -783,7 +783,7 @@ const coastUrbanTransfer = (() => {
             let prev
             for (let j = 0; j < 8; j++) {
               const v = j / 8,
-                drift = 0.027 * sin(4.837 * time + j + a)
+                drift = 0.027 * sin(4.837 * runState.time + j + a)
               const p = [a * (1.045 + 0.661 * v + drift), 0.041 + drift, -1.024 - 5.615 * v]
               if (prev) rod(prev, p, 0.16 * step(0, 2.481, left) * (1 - v), ice, 1, 5, 1.805)
               prev = p

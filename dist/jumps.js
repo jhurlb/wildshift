@@ -284,7 +284,13 @@ function drawKickers(range = sightRange()) {
           if (!c.collected && c.s > runState.D - 2.5 && c.s < runState.D + range + 41) {
             occlusion = step(range, range + 41, c.s - runState.D)
             const alt = airCoinY(k, c)
-            coin(x, height(c.s) - runState.trackY + alt, runState.D - c.s, 0.306, 1.14 * sin(time * 2.61 + c.u * 3.27))
+            coin(
+              x,
+              height(c.s) - runState.trackY + alt,
+              runState.D - c.s,
+              0.306,
+              1.14 * sin(runState.time * 2.61 + c.u * 3.27)
+            )
           }
       }
   occlusion = old

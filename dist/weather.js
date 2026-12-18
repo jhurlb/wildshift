@@ -88,7 +88,9 @@ const weatherBand = (() => {
       settled * 0.52,
       wild && id === 10 ? 0.26 * edge : 0
     )
-    front.gust = (0.66 + 0.234 * sin(time * 0.837 + phase) + 0.103 * cos(time * 2.24 + phase)) * (0.62 + 0.38 * core)
+    front.gust =
+      (0.66 + 0.234 * sin(runState.time * 0.837 + phase) + 0.103 * cos(runState.time * 2.24 + phase)) *
+      (0.62 + 0.38 * core)
     front.wind = drift * (0.63 + 0.88 * front.gust)
     // A broad glow on the underside of heavy clouds, followed by the
     // delayed low rumble. No screen flash or abrupt change of exposure.
@@ -304,7 +306,7 @@ const weatherBand = (() => {
     const wet = w.rain,
       centreBand = band(runState.D, f),
       gradient = f.strength * step(0.012, 0.128, wet)
-    const levelAt = bore ? boreLevel : (x, z) => waveY(x, runState.D - z, time)
+    const levelAt = bore ? boreLevel : (x, z) => waveY(x, runState.D - z, runState.time)
     for (let i = 0; i < count; i++) {
       const p = particles[i],
         s = first + mod(p.station - first, 42),
@@ -319,9 +321,9 @@ const weatherBand = (() => {
       const power = step(p.gate, p.gate + 0.083, amount) * step(36, 24, -z) * step(-5, -2, -z) * clamp(count - i)
       if (!power) continue
       const rate = frozen ? 0.068 + 0.116 * p.rate : 1.032 + 0.423 * p.rate
-      const t = mod(time * rate + p.phase, 1)
+      const t = mod(runState.time * rate + p.phase, 1)
       const x = frozen
-        ? mod(12 + p.x + time * drift + 0.291 * sin(time * 0.89 + p.station * 0.432), 24) - 12
+        ? mod(12 + p.x + runState.time * drift + 0.291 * sin(runState.time * 0.89 + p.station * 0.432), 24) - 12
         : p.x - (1 - t) * f.wind
       if (abs(x) > 12.7) continue
       const lid = roof[row * cols + 26 + Math.round(2 * x)]

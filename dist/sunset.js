@@ -128,7 +128,7 @@ function sightseer(x, y, z, yaw, id, wave = 0) {
     skin = beachSkins[mod(id, 6)],
     legs = id % 4 ? 0x354351 : 0x66453a
   const d = step(56, 22, stepBack),
-    phase = time * 1.537 + id * 5.166
+    phase = runState.time * 1.537 + id * 5.166
   const height = 0.948 + 0.068 * sin(id * 34.107)
   const photo = id % 7 === 0
   at(
@@ -218,7 +218,7 @@ function wheel() {
       rod([0, 0, a * 2.107], [0, 0, a * 2.258], 1.783, 0xffcd7d, 1, 18, 3.93)
       rod([0, 0, a * 2.261], [0, 0, a * 2.314], 1.39, 0x145a58, 1, 18, 6.29)
     }
-    const angle = time * 0.116
+    const angle = runState.time * 0.116
     at(0, 0, 0, 0, 0, angle, () => {
       for (let i = 0; i < 16; i++) {
         const p = (j, a, r = 11) => [r * sin((j * TAU) / 16), r * cos((j * TAU) / 16), a]
@@ -231,7 +231,7 @@ function wheel() {
           draw(fleck, ...p(i, a), 0.427, 0.427, 0.359, i % 3 ? 0xffce76 : 0x83eee2, 3.93)
         }
         rod(p(i, -1.098), p(i, 1.098), 0.159, alloy, 1, 7, 6.28)
-        at(...p(i, 0), 0, 0, -angle + 0.028 * sin(2 * time + 0.71 * i), () =>
+        at(...p(i, 0), 0, 0, -angle + 0.028 * sin(2 * runState.time + 0.71 * i), () =>
           at(0, -0.912, 0, 0, 0, 0, () => wheelCab(c, k))
         )
       }
@@ -429,11 +429,11 @@ function promenadePier(s, sec) {
     const x = 16.912 + 2.916 * sin(s)
     at(
       x,
-      -2.552 + 0.098 * sin(time + x),
+      -2.552 + 0.098 * sin(runState.time + x),
       0,
-      0.024 * sin(time + x),
+      0.024 * sin(runState.time + x),
       0.824 * sin(s),
-      0.058 * cos(time * 0.738 + s),
+      0.058 * cos(runState.time * 0.738 + s),
       sloop,
       1.48
     )
@@ -505,7 +505,7 @@ function lightShow(sec, f) {
       z = runState.D - s
     if (z > 10 || z < -148) continue
     const v = f.fx * step(-148, -107, z),
-      phase = time * 4.31 - 1.98 * i
+      phase = runState.time * 4.31 - 1.98 * i
     occlusion = 1 - v
     at(0, height(s) - runState.trackY, z, 0, 0, 0, () => {
       for (const a of signs) {

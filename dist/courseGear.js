@@ -214,7 +214,8 @@ function pisteGate(h, style, near) {
     draw(softPuff, x, 0.028, 0, 0.313, 0.278, 0.537, 0xf2f9ff, 2.69)
   }
   if (!timber) {
-    const flex = 0.5 + (0.197 + 0.137 * wind) * sin(3.5 * time + h.s) + 0.129 * sin(7.73 * time + 0.613 * h.s)
+    const flex =
+      0.5 + (0.197 + 0.137 * wind) * sin(3.5 * runState.time + h.s) + 0.129 * sin(7.73 * runState.time + 0.613 * h.s)
     for (let j = 0; j < 4; j++) {
       modelPart(j < 2 ? 1 : 2)
       draw(raceBanner[j], 0, 0, 0, 1, 1, 1, j % 2 ? 0xfff4db : coat, j % 2 ? 1.93 : 3.68, flex)

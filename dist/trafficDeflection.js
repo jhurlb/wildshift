@@ -303,7 +303,7 @@ function trafficDeflection(q, t) {
     loose(
       'patrol',
       0.1,
-      -0.161 * sin(h.s + (time - u) * 1.57),
+      -0.161 * sin(h.s + (runState.time - u) * 1.57),
       1.54,
       -cityCab(h) - 2.147,
       -a * 1.76 * surge(u),

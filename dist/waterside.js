@@ -167,7 +167,7 @@ function pierMarketHazard(h) {
     const x = (j * span) / 9
     for (let a of signs)
       at(x, 2.578, z + a * 0.232, 0.419 * a, 0, 0, () => box(0, 0, 0, span / 9, 0.105, 0.512, c, 3.62))
-    at(x, 2.497, 0.383, 0.066 * sin(h.s + time * 3 + j * 0.53), 0, 0, () => {
+    at(x, 2.497, 0.383, 0.066 * sin(h.s + runState.time * 3 + j * 0.53), 0, 0, () => {
       draw(fleck, 0, -0.101, 0, span * 0.124, 0.292, 0.093, c, 3.62)
     })
   }
@@ -206,11 +206,11 @@ function launchWake(o, s, power) {
     if (!near) continue
     // Short ballistic arcs over the pressure ridge, with a veil of spray.
     for (let j = 0; j < 7; j++) {
-      const f = mod(3.13 * time + j * 0.391 + a * 0.21, 1),
+      const f = mod(3.13 * runState.time + j * 0.391 + a * 0.21, 1),
         rise = 4 * f * (1 - f)
       const x = a * (0.885 + f * (0.857 + 0.148 * sin(j * 4.1))),
         z = 1.51 - 2.464 * f - 0.127 * j
-      const y = waveY(o.l * LANE + x, s - z, time) + power * (0.116 + rise * (0.206 + 0.082 * cos(j * 2.7)))
+      const y = waveY(o.l * LANE + x, s - z, runState.time) + power * (0.116 + rise * (0.206 + 0.082 * cos(j * 2.7)))
       occlusion = 1 - density * near * rise * 0.683
       draw(gem, x, y, z, 0.042, 0.047, 0.076, ice, 1.805)
       if (j % 2 === 0) {
@@ -246,14 +246,14 @@ function bayWheelhouse(o, loose) {
   const skin = beachSkins[v % 6],
     y = 1.447 - 0.023 * alert,
     jacket = v % 2 ? 0xebb12f : 0xe46925
-  at(-0.349, 0, 0.327, 0, -0.079 * sin(time + o.s), 0, () => {
+  at(-0.349, 0, 0.327, 0, -0.079 * sin(runState.time + o.s), 0, () => {
     draw(shirt, 0, 1.112, 0, 0.451, 0.473, 0.331, jacket, 3.63)
     at(
       0,
       y,
       0.048 * alert,
       0,
-      0.104 * cos(1.153 * time + v),
+      0.104 * cos(1.153 * runState.time + v),
       0,
       () => {
         guestHead(0, 0, skin, 0x35201a, 0x294957, k, false)
@@ -272,7 +272,7 @@ function bayWheelhouse(o, loose) {
   cyl(-0.562, 1.906, -0.551, 0.117, 0.114, ink, 1, 8)
   if (v % 2) {
     cyl(0, 1.976, -0.548, 0.149, 0.233, alloy, 1, 9, 6.51)
-    at(0, 2.122, -0.546, 0, 1.69 * time + v, 0, () => round(0, 0, 0, 0.792, 0.136, 0.147, 0.043, linen, 4.03))
+    at(0, 2.122, -0.546, 0, 1.69 * runState.time + v, 0, () => round(0, 0, 0, 0.792, 0.136, 0.147, 0.043, linen, 4.03))
   } else cyl(0, 1.979, -0.49, 0.459, 0.24, linen, 0.827, 12, 4.03)
   if (o.drive) return
   // Idle craft show the line and fenders even before their motors would
@@ -296,8 +296,8 @@ function bayBoom(x, s, fling) {
   let previous
   for (let j = -1; j <= 1; j++) {
     const u = 0.813 * j,
-      h = waveY(x + u, s, time)
-    const roll = atan2(waveY(x + u + 0.38, s, time) - waveY(x + u - 0.38, s, time), 0.76)
+      h = waveY(x + u, s, runState.time)
+    const roll = atan2(waveY(x + u + 0.38, s, runState.time) - waveY(x + u - 0.38, s, runState.time), 0.76)
     at(...(fling ? fling(j, u, h, roll) : [u, h, 0, 0, 0, roll]), () => {
       const p = (w, y = 0.114, z = 0) => [w, y, z]
       rod(p(-0.364), p(0.364), 0.594, 0xc0471a, 1, 16, 3.16)
@@ -323,9 +323,9 @@ function bayBoom(x, s, fling) {
 function skimGull(h, s, river) {
   const x = h.l * LANE,
     z = runState.D - s,
-    t = time + h.s,
+    t = runState.time + h.s,
     glide = step(-25, -2, z)
-  const w = river ? boreLevel(x, z) : waveY(x, s, time) * 0.43
+  const w = river ? boreLevel(x, z) : waveY(x, s, runState.time) * 0.43
   const y = w + (river ? 1.666 : 1.912) + (0.109 - 0.095 * glide) * sin(4.37 * t)
   const color = fade(0xfff6df, birdColors[h.variant % 4] || cream, 0.32)
   at(

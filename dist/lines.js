@@ -161,7 +161,7 @@ function startTrick(dir) {
   const fixed = sec.wild || (sec.id !== 0 && sec.id !== 7)
   const direction = dir || turn || (fixed ? -l.lastSpin : 0) || p.lead
   l.lastSpin = direction
-  l.roll = { start: time, direction, from: t, section: sec, land: false, early: t < earlyTrickWindow }
+  l.roll = { start: runState.time, direction, from: t, section: sec, land: false, early: t < earlyTrickWindow }
   audio.fx('spin')
 }
 const perfectTrickPoints = 6,

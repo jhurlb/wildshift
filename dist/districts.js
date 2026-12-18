@@ -1,8 +1,8 @@
 'use strict'
-function turtle(r, t = time, shell = 0x926636) {
+function turtle(r, t = runState.time, shell = 0x926636) {
   at(0, 0, 0, 0, 0, 0, () => seaTurtle(t, shell), r)
 }
-function rayFish(t = time, c = 0x2763a0, sail = 0) {
+function rayFish(t = runState.time, c = 0x2763a0, sail = 0) {
   eagleRay(t, c, sail)
 }
 function jelly(t, c) {
@@ -17,7 +17,7 @@ function oceanLife(k) {
   for (let i = 0; i < 62 + 103 * detail; i++) {
     const x = rnd() * 19 - 9.5,
       z = mod(runState.D + 53 * rnd(), 53) - 47
-    const y = height(runState.D - z) - runState.trackY + mod(rnd() * 7.64 + time * (0.43 + 0.38 * rnd()), 7.64)
+    const y = height(runState.D - z) - runState.trackY + mod(rnd() * 7.64 + runState.time * (0.43 + 0.38 * rnd()), 7.64)
     const r = k * (0.012 + rnd() * 0.036) * step(0.048, 0.39, sea - y)
     draw(gem, x + 0.32 * sin(y + i), y, z, r, r * 1.263, r, 0x95b5bd, 1.86)
   }
@@ -160,7 +160,7 @@ function pedestrian(j, react, stride = null, crew = false, torso = 0) {
   const near = step(29, 12, abs(M[11]) / (0.55 + 0.45 * geomDetail))
   const detail = step(55, 34, abs(M[11]) / (0.66 + 0.34 * geomDetail))
   const hip = walking ? 0.863 + 0.014 * sin(2 * phase) : 0.914
-  const shift = walking ? 0.071 * sin(phase) : 0.062 * sin(j * 2 + time * 1.8)
+  const shift = walking ? 0.071 * sin(phase) : 0.062 * sin(j * 2 + runState.time * 1.8)
   for (let a of signs) {
     const u = mod((stride || 0) + (a < 0 ? 0.5 : 0), 1),
       swing = clamp((u - 0.54) / 0.46)
@@ -202,7 +202,7 @@ function pedestrian(j, react, stride = null, crew = false, torso = 0) {
         box(x, y - 0.062, z, 0.131, 0.097, 0.218, 0x332c2a, 3.61)
       }
     }
-    at(0, 0.743, 0, 0.046 - 0.16 * react, PI - 0.32 * react + 0.142 * sin(time * 0.89 + j), 0, () =>
+    at(0, 0.743, 0, 0.046 - 0.16 * react, PI - 0.32 * react + 0.142 * sin(runState.time * 0.89 + j), 0, () =>
       guestHead(0, 0, skin, j % 2 ? 0x29202a : 0x4d3429, null, near, crew)
     )
   })
@@ -244,7 +244,7 @@ function newScenery(s, sec, near) {
 function newHazard(o, s) {
   if (o.street) return streetEncounter(o, s)
   if (o.id === 5) {
-    const t = time + o.s,
+    const t = runState.time + o.s,
       i = o.variant % 4
     const z = runState.D - s,
       near = step(-33, -2, z) * step(8, 1, z),

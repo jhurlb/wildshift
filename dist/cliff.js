@@ -415,7 +415,7 @@ function surveyQuay() {
   cyl(16.088, -2.161, 5.462, 0.771, 0.262, cream, 0.811, 10, 6.18)
 }
 function surveyLaunch(s) {
-  at(16.591, -2.829, -1.647, 0.013 * sin(time), 0, 0.021 * cos(time), () =>
+  at(16.591, -2.829, -1.647, 0.013 * sin(runState.time), 0, 0.021 * cos(runState.time), () =>
     boat({ s: s + 1.647, l: 5.82, color: oxide }, s + 1.647)
   )
 }
