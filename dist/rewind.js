@@ -67,9 +67,9 @@ function recordFrame(force = false) {
     counts,
     warnings: new Map(warningTimes),
     particles: snapshotParticles(),
-    tracks: tracks.slice(),
+    tracks: snapshotTracks(),
     jets: jets.map(j => j.slice()),
-    vortices: vortices.slice()
+    vortices: snapshotVortices()
   }
   v.push(scene)
   while (v.length > 1 && elapsed - v[0].elapsed > rewindSpan + 0.46) v.shift()
@@ -146,8 +146,8 @@ function restoreFrame(f) {
   for (const c of f.collected) c.collected = true
   for (const [line, n] of f.counts) line.count = n
   restoreParticles(f.particles)
-  tracks = f.tracks.slice()
-  vortices = f.vortices.slice()
+  restoreTracks(f.tracks)
+  restoreVortices(f.vortices)
   for (let j = 0; j < 2; j++) jets[j] = f.jets[j].slice()
 }
 function rewindTick(dt) {

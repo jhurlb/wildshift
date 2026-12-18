@@ -151,6 +151,18 @@ function newestTrack() {
 function addTrack(mark) {
   tracks.push(mark)
 }
+function snapshotTracks() {
+  return tracks.slice()
+}
+function restoreTracks(list) {
+  tracks = list.slice()
+}
+function snapshotVortices() {
+  return vortices.slice()
+}
+function restoreVortices(list) {
+  vortices = list.slice()
+}
 function dropFadedTrails() {
   while (tracks.length && (D - tracks[0].s > 10 || time - tracks[0].t > 0.68)) tracks.shift()
   while (vortices.length && time - vortices[0].t > 0.29) vortices.shift()
