@@ -19,6 +19,9 @@ function money(s, l, y = 1.04, ring = false, line = null) {
 function newestCoin() {
   return tokens.at(-1)
 }
+function dropPassedCoins() {
+  tokens = tokens.filter(c => c.s > D - 10)
+}
 function spawnParticle(b) {
   particles.push(b)
 }
@@ -220,7 +223,7 @@ function extend() {
     runState.through = r.finish
   }
   hazards = hazards.filter(h => h.s > D || obstacleS(h) > D - 10 - obstacleDepth(h))
-  tokens = tokens.filter(c => c.s > D - 10)
+  dropPassedCoins()
 }
 function resetRunState() {
   dev.prefix = ''
