@@ -1,11 +1,43 @@
 'use strict'
+import {
+  PI,
+  TAU,
+  at,
+  box,
+  cos,
+  cyl,
+  draw,
+  fade,
+  floor,
+  geomDetail,
+  globe,
+  half,
+  mesh,
+  min,
+  mix,
+  prism,
+  quad,
+  rod,
+  sin,
+  step
+} from './render.js'
+import { drawLOD, loft, refinements, surface } from './models.js'
+import { hull, hullMesh } from './worldModels.js'
+import { ink, mod, signs } from './route.js'
+import { pedalPitch } from './attachments.js'
+import { bendJoint, mixPoint } from './motion.js'
+import { carbon } from './coast.js'
+import { guestFoot, shirt } from './strand.js'
+import { alloy, graphite } from './crossings.js'
+import { text3 } from './interface.js'
+import { fittings } from './frontierScenes.js'
 // Four drivers per team share a chassis and a power unit. Each of them
 // has an individual racing number, helmet and paint scheme.
 const kartHero = { number: 27, paint: 0xed5a24, accent: 0xffc338, dark: 0x15313d, cap: 0xf4a329, form: 4 }
-function kartOutlet(a) {
+export function kartOutlet(a) {
   return [a * 0.361, 0.527, 1.186]
 }
-const kartTeams = [
+export const kartTeams = [
   { number: 11, paint: 0x129eac, accent: 0xddf4db, dark: 0x11344a, cap: 0x1095ac, form: 0 },
   { number: 34, paint: 0xba2433, accent: 0xffede1, dark: 0x281f2b, cap: 0xebe3d8, form: 1 },
   { number: 46, paint: 0xf8bb25, accent: 0x203748, dark: 0x142b3b, cap: 0xf7ba26, form: 2 },
@@ -16,7 +48,7 @@ const kartTeams = [
   { number: 91, paint: 0xd33f83, accent: 0xf7d8cc, dark: 0x491d38, cap: 0xd68bb0, form: 3 }
 ]
 
-const kartField = Array.from({ length: 32 }, (_, j) => {
+export const kartField = Array.from({ length: 32 }, (_, j) => {
   const team = kartTeams[j % 8],
     mate = floor(j / 8)
   const { number, paint, dark, cap, accent } = team
@@ -28,7 +60,7 @@ const kartField = Array.from({ length: 32 }, (_, j) => {
   return { ...team, plate, mate }
 })
 
-const goKart = (() => {
+export const goKart = (() => {
   // Small fillets are shared across the entire field. Two samples
   // per quarter-round are enough at the size of the lamp holders.
   const fairEdge = prism(
