@@ -29,9 +29,6 @@ import { stacks } from './shoreline.js'
 import { vermilion } from './coast.js'
 import { alloy, concrete, girder, graphite, oxide } from './crossings.js'
 import { fittings } from './frontierScenes.js'
-// The last bay of the reservoir railway is an inspection walk between
-// the spillways. Wheel scotches sit over each rail, outside the three
-// footpaths. Both faces of the walk bear on the same cross beams.
 const grateRow = (() => {
   const plates = [],
     perforations = [],
@@ -77,8 +74,6 @@ export function terminalBay(s, sec) {
       for (let i = 0; i < 6; i++) box(a * (0.387 + i * 0.782), 0.111, -5.068, 0.408, 0.019, 0.103, 0xffc167, 3.93)
   }
 }
-// Cast chocks against each rail head. The piston and seat attach to a
-// tie spanning two sleepers. Red lenses mark the end, aimed up the line.
 export function railEnds() {
   for (const l of lanes)
     for (const a of signs) {
@@ -97,7 +92,6 @@ export function railEnds() {
 }
 function sluiceTower(a, t) {
   const x = a * 6.447
-  // Splayed, riveted cable saddles sit on the outer face of the caisson.
   box(x, -5.217, 2.824, 1.834, 12.083, 9.31, concrete, 6.09)
   for (const z of [-1.002, 6.59]) {
     box(x, -2.303, z, 2.117, 6.593, 1.064, graphite, 6.29)
@@ -120,7 +114,6 @@ function sluiceTower(a, t) {
     rod([x + b * 0.474, 8.46, 0.72], [x + b * 0.718, 8.46, 0.72], 0.808, alloy, 1, 17, 6.5)
     rod([x + b * 0.697, 8.46, 0.72], [x + b * 0.793, 8.46, 0.72], 0.435, oxide, 1, 12, 6.21)
   }
-  // Paired tide gauges, two fixed work lights and a small anemometer.
   box(x, 3.23, 6.773, 1.142, 4.61, 0.241, 0x283c3c, 6.29)
   for (let j = 0; j < 9; j++) {
     const lit = step(-1.69 + 0.121 * j, -1.5 + 0.121 * j, t)
@@ -200,7 +193,6 @@ const rimEast = [
   [89, 71.1],
   [105, 76]
 ]
-// A second, narrow hanging shelf drains over the lip from each flank.
 const highFall = [
   [21.3, 21],
   [21.8, 24],
@@ -269,8 +261,6 @@ function rimMeshes(a, profile, elevated = false) {
           ? [0, 0.26, 0.54, 0.82, 1].map(u => [a * mix(pivot, x, u), mix(-2.81, base, u), -z])
           : [0, 0.16, 0.32, 0.48, 0.64, 0.8, 1].map(u => [a * x, mix(-2.81, base, u), -z * u])
       const sheet = depth.map(edge)
-      // Broken stone behind the water, occasionally visible through the
-      // falling curtain. A dark top edge sits just below the reservoir.
       const wall = depth
         .filter((_, j) => j === 1 || j > 6)
         .map(h => {
@@ -380,7 +370,6 @@ function hangingShelf(a) {
     z = west ? -20.7 : -36.72
   at(0, y, z, 0, 0, 0, () => {
     at(0, 0, 0, 0, 0, 0, () => rimWater(rimBanks[2], true), a, 1, 1)
-    // The forest floor narrows to a point at the first feeder.
     const toe = -y - 2.814
     const stones = [
       [30.94, -15.71, 16, 22, 5],
@@ -402,14 +391,10 @@ function hangingShelf(a) {
       draw(stacks[i % 5].stack[0], x, toe - 3.17, z, 7.7, h, 7.3, 0x70665e, 2.46)
       boulder(x, -3.67, z, 7.23, 1.726, 7.264, 0x55615a)
     }
-    // Wind-pruned growth, rooted along the ledge above the feeder.
     rimGrove(24.69 * a, -1.294, -20.11, 7.71, 11.196, 7.32, west ? 8 : 1, y)
     rimGrove(24.73 * a, -1.651, -42.6, 6.24, 10.343, 5.9, west ? 7 : 11, y)
   })
 }
-// A liquid sheet loses coherence on the way down. Clusters of droplets
-// follow ballistic arcs and vanish in the spray. The fixed plumes pale
-// into the cloud layer under the basin, well below the flight line.
 function driftSpray(rim, offset) {
   const old = occlusion,
     group = layer
@@ -486,7 +471,6 @@ export function reservoirEdge() {
         rimGrove(20.962, -0.742, -50.751, 6.212, 7.02, 7.242, 4)
       }
       const reach = a < 0 ? -20.7 : -36.72
-      // The hanging fall lands in the pool close to the outer brink.
       const opacity = occlusion
       layer = 2
       for (let j = 0; j < 7; j++) {
