@@ -9,6 +9,8 @@
   t=t+Math.imul(t^t>>>7,61|t)^t;
   return((t^t>>>14)>>>0)/4294967296
  };
+ // Seed 0 is the original obstacle layout, so both builds draw the same course.
+ crypto.getRandomValues=a=>a.fill(0);
  // Own requestAnimationFrame and performance.now instead of page.clock:
  // frames run only when the driver asks, at exact multiples of 1000/60 ms,
  // and the pixels are read back in the same task as the frame that drew

@@ -74,7 +74,7 @@ The Field Log under **Gear + Log** shows all 22 rides in travel order. A new com
 | Port Circuit | Go-kart | 31 rivals, the pit road and a floodlit finish |
 | High Street | Inline skates | Cars, buses, trams, work crews, police stops and fire engines |
 
-The first lap takes about 5 minutes 37 seconds. Speed starts at 18.6 m/s and gains 0.32 m/s each second of play. Without a boost, you reach 114.6 m/s at five minutes and 210.6 m/s at ten minutes. There is no speed cap or reset between rides. Each lap adds distance to maintain ride time and arranges a new pattern of obstacles. The HUD tracks distance, coins, protection and progress through the current ride.
+The first lap takes about 5 minutes 37 seconds. Speed starts at 18.6 m/s and gains 0.32 m/s each second of play. Without a boost, you reach 114.6 m/s at five minutes and 210.6 m/s at ten minutes. There is no speed cap or reset between rides. Every run draws a new obstacle layout, and rewinding a crash keeps the layout you were on. Each lap adds distance to maintain ride time. The HUD tracks distance, coins, protection and progress through the current ride.
 
 The beach begins about 3 minutes 34 seconds into the first lap. Steer around beachgoers and occupied loungers. Jump coolers and sandcastles. Duck under the boards carried by rescue crews. The ATV leaves twin ruts in the sand, and its wheels follow the course as the rider jumps off at the pier.
 

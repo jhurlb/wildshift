@@ -2,6 +2,8 @@
 // These tests cover the simulation and controls. They do not time GPU work.
 const fs=require('fs'), vm=require('vm'),assert=require('node:assert/strict')
 const event={}, storage={}, pressed={},queue=[]
+// Seed 0 is the original obstacle layout, which these tests were written against.
+Object.defineProperty(global,'crypto',{configurable:true,writable:true,value:{getRandomValues:a=>a.fill(0)}})
 global.innerWidth=1366;global.innerHeight=768;global.devicePixelRatio=1
 let densityUploads=0,bufferId=0,nextId=0,bakedSize=0,mipCount=0,bufferTarget=0
 const meshBuffers=new Map(),staticUsage=35044

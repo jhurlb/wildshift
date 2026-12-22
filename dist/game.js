@@ -248,7 +248,7 @@ function generate(sec) {
   const { start: base, id, len, finish } = sec
   const layout = rideLayouts[id] ?? plainLayout
   const path = []
-  let rng = ((base + 8) * 3511) >>> 0
+  let rng = (((base + 8) * 3511) ^ runState.seed) >>> 0
   const dice = () => {
     rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
     return rng / 4294967296
@@ -371,6 +371,12 @@ function extend() {
   dropPassedHazards()
   dropPassedCoins()
 }
+// Each run draws a new obstacle layout. The seed stays put through a rewind,
+// so the rows ahead are the ones the rider already saw. Seed 0 is the original
+// layout, which the test hosts pin.
+function drawSeed() {
+  return globalThis.crypto?.getRandomValues?.(new Uint32Array(1))[0] ?? 0
+}
 function resetRunState() {
   dev.prefix = ''
   resetLine()
@@ -381,10 +387,11 @@ function resetRunState() {
   time = elapsed = runState.score = runState.combo = speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
+  runState.seed = drawSeed()
 }
 function enterPractice(slot) {
   // Enter on the clear run-up to the actual transfer, using the same clock
-  // and row seed as a full run. Never generate the entire tour on a seek.
+  // and row generator as a full run. Never generate the entire tour on a seek.
   const edge = courseAt(0).edges[slot]
   if (slot) {
     time = elapsed = timeAt(edge) - 1.79
