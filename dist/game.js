@@ -357,9 +357,72 @@ function generate(sec) {
     trail = safe
   }
   stagePlan(sec, path, move, path[feature])
+  if (runState.seed && !circuit) blockTrail(sec, path, counts, dice)
   if (!sec.wild && id === 7) reserveCurbs(sec)
   if (circuit) Object.assign(line.forks.get(base), { place: counts[0] + 1, starters: counts[0] + 1, passedAt: -10 })
   transitionLine(finish, trail, dice() > 0.5 ? 1 : -1)
+}
+export const trailShare = 0.4
+const trailWarmup = 20
+// Put something to jump or duck in the coin lane on some rows. Rows that already
+// ask for a move stay open. A jump lasts longer than the gap between two rows, so
+// only ducks follow a two-lane shift or run back to back, and never three in a row.
+// Seed 0 keeps the original open trail.
+function blockTrail(sec, path, counts, dice) {
+  const plan = line.forks.get(sec.start)
+  if (!plan) return
+  const cues = [plan.gate, plan.mid, plan.skill].map(r => timeAt(r.s))
+  const boost = coinList().find(o => o.boost && o.s >= sec.start && o.s < sec.finish)
+  const open = path.filter((row, i) => {
+    const t = timeAt(row.s)
+    return (
+      i &&
+      t > trailWarmup &&
+      !row.ring &&
+      row.s !== boost?.s &&
+      !plan.event.includes(row) &&
+      cues.every(q => abs(t - q) > 0.6) &&
+      !plan.kickers?.some(k => t > k.at - 0.35 && t < k.at + 1.1)
+    )
+  })
+  const street = !sec.wild && sec.id === 7
+  // Scaffold posts only fit the left curb of the street.
+  const order = open.map(row => {
+    const wide = abs(row.l - path[path.indexOf(row) - 1].l) === 2
+    return { row, wide, key: dice(), type: street && row.l >= 0 ? 1 : wide ? 2 : 1 + floor(dice() * 2) }
+  })
+  order.sort((a, b) => a.key - b.key)
+  let left = Math.round(path.length * trailShare)
+  for (const { row, type, wide } of order) {
+    if (!left) break
+    const i = path.indexOf(row),
+      near = [-1, 1].filter(j => path[i + j]?.blocked)
+    if (near.length > 1 || (wide && type === 1)) continue
+    if (near.length && (type === 1 || path[i + near[0]].blocked === 1 || path[i + 2 * near[0]]?.blocked)) continue
+    left--
+    closeTrail(sec, path, i, type, counts)
+  }
+}
+// The coin lane only ever gets a low or high obstacle. Anything solid here could
+// leave no way through beside the two lanes the row may already block.
+function closeTrail(sec, path, i, type, counts) {
+  const row = path[i],
+    gap = coinGap(row.s)
+  spawnHazard(row.s, row.l, type, sec.id, 0xf33a25)
+  const h = newestHazard()
+  h.trail = true
+  if (sec.wild) h.chapter = sec.index
+  if (!sec.wild && sec.id === 7) h.street = type === 1 ? 'work' : 'scaffold'
+  const next = path[i + 1]?.s ?? sec.finish - 1.6 * speedAt(sec.finish)
+  scheduleActor(h, section(h.s), path[i - 1].s, next, counts[type]++)
+  row.blocked = type
+  // Lift the coins over a low obstacle and drop them under a high one.
+  const { coinHeight, arcHeight } = rideLayouts[sec.id] ?? plainLayout
+  for (const c of coinList()) {
+    const j = (c.s - row.s) / gap
+    if (c.l !== row.l || c.line || abs(j) > 2.1) continue
+    c.y = row.blocked === 1 ? arcHeight - 0.201 * j * j : coinHeight - 0.36 * max(0, 1 - 0.3 * abs(j))
+  }
 }
 function extend() {
   // Build through the complete 1.79 s practice approach, including fast late entries.
