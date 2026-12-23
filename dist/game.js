@@ -3,6 +3,7 @@ import { showFailure, uiState } from './failsafe.js'
 import { frontier } from './frontier.js'
 import {
   H,
+  PI,
   TAU,
   W,
   abs,
@@ -21,6 +22,7 @@ import {
   max,
   min,
   mix,
+  prism,
   qualityControl,
   sealShadows,
   sin,
@@ -66,7 +68,7 @@ import { poseTick, steer } from './motion.js'
 import { avatar, posture, runner } from './rider.js'
 import { coversCar, planStreet, reserveCurbs, streetLength } from './highStreet.js'
 import { crossings } from './crossings.js'
-import { hot, hud } from './interface.js'
+import { hot, hud, hudInk } from './interface.js'
 import { actorX, aimLights, obstacleS, occupiesLane, resetTraffic, scheduleActor, trafficTick } from './traffic.js'
 import { diveTrick } from './air.js'
 import { jumpHeight } from './coastAir.js'
@@ -248,14 +250,15 @@ function generate(sec) {
   const { start: base, id, len, finish } = sec
   const layout = rideLayouts[id] ?? plainLayout
   const path = []
-  let rng = ((base + 8) * 3511) >>> 0
+  let rng = (((base + 8) * 3511) ^ runState.seed) >>> 0
   const dice = () => {
     rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0
     return rng / 4294967296
   }
   let trail = 0,
     u = max(48, 1.39 * speedAt(base)) + 5 * dice(),
-    row = 0
+    row = 0,
+    wide = false
   if (!base && sec.wild) u = 87
   if (!base && !sec.wild) {
     spawnHazard(38.4, -1, 0, 0, 0xb45522)
@@ -303,6 +306,9 @@ function generate(sec) {
     // random draw so the rest of the obstacle sequence stays in sync.
     if (move === 'LAUNCH' && trail && (row === feature || row === feature + 1)) safe = 0
     if (!base && row === 0) safe = 1
+    // Ease new runs in without two full-width shifts in a row.
+    if (runState.seed && !base && row < openingRows && wide) safe = 0
+    wide = abs(safe - trail) === 2
     let options = lanes.filter(a => a !== safe)
     const pairGrid = circuit && [1, 4, 8, 12, 15, 19, 22].includes(row)
     let pair = circuit ? pairGrid : dice() < min(0.87, 0.42 + (base + u) / 10500)
@@ -351,15 +357,97 @@ function generate(sec) {
       if (compact && j < -1) newestCoin().compact = true
     }
     if (special) spawnCoin(base + u, safe, 1.47, true)
-    if (type === 1 && row % 2)
-      for (let j = -2; j <= 2; j++) spawnCoin(base + u + j * gap * 0.92, block, layout.arcHeight - 0.201 * j * j)
+    // An optional arc this early reads as the main route.
+    if (type === 1 && row % 2 && (!runState.seed || base || row >= 3))
+      for (let j = -2; j <= 2; j++) {
+        spawnCoin(base + u + j * gap * 0.92, block, layout.arcHeight - 0.201 * j * j)
+        if (runState.seed) newestCoin().bonus = true
+      }
     path.push({ s: base + u, l: safe, ring: special })
     trail = safe
   }
   stagePlan(sec, path, move, path[feature])
+  if (runState.seed && !circuit) blockTrail(sec, path, counts, dice)
   if (!sec.wild && id === 7) reserveCurbs(sec)
   if (circuit) Object.assign(line.forks.get(base), { place: counts[0] + 1, starters: counts[0] + 1, passedAt: -10 })
   transitionLine(finish, trail, dice() > 0.5 ? 1 : -1)
+}
+export const trailShare = 0.4
+const trailWarmup = 20,
+  openingRows = 7
+// Put something to jump or duck in the coin lane on some rows. Rows that already
+// ask for a move stay open. A jump lasts longer than the gap between two rows, so
+// only ducks follow a two-lane shift, and at most one pair of them per ride runs back
+// to back.
+// Seed 0 keeps the original open trail.
+function blockTrail(sec, path, counts, dice) {
+  const plan = line.forks.get(sec.start)
+  if (!plan) return
+  const cues = [plan.gate, plan.mid, plan.skill].map(r => timeAt(r.s))
+  const boost = coinList().find(o => o.boost && o.s >= sec.start && o.s < sec.finish)
+  const open = path.filter((row, i) => {
+    const t = timeAt(row.s)
+    return (
+      i &&
+      t > trailWarmup &&
+      !row.ring &&
+      row.s !== boost?.s &&
+      !plan.event.includes(row) &&
+      cues.every(q => abs(t - q) > 0.6) &&
+      !plan.kickers?.some(k => t > k.at - 0.35 && t < k.at + 1.1)
+    )
+  })
+  const street = !sec.wild && sec.id === 7
+  const order = open
+    .map(row => {
+      const i = path.indexOf(row)
+      return { i, key: dice(), wide: abs(row.l - path[i - 1].l) === 2, posts: !street || row.l < 0 }
+    })
+    .sort((a, b) => a.key - b.key)
+  const shut = i => path[i]?.blocked
+  let left = Math.round(path.length * trailShare),
+    pairs = 1
+  function fill(count, type, fits) {
+    for (const o of order) {
+      if (!count || !left) return
+      if (shut(o.i) || !fits(o)) continue
+      closeTrail(sec, path, o.i, type, counts)
+      count--
+      left--
+    }
+  }
+  const alone = o => !shut(o.i - 1) && !shut(o.i + 1),
+    jump = o => !o.wide && alone(o),
+    // Scaffold posts only fit the left curb of the street.
+    duck = o => o.posts && alone(o)
+  fill(Math.ceil(left / 2), 1, jump)
+  fill(left, 2, duck)
+  fill(left, 1, jump)
+  fill(left, 2, o => {
+    const near = [-1, 1].filter(j => shut(o.i + j))
+    return o.posts && near.length === 1 && shut(o.i + near[0]) === 2 && !shut(o.i + 2 * near[0]) && pairs-- > 0
+  })
+}
+// The coin lane only ever gets a low or high obstacle. Anything solid here could
+// leave no way through beside the two lanes the row may already block.
+function closeTrail(sec, path, i, type, counts) {
+  const row = path[i],
+    gap = coinGap(row.s)
+  spawnHazard(row.s, row.l, type, sec.id, 0xf33a25)
+  const h = newestHazard()
+  h.trail = true
+  if (sec.wild) h.chapter = sec.index
+  if (!sec.wild && sec.id === 7) h.street = type === 1 ? 'work' : 'scaffold'
+  const next = path[i + 1]?.s ?? sec.finish - 1.6 * speedAt(sec.finish)
+  scheduleActor(h, section(h.s), path[i - 1].s, next, counts[type]++)
+  row.blocked = type
+  // Lift the coins over a low obstacle and drop them under a high one.
+  const { coinHeight, arcHeight } = rideLayouts[sec.id] ?? plainLayout
+  for (const c of coinList()) {
+    const j = (c.s - row.s) / gap
+    if (c.l !== row.l || c.line || abs(j) > 2.1) continue
+    c.y = row.blocked === 1 ? arcHeight - 0.201 * j * j : coinHeight - 0.72 + 0.1 * j * j
+  }
 }
 function extend() {
   // Build through the complete 1.79 s practice approach, including fast late entries.
@@ -371,6 +459,12 @@ function extend() {
   dropPassedHazards()
   dropPassedCoins()
 }
+// Each run draws a new obstacle layout. The seed stays put through a rewind,
+// so the rows ahead are the ones the rider already saw. Seed 0 is the original
+// layout, which the test hosts pin.
+function drawSeed() {
+  return globalThis.crypto?.getRandomValues?.(new Uint32Array(1))[0] ?? 0
+}
 function resetRunState() {
   dev.prefix = ''
   resetLine()
@@ -381,10 +475,11 @@ function resetRunState() {
   time = elapsed = runState.score = runState.combo = speed = runState.through = runState.noteTime = 0
   runState.lastCoin = -10
   runState.record = false
+  runState.seed = drawSeed()
 }
 function enterPractice(slot) {
   // Enter on the clear run-up to the actual transfer, using the same clock
-  // and row seed as a full run. Never generate the entire tour on a seek.
+  // and row generator as a full run. Never generate the entire tour on a seek.
   const edge = courseAt(0).edges[slot]
   if (slot) {
     time = elapsed = timeAt(edge) - 1.79
@@ -1051,13 +1146,55 @@ function drawCoins(horizon, oTrack) {
         const u = clamp(-z - 14, 0, o.compact ? 35 : 128),
           r = 0.291 * (1 + (0.0187 * read * u * u) / (u + 10))
         const yaw = (1.166 * sin(a) + 0.204) * (1 - 0.593 * read * step(14, 48, -z))
-        at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => coin(0, 0, 0, r, yaw))
+        at(x, y, z, tilt(o.s) * 0.92, 0, 0, () => coin(0, 0, 0, r, yaw, false, o.bonus))
         if (cos(a) > 0.51) {
           let r = 0.22 * step(0.51, 1, cos(a))
           draw(twinkle, x + 0.22, y + 0.286, z + 0.106, r, r * 1.52, 0.064, cream, -0.27)
         }
       }
     }
+}
+const airborne = h => (h.chapter === undefined ? h.id === 1 : h.chapter === 7)
+let arrowMesh = null
+const cueArrow = () =>
+  (arrowMesh ??= prism(
+    [
+      [0, 1],
+      [1, -0.1],
+      [0.42, -0.1],
+      [0.42, -1],
+      [-0.42, -1],
+      [-0.42, -0.1],
+      [-1, -0.1]
+    ],
+    [
+      [0, 1, 6],
+      [2, 3, 4],
+      [2, 4, 5]
+    ]
+  ))
+// An arrow above an obstacle shows which way to clear it. It holds its size on screen
+// at a distance so it reads early, and fades just before the rider arrives.
+function moveCue(h, s) {
+  const z = D - s,
+    up = h.type === 1,
+    old = occlusion
+  occlusion = max(old, step(-0.22 * speed, -0.08 * speed, z))
+  const k = clamp(-z / 34, 0.62, 2 + 1.6 * step(60, 180, speed))
+  at(
+    actorX(h, s),
+    height(s) - trackY + 3.05 + k,
+    z,
+    0,
+    0,
+    up ? 0 : PI,
+    () => {
+      draw(cueArrow(), 0, 0, -0.1, 1.24, 1.24, 0.06, hudInk, 3.93)
+      draw(cueArrow(), 0, 0, 0, 1, 1, 0.1, up ? 0xa6ff4d : 0xff5cc4, -0.45)
+    },
+    k
+  )
+  occlusion = old
 }
 function drawHazards(horizon) {
   for (const lane of rewardTraffic) lane.length = 0
@@ -1106,6 +1243,7 @@ function drawHazards(horizon) {
         occlusion = max(hide, step(range, range + 41, -passed))
         laneSubject = range > 96 ? 2 : 0
         hazard(h, nose)
+        if (runState.seed && h.type && (h.trail || airborne(h))) moveCue(h, nose)
         laneSubject = occlusion = 0
       }
     }

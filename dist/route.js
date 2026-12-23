@@ -347,6 +347,7 @@ export const runState = {
   note: '',
   noteTime: 0,
   through: 0,
+  seed: 0,
   usedControls: false,
   failureTip: ''
 }
