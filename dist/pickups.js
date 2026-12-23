@@ -5,7 +5,11 @@ import { mixPoint } from './motion.js'
 import { bolt } from './rider.js'
 import { alloy } from './crossings.js'
 import { arrowhead, hudInk } from './interface.js'
-export function coin(x, y, z, r, angle, ui = false) {
+// Coins on an optional line are silver, so the gold ones always mark the main route.
+export function coin(x, y, z, r, angle, ui = false, silver = false) {
+  const [rim, face, groove, dish, mark] = silver
+    ? [0x6f7f8e, 0xdfe9f2, 0x7d8d9c, 0xb4c3d1, 0xffffff]
+    : [0xb07a27, 0xf4ce6f, 0xb88839, 0xdba947, 0xfde1a0]
   at(
     x,
     y,
@@ -15,10 +19,10 @@ export function coin(x, y, z, r, angle, ui = false) {
     0,
     () => {
       at(0, 0, 0, half, 0, 0, () => {
-        cyl(0, 0, 0, 2, 0.194, 0xb07a27, 1, 32, 6.82)
-        cyl(0, 0, 0, 1.87, 0.228, 0xf4ce6f, 1, 32, 6.82)
-        cyl(0, 0, 0, 1.649, 0.246, 0xb88839, 1, 32, 6.82)
-        cyl(0, 0, 0, 1.53, 0.26, 0xdba947, 1, 32, 6.82)
+        cyl(0, 0, 0, 2, 0.194, rim, 1, 32, 6.82)
+        cyl(0, 0, 0, 1.87, 0.228, face, 1, 32, 6.82)
+        cyl(0, 0, 0, 1.649, 0.246, groove, 1, 32, 6.82)
+        cyl(0, 0, 0, 1.53, 0.26, dish, 1, 32, 6.82)
       })
       for (let a of signs) {
         const milled = step(26, 13, abs(M[11]))
@@ -33,13 +37,13 @@ export function coin(x, y, z, r, angle, ui = false) {
               0.058 * milled,
               0.058 * milled,
               0.027 * milled,
-              0xffdf9b,
+              silver ? 0xffffff : 0xffdf9b,
               6.82
             )
           }
         for (let j = -1; j <= 1; j++)
           at(j * 0.273, j * 0.013, a * 0.151, 0, 0, -0.369, () =>
-            box(0, 0, 0, 0.146, j === 0 ? 1.07 : 0.72, 0.059, 0xfde1a0, 6.82)
+            box(0, 0, 0, 0.146, j === 0 ? 1.07 : 0.72, 0.059, mark, 6.82)
           )
       }
     },
