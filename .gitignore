@@ -34,3 +34,4 @@ node_modules/
 /tests/net/fuzz-out/
 # Mutation testing reports and baseline cache
 /tests/net/mutants/
+.opengame/
